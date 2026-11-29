@@ -134,7 +134,15 @@ jobs:
         run: |
           set -euo pipefail
           # Exit 1 is an overflow or identity problem; verify prints which and fails.
-          node "$RUNNER_TEMP/tron/package/dist/bin/nyc-tron-launcher-check.js" "$RUNNER_TEMP"/labels/*.json --json > "$RUNNER_TEMP/t3.json" || test $? -eq 1
+          # Tron prints the --json result on stdout when every label fits and on
+          # stderr when it exits 1, so keep whichever stream carries it.
+          status=0
+          node "$RUNNER_TEMP/tron/package/dist/bin/nyc-tron-launcher-check.js" "$RUNNER_TEMP"/labels/*.json --json > "$RUNNER_TEMP/t3.out" 2> "$RUNNER_TEMP/t3.err" || status=$?
+          case "$status" in
+            0) cp "$RUNNER_TEMP/t3.out" "$RUNNER_TEMP/t3.json" ;;
+            1) cp "$RUNNER_TEMP/t3.err" "$RUNNER_TEMP/t3.json" ;;
+            *) cat "$RUNNER_TEMP/t3.err" >&2; exit "$status" ;;
+          esac
           node tooling/brand/launcher-check.mjs verify "$RUNNER_TEMP/t3.json" --require ios-home,ipados-home,android-launcher3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
