@@ -65,7 +65,9 @@ describe.runIf(HAVE_BIN && HAVE_FIXTURE)(
       expect(info.bounds.max_preview_pixels).toBe(1_048_576);
     });
 
-    it("probe returns camera metadata for the fixture", async (ctx) => {
+    // probe is the first call that opens the 20 MB fixture in LibRaw (debug
+    // build), so it pays the cold decoder start; 5 s was not always enough.
+    it("probe returns camera metadata for the fixture", { timeout: 60_000 }, async (ctx) => {
       skip(ctx);
       const info = await svc!.probe(rawBytes);
       expect(info.make.length).toBeGreaterThan(0);
