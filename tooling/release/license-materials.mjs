@@ -67,6 +67,11 @@ export function checkLicenseMembers(root, pkg, originalSha, expectedSource) {
       if (declared.source) {
         assert.ok(Array.isArray(component.notices) && component.notices.length > 0, `Missing actual registry notice material: ${component.id}`);
         for (const notice of component.notices) assert.ok(component.materials.some(material => material.path === notice.path && material.sha256 === notice.sha256), `Unbound registry notice material: ${component.id}`);
+        if (component.licenseSupplement) {
+          const supplement = component.licenseSupplement;
+          assert.ok(selected.some(p => p.id === supplement.from && p.source === declared.source && p.license === declared.license), `License supplement source is outside the closure: ${component.id}`);
+          assert.ok(component.notices.some(notice => notice.sha256 === supplement.sha256 && notice.path.startsWith(`components/${declared.name}-${declared.version}/supplement/`)), `Unbound license supplement: ${component.id}`);
+        }
         assert.match(component.checksum ?? '', /^[0-9a-f]{64}$/);
         assert.equal(component.checksum, lockedSources.get(`${declared.name}@${declared.version}|${declared.source}`), `Packed source checksum differs from Cargo.lock: ${component.id}`);
         assert.ok(component.materials.some(m => m.path.startsWith('sources/') && m.sha256 === component.checksum), `Missing exact registry source archive: ${component.id}`);
@@ -134,4 +139,27 @@ export function nativeClosure(metadata) {
     assert.ok(pkg.license, `Unresolved license declaration: ${pkg.name}@${pkg.version}; license_file/custom terms need explicit review`);
     return pkg;
   }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** A crate whose locked archive ships no license text may borrow it only
+ * from another locked registry crate in the same closure, published from the
+ * same repository under the same license expression, pinned by sha256.
+ * This records where the text came from; it is not a license classification.
+ */
+export function licenseSupplement(supplements, pkg, selected) {
+  const key = `${pkg.name}@${pkg.version}`;
+  const entries = (supplements ?? []).filter(entry => entry.crate === key);
+  if (!entries.length) return undefined;
+  assert.equal(entries.length, 1, `Duplicate license supplement for ${key}`);
+  const entry = entries[0];
+  assert.ok(pkg.source?.startsWith('registry+'), `License supplement only applies to registry crates: ${key}`);
+  const from = selected.filter(p => `${p.name}@${p.version}` === entry.from && p.source === pkg.source);
+  assert.equal(from.length, 1, `License supplement source ${entry.from} is not in the locked closure for ${key}`);
+  assert.ok(pkg.repository && from[0].repository === pkg.repository, `License supplement for ${key} must come from the same repository`);
+  assert.equal(from[0].license, pkg.license, `License supplement for ${key} must carry the same license expression`);
+  const segments = String(entry.path ?? '').split('/');
+  assert.ok(segments.every(segment => /^[A-Za-z0-9._-]+$/.test(segment) && segment !== '.' && segment !== '..'), `Unsafe license supplement path for ${key}`);
+  assert.match(entry.sha256 ?? '', /^[0-9a-f]{64}$/, `License supplement for ${key} needs a pinned sha256`);
+  assert.ok(typeof entry.reason === 'string' && entry.reason.length > 0, `License supplement for ${key} needs a reason`);
+  return { ...entry, fromPackage: from[0] };
 }

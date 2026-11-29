@@ -6,7 +6,7 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { files, hash, inside, json, requireDisk } from './archive-files.mjs';
-import { checkProducerSources, lockChecksums, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
+import { checkProducerSources, licenseSupplement, lockChecksums, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
 import { verifyRegistrySource } from './unpack-archive.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -42,6 +42,12 @@ const selected = nativeClosure(metadata);
 const checksums = lockChecksums(readFileSync(resolve(root, 'Cargo.lock'), 'utf8'));
 mkdirSync(output, { recursive: true });
 const components = [];
+const usedSupplements = new Set();
+// Cargo keeps each verified .crate in the registry cache beside its source tree.
+function lockedArchive(pkg) {
+  const directory = dirname(pkg.manifest_path);
+  return resolve(directory, '..', '..', '..', 'cache', dirname(directory).split(sep).at(-1), `${pkg.name}-${pkg.version}.crate`);
+}
 function copy(source, destination) {
   const target = inside(output, destination);
   mkdirSync(dirname(target), { recursive: true });
@@ -72,7 +78,7 @@ for (const pkg of selected) {
   assert.match(checksum ?? '', /^[0-9a-f]{64}$/, `Missing locked source checksum: ${pkg.id}`);
   // Cargo's verified, unmodified .crate is shipped too: this preserves actual
   // file-level headers/embedded notices, not just manifest license identifiers.
-  const archive = resolve(directory, '..', '..', '..', 'cache', dirname(directory).split(sep).at(-1), `${key}.crate`);
+  const archive = lockedArchive(pkg);
   assert.equal(hash(archive), checksum, `Missing/changed locked source archive: ${pkg.id}`);
   materials.push(copy(archive, `sources/${key}.crate`));
   // Cargo cache layouts vary. Read materials only from the locked archive,
@@ -83,8 +89,23 @@ for (const pkg of selected) {
     const sourceFiles = files(source);
     const licenses = sourceFiles.filter(path => /(?:^|\/)(?:licen[cs]e|copying|copyright|notice|authors)(?:[.\/_-]|$)/i.test(path) || /(?:^|\/)LICENSES\//i.test(path));
     if (pkg.license_file) licenses.push(relative(directory, resolve(directory, pkg.license_file)).split(sep).join('/'));
-    assert.ok(licenses.length > 0, `No actual license/notice text for ${pkg.id}; requires source review`);
-    const notices = [...new Set(licenses)].map(path => copy(inside(source, path), `components/${key}/${path}`));
+    let notices, supplementRecord;
+    if (licenses.length > 0) {
+      notices = [...new Set(licenses)].map(path => copy(inside(source, path), `components/${key}/${path}`));
+    } else {
+      const supplement = licenseSupplement(inventory.nativeLicenseSupplements, pkg, selected);
+      assert.ok(supplement, `No actual license/notice text for ${pkg.id}; requires source review`);
+      const from = supplement.fromPackage, fromKey = `${from.name}-${from.version}`;
+      const fromChecksum = checksums.get(`${from.name}@${from.version}|${from.source}`);
+      const fromArchive = lockedArchive(from);
+      assert.equal(hash(fromArchive), fromChecksum, `Missing/changed locked source archive: ${from.id}`);
+      const fromSource = verifyRegistrySource(fromArchive, resolve(scratch, 'supplement'), dirname(from.manifest_path), { prefix: fromKey, sha256: fromChecksum });
+      const text = inside(fromSource, supplement.path);
+      assert.equal(hash(text), supplement.sha256, `License supplement text changed for ${pkg.id}`);
+      notices = [copy(text, `components/${key}/supplement/${fromKey}/${supplement.path}`)];
+      supplementRecord = { from: from.id, path: supplement.path, sha256: supplement.sha256, reason: supplement.reason };
+      usedSupplements.add(supplement.crate);
+    }
     materials.push(...notices);
     materials.push(copy(resolve(source, 'Cargo.toml'), `components/${key}/Cargo.toml`));
     const hashes = resolve(scratch, 'source-checksums.json');
@@ -92,9 +113,10 @@ for (const pkg of selected) {
     checkProducerSources(producerRegistrySources, selected.filter(p => p.source).map(p => p.id), pkg.id, sourceChecksums);
     writeFileSync(hashes, JSON.stringify(sourceChecksums, null, 2) + '\n');
     materials.push(copy(hashes, `components/${key}/source-checksums.json`));
-    components.push({ id: pkg.id, name: pkg.name, version: pkg.version, source: pkg.source, repository: pkg.repository, checksum, licenseExpression: pkg.license, notices, materials });
+    components.push({ id: pkg.id, name: pkg.name, version: pkg.version, source: pkg.source, repository: pkg.repository, checksum, licenseExpression: pkg.license, notices, ...(supplementRecord ? { licenseSupplement: supplementRecord } : {}), materials });
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
+for (const entry of inventory.nativeLicenseSupplements ?? []) assert.ok(usedSupplements.has(entry.crate), `Stale license supplement: ${entry.crate} is not in the closure or now ships its own license text`);
 const sysroot = execFileSync('rustc', ['--print', 'sysroot'], { encoding: 'utf8' }).trim();
 const toolchain = [];
 const noticeRoots = [sysroot, resolve(sysroot, 'share/doc/rust'), resolve(sysroot, 'share/doc/rustc')];

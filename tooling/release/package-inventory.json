@@ -52,5 +52,14 @@
     "packages/design/rust",
     "packages/draft/rust",
     "packages/scene/rust"
+  ],
+  "nativeLicenseSupplements": [
+    {
+      "crate": "alloc-stdlib@0.2.4",
+      "from": "alloc-no-stdlib@2.0.4",
+      "path": "LICENSE",
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "reason": "alloc-stdlib's crate archive ships no license text. It is published from the same repository by the same author as alloc-no-stdlib, whose locked archive carries that repository's BSD-3-Clause LICENSE."
+    }
   ]
 }

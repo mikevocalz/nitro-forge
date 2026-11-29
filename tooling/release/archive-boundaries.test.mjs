@@ -8,7 +8,7 @@ import { candidate } from './candidate-manifest.mjs';
 import { assertInstalledInside, checkExports, checkSourceClosure, files, hash, inside, requireDisk } from './archive-files.mjs';
 import { unpackArchive, verifyRegistrySource } from './unpack-archive.mjs';
 import { fileURLToPath } from 'node:url';
-import { checkLicenseMembers, checkProducerSources, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
+import { checkLicenseMembers, checkProducerSources, licenseSupplement, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
 import { DEFERRED_PACKAGES, RELEASE_PACKAGES } from './package-verify.mjs';
 
 function fixture(t) {
@@ -331,4 +331,31 @@ test('candidate inventory matches the release packer and the Ignition Nitro pin'
   assert.ok(ignition.files.includes('THIRD_PARTY_NOTICES.md') && ignition.files.includes('licenses'));
   const notices = readFileSync(resolve(repository, 'packages/ignition/THIRD_PARTY_NOTICES.md'), 'utf8');
   assert.ok(notices.includes(ignition.peerDependencies['react-native-nitro-modules']), 'Ignition notices name a different Nitro pin');
+});
+
+test('a crate without license text borrows it only from a pinned sibling crate in the closure', () => {
+  const repository = 'https://github.com/example/alloc', source = 'registry+https://github.com/rust-lang/crates.io-index';
+  const pkg = { id: 'a', name: 'alloc-stdlib', version: '0.2.4', source, repository, license: 'BSD-3-Clause' };
+  const sibling = { id: 'b', name: 'alloc-no-stdlib', version: '2.0.4', source, repository, license: 'BSD-3-Clause' };
+  const entry = { crate: 'alloc-stdlib@0.2.4', from: 'alloc-no-stdlib@2.0.4', path: 'LICENSE', sha256: 'a'.repeat(64), reason: 'archive ships no license text' };
+  assert.equal(licenseSupplement([entry], pkg, [pkg, sibling]).fromPackage, sibling);
+  assert.equal(licenseSupplement([entry], { ...pkg, name: 'other' }, [pkg, sibling]), undefined);
+  assert.throws(() => licenseSupplement([entry], pkg, [pkg]), /not in the locked closure/);
+  assert.throws(() => licenseSupplement([entry], pkg, [pkg, { ...sibling, repository: 'https://github.com/example/other' }]), /same repository/);
+  assert.throws(() => licenseSupplement([entry], pkg, [pkg, { ...sibling, license: 'MIT' }]), /same license expression/);
+  assert.throws(() => licenseSupplement([{ ...entry, path: '../LICENSE' }], pkg, [pkg, sibling]), /Unsafe/);
+  assert.throws(() => licenseSupplement([{ ...entry, sha256: 'latest' }], pkg, [pkg, sibling]), /pinned sha256/);
+  assert.throws(() => licenseSupplement([entry, entry], pkg, [pkg, sibling]), /Duplicate/);
+  assert.throws(() => licenseSupplement([entry], { ...pkg, source: undefined }, [pkg, sibling]), /registry crates/);
+});
+test('every recorded license supplement still names a locked closure crate without its own text', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const inventory = JSON.parse(readFileSync(resolve(root, 'tooling/release/package-inventory.json'), 'utf8'));
+  const lock = readFileSync(resolve(root, 'Cargo.lock'), 'utf8');
+  for (const entry of inventory.nativeLicenseSupplements ?? []) {
+    for (const id of [entry.crate, entry.from]) {
+      const [name, version] = id.split('@');
+      assert.ok(lock.includes(`name = "${name}"\nversion = "${version}"`), `License supplement names ${id}, which Cargo.lock does not lock`);
+    }
+  }
 });
