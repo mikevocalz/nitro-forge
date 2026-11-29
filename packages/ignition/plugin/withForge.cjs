@@ -4,7 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
 
-const NITRO_VERSION = '1.0.0-alpha.nightly.136.gdb81de61bd32';
+// The Nitro pin is Ignition's own exact peer, so the plugin and the package
+// manifest can't drift apart.
+const NITRO_VERSION = require('../package.json').peerDependencies['react-native-nitro-modules'];
 const SUPPORTED_VERSIONS = {
   expo: '58.0.24',
   'react-native': '0.88.1',
