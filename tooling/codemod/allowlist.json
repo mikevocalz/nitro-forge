@@ -1,0 +1,588 @@
+{
+  "version": 1,
+  "description": "Findings the gate accepts today, each with the reason no existing same-valued token can replace the literal without a design call, a class-name change or a density change. An entry that stops matching fails the run, so the list shrinks as tokens.map.json grows. A zero (0) is never a finding and `opacity: 1` is the identity. See the header of check-no-hardcoded.mjs for the exact definition of a finding.",
+  "exemptFiles": [
+    {
+      "path": "packages/studio-workspace/src/forge-directions.ts",
+      "reason": "Forge 2046 direction tables. tokens.ts reads the instrument, chrome and lab tiers from them, so they are token sources."
+    },
+    {
+      "path": "packages/icons/src/glyphs.js",
+      "reason": "SVG path data for the drawn glyphs, not style values."
+    },
+    {
+      "path": "packages/icons/src/catalog.js",
+      "reason": "Icon id catalog data."
+    }
+  ],
+  "entries": [
+    {
+      "file": "packages/media-ui/src/video/NativeVideoMonitor.tsx",
+      "kind": "number",
+      "property": "gap",
+      "value": "8",
+      "reason": "packages/media-ui is outside this pass (owned by another change). tokens.map.json has the row (--spacing-fixed-element, 8); media-ui cannot import studio-workspace tokens, so it needs its own token module when it adopts them."
+    },
+    {
+      "file": "packages/pitch/src/office-cluster.ts",
+      "kind": "number",
+      "property": "width",
+      "value": "960",
+      "reason": "Slide canvas of a 960 x 540 document: a document constant (tokens.map.json class exempt-document-constant), not a UI length."
+    },
+    {
+      "file": "packages/pitch/src/office-cluster.ts",
+      "kind": "number",
+      "property": "height",
+      "value": "540",
+      "reason": "Slide canvas of a 960 x 540 document: a document constant (tokens.map.json class exempt-document-constant), not a UI length."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "padding",
+      "value": "1",
+      "reason": "Offset from a scale step (for example scale.space.inset + 2). tokens.map.json names a calc token for it (--spacing-inset-plus-2 and the like) but tokens[] does not define one, so there is no exact token to apply. It stays an expression of the scale, so density still moves it."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "38",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "height",
+      "value": "38",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-composer.tsx",
+      "kind": "colour",
+      "property": "segmentClassName",
+      "value": "border border-transparent hover:bg-forge-border aria-chec...",
+      "reason": "Tailwind arbitrary value `shadow-[0_1px_2px_#252A3A26]` inside a class string. tokens.map.json maps it to --shadow-segment-active. Using it means renaming the class to `shadow-segment-active`, a class-name change that static AST equivalence cannot prove, so it waits for a rendered check."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-composer.tsx",
+      "kind": "number",
+      "property": "opacity",
+      "value": "0.85",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "opacity",
+      "value": "0.5",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "left",
+      "value": "5",
+      "reason": "Arithmetic offset from a computed layout value (radius, toolbar top, ring size). Not listed in tokens.map.json, and a token would not stay tied to the value it is added to."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "top",
+      "value": "5",
+      "reason": "Arithmetic offset from a computed layout value (radius, toolbar top, ring size). Not listed in tokens.map.json, and a token would not stay tied to the value it is added to."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "10",
+      "reason": "Arithmetic offset from a computed layout value (radius, toolbar top, ring size). Not listed in tokens.map.json, and a token would not stay tied to the value it is added to."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "height",
+      "value": "10",
+      "reason": "Arithmetic offset from a computed layout value (radius, toolbar top, ring size). Not listed in tokens.map.json, and a token would not stay tied to the value it is added to."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "borderRadius",
+      "value": "5",
+      "reason": "Arithmetic offset from a computed layout value (radius, toolbar top, ring size). Not listed in tokens.map.json, and a token would not stay tied to the value it is added to."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "left",
+      "value": "1.5",
+      "reason": "Factor of the persona turret size scale k (`n * k`, `(a - n * k) * 2`). Not listed in tokens.map.json; a token would still be multiplied by k, so the map has to name one first."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "top",
+      "value": "3",
+      "reason": "Factor of the persona turret size scale k (`n * k`, `(a - n * k) * 2`). Not listed in tokens.map.json; a token would still be multiplied by k, so the map has to name one first."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "left",
+      "value": "6",
+      "reason": "Factor of the persona turret size scale k (`n * k`, `(a - n * k) * 2`). Not listed in tokens.map.json; a token would still be multiplied by k, so the map has to name one first."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "6",
+      "reason": "Factor of the persona turret size scale k (`n * k`, `(a - n * k) * 2`). Not listed in tokens.map.json; a token would still be multiplied by k, so the map has to name one first."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "2",
+      "reason": "Factor of the persona turret size scale k (`n * k`, `(a - n * k) * 2`). Not listed in tokens.map.json; a token would still be multiplied by k, so the map has to name one first."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "top",
+      "value": "22",
+      "reason": "Factor of the persona turret size scale k (`n * k`, `(a - n * k) * 2`). Not listed in tokens.map.json; a token would still be multiplied by k, so the map has to name one first."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "number",
+      "property": "opacity",
+      "value": "0.78",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-editor.tsx",
+      "kind": "number",
+      "property": "minHeight",
+      "value": "4",
+      "reason": "Offset from a scale step (for example scale.space.inset + 2). tokens.map.json names a calc token for it (--spacing-inset-plus-2 and the like) but tokens[] does not define one, so there is no exact token to apply. It stays an expression of the scale, so density still moves it.",
+      "count": 2
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-editor.tsx",
+      "kind": "number",
+      "property": "fontSize",
+      "value": "1",
+      "reason": "Offset from a scale step (for example scale.space.inset + 2). tokens.map.json names a calc token for it (--spacing-inset-plus-2 and the like) but tokens[] does not define one, so there is no exact token to apply. It stays an expression of the scale, so density still moves it."
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-editor.tsx",
+      "kind": "number",
+      "property": "top",
+      "value": "1",
+      "reason": "Arithmetic offset from a computed layout value (radius, toolbar top, ring size). Not listed in tokens.map.json, and a token would not stay tied to the value it is added to.",
+      "count": 2
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-editor.tsx",
+      "kind": "number",
+      "property": "left",
+      "value": "1",
+      "reason": "Arithmetic offset from a computed layout value (radius, toolbar top, ring size). Not listed in tokens.map.json, and a token would not stay tied to the value it is added to."
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-editor.tsx",
+      "kind": "number",
+      "property": "opacity",
+      "value": ".4",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/stage.tsx",
+      "kind": "number",
+      "property": "lineHeight",
+      "value": "38",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/stage.tsx",
+      "kind": "number",
+      "property": "lineHeight",
+      "value": "25",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/stage.tsx",
+      "kind": "number",
+      "property": "borderRadius",
+      "value": "9999",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/text-editor.tsx",
+      "kind": "number",
+      "property": "paddingTop",
+      "value": "36",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/text-editor.tsx",
+      "kind": "number",
+      "property": "paddingTop",
+      "value": "56",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/text-editor.tsx",
+      "kind": "number",
+      "property": "fontSize",
+      "value": "17",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/text-editor.tsx",
+      "kind": "number",
+      "property": "fontSize",
+      "value": "19",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/text-editor.tsx",
+      "kind": "number",
+      "property": "lineHeight",
+      "value": "29",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/studio-workspace/src/text-editor.tsx",
+      "kind": "number",
+      "property": "lineHeight",
+      "value": "34",
+      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
+    },
+    {
+      "file": "packages/audio-ui/src/NativeRecordingTrack.tsx",
+      "kind": "prop",
+      "property": "height",
+      "value": "64",
+      "reason": "packages/audio-ui is outside this pass and has no token module. Waveform track height is a component constant (64 or 72 px). Returns when audio-ui adopts a token dependency (decision 44 family)."
+    },
+    {
+      "file": "packages/audio-ui/src/NativeSourceRecordingTrack.native.tsx",
+      "kind": "prop",
+      "property": "height",
+      "value": "72",
+      "reason": "packages/audio-ui is outside this pass and has no token module. Waveform track height is a component constant (64 or 72 px). Returns when audio-ui adopts a token dependency (decision 44 family)."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "prop",
+      "property": "size",
+      "value": "18",
+      "reason": "ForgeIcon size 18: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "prop",
+      "property": "size",
+      "value": "17",
+      "reason": "ForgeIcon size 17: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "prop",
+      "property": "size",
+      "value": "23",
+      "reason": "ForgeIcon size 23: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "zIndex",
+      "value": "30",
+      "reason": "Keyboard shortcuts panel (PR 101). It sits above the chrome (tokens.z.chrome, 20) and below toasts (tokens.z.toast, 35); no z token holds 30, and picking one changes the stacking, a design call."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "300",
+      "reason": "Keyboard shortcuts panel width (PR 101). No spacing or size token holds 300; capped by maxWidth 90%."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "colour",
+      "property": "boxShadow",
+      "value": "0 6px 20px #00000030",
+      "reason": "Keyboard shortcuts panel shadow (PR 101). tokens.shadow.floatMd is 0 4px 16px #00000030, a different blur and offset; adopting it is a visual change for a rendered check."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "lineHeight",
+      "value": "16",
+      "reason": "Shortcuts hint line height under the 11 px caption (PR 101). tokens.leading has 18 and 19 only; a leading token for the caption ramp is a design-system addition."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-composer.tsx",
+      "kind": "tailwind",
+      "property": "shadow",
+      "value": "shadow-[0_1px_2px_#252A3A26]",
+      "reason": "Tailwind `shadow-[0_1px_2px_#252A3A26]` equals --shadow-segment-active in tokens.map.json. Using it renames the class to `shadow-segment-active`, a class-name change static AST equivalence cannot prove. Waits for a rendered check."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-composer.tsx",
+      "kind": "prop",
+      "property": "r",
+      "value": "2",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-composer.tsx",
+      "kind": "prop",
+      "property": "size",
+      "value": "14",
+      "count": 3,
+      "reason": "ForgeIcon size 14: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "offset",
+      "property": "fs()",
+      "value": "1",
+      "count": 2,
+      "reason": "Offset from a density-aware type step (`fs(scale.type.x + n)`). Replacing the literal with a fixed token keeps the value at standard density only if the sum is rewritten as one token, which would drop density scaling. Stays an expression."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "prop",
+      "property": "r",
+      "value": "2",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "prop",
+      "property": "r",
+      "value": "2.5",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "prop",
+      "property": "strokeWidth",
+      "value": "5",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "prop",
+      "property": "strokeWidth",
+      "value": "4",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "prop",
+      "property": "strokeWidth",
+      "value": "2.5",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "prop",
+      "property": "strokeWidth",
+      "value": "1",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "prop",
+      "property": "strokeWidth",
+      "value": "0.6",
+      "reason": "SVG drawing geometry in the persona turret or icon coordinate system (radius or stroke derived with R, k and notchBoost). No token of this value in a stroke or radius role; minting one is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "offset",
+      "property": "fs()",
+      "value": "2",
+      "reason": "Offset from a density-aware type step (`fs(scale.type.x + n)`). Replacing the literal with a fixed token keeps the value at standard density only if the sum is rewritten as one token, which would drop density scaling. Stays an expression."
+    },
+    {
+      "file": "packages/studio-workspace/src/persona-turret.tsx",
+      "kind": "offset",
+      "property": "fs()",
+      "value": "3",
+      "reason": "Offset from a density-aware type step (`fs(scale.type.x + n)`). Replacing the literal with a fixed token keeps the value at standard density only if the sum is rewritten as one token, which would drop density scaling. Stays an expression."
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-canvas.tsx",
+      "kind": "prop",
+      "property": "width",
+      "value": "2",
+      "count": 2,
+      "reason": "Factor of 2 on the checker tile size (`size * 2`): the pattern repeats two tiles. A ratio, not a length."
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-canvas.tsx",
+      "kind": "prop",
+      "property": "height",
+      "value": "2",
+      "count": 2,
+      "reason": "Factor of 2 on the checker tile size (`size * 2`): the pattern repeats two tiles. A ratio, not a length."
+    },
+    {
+      "file": "packages/studio-workspace/src/prism-editor.tsx",
+      "kind": "prop",
+      "property": "size",
+      "value": "17",
+      "reason": "ForgeIcon size 17: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
+    },
+    {
+      "file": "packages/studio-workspace/src/text-editor.tsx",
+      "kind": "prop",
+      "property": "size",
+      "value": "14",
+      "reason": "ForgeIcon size 14: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
+    },
+    {
+      "file": "packages/editor-controls/src/inputs/InstrumentKnob.tsx",
+      "kind": "number",
+      "property": "height",
+      "value": "0.28",
+      "reason": "Knob pointer length as a proportion of the knob size (size * 0.28). Glyph geometry, outside the token scale."
+    },
+    {
+      "file": "packages/editor-controls/src/office/office-controls.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "0.85",
+      "reason": "Play glyph width as a proportion of its size (size * 0.85). Glyph geometry, outside the token scale."
+    },
+    {
+      "file": "packages/editor-controls/src/office/office-controls.tsx",
+      "kind": "number",
+      "property": "gap",
+      "value": "0.28",
+      "reason": "Gap between the pause bars as a proportion of the glyph size (size * 0.28). Glyph geometry, outside the token scale."
+    },
+    {
+      "file": "packages/editor-controls/src/office/office-controls.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "0.3",
+      "count": 2,
+      "reason": "Pause bar width as a proportion of the glyph size (size * 0.3). Glyph geometry, outside the token scale."
+    },
+    {
+      "file": "packages/editor-controls/src/timeline/glyphs.tsx",
+      "kind": "number",
+      "property": "borderLeftWidth",
+      "value": "0.85",
+      "reason": "Play-triangle depth as a proportion of the glyph size (size * 0.85); the border draws the triangle. Glyph geometry, outside the token scale."
+    },
+    {
+      "file": "packages/editor-controls/src/timeline/glyphs.tsx",
+      "kind": "number",
+      "property": "borderRightWidth",
+      "value": "0.85",
+      "reason": "Reverse-triangle depth as a proportion of the glyph size (size * 0.85); the border draws the triangle. Glyph geometry, outside the token scale."
+    },
+    {
+      "file": "packages/editor-controls/src/photo/photo-export.ts",
+      "kind": "number",
+      "property": "opacity",
+      "value": ".7",
+      "reason": "Default watermark opacity in the photo export settings: document data for the exporter, not a view style."
+    },
+    {
+      "file": "packages/editor-controls/src/photo/photo-export.ts",
+      "kind": "number",
+      "property": "fontSize",
+      "value": "24",
+      "reason": "Default watermark text size in the photo export settings: document data for the exporter, not a view style."
+    },
+    {
+      "file": "packages/editor-controls/src/slides/slide-model.ts",
+      "kind": "number",
+      "property": "width",
+      "value": "960",
+      "reason": "Default slide width of the slide document model (960 x 540): document data, not a view style."
+    },
+    {
+      "file": "packages/editor-controls/src/slides/slide-model.ts",
+      "kind": "number",
+      "property": "height",
+      "value": "540",
+      "reason": "Default slide height of the slide document model (960 x 540): document data, not a view style."
+    },
+    {
+      "file": "packages/editor-controls/src/audio/AutomationLane.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "2",
+      "reason": "Factor, not a length: the lane is the visible width plus the lead-in on both sides (width + LEAD * 2)."
+    },
+    {
+      "file": "packages/editor-controls/src/audio/SpectrogramView.tsx",
+      "kind": "number",
+      "property": "right",
+      "value": "100",
+      "reason": "Percentage, not a length: the end marker sits at (1 - position) * 100 percent of the strip, a string ending in %."
+    },
+    {
+      "file": "packages/editor-controls/src/audio/SpectrogramView.tsx",
+      "kind": "number",
+      "property": "left",
+      "value": "100",
+      "reason": "Percentage, not a length: the marker sits at position * 100 percent of the strip, a string ending in %."
+    },
+    {
+      "file": "packages/editor-controls/src/audio/eq-graph.ts",
+      "kind": "number",
+      "property": "width",
+      "value": "1",
+      "count": 2,
+      "reason": "Data the gate reads as style: a 1-wide probe plot passed to assertPlot to validate height and range, not a view."
+    },
+    {
+      "file": "packages/editor-controls/src/canvas/GuidedCropAndStraighten.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "1",
+      "reason": "Data the gate reads as style: the reset crop rect is the full normalised image (0, 0, 1, 1), not a view size."
+    },
+    {
+      "file": "packages/editor-controls/src/canvas/GuidedCropAndStraighten.tsx",
+      "kind": "number",
+      "property": "height",
+      "value": "1",
+      "reason": "Data the gate reads as style: the reset crop rect is the full normalised image (0, 0, 1, 1), not a view size."
+    },
+    {
+      "file": "packages/editor-controls/src/color/ColorWheel.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "2",
+      "reason": "Factor, not a length: the inner disc is a circle of radius inner, so its width is inner * 2."
+    },
+    {
+      "file": "packages/editor-controls/src/color/ColorWheel.tsx",
+      "kind": "number",
+      "property": "height",
+      "value": "2",
+      "reason": "Factor, not a length: the inner disc is a circle of radius inner, so its height is inner * 2."
+    },
+    {
+      "file": "packages/editor-controls/src/vector/fill-stroke-model.ts",
+      "kind": "number",
+      "property": "width",
+      "value": "2",
+      "reason": "Data the gate reads as style: the default stroke width of a vector document stroke, not a view style."
+    }
+  ]
+}

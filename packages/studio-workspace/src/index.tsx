@@ -15,6 +15,7 @@ import { DragGrabHandle } from '@nyc-tron/ui/components/DragGrabHandle';
 import { forgeDragTransport } from './drag-transport';
 import { useStudioTextScale } from './persona-turret';
 import { workspaceThemes, prismThemes, resolveWorkspaceScale, WORKSPACE_DENSITIES, isWorkspaceDensity, type WorkspaceColors, type WorkspaceDensity } from './theme';
+import { tokens } from './tokens';
 export { createStudioWorkspaceStore } from './model';
 export { ForgeDocumentStage } from './stage';
 
@@ -59,7 +60,7 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
   const canvasStudio = props.studioId === 'prism';
   const colors: WorkspaceColors = { ...(canvasStudio ? prismThemes : workspaceThemes)[appearance], ...props.themeOverrides };
   const store = useMemo(() => createStudioWorkspaceStore(props.studioId), [props.studioId]);
-  const ui = useMemo(() => createStore(() => ({ arranging: false, reducedMotion: true, width: 1200, height: 800, operationStatus: null as string | null, shortcutsOpen: false })), [props.studioId]);
+  const ui = useMemo(() => createStore(() => ({ arranging: false, reducedMotion: true, width: tokens.spacing.off1200 as number, height: tokens.spacing.off800 as number, operationStatus: null as string | null, shortcutsOpen: false })), [props.studioId]);
   const arranging = useStore(ui, s => s.arranging);
   const operationStatus = useStore(ui, s => s.operationStatus);
   const shortcutsOpen = useStore(ui, s => s.shortcutsOpen);
@@ -153,9 +154,9 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
       {(!dock || arranging) && <Toolbar density="compact" title={panelNames[id] ?? id} tone="carolina"
         leading={arranging ? <DragHandle id={id} store={store} measure={measure} hostRect={hostRect} blockedRegions={props.blockedRegions} color={colors.muted} /> : undefined}
         actions={button(`Hide ${panelNames[id]}`, () => action(id, 'collapse'), false, false, true, true, 'close')} />}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: scale.space.group, paddingTop: dock && !arranging ? scale.space.group : 0, paddingBottom: scale.space.group + 2, gap: scale.space.inset + 2 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: scale.space.group, paddingTop: dock && !arranging ? scale.space.group : 0, paddingBottom: scale.space.group + tokens.spacing.off2, gap: scale.space.inset + tokens.spacing.off2 }}>
         {id === 'outline' && <>
-          <View style={{ flexDirection: 'row', gap: scale.space.element + 2, alignItems: 'center', padding: scale.space.inset, backgroundColor: colors.base, borderRadius: scale.radius.control }}><ForgeIcon name={appIcons[props.studioId]} size={20} color={colors.accent} reducedMotion={reducedMotion} /><Text style={{ color: colors.text, fontSize: scale.type.body, fontWeight: '500', flex: 1 }}>{props.documentTitle}</Text></View>
+          <View style={{ flexDirection: 'row', gap: scale.space.element + tokens.spacing.off2, alignItems: 'center', padding: scale.space.inset, backgroundColor: colors.base, borderRadius: scale.radius.control }}><ForgeIcon name={appIcons[props.studioId]} size={tokens.size.iconToolbar} color={colors.accent} reducedMotion={reducedMotion} /><Text style={{ color: colors.text, fontSize: scale.type.body, fontWeight: tokens.fontWeight.medium, flex: 1 }}>{props.documentTitle}</Text></View>
           {props.rows.length ? <List tone="carolina">{props.rows.map((row, index) => <ListItem key={`${index}:${row.label}`} supportingText={row.value || 'Empty'}>{row.label}</ListItem>)}</List> : emptyState}
         </>}
         {id === 'properties' && !props.rows.length && emptyState}
@@ -165,18 +166,18 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
           </FieldGroup.Section>
         </FieldGroup></View>}
         {id === 'actions' && <>
-          <Text style={{ color: colors.muted, fontSize: scale.type.label, lineHeight: 19 }}>{props.actions.length ? 'Quick changes to this document. Each one can be undone.' : 'This studio has no quick actions.'}</Text>
-          {props.actions.map(item => <View key={item.id ?? item.title} style={{ backgroundColor: colors.base, borderWidth: 1, borderColor: colors.controlBorder, borderRadius: scale.radius.control }}>
+          <Text style={{ color: colors.muted, fontSize: scale.type.label, lineHeight: tokens.leading.off19 }}>{props.actions.length ? 'Quick changes to this document. Each one can be undone.' : 'This studio has no quick actions.'}</Text>
+          {props.actions.map(item => <View key={item.id ?? item.title} style={{ backgroundColor: colors.base, borderWidth: tokens.borderWidth.hairline, borderColor: colors.controlBorder, borderRadius: scale.radius.control }}>
             {button(item.title, () => { void perform(item.title, item.run); }, false, props.busy, false, false, undefined, false, `workspace-action-${item.id ?? item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`)}
           </View>)}
         </>}
-        {id === 'history' && <View style={{ gap: 10 }}>
-          <Text accessibilityRole="header" style={{ color: colors.text, fontSize: scale.type.body - 1 }}>{panelNames.history}</Text>
-          <Text style={{ color: colors.muted, fontSize: scale.type.label, lineHeight: 19 }}>Step back through your edits, or forward again.</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>{button('Undo', () => { void perform('Undo', props.onUndo); }, false, props.busy, false, false, undefined, false, 'history-undo', withShortcut('Undo', 'undo', applePlatform))}{button('Redo', () => { void perform('Redo', props.onRedo); }, false, props.busy, false, false, undefined, false, 'history-redo', withShortcut('Redo', 'redo', applePlatform))}</View>
+        {id === 'history' && <View style={{ gap: tokens.spacing.off10 }}>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontSize: tokens.text.off13 }}>{panelNames.history}</Text>
+          <Text style={{ color: colors.muted, fontSize: scale.type.label, lineHeight: tokens.leading.off19 }}>Step back through your edits, or forward again.</Text>
+          <View style={{ flexDirection: 'row', gap: tokens.spacing.fixedElement }}>{button('Undo', () => { void perform('Undo', props.onUndo); }, false, props.busy, false, false, undefined, false, 'history-undo', withShortcut('Undo', 'undo', applePlatform))}{button('Redo', () => { void perform('Redo', props.onRedo); }, false, props.busy, false, false, undefined, false, 'history-redo', withShortcut('Redo', 'redo', applePlatform))}</View>
         </View>}
-        {arranging && <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: scale.space.inset, gap: scale.space.stack }}>
-          <Text style={{ color: colors.muted, fontSize: scale.type.caption, fontWeight: '600' }}>Panel position</Text>
+        {arranging && <View style={{ borderTopWidth: tokens.borderWidth.hairline, borderTopColor: colors.line, paddingTop: scale.space.inset, gap: scale.space.stack }}>
+          <Text style={{ color: colors.muted, fontSize: scale.type.caption, fontWeight: tokens.fontWeight.semibold }}>Panel position</Text>
           <SegmentedControl aria-label={`Dock position for ${panelNames[id] ?? id}`} value={dock ?? ''}
             options={DOCKS.map(zone => ({ value: zone, label: zone[0]!.toUpperCase() + zone.slice(1) }))}
             onChange={zone => { if (DOCKS.includes(zone as Dock)) action(id, `move-${zone as Dock}`); }}
@@ -196,8 +197,8 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     if (!panels.length) return null;
     const active = panels.includes(layout.activeTabs[dock] ?? '') ? layout.activeTabs[dock]! : panels[0]!;
     return <View key={dock} testID={`dock-${dock}`} style={[{ minHeight: 0, padding: scale.space.element, backgroundColor: colors.deep }, style]}>
-      <View style={{ flex: 1, minHeight: 0, borderColor: colors.controlBorder, borderWidth: 1, borderRadius: scale.radius.panel, overflow: 'hidden', backgroundColor: colors.raised }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', padding: scale.space.stack + 1, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+      <View style={{ flex: 1, minHeight: 0, borderColor: colors.controlBorder, borderWidth: tokens.borderWidth.hairline, borderRadius: scale.radius.panel, overflow: 'hidden', backgroundColor: colors.raised }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', padding: scale.space.stack + 1, borderBottomWidth: tokens.borderWidth.hairline, borderBottomColor: colors.line }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <TabBar semantics="tabs" density="compact" aria-label={`${titleCase(dock)} panels`} tone="royal" className="rounded-sm overflow-hidden" tabs={panels.map(id => ({
               key: id, label: panelNames[id] ?? id, active: active === id,
@@ -245,14 +246,14 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     // Native hardware keyboards (iPad, Android, desktop) deliver keys to the focused view.
     if (Platform.OS !== 'web') dispatchStudioShortcut(event as unknown as ShortcutKeyEvent, applePlatform, shortcuts.current);
   } };
-  const rail = <View style={{ width: scale.size.rail, backgroundColor: colors.base, borderRightWidth: 1, borderRightColor: colors.line, alignItems: 'center', paddingVertical: scale.space.inset + 2 }}>
+  const rail = <View style={{ width: scale.size.rail, backgroundColor: colors.base, borderRightWidth: tokens.borderWidth.hairline, borderRightColor: colors.line, alignItems: 'center', paddingVertical: scale.space.inset + tokens.spacing.off2 }}>
     <View style={{ alignItems: 'center', gap: scale.space.inset, paddingBottom: scale.space.group }}>
-      {PANEL_IDS.filter(id => id !== 'history').map(id => <View key={id} style={{ alignItems: 'center', gap: 4 }}>
+      {PANEL_IDS.filter(id => id !== 'history').map(id => <View key={id} style={{ alignItems: 'center', gap: tokens.spacing.fixedStack }}>
         {button(panelNames[id]!, () => action(id, layout.collapsed.includes(id) ? 'activate' : 'collapse'), !layout.collapsed.includes(id), false, false, true, panelIcons[id], false, `rail-${id}`)}
-        <Text aria-hidden style={{ color: !layout.collapsed.includes(id) ? colors.accent : colors.muted, fontSize: scale.type.caption, fontWeight: !layout.collapsed.includes(id) ? '600' : '400' }}>{panelNames[id]}</Text>
+        <Text aria-hidden style={{ color: !layout.collapsed.includes(id) ? colors.accent : colors.muted, fontSize: scale.type.caption, fontWeight: !layout.collapsed.includes(id) ? tokens.fontWeight.semibold : '400' }}>{panelNames[id]}</Text>
       </View>)}
     </View>
-    <View style={{ width: 28, height: 1, backgroundColor: colors.line }} />
+    <View style={{ width: tokens.spacing.fixedStatus, height: tokens.borderWidth.hairline, backgroundColor: colors.line }} />
     <View style={{ alignItems: 'center', gap: scale.space.stack, paddingTop: scale.space.group }}>
       {button(panelNames.history!, () => action('history', layout.collapsed.includes('history') ? 'activate' : 'collapse'), !layout.collapsed.includes('history'), false, false, true, panelIcons.history, false, 'rail-history')}
       <Text aria-hidden style={{ color: layout.collapsed.includes('history') ? colors.muted : colors.accent, fontSize: scale.type.caption }}>{panelNames.history}</Text>
@@ -262,14 +263,14 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     const { width, height } = event.nativeEvent.layout;
     if (width > 0 && height > 0 && (width !== ui.getState().width || height !== ui.getState().height)) ui.setState({ width, height });
   }} testID="forge-workspace" style={{ flex: 1, minHeight: 0, backgroundColor: canvasStudio ? colors.deep : colors.base }}>
-    <View style={{ paddingHorizontal: compact ? scale.space.inset : scale.space.group + scale.space.stack, borderBottomWidth: canvasStudio ? 0 : 1, borderBottomColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: compact ? scale.space.element : scale.space.group, minHeight: canvasStudio ? scale.size.canvasHeader : scale.size.header, ...(canvasStudio ? { backgroundColor: colors.base, margin: scale.space.element, marginBottom: 0, borderRadius: scale.radius.control, boxShadow: '0 3px 12px #00000020' } : {}) }}>
+    <View style={{ paddingHorizontal: compact ? scale.space.inset : scale.space.group + scale.space.stack, borderBottomWidth: canvasStudio ? 0 : tokens.borderWidth.hairline, borderBottomColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: compact ? scale.space.element : scale.space.group, minHeight: canvasStudio ? scale.size.canvasHeader : scale.size.header, ...(canvasStudio ? { backgroundColor: colors.base, margin: scale.space.element, marginBottom: 0, borderRadius: scale.radius.control, boxShadow: tokens.shadow.floatSm } : {}) }}>
       {props.headerLeading}
-      <View style={{ width: separateHostControls ? 32 : 38, height: separateHostControls ? 32 : 38, backgroundColor: colors.soft, borderRadius: scale.radius.control, alignItems: 'center', justifyContent: 'center' }}>
-        <ForgeIcon name={appIcons[props.studioId]} size={separateHostControls ? 20 : 23} selected color={colors.accent} selectedColor={colors.accent} surfaceColor={colors.soft} reducedMotion={reducedMotion} />
+      <View style={{ width: separateHostControls ? tokens.spacing.fixedCanvas : 38, height: separateHostControls ? tokens.spacing.fixedCanvas : 38, backgroundColor: colors.soft, borderRadius: scale.radius.control, alignItems: 'center', justifyContent: 'center' }}>
+        <ForgeIcon name={appIcons[props.studioId]} size={separateHostControls ? tokens.size.iconToolbar : 23} selected color={colors.accent} selectedColor={colors.accent} surfaceColor={colors.soft} reducedMotion={reducedMotion} />
       </View>
-      <View style={{ flex: 1, minWidth: 40, gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text numberOfLines={1} style={{ color: colors.muted, fontSize: 11, fontWeight: '600', letterSpacing: .4, flexShrink: 1 }}>{props.title}</Text>{!compact && <><Text style={{ color: colors.line, fontSize: 11 }}> / </Text><Text style={{ color: colors.muted, fontSize: 11 }}>{props.busy ? 'Working…' : 'Document'}</Text></>}</View>
-        <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '600', fontSize: compact ? 13 : 15 }}>{props.documentTitle}</Text>
+      <View style={{ flex: 1, minWidth: tokens.spacing.off40, gap: tokens.spacing.fixedStack }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.fixedElement }}><Text numberOfLines={1} style={{ color: colors.muted, fontSize: tokens.text.off11, fontWeight: tokens.fontWeight.semibold, letterSpacing: tokens.tracking.off0_4, flexShrink: 1 }}>{props.title}</Text>{!compact && <><Text style={{ color: colors.line, fontSize: tokens.text.off11 }}> / </Text><Text style={{ color: colors.muted, fontSize: tokens.text.off11 }}>{props.busy ? 'Working…' : 'Document'}</Text></>}</View>
+        <Text numberOfLines={1} style={{ color: colors.text, fontWeight: tokens.fontWeight.semibold, fontSize: compact ? tokens.text.off13 : tokens.text.off15 }}>{props.documentTitle}</Text>
       </View>
       {!separateHostControls && props.headerTrailing}
       {button('Save', () => { void perform('Save', props.onSave); }, true, props.busy, false, compact, 'save', true, 'workspace-save', withShortcut('Save', 'save', applePlatform))}
@@ -277,10 +278,10 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     {separateHostControls && !packHostControls && <View testID="workspace-host-controls" style={{ minHeight: scale.size.target, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: scale.space.inset }}>
       {props.headerTrailing}
     </View>}
-    <View style={{ flexDirection: 'row', borderBottomWidth: canvasStudio ? 0 : 1, borderBottomColor: colors.line, alignItems: 'center', paddingHorizontal: compact ? scale.space.element : scale.space.group, minHeight: canvasStudio ? scale.size.canvasToolbar : scale.size.toolbar }}>
+    <View style={{ flexDirection: 'row', borderBottomWidth: canvasStudio ? 0 : tokens.borderWidth.hairline, borderBottomColor: colors.line, alignItems: 'center', paddingHorizontal: compact ? scale.space.element : scale.space.group, minHeight: canvasStudio ? scale.size.canvasToolbar : scale.size.toolbar }}>
       <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', gap: scale.space.stack }}>
         {props.leadingActions}
-        <View style={{ width: 1, height: 22, backgroundColor: colors.line, marginHorizontal: 8 }} />
+        <View style={{ width: tokens.borderWidth.hairline, height: tokens.spacing.off22, backgroundColor: colors.line, marginHorizontal: tokens.spacing.fixedElement }} />
         {button('Undo', () => { void perform('Undo', props.onUndo); }, false, props.busy, true, true, 'undo', false, 'workspace-undo', withShortcut('Undo', 'undo', applePlatform))}
         {button('Redo', () => { void perform('Redo', props.onRedo); }, false, props.busy, true, true, 'redo', false, 'workspace-redo', withShortcut('Redo', 'redo', applePlatform))}
       </ScrollView>
@@ -301,17 +302,17 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
         if (id === 'reset') store.getState().reset();
         if (id === 'refresh') void perform('Refresh', props.onRefresh);
         if (id === 'shortcuts') ui.setState({ shortcutsOpen: true });
-      }}><View style={{ minHeight: scale.size.target, minWidth: scale.size.target, paddingHorizontal: scale.space.element + 2, justifyContent: 'center' }}><Text style={{ color: colors.text, fontSize: 12 }}>Workspace</Text></View></Menu>
+      }}><View style={{ minHeight: scale.size.target, minWidth: scale.size.target, paddingHorizontal: scale.space.element + tokens.spacing.off2, justifyContent: 'center' }}><Text style={{ color: colors.text, fontSize: tokens.text.label }}>Workspace</Text></View></Menu>
     </View>
-    {arranging && <View style={{ flexDirection: 'row', backgroundColor: colors.soft, paddingHorizontal: scale.space.group, alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: colors.accent, fontSize: 11 }}>Drag a panel to an edge, or use its move controls.</Text>{button('Done arranging', () => { ui.setState({ arranging: false }); store.getState().cancelDrag(); })}</View>}
-    {shortcutsOpen && <View testID="workspace-shortcuts" accessibilityLabel="Keyboard shortcuts" style={{ position: 'absolute', zIndex: 30, top: (canvasStudio ? scale.size.canvasHeader + scale.size.canvasToolbar : scale.size.header + scale.size.toolbar) + scale.space.element, right: scale.space.group, width: 300, maxWidth: '90%', padding: scale.space.group, gap: scale.space.element, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.controlBorder, borderRadius: scale.radius.panel, boxShadow: '0 6px 20px #00000030' }}>
+    {arranging && <View style={{ flexDirection: 'row', backgroundColor: colors.soft, paddingHorizontal: scale.space.group, alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: colors.accent, fontSize: tokens.text.off11 }}>Drag a panel to an edge, or use its move controls.</Text>{button('Done arranging', () => { ui.setState({ arranging: false }); store.getState().cancelDrag(); })}</View>}
+    {shortcutsOpen && <View testID="workspace-shortcuts" accessibilityLabel="Keyboard shortcuts" style={{ position: 'absolute', zIndex: 30, top: (canvasStudio ? scale.size.canvasHeader + scale.size.canvasToolbar : scale.size.header + scale.size.toolbar) + scale.space.element, right: scale.space.group, width: 300, maxWidth: '90%', padding: scale.space.group, gap: scale.space.element, backgroundColor: colors.raised, borderWidth: tokens.borderWidth.hairline, borderColor: colors.controlBorder, borderRadius: scale.radius.panel, boxShadow: '0 6px 20px #00000030' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text accessibilityRole="header" style={{ color: colors.text, fontSize: scale.type.body, fontWeight: '600' }}>Keyboard shortcuts</Text>
+        <Text accessibilityRole="header" style={{ color: colors.text, fontSize: scale.type.body, fontWeight: tokens.fontWeight.semibold }}>Keyboard shortcuts</Text>
         {button('Close shortcuts', () => ui.setState({ shortcutsOpen: false }), false, false, true, true, 'close', false, 'workspace-shortcuts-close')}
       </View>
-      {STUDIO_SHORTCUTS.filter(item => item.shortcut !== 'open' || props.onOpen).map(item => <View key={item.shortcut} accessible accessibilityLabel={withShortcut(item.label, item.shortcut, applePlatform)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: scale.space.inset, minHeight: 28, alignItems: 'center' }}>
+      {STUDIO_SHORTCUTS.filter(item => item.shortcut !== 'open' || props.onOpen).map(item => <View key={item.shortcut} accessible accessibilityLabel={withShortcut(item.label, item.shortcut, applePlatform)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: scale.space.inset, minHeight: tokens.spacing.off28, alignItems: 'center' }}>
         <Text style={{ color: colors.text, fontSize: scale.type.label }}>{item.label}</Text>
-        <View style={{ paddingHorizontal: scale.space.element, paddingVertical: 2, borderWidth: 1, borderColor: colors.controlBorder, borderRadius: scale.radius.control, backgroundColor: colors.base }}>
+        <View style={{ paddingHorizontal: scale.space.element, paddingVertical: tokens.spacing.off2, borderWidth: tokens.borderWidth.hairline, borderColor: colors.controlBorder, borderRadius: scale.radius.control, backgroundColor: colors.base }}>
           <Text style={{ color: colors.text, fontSize: scale.type.label, fontFamily: scale.font.mono }}>{shortcutLabel(item.shortcut, applePlatform)}</Text>
         </View>
       </View>)}
@@ -327,26 +328,26 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
         </View>
         {dockView('right', { width: `${layout.sizes.rightFraction * 100}%` })}
         {/* Sized by its buttons, so grown text widens the column and the stage gives way, rather than the buttons spilling over the stage. */}
-        {canvasStudio && !compact && <View accessibilityLabel="Studio panels" style={{ minWidth: scale.size.canvasRail, paddingHorizontal: 3, alignItems: 'center', gap: scale.space.stack, paddingTop: scale.space.inset, backgroundColor: colors.deep }}>
-          <View style={{ paddingVertical: 4, gap: 2, backgroundColor: colors.base, borderWidth: 1, borderColor: colors.controlBorder, borderRadius: scale.radius.control }}>
+        {canvasStudio && !compact && <View accessibilityLabel="Studio panels" style={{ minWidth: scale.size.canvasRail, paddingHorizontal: tokens.spacing.off3, alignItems: 'center', gap: scale.space.stack, paddingTop: scale.space.inset, backgroundColor: colors.deep }}>
+          <View style={{ paddingVertical: tokens.spacing.fixedStack, gap: tokens.spacing.off2, backgroundColor: colors.base, borderWidth: tokens.borderWidth.hairline, borderColor: colors.controlBorder, borderRadius: scale.radius.control }}>
             {(['properties', 'actions', 'history'] as const).map(id => button(panelNames[id]!, () => action(id, layout.collapsed.includes(id) ? 'activate' : 'collapse'), !layout.collapsed.includes(id), false, true, true, panelIcons[id], false, `rail-${id}`))}
           </View>
         </View>}
       </View>
       {dockView('bottom', { height: `${layout.sizes.bottomFraction * 100}%` })}
-      {layout.floating.filter(f => !layout.collapsed.includes(f.panelId)).map(f => <View key={f.panelId} style={{ position: 'absolute', left: `${f.rect.x * 100}%`, top: `${f.rect.y * 100}%`, width: `${f.rect.width * 100}%`, height: `${f.rect.height * 100}%`, borderWidth: 1, borderColor: colors.accent, borderRadius: scale.radius.panel, overflow: 'hidden' }}>{renderPanel(f.panelId)}</View>)}
-      {drag?.preview && <View pointerEvents="none" testID="dock-preview" style={{ position: 'absolute', left: drag.preview.rect.x - hostRect.current.x, top: drag.preview.rect.y - hostRect.current.y, width: drag.preview.rect.width, height: drag.preview.rect.height, backgroundColor: colors.accent + '30', borderColor: colors.accent, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.text }}>{`Drop to dock ${drag.preview.dock === 'bottom' ? 'at the bottom' : `on the ${drag.preview.dock}`}`}</Text></View>}
-      {drag && <View style={{ position: 'absolute', alignSelf: 'center', top: 8, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.accent, borderRadius: scale.radius.control }}>{button('Cancel move', () => store.getState().cancelDrag())}</View>}
+      {layout.floating.filter(f => !layout.collapsed.includes(f.panelId)).map(f => <View key={f.panelId} style={{ position: 'absolute', left: `${f.rect.x * 100}%`, top: `${f.rect.y * 100}%`, width: `${f.rect.width * 100}%`, height: `${f.rect.height * 100}%`, borderWidth: tokens.borderWidth.hairline, borderColor: colors.accent, borderRadius: scale.radius.panel, overflow: 'hidden' }}>{renderPanel(f.panelId)}</View>)}
+      {drag?.preview && <View pointerEvents="none" testID="dock-preview" style={{ position: 'absolute', left: drag.preview.rect.x - hostRect.current.x, top: drag.preview.rect.y - hostRect.current.y, width: drag.preview.rect.width, height: drag.preview.rect.height, backgroundColor: colors.accent + '30', borderColor: colors.accent, borderWidth: tokens.borderWidth.strong, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.text }}>{`Drop to dock ${drag.preview.dock === 'bottom' ? 'at the bottom' : `on the ${drag.preview.dock}`}`}</Text></View>}
+      {drag && <View style={{ position: 'absolute', alignSelf: 'center', top: tokens.spacing.fixedElement, backgroundColor: colors.raised, borderWidth: tokens.borderWidth.hairline, borderColor: colors.accent, borderRadius: scale.radius.control }}>{button('Cancel move', () => store.getState().cancelDrag())}</View>}
     </View>
     </View>
-    {compact && !canvasStudio && <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.base, paddingBottom: 6 }}>
+    {compact && !canvasStudio && <View style={{ flexDirection: 'row', borderTopWidth: tokens.borderWidth.hairline, borderTopColor: colors.line, backgroundColor: colors.base, paddingBottom: tokens.spacing.off6 }}>
       {PANEL_IDS.map(id => <View key={id} style={{ flex: 1, alignItems: 'center' }}>
         {button(panelNames[id]!, () => action(id, layout.collapsed.includes(id) ? 'activate' : 'collapse'), !layout.collapsed.includes(id), false, true, true, panelIcons[id], false, `bar-${id}`)}
         <Text aria-hidden style={{ color: layout.collapsed.includes(id) ? colors.muted : colors.accent, fontSize: scale.type.caption }}>{panelNames[id]}</Text>
       </View>)}
     </View>}
-    {(!canvasStudio || props.error || layoutError || (!!operationStatus && status === operationStatus)) && <View style={{ minHeight: scale.size.status, paddingHorizontal: scale.space.group, paddingVertical: scale.space.element / 2 + 2, borderTopWidth: 1, borderTopColor: colors.line, ...(canvasStudio ? { position: 'absolute', left: 76, right: 76, bottom: 84, zIndex: 20, backgroundColor: colors.raised, borderRadius: scale.radius.control, borderWidth: 1, borderColor: colors.controlBorder, boxShadow: '0 4px 16px #00000030' } : {}) }}>
-      {props.error || layoutError ? <ErrorMessage surface="night" message={props.error || layoutErrorMessage(layoutError ?? '')} /> : <Text accessibilityLiveRegion="polite" selectable style={{ color: colors.muted, fontSize: 11 }}>{status}</Text>}
+    {(!canvasStudio || props.error || layoutError || (!!operationStatus && status === operationStatus)) && <View style={{ minHeight: scale.size.status, paddingHorizontal: scale.space.group, paddingVertical: scale.space.element / 2 + tokens.spacing.off2, borderTopWidth: tokens.borderWidth.hairline, borderTopColor: colors.line, ...(canvasStudio ? { position: 'absolute', left: tokens.spacing.off76, right: tokens.spacing.off76, bottom: tokens.spacing.off84, zIndex: tokens.z.chrome, backgroundColor: colors.raised, borderRadius: scale.radius.control, borderWidth: tokens.borderWidth.hairline, borderColor: colors.controlBorder, boxShadow: tokens.shadow.floatMd } : {}) }}>
+      {props.error || layoutError ? <ErrorMessage surface="night" message={props.error || layoutErrorMessage(layoutError ?? '')} /> : <Text accessibilityLiveRegion="polite" selectable style={{ color: colors.muted, fontSize: tokens.text.off11 }}>{status}</Text>}
     </View>}
   </View>;
 }
@@ -361,7 +362,7 @@ function DragHandle({ id, store, measure, hostRect, blockedRegions, color }: {
     onMove={point => store.getState().previewDrag({ point, host: hostRect.current,
       ...(blockedRegions ? { blockedRegions } : {}) })}
     onCommit={() => { store.getState().commitDrag(); }}
-    onCancel={() => store.getState().cancelDrag()}><ForgeIcon name="menu" size={16} color={color} reducedMotion /></DragGrabHandle>;
+    onCancel={() => store.getState().cancelDrag()}><ForgeIcon name="menu" size={tokens.size.iconSm} color={color} reducedMotion /></DragGrabHandle>;
 }
 
 export { QuillTextEditor, type QuillTextEditorHandle, type QuillTextEditorProps } from './text-editor';
