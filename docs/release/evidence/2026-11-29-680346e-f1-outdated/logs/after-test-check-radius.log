@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: token file, tokens, square corners and listed exemptions pass
+ok 1 - token file, tokens, square corners and listed exemptions pass
+  ---
+  duration_ms: 136.713395
+  type: 'test'
+  ...
+# Subtest: every rule fires on the failing fixture
+ok 2 - every rule fires on the failing fixture
+  ---
+  duration_ms: 119.899524
+  type: 'test'
+  ...
+# Subtest: the token definition must be exactly sm 4 and md 6, and the sheets must carry it
+ok 3 - the token definition must be exactly sm 4 and md 6, and the sheets must carry it
+  ---
+  duration_ms: 100.640843
+  type: 'test'
+  ...
+# Subtest: rounded-lg and larger, side and corner variants included
+ok 4 - rounded-lg and larger, side and corner variants included
+  ---
+  duration_ms: 0.587518
+  type: 'test'
+  ...
+# Subtest: rounded-full needs a marker naming a DIRECTION.md exemption
+ok 5 - rounded-full needs a marker naming a DIRECTION.md exemption
+  ---
+  duration_ms: 0.454803
+  type: 'test'
+  ...
+# Subtest: artwork excuses raw and computed radii but not lg classes, arbitrary classes or variables
+ok 6 - artwork excuses raw and computed radii but not lg classes, arbitrary classes or variables
+  ---
+  duration_ms: 0.337221
+  type: 'test'
+  ...
+# Subtest: value classifiers
+ok 7 - value classifiers
+  ---
+  duration_ms: 0.14696
+  type: 'test'
+  ...
+# Subtest: comments are ignored, strings are not
+ok 8 - comments are ignored, strings are not
+  ---
+  duration_ms: 0.170608
+  type: 'test'
+  ...
+# Subtest: dependencies, build output and tests are not scanned
+ok 9 - dependencies, build output and tests are not scanned
+  ---
+  duration_ms: 84.312058
+  type: 'test'
+  ...
+# Subtest: CLI prints file:line:rule, exits 1, and --json gives per-package counts
+ok 10 - CLI prints file:line:rule, exits 1, and --json gives per-package counts
+  ---
+  duration_ms: 649.516338
+  type: 'test'
+  ...
+# Subtest: scans the same roots as the v1 component scope
+ok 11 - scans the same roots as the v1 component scope
+  ---
+  duration_ms: 0.225953
+  type: 'test'
+  ...
+# Subtest: token-definition checks values, references and the generated sheets
+ok 12 - token-definition checks values, references and the generated sheets
+  ---
+  duration_ms: 732.387703
+  type: 'test'
+  ...
+# Subtest: identifiers, quoted keys, assignments, string props and config objects
+ok 13 - identifiers, quoted keys, assignments, string props and config objects
+  ---
+  duration_ms: 1.331168
+  type: 'test'
+  ...
+# Subtest: a marker counts only in comment text and excuses exactly one violation
+ok 14 - a marker counts only in comment text and excuses exactly one violation
+  ---
+  duration_ms: 0.395528
+  type: 'test'
+  ...
+# Subtest: CSS shorthand of 0 and token parts, and CSS-wide keywords, pass
+ok 15 - CSS shorthand of 0 and token parts, and CSS-wide keywords, pass
+  ---
+  duration_ms: 0.212639
+  type: 'test'
+  ...
+# Subtest: a token mirror must match theme.ts, and an absent mirror is not required
+ok 16 - a token mirror must match theme.ts, and an absent mirror is not required
+  ---
+  duration_ms: 610.305191
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2554.829561

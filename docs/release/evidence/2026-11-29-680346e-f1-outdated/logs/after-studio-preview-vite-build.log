@@ -1,0 +1,368 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "../../packages/ignition/src/host-cli" without a file extension (vite.config.ts:7:25). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 1355 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.56 kB │ gzip:   0.34 kB
+dist/assets/index-Xr68bFJV.css     52.11 kB │ gzip:  10.13 kB
+dist/assets/index-B760Wdxw.js   1,858.38 kB │ gzip: 530.55 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/render/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/render/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/useWindowDimensions/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/useWindowDimensions/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AccessibilityInfo/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AccessibilityInfo/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Appearance/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Appearance/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Animated/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Animated/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AppRegistry/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AppRegistry/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Clipboard/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Clipboard/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AppState/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AppState/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Dimensions/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Dimensions/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AssetRegistry/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/AssetRegistry/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/createElement/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/createElement/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/SectionList/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/SectionList/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Switch/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Switch/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Text/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Text/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TouchableHighlight/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TouchableHighlight/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Picker/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Picker/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/FlatList/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/FlatList/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/CheckBox/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/CheckBox/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TouchableWithoutFeedback/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TouchableWithoutFeedback/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/ScrollView/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/ScrollView/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/ActivityIndicator/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/ActivityIndicator/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TouchableOpacity/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TouchableOpacity/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Image/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Image/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/KeyboardAvoidingView/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/KeyboardAvoidingView/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/useColorScheme/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/useColorScheme/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TextInput/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/TextInput/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Pressable/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Pressable/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Modal/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Modal/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/View/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/View/index.js:12:1 ]
+    │
+ 12 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/useLocaleContext/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/useLocaleContext/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/ProgressBar/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/ProgressBar/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/VirtualizedList/index.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/VirtualizedList/index.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Text/TextAncestorContext.js" may not be preserved when bundling.
+    ╭─[ ../../node_modules/.pnpm/react-native-web@0.21.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-native-web/dist/cjs/exports/Text/TextAncestorContext.js:11:1 ]
+    │
+ 11 │ 'use client';
+    │ ──────┬──────  
+    │       ╰──────── module level directive may not be preserved
+    │ 
+    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+────╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/expo-linear-gradient@58.0.4_expo@58.0.24_react-native@0.88.1_@babel+core@7.29.7_support_a5a14160366d608b721739171635a556/node_modules/expo-linear-gradient/build/LinearGradient.js" may not be preserved when bundling.
+   ╭─[ ../../node_modules/.pnpm/expo-linear-gradient@58.0.4_expo@58.0.24_react-native@0.88.1_@babel+core@7.29.7_support_a5a14160366d608b721739171635a556/node_modules/expo-linear-gradient/build/LinearGradient.js:2:1 ]
+   │
+ 2 │ 'use client';
+   │ ──────┬──────  
+   │       ╰──────── module level directive may not be preserved
+   │ 
+   │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+───╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "../../node_modules/.pnpm/expo-linear-gradient@58.0.4_expo@58.0.24_react-native@0.88.1_@babel+core@7.29.7_support_a5a14160366d608b721739171635a556/node_modules/expo-linear-gradient/build/NativeLinearGradient.web.js" may not be preserved when bundling.
+   ╭─[ ../../node_modules/.pnpm/expo-linear-gradient@58.0.4_expo@58.0.24_react-native@0.88.1_@babel+core@7.29.7_support_a5a14160366d608b721739171635a556/node_modules/expo-linear-gradient/build/NativeLinearGradient.web.js:1:1 ]
+   │
+ 1 │ 'use client';
+   │ ──────┬──────  
+   │       ╰──────── module level directive may not be preserved
+   │ 
+   │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+───╯
+
+✓ built in 1.60s

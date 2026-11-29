@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: rejects mismatched Nitro v1 generator/core/native runtime versions
+ok 1 - rejects mismatched Nitro v1 generator/core/native runtime versions
+  ---
+  duration_ms: 2.292844
+  type: 'test'
+  ...
+# Subtest: stable Nitro 0.x in isolated legacy package isn't confused with v1
+ok 2 - stable Nitro 0.x in isolated legacy package isn't confused with v1
+  ---
+  duration_ms: 1.364662
+  type: 'test'
+  ...
+# Subtest: rejects moving version ranges and unpinned baselines
+ok 3 - rejects moving version ranges and unpinned baselines
+  ---
+  duration_ms: 0.308869
+  type: 'test'
+  ...
+# Subtest: identifies latest published v1 alpha independent of stable 0.x releases
+ok 4 - identifies latest published v1 alpha independent of stable 0.x releases
+  ---
+  duration_ms: 0.347386
+  type: 'test'
+  ...
+# Subtest: rejects range specifiers that would float to another v1 nightly
+ok 5 - rejects range specifiers that would float to another v1 nightly
+  ---
+  duration_ms: 0.626791
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91.230676

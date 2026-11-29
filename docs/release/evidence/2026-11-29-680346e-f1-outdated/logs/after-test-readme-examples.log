@@ -1,0 +1,128 @@
+warning: unused doc comment
+   --> packages/cadence/rust/src/lib.rs:727:13
+    |
+727 | /             /// Split a clip at an absolute timeline tick strictly inside it.
+728 | |             /// The left half keeps the id; the right half gets a new id and
+729 | |             /// copies gain/mute. Notes are clip-relative: a note entirely on
+730 | |             /// one side moves or stays; a note spanning the split point is
+731 | |             /// cut into two notes at the boundary (same pitch/velocity/
+732 | |             /// channel, no overlap, no zero-length piece).
+    | |___________________________________________________________^
+733 | /             "splitClip" => {
+734 | |                 let id = req_u64(p, "id")?;
+735 | |                 let at = req_ticks(p, "at_ticks")?;
+736 | |                 let (ti, ci) = self
+...   |
+787 | |                 Ok(Self::changed(json!({ "left_id": id, "right_id": right_id })))
+788 | |             }
+    | |_____________- rustdoc does not generate documentation for match arms
+    |
+    = help: use `//` for a plain comment
+    = note: `#[warn(unused_doc_comments)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `B64_ALPHABET` is never used
+   --> packages/cadence/rust/src/lib.rs:267:7
+    |
+267 | const B64_ALPHABET: &[u8; 64] =
+    |       ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `base64_encode` is never used
+   --> packages/cadence/rust/src/lib.rs:270:4
+    |
+270 | fn base64_encode(bytes: &[u8]) -> String {
+    |    ^^^^^^^^^^^^^
+
+warning: `cadence-engine` (lib) generated 3 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+
+ RUN  v5.1.2 <checkout>/packages/ignition
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:14
+   Duration  366ms (tests 49%, transform 38%, import 10%, worker 3%)
+
+
+ RUN  v5.1.2 <checkout>/packages/prism
+
+
+ RUN  v5.1.2 <checkout>/packages/folio
+
+
+ RUN  v5.1.2 <checkout>/packages/splice
+
+
+ RUN  v5.1.2 <checkout>/packages/cadence
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:14
+   Duration  427ms (tests 61%, transform 29%, import 8%, worker 2%)
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:14
+   Duration  544ms (tests 73%, transform 18%, import 7%, worker 1%)
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:14
+   Duration  466ms (tests 71%, transform 19%, import 9%, worker 1%)
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:14
+   Duration  605ms (tests 68%, transform 24%, import 7%, worker 1%)
+
+
+ RUN  v5.1.2 <checkout>/packages/pitch
+
+
+ RUN  v5.1.2 <checkout>/packages/tally
+
+
+ RUN  v5.1.2 <checkout>/packages/quill
+
+
+ RUN  v5.1.2 <checkout>/packages/telemetry
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:15
+   Duration  497ms (tests 65%, transform 25%, import 9%, worker 1%)
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:15
+   Duration  391ms (tests 60%, transform 30%, import 9%, worker 1%)
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:15
+   Duration  475ms (tests 56%, transform 30%, import 13%, worker 1%)
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:39:15
+   Duration  487ms (tests 55%, transform 34%, import 8%, worker 3%)
+
+
+ RUN  v5.1.2 <checkout>
+
+
+ Test Files  5 passed (5)
+      Tests  5 passed (5)
+   Start at  21:39:16
+   Duration  620ms (tests 70%, transform 17%, import 10%, worker 3%)
+

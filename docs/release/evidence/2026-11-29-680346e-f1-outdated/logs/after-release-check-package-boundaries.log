@@ -1,0 +1,4 @@
+Ignition and seven headless public engines have no UI/renderer/Moyo production dependencies.
+1134 react-native/default export entries across 25 packages reach no Node builtin and no ES-module require().
+4 built entries not checked because lib/ is not built; run turbo run build, then pass --built.
+This check does not validate generated native code, release tarballs, licenses or npm latest.

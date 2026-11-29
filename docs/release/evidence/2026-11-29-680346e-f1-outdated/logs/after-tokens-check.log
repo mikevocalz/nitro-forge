@@ -1,0 +1,6 @@
+map tokens checked: 212; already in the old CSS (not re-declared): 17
+not declared, no value in the repo: --ease-standard, --ease-emphasized, --ease-linear, --ease-instant
+not declared, empty value: --shadow-instrument-optics-dial
+off-scale twins minted from migration rows (absent from map tokens[]): 48
+declarations: shared 189, dark 71, light 71
+tokens.ts matches tokens.map.json

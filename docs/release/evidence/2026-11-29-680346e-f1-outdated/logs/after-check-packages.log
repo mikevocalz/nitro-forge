@@ -1,0 +1,83 @@
+
+== Package set
+release:  @nitro-forge/ignition, @nitro-forge/prism, @nitro-forge/cadence, @nitro-forge/splice, @nitro-forge/folio, @nitro-forge/pitch, @nitro-forge/tally, @nitro-forge/quill
+deferred: @nitro-forge/design (Newer studio adapter; the v1 release train names seven engines only.)
+deferred: @nitro-forge/draft (Newer studio adapter; the v1 release train names seven engines only.)
+deferred: @nitro-forge/motion (Newer studio adapter; the v1 release train names seven engines only.)
+deferred: @nitro-forge/photo (Newer studio adapter; the v1 release train names seven engines only.)
+deferred: @nitro-forge/scene (Newer studio adapter; the v1 release train names seven engines only.)
+deferred: @nitro-forge/telemetry (Not named in the v1 release train.)
+
+== Boundary check
+Ignition and seven headless public engines have no UI/renderer/Moyo production dependencies.
+1124 react-native/default export entries across 25 packages reach no Node builtin and no ES-module require().
+14 built entries not checked because lib/ is not built; run turbo run build, then pass --built.
+This check does not validate generated native code, release tarballs, licenses or npm latest.
+
+== Build and typecheck
+Scope: 9 of 31 workspace projects
+packages/editor-controls build$ tsc -p tsconfig.build.json
+packages/editor-controls build: Done
+packages/ignition build$ tsc -p tsconfig.build.json
+packages/ignition build: Done
+packages/prism build$ tsc -p tsconfig.build.json
+packages/splice build$ tsc -p tsconfig.build.json
+packages/folio build$ tsc -p tsconfig.build.json
+packages/cadence build$ tsc -p tsconfig.build.json
+packages/folio build: Done
+packages/pitch build$ tsc -p tsconfig.build.json
+packages/cadence build: Done
+packages/tally build$ tsc -p tsconfig.build.json
+packages/splice build: Done
+packages/quill build$ tsc -p tsconfig.build.json
+packages/prism build: Done
+packages/quill build: Done
+packages/pitch build: Done
+packages/tally build: Done
+Scope: 8 of 31 workspace projects
+packages/ignition typecheck$ tsc --noEmit -p tsconfig.json
+packages/ignition typecheck: Done
+packages/folio typecheck$ tsc --noEmit -p tsconfig.json
+packages/cadence typecheck$ tsc --noEmit -p tsconfig.json
+packages/splice typecheck$ tsc --noEmit -p tsconfig.json
+packages/prism typecheck$ tsc --noEmit -p tsconfig.json
+packages/prism typecheck: Done
+packages/pitch typecheck$ tsc --noEmit -p tsconfig.json
+packages/splice typecheck: Done
+packages/tally typecheck$ tsc --noEmit -p tsconfig.json
+packages/folio typecheck: Done
+packages/quill typecheck$ tsc --noEmit -p tsconfig.json
+packages/cadence typecheck: Done
+packages/pitch typecheck: Done
+packages/tally typecheck: Done
+packages/quill typecheck: Done
+
+== Boundary check, including the built lib/ entries
+Ignition and seven headless public engines have no UI/renderer/Moyo production dependencies.
+1124 react-native/default export entries across 25 packages reach no Node builtin and no ES-module require().
+14 built entries not checked because lib/ is not built; run turbo run build, then pass --built.
+This check does not validate generated native code, release tarballs, licenses or npm latest.
+
+== Pack into dist/release
+ok   nitro-forge-ignition-0.1.0.tgz  200 files  116578 bytes
+ok   nitro-forge-prism-0.1.0.tgz  29 files  39627 bytes
+ok   nitro-forge-cadence-0.1.0.tgz  33 files  44281 bytes
+ok   nitro-forge-splice-0.1.0.tgz  18 files  30439 bytes
+ok   nitro-forge-folio-0.1.0.tgz  23 files  41142 bytes
+ok   nitro-forge-pitch-0.1.0.tgz  13 files  45975 bytes
+ok   nitro-forge-tally-0.1.0.tgz  23 files  59998 bytes
+ok   nitro-forge-quill-0.1.0.tgz  24 files  68233 bytes
+
+== SHA256SUMS
+517ef938a1f07e2d625264a9075e2971744e6ebdbbf16f6d2c7992b021866e82  nitro-forge-cadence-0.1.0.tgz
+22016063f570551e8eb75eeadb3608b8a17189d9c9641aa045f89e570eae70dd  nitro-forge-folio-0.1.0.tgz
+6035fcb3d84e96052fd0c5cf8375837075082eb19c51cd3c6eee843581c2958a  nitro-forge-ignition-0.1.0.tgz
+5885aaa65b4f617c1262c37e6f5c4901044a487fb30b76626874326b0475128b  nitro-forge-pitch-0.1.0.tgz
+776d532711b63abe570895d38c9213f6cb4ff70e5396fea7ce8f1bd781b1477f  nitro-forge-prism-0.1.0.tgz
+b7e2b28abec9bfb9d010404d1704a3ad429df4d967e1c66840b5e198f316943f  nitro-forge-quill-0.1.0.tgz
+d5188f7ed57ccd92aafe70a1f3d21401ec3e87dadc82658d8be0f89274d46a59  nitro-forge-splice-0.1.0.tgz
+d13df541391b09b2802491284e129731e88b687a64c5b7a328df4b414123ce1b  nitro-forge-tally-0.1.0.tgz
+
+Ignition Rust static libraries (native/): not packed. Native iOS/Android builds from these tarballs are NOT verified here.
+
+check:packages passed: 8 tarballs and SHA256SUMS in dist/release

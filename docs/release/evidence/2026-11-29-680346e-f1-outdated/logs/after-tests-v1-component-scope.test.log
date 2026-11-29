@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: maps aliases, namespaces, re-exports, slots and platform variants to ledger rows
+ok 1 - maps aliases, namespaces, re-exports, slots and platform variants to ledger rows
+  ---
+  duration_ms: 20.47167
+  type: 'test'
+  ...
+# Subtest: a lowercase call into a source module is a call hit, whatever the casing
+ok 2 - a lowercase call into a source module is a call hit, whatever the casing
+  ---
+  duration_ms: 4.595745
+  type: 'test'
+  ...
+# Subtest: a type-only import or typeof position is not a hit
+ok 3 - a type-only import or typeof position is not a hit
+  ---
+  duration_ms: 2.718547
+  type: 'test'
+  ...
+# Subtest: a value passed along is a call hit, and expo-controls subpaths resolve under src/components
+ok 4 - a value passed along is a call hit, and expo-controls subpaths resolve under src/components
+  ---
+  duration_ms: 2.708796
+  type: 'test'
+  ...
+# Subtest: unknown Tron names are reported with their locations, not dropped
+ok 5 - unknown Tron names are reported with their locations, not dropped
+  ---
+  duration_ms: 3.445406
+  type: 'test'
+  ...
+# Subtest: owner rulings add a basis or a NOT RUN platform, and fail when stale
+ok 6 - owner rulings add a basis or a NOT RUN platform, and fail when stale
+  ---
+  duration_ms: 7.667244
+  type: 'test'
+  ...
+# Subtest: lexical scan ignores comments, generics and closing tags and survives apostrophes in JSX text
+ok 7 - lexical scan ignores comments, generics and closing tags and survives apostrophes in JSX text
+  ---
+  duration_ms: 0.596932
+  type: 'test'
+  ...
+# Subtest: --check passes on fresh output and fails when output or source changes
+ok 8 - --check passes on fresh output and fails when output or source changes
+  ---
+  duration_ms: 9.578629
+  type: 'test'
+  ...
+# Subtest: the committed repository scope is current and partitions the ledger
+ok 9 - the committed repository scope is current and partitions the ledger
+  ---
+  duration_ms: 247.097637
+  type: 'test'
+  ...
+# Subtest: editor-controls subpaths and Tron's relocated precision helpers map to the rows that cite their old Tron paths
+ok 10 - editor-controls subpaths and Tron's relocated precision helpers map to the rows that cite their old Tron paths
+  ---
+  duration_ms: 2.678359
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 411.343196

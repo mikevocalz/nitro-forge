@@ -1,0 +1,13 @@
+Gate Status      Evidence                                              Commit    Reviewer  Title
+------------------------------------------------------------------------------------------------------------
+F1   in-progress docs/release/evidence/2026-11-13-b000c8a/README.md    -         -         Packages updated
+F2   in-progress docs/release/evidence/2026-11-13-6dd7e71/f2-rc2-repin…-         -         Tron pin
+F3   passed      docs/release/evidence/2026-11-23-bbc1863/README.md    bbc1863   R2        Deferred rows
+F4   in-progress design/F4-REFERENCE-DECISION-2026-11-13.md            -         -         App identity and rebranding
+F5   descoped    docs/completion/DECISIONS-2026-11-23-v1-scope.md      -         R1        Desktop target and window chrome
+F6   in-progress -                                                     -         -         Expo consumer path
+F7   in-progress docs/release/evidence/2026-11-13-b000c8a/README.md    -         -         Platform evidence
+F8   in-progress docs/release/evidence/2026-11-13-b000c8a/README.md    -         -         Design pass
+F9   blocked     -                                                     -         -         Release
+
+v1 readiness: candidate (prerelease); 1/8 in-scope gates passed; 1 descoped by owner decision; no gate status changed.
