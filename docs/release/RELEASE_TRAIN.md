@@ -33,9 +33,29 @@
 
 ### npm audit nuances
 - `--registry` reports versions from npm's latest dist-tag; pre-release tags and unusual ranges require human investigation. npm `latest` cannot prove Expo SDK compatibility, native Autolinking, iOS deployment support or exact Dawn binary parity.
-- PR #1 already includes Dependabot config for daily npm/Cargo dependency update **proposals**. Pair Skia and WebGPU updates in one reviewed PR and regenerate `pnpm-lock.yaml`. Don't create a parallel unattended npm update bot here.
+- `.github/dependabot.yml` opens dependency update **proposals** only: npm for the root pnpm workspace (weekly), Cargo (weekly) and GitHub Actions (monthly, SHA pins kept). It merges nothing. The `skia-webgpu` group keeps `react-native-skia` and `react-native-webgpu` in one PR; `nitro-v1` and `metro` group the other families that move as one. Both Skia and WebGPU are patched in `pnpm-workspace.yaml`, so a proposal that bumps them fails `pnpm install --frozen-lockfile` until the patch is moved and `pnpm-lock.yaml` regenerated; that is the review point, not a bug. Whether Dependabot handles the pnpm 12 lockfile is unverified until its first run. Don't create a parallel unattended npm update bot here.
 - Explicitly reject v2 `@shopify/react-native-skia` coinstallation; Skia v3 uses new `react-native-skia` import/Graphite. Expo Go includes v2 and cannot be the proof environment.
 - Do not pin latest package versions in this doc without a registry query and compatibility test. Repeat audit before each release and attach report.
+
+## Required CI check
+
+`.github/workflows/ci.yml` ("CI") is the one workflow with no path filters. It runs on every pull request and on every push to `master`, so each merged commit gets a full post-merge run. Branch protection on `master` should require exactly one check, **`ci-required`**. That job needs every other CI job and fails if any of them failed, was cancelled or was skipped, so adding a job to `needs` is the only change a new required job needs.
+
+| Job | What it runs |
+| --- | --- |
+| `rust` | `cargo test --locked --workspace`, then `cargo test --locked -p nf-raw -p raw-decode -- --ignored` (the LibRaw fixture tests) |
+| `typescript` | Node 24.19.0, pnpm 12.18.0 via corepack, `pnpm install --frozen-lockfile`; `cargo build --locked -p nf-cli -p folio-render -p raw-decode`; `editor-controls` build; `turbo run typecheck` and `turbo run test` (two packages at a time) across every package and app with those scripts, including `packages/scene` and `apps/console`; then a check that the folio-render and raw-decode e2e suites ran with no test skipped |
+| `ci-required` | the gate above |
+
+Third-party inputs the repository does not commit are fetched by `tooling/ci/pinned-sources.sh`, checked against SHA-256 pins, and cached under a key derived from the pins, so a warm cache needs no network:
+
+- LibRaw 0.22.3 (pin in `tooling/raw-prototype/manifest.json`, cross-checked against `rust/nf-raw/build.rs`). It is unpacked into `target/ci-libraw` and passed as `NF_RAW_LIBRAW_DIR`, so `nf-raw`'s build script builds that tree instead of downloading from libraw.org. `build.rs` only checks the version header on that path, so the script verifies the tarball hash first.
+- pdfium chromium/8138 `pdfium-linux-x64.tgz` (the release `rust/folio-render/README.md` pins for macOS), passed as `FOLIO_PDFIUM_LIBRARY`.
+- The CC0 Pentax K-7 DNG fixture (pin in the same manifest), passed as `NF_RAW_TEST_FIXTURE`.
+
+Cargo and pnpm caches are restored on every run and saved only from pushes to `master`. Pull requests cancel their own superseded runs; master runs never cancel each other. The path-filtered workflows remain as focused extra checks and are not required.
+
+Verified before the first run: `cargo test --locked --workspace` (except `nf-raw` and `raw-decode`) and the folio-render Rust and TypeScript e2e suites pass on Linux x64 against that pdfium build; every package typecheck and test passes. Not yet run on Linux: the LibRaw build from `NF_RAW_LIBRAW_DIR`, the `nf-raw`/`raw-decode` fixture tests and the photo `raw.e2e` suite (libraw.org and raw.pixls.us were unreachable from the authoring host). The first CI run is their first Linux run.
 
 ## Role roster and ownership
 
@@ -57,7 +77,7 @@
 ## Release procedure (not yet executed)
 1. Run npm registry audit; classify new stable versions and native graph changes. Handle security updates quickly but not without tests.
 2. Commit audited package manifest and `pnpm-lock.yaml` together. `pnpm install --frozen-lockfile` must pass without ignored peer errors or dual Dawn.
-3. Run `node tooling/release/check-package-boundaries.mjs`, Rust workspace tests, `pnpm -r test`, `pnpm -r typecheck`, package build, source license/SBOM and native codegen.
+3. Confirm `ci-required` passed on the release commit (Rust workspace tests, every package typecheck and test). Then run `node tooling/release/check-package-boundaries.mjs`, package build, source license/SBOM and native codegen.
 4. For each selected engine, verify opening, mutation, undo/redo, NFD1 snapshot, reopen, export and corrupt-source handling through the **release tarball**, not a workspace path.
 5. Validate iOS/Android native development builds on actual hardware, plus web WASM and Skia CanvasKit as appropriate. Verify device availability and list unsupported environments.
 6. Package and install `@nitro-forge/ignition`, one engine and optional UI/render packages into two clean example apps with no monorepo aliases. Confirm host auth/storage remain external dependencies.
@@ -101,10 +121,23 @@ Checked against npm and crates.io on 2026-11-11. Every row is either bumped in t
 | react-native-skia + react-native-webgpu | 3.9.1 + 0.21.0 | 3.10.0 + 0.21.3 | Both move Dawn 157.1.0 to 158.0.0 together; the Graphite/Dawn family needs an iOS and Android build of `apps/example` and NYC-Tron's T1 result on 3.10.0 before it moves. |
 | react-native-svg | 15.16.0 | 15.16.1 | 15.16.1 ships its own `Package.swift`, which collides with the local SwiftPM patch; adopting it needs an iOS SwiftPM build. |
 | react-native-video (vendored `experimental-build-v1.tgz`) | generated with nightly.120 | n/a | Third-party artifact with recorded provenance. A workspace override keeps it on the nightly.136 runtime; regenerating it needs the upstream checkout in `tooling/react-native-video-v1/README.md`. |
-| quick-xml | 0.37.5 | 0.42.0 | RUSTSEC-2026-0194 and -0195 (denial of service). 0.42 changes `name()`, `unescape()` and `decode()`; Tally fails with 12 compile errors and Quill with 29. Needs an engine PR for the XLSX and DOCX readers. |
-| lopdf | 0.36.0 | 0.47.0 | RUSTSEC-2026-0187 (stack overflow on deeply nested objects). 0.47 compiles after 3 call-site fixes but fails 8 of 149 folio-engine tests, including all three encrypted round-trip tests. Needs an engine PR. |
-| zip | 2.6.1 | 9.5.1 | RUSTSEC-2026-0367, -0368, -0369, -0429. All four are in `ZipArchive::extract` / `ZipStreamReader::extract`, which no Forge crate calls (Tally and Quill read entries by name). The 2-to-9 migration goes with the quick-xml engine PR. |
+| chrono (transitive) | 0.4.45 | 0.4.45 | Added 2026-11-28. RUSTSEC-2026-0543 (unmaintained, warning; no fixed version). `pdfium-render` (`folio-render`) depends on chrono with no feature to turn it off, in 0.9.5 and in the latest 0.9.6. `folio-engine` no longer pulls it (lopdf 0.47 with default features off). Ignored in `.cargo/audit.toml` until pdfium-render stops pulling chrono or a maintained release clears the advisory. |
 | harfrust, moxcms, skrifa, rand, sha2, md-5 | current majors | newer majors | Semver-major crate releases; outside `cargo update` and not flagged by `cargo audit`. |
+
+### Released from Held, 2026-11-28
+
+The weekly `Cargo audit` run 45235149877 failed on two new zip 2.6.1 advisories, RUSTSEC-2026-0545 (AES entries read without the authentication check; fixed in 9.0.0) and RUSTSEC-2026-0548 (`ZipStreamReader` trusts local-header names; fixed in 9.0.5), and on the chrono warning above. The zip and quick-xml migrations that were held for an engine PR landed together on `fix/cargo-audit-zip9`. `cargo update -p zip -p quick-xml` was the only lockfile change.
+
+| Dependency | From | To | Notes |
+| --- | --- | --- | --- |
+| zip (`tally-engine`, `quill-engine`) | 2.6.1 | 9.9.0 | Clears RUSTSEC-2026-0367, -0368, -0369, -0429, -0545 and -0548. Default features stay off; only `deflate-flate2-zlib-rs` is enabled, so zopfli leaves the tree. `ZipFile::name()` now returns a `Result`. zip 9 refuses to inflate an entry past its declared size, so a forged central directory now fails the Tally import with `Serialization` instead of reaching the byte cap. |
+| quick-xml (`tally-engine`, `quill-engine`) | 0.37.5 | 0.42.0 | Clears RUSTSEC-2026-0194 and -0195. Names, attribute values and text are `str`; references arrive as `Event::GeneralRef`. The readers rejoin each text run, unescape attribute values with `escape::unescape` (no attribute whitespace normalization, as before), and keep their 0.37 rejection rules. |
+
+### Released from Held: lopdf, 2026-11-28 (`security/v1-importer-fuzzing`)
+
+| Dependency | From | To | Notes |
+| --- | --- | --- | --- |
+| lopdf (`folio-engine`) | 0.36.0 | 0.47.0 | Clears RUSTSEC-2026-0187 (fixed in 0.42). Default features off, so chrono and rayon leave `folio-engine`'s tree. The 8 failing tests and the compile errors had five causes, each fixed in the engine: (1) `get_page_content` no longer returns a `Result`; Folio calls `get_page_content_with_limit` with lopdf's 256 MiB bound. (2) New documents default to an xref stream, and saving one raises the header to 1.5; `new` documents now use a classic xref table, so `markup::shape_version` still owns the header. (3) Concatenated page content now ends each stream with a newline; `has_contents` means "holds a non-whitespace byte". (4) A page-tree kid that is not a typed dictionary is now yielded as a stand-in page, so the structural-op guard also rejects any yielded id that is not a `/Type /Page` dictionary. (5) An encrypted file whose user password is not empty now loads with no objects until it is decrypted; `load::load_pdf` rebuilds the ciphertext object model from the file's own objects, so `open` without a password and `restore` of an encrypted snapshot behave as on 0.36. All 149 folio-engine tests pass. |
 
 ## Skills and standards
 - [No AI Slop](https://github.com/petergyang/no-ai-slop/blob/000650b156983f5159695b441477f4e63b25dc85/skills/no-ai-slop/SKILL.md) + [Everything Claude Code verification loop](https://github.com/WorldFlowAI/everything-claude-code/blob/432485ba6b92c14fb357276a98957f348bcff9ee/skills/verification-loop/SKILL.md).
