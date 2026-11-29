@@ -29,6 +29,12 @@ passed yet.
 - A `cargo audit --deny warnings` CI job (#83).
 - Tally accepts a pivot filter with no values as All. Cadence `detectBeats`
   takes a sensitivity and returns tick markers (#81).
+- `pnpm run check:packages` packs Ignition and the seven engines with
+  `pnpm pack`, checks each tarball and writes `SHA256SUMS`; the release
+  packages declare `files` and the MIT license (#94).
+- cargo-fuzz targets for every untrusted-file importer, run in CI by
+  `.github/workflows/fuzz.yml` (#106).
+- One `ci-required` check over an unfiltered CI workflow (#98).
 
 ### Changed
 
@@ -40,15 +46,22 @@ passed yet.
 - The root README lists the release set, the deferred packages, the supporting
   packages and the apps, and says that `createNitroHost()` is native only;
   Node code uses `CliHost` from `@nitro-forge/ignition/cli`.
+- Forge's corner radii come from the `forgeRadius` tokens (`sm` 4, `md` 6),
+  enforced by `pnpm run check:radius` (#94).
+- Tally and Quill read XLSX and DOCX with zip 9.9 and quick-xml 0.42 (#99);
+  Folio uses lopdf 0.47 (#106).
 
 ### Fixed
 
 - `apps/studio-preview` renders on the web again (#82).
+- Folio: three load bugs found by fuzzing, in xref-stream PDFs, damaged-file
+  recovery and files with a missing catalog or unresolved `/Encrypt` (#106).
 
 ### Security
 
-- Seven advisories are held, each with a reason and a removal condition, in
-  [`.cargo/audit.toml`](.cargo/audit.toml): two in quick-xml 0.37.5, one in
-  lopdf 0.36.0 and four in zip 2.6.1. Any other advisory fails CI.
+- The quick-xml, lopdf and zip advisory ignores are gone (#99, #106). One
+  advisory is held, with its reason and removal condition, in
+  [`.cargo/audit.toml`](.cargo/audit.toml): chrono 0.4.45 (unmaintained),
+  pulled in by pdfium-render. Any other advisory fails CI.
 
 [Unreleased]: https://github.com/mikevocalz/nitro-forge/commits/master

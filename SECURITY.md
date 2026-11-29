@@ -49,7 +49,15 @@ Out of scope:
 `cargo audit --deny warnings` runs in CI
 (`.github/workflows/cargo-audit.yml`). The advisories it is told to ignore
 are listed, each with its reason and the change that removes it, in
-[`.cargo/audit.toml`](.cargo/audit.toml). They cover quick-xml 0.37.5 (used
-by the XLSX and DOCX readers), lopdf 0.36.0 and zip 2.6.1. Any other advisory
-fails the job. The same held dependencies are recorded in
+[`.cargo/audit.toml`](.cargo/audit.toml). One is left: chrono 0.4.45
+(unmaintained), which pdfium-render pulls into `rust/folio-render`. Any other
+advisory fails the job. The same held dependency is recorded in
 [docs/release/RELEASE_TRAIN.md](docs/release/RELEASE_TRAIN.md).
+
+## Fuzzing
+
+The XLSX, DOCX and PDF importers, NFD1 envelope decoding and every engine's
+`restore` have cargo-fuzz targets in `fuzz/`.
+[docs/security/fuzzing.md](docs/security/fuzzing.md) lists them and how to run
+them; `.github/workflows/fuzz.yml` runs them weekly and on pull requests that
+touch an importer.
