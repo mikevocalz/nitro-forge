@@ -1,7 +1,8 @@
 /**
- * `pnpm run check:packages`: typecheck, build (where a package has a build
- * script) and `pnpm pack` every release package, then verify each tarball and
- * write SHA256SUMS. Local files only. It never publishes, tags or uploads.
+ * `pnpm run check:packages`: build (where a package has a build script),
+ * typecheck, boundary-check the built entries and `pnpm pack` every release
+ * package, then verify each tarball and write SHA256SUMS. Local files only.
+ * It never publishes, tags or uploads.
  *
  *   node tooling/release/pack-packages.mjs [--out dist/release]
  */
@@ -46,11 +47,21 @@ step("Boundary check");
 process.stdout.write(run(process.execPath, ["tooling/release/check-package-boundaries.mjs"]));
 
 const filters = RELEASE_PACKAGES.flatMap((n) => ["--filter", manifests[n].name]);
-step("Typecheck and build");
+// Build first, with each package's workspace dependencies ("name..."): the
+// engines' tests typecheck against the editor-controls declarations in dist/,
+// and each engine's lib/ build reads Ignition's built lib/ types.
+const withDependencies = RELEASE_PACKAGES.flatMap((n) => ["--filter", `${manifests[n].name}...`]);
+step("Build and typecheck");
+run("pnpm", [...withDependencies, "run", "--if-present", "build"], { stdio: "inherit" });
 run("pnpm", [...filters, "run", "typecheck"], { stdio: "inherit" });
-run("pnpm", [...filters, "run", "--if-present", "build"], { stdio: "inherit" });
 const unbuilt = RELEASE_PACKAGES.filter((n) => !manifests[n].scripts?.build);
 if (unbuilt.length) console.log(`no build script (TypeScript source ships as-is): ${unbuilt.join(", ")}`);
+
+// Without --built the check covers every lib/ entry that exists, so the release
+// packages just built are checked while unbuilt deferred packages are skipped.
+// A release entry missing from lib/ fails the tarball check below.
+step("Boundary check, including the built lib/ entries");
+process.stdout.write(run(process.execPath, ["tooling/release/check-package-boundaries.mjs"]));
 
 step(`Pack into ${values.out}`);
 rmSync(out, { recursive: true, force: true });
