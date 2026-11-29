@@ -24,14 +24,8 @@ import { gunzipSync, gzipSync } from "node:zlib";
 export const RELEASE_REPO = "mikevocalz/nitro-forge";
 export const FORGE_SCOPE = "@nitro-forge/";
 
-/**
- * Ignition plus the seven headless engines (RELEASE_TRAIN.md invariants). The
- * same list as RELEASE_PACKAGES in PR #94's package-verify.mjs; keep one copy
- * when the two land together.
- */
-export const RELEASE_PACKAGES = Object.freeze([
-  "ignition", "prism", "cadence", "splice", "folio", "pitch", "tally", "quill",
-]);
+/** Ignition plus the seven headless engines; package-verify.mjs keeps the one list. */
+export { RELEASE_PACKAGES } from "./package-verify.mjs";
 
 /** Fields a consumer's installer reads. */
 export const INSTALL_FIELDS = Object.freeze(["dependencies", "peerDependencies", "optionalDependencies"]);

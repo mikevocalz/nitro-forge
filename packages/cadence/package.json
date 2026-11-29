@@ -1,6 +1,7 @@
 {
   "name": "@nitro-forge/cadence",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Nitro-Forge cadence document API.",
   "type": "module",
   "main": "./lib/index.js",
@@ -53,10 +54,6 @@
     "./package.json": "./package.json"
   },
   "sideEffects": false,
-  "files": [
-    "lib",
-    "src"
-  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -74,5 +71,9 @@
     "react": "19.3.1",
     "react-native": "0.88.1",
     "@nitro-forge/editor-controls": "workspace:*"
-  }
+  },
+  "files": [
+    "lib",
+    "src"
+  ]
 }

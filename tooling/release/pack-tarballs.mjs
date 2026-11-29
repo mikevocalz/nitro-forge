@@ -6,9 +6,9 @@
  *
  *   node tooling/release/pack-tarballs.mjs [--out dist/release] [--package prism ...]
  *
- * `packWithTarballDeps` is the one step a pack driver needs: PR #94's
- * pack-packages.mjs can call it in place of its bare `pnpm pack`, before it
- * hashes the tarball into SHA256SUMS.
+ * `packWithTarballDeps` is also the pack step of `pnpm run check:packages`
+ * (pack-packages.mjs), which verifies each rewritten tarball and writes
+ * SHA256SUMS.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";

@@ -1,6 +1,7 @@
 {
   "name": "@nitro-forge/quill",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Nitro-Forge quill document API.",
   "type": "module",
   "main": "./lib/index.js",
@@ -32,11 +33,6 @@
     "./package.json": "./package.json"
   },
   "sideEffects": false,
-  "files": [
-    "lib",
-    "src",
-    "THIRD_PARTY_NOTICES.md"
-  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -51,5 +47,10 @@
     "vitest": "5.1.0",
     "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz",
     "@nitro-forge/editor-controls": "workspace:*"
-  }
+  },
+  "files": [
+    "lib",
+    "src",
+    "THIRD_PARTY_NOTICES.md"
+  ]
 }
