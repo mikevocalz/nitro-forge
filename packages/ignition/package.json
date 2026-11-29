@@ -156,6 +156,8 @@
     "app.plugin.cjs",
     "app.plugin.d.cts",
     "plugin/withForge.cjs",
-    "skills"
+    "skills",
+    "THIRD_PARTY_NOTICES.md",
+    "licenses"
   ]
 }

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "decisionDate": "2026-11-13",
+  "packages": [
+    "ignition",
+    "prism",
+    "cadence",
+    "splice",
+    "folio",
+    "pitch",
+    "tally",
+    "quill"
+  ],
+  "deferred": [
+    "photo",
+    "motion",
+    "design",
+    "draft",
+    "scene"
+  ],
+  "deferralReason": "Owner approved the seven named v1 studios; the five newer adapters are deferred. Native engine registrations remain intact.",
+  "androidAbis": [
+    "armeabi-v7a",
+    "arm64-v8a",
+    "x86",
+    "x86_64"
+  ],
+  "iosArchitectures": [
+    "arm64-device",
+    "arm64-simulator",
+    "x86_64-simulator"
+  ],
+  "runtime": {
+    "expo": "58.0.24",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
+    "react-native-nitro-modules": "1.0.0-alpha.nightly.138.g43e09c161101",
+    "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101"
+  },
+  "nativeFirstPartyPaths": [
+    "rust/nf-sys",
+    "rust/ignition-core",
+    "packages/prism/rust",
+    "packages/cadence/rust",
+    "packages/splice/rust",
+    "packages/folio/rust",
+    "packages/pitch/rust",
+    "packages/tally/rust",
+    "packages/quill/rust",
+    "packages/photo/rust",
+    "packages/motion/rust",
+    "packages/design/rust",
+    "packages/draft/rust",
+    "packages/scene/rust"
+  ],
+  "nativeLicenseSupplements": [
+    {
+      "crate": "alloc-stdlib@0.2.4",
+      "from": "alloc-no-stdlib@2.0.4",
+      "path": "LICENSE",
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "reason": "alloc-stdlib's crate archive ships no license text. It is published from the same repository by the same author as alloc-no-stdlib, whose locked archive carries that repository's BSD-3-Clause LICENSE."
+    }
+  ]
+}
