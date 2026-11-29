@@ -33,6 +33,7 @@
     "test:validate-v1": "node --test tooling/validate-v1.test.mjs",
     "check:packages": "node tooling/release/pack-packages.mjs",
     "test:packages": "node --test tooling/release/package-verify.test.mjs",
+    "test:readme-examples": "node tooling/readme-example.mjs --check && cargo build --locked -p nf-cli && pnpm --filter @nitro-forge/ignition --filter @nitro-forge/prism --filter @nitro-forge/cadence --filter @nitro-forge/splice --filter @nitro-forge/folio --filter @nitro-forge/pitch --filter @nitro-forge/tally --filter @nitro-forge/quill --filter @nitro-forge/telemetry exec vitest run tests/readme-example.e2e.test.ts && vitest run --config tooling/completion-backends.vitest.config.mjs readme-example",
     "test:docs-examples": "cargo build --locked -p nf-cli && tsc -p tooling/docs/examples/tsconfig.json && vitest run --config tooling/docs/examples.vitest.config.mjs",
     "tokens:check": "node tooling/codemod/check-token-map.mjs",
     "tokens:tokenize": "node tooling/codemod/tokenize.mjs",
