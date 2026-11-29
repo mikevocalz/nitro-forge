@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { candidate } from './candidate-manifest.mjs';
 import { assertInstalledInside, checkExports, checkSourceClosure, files, hash, inside, requireDisk } from './archive-files.mjs';
 import { unpackArchive, verifyRegistrySource } from './unpack-archive.mjs';
 import { fileURLToPath } from 'node:url';
-import { checkLicenseMembers, checkProducerSources, licenseSupplement, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
+import { checkLicenseMembers, checkProducerSources, isLicenseMaterialPath, licenseSupplement, lockChecksums, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
 import { DEFERRED_PACKAGES, RELEASE_PACKAGES } from './package-verify.mjs';
 
 function fixture(t) {
@@ -347,8 +348,60 @@ test('a crate without license text borrows it only from a pinned sibling crate i
   assert.throws(() => licenseSupplement([{ ...entry, sha256: 'latest' }], pkg, [pkg, sibling]), /pinned sha256/);
   assert.throws(() => licenseSupplement([entry, entry], pkg, [pkg, sibling]), /Duplicate/);
   assert.throws(() => licenseSupplement([entry], { ...pkg, source: undefined }, [pkg, sibling]), /registry crates/);
+  assert.throws(() => licenseSupplement([{ ...entry, from: entry.crate }], pkg, [pkg, sibling]), /cannot borrow from itself/);
 });
-test('every recorded license supplement still names a locked closure crate without its own text', () => {
+test('a packed license supplement is bound to the sibling crate\'s locked archive member and repository', t => {
+  // Synthetic structural packet only; no native license or compatibility proof.
+  const root = fixture(t), packetRoot = resolve(root, 'native/licenses');
+  const repository = fileURLToPath(new URL('../../', import.meta.url));
+  mkdirSync(resolve(root, 'licenses'), { recursive: true });
+  cpSync(resolve(repository, 'LICENSE'), resolve(root, 'LICENSE'));
+  cpSync(resolve(repository, 'packages/ignition/licenses/Nitro-MIT.txt'), resolve(root, 'licenses/Nitro-MIT.txt'));
+  writeFileSync(resolve(root, 'THIRD_PARTY_NOTICES.md'), 'Synthetic packet test only');
+  const material = (path, bytes) => {
+    mkdirSync(resolve(packetRoot, path, '..'), { recursive: true });
+    writeFileSync(resolve(packetRoot, path), bytes);
+    return { path, sha256: hash(resolve(packetRoot, path)) };
+  };
+  const source = 'registry+https://github.com/rust-lang/crates.io-index', upstream = 'https://github.com/example/alloc';
+  const nf = material('components/nf/Cargo.toml', 'synthetic original manifest');
+  const crateB = material('sources/b-1.0.0.crate', 'synthetic sibling source bytes');
+  const crateA = material('sources/a-1.0.0.crate', 'synthetic borrower source bytes');
+  const text = material('components/b-1.0.0/LICENSE', 'synthetic sibling notice');
+  const borrowed = material('components/a-1.0.0/supplement/b-1.0.0/LICENSE', 'synthetic sibling notice');
+  const other = material('components/a-1.0.0/supplement/b-1.0.0/OTHER', 'synthetic unrelated text');
+  const lock = material('Cargo.lock', `version = 4\n\n[[package]]\nname = "a"\nversion = "1.0.0"\nsource = "${source}"\nchecksum = "${crateA.sha256}"\n\n[[package]]\nname = "b"\nversion = "1.0.0"\nsource = "${source}"\nchecksum = "${crateB.sha256}"\n`);
+  const hashesB = { archiveSha256: crateB.sha256, files: { LICENSE: text.sha256, 'src/lib.rs': 'e'.repeat(64) } };
+  const hashesA = { archiveSha256: crateA.sha256, files: { 'src/lib.rs': 'f'.repeat(64) } };
+  const inventoryB = material('components/b-1.0.0/source-checksums.json', JSON.stringify(hashesB));
+  const inventoryA = material('components/a-1.0.0/source-checksums.json', JSON.stringify(hashesA));
+  const toolchain = ['LICENSE-MIT', 'LICENSE-APACHE', 'COPYRIGHT', 'COPYRIGHT-library.html'].map(name => material(`rust-toolchain/${name}`, 'synthetic toolchain notice'));
+  const producers = [{ id: 'a', checksum: crateA.sha256, files: hashesA.files }, { id: 'b', checksum: crateB.sha256, files: hashesB.files }];
+  const packet = { schemaVersion: 1, sourceCommit: 'a'.repeat(40), originalLicenseSha256: hash(resolve(root, 'LICENSE')), cargoLockSha256: lock.sha256,
+    files: [nf, crateA, crateB, text, borrowed, other, lock, inventoryA, inventoryB, ...toolchain], toolchain: syntheticToolchain(toolchain),
+    producerRegistrySources: { apple: structuredClone(producers), android: structuredClone(producers) },
+    resolvedGraph: { packages: [{ id: 'nf', name: 'nf-sys', source: null, license: 'MIT' }, { id: 'a', name: 'a', version: '1.0.0', source, license: 'BSD-3-Clause' }, { id: 'b', name: 'b', version: '1.0.0', source, license: 'BSD-3-Clause' }],
+      resolve: { nodes: [{ id: 'nf', deps: [{ pkg: 'a', dep_kinds: [{ kind: null }] }] }, { id: 'a', deps: [{ pkg: 'b', dep_kinds: [{ kind: null }] }] }, { id: 'b', deps: [] }] } },
+    components: [{ id: 'nf', licenseExpression: 'MIT', materials: [nf] },
+      { id: 'a', repository: upstream, checksum: crateA.sha256, licenseExpression: 'BSD-3-Clause', notices: [borrowed], licenseSupplement: { from: 'b', path: 'LICENSE', sha256: borrowed.sha256, reason: 'synthetic' }, materials: [crateA, borrowed, inventoryA] },
+      { id: 'b', repository: upstream, checksum: crateB.sha256, licenseExpression: 'BSD-3-Clause', notices: [text], materials: [crateB, text, inventoryB] }],
+  };
+  const check = () => { writeFileSync(resolve(packetRoot, 'provenance.json'), JSON.stringify(packet)); checkLicenseMembers(root, { name: '@nitro-forge/ignition', license: 'MIT' }, packet.originalLicenseSha256, packet.sourceCommit); };
+  check();
+  const borrower = packet.components[1];
+  borrower.repository = 'https://github.com/example/other';
+  assert.throws(check, /same repository/);
+  borrower.repository = upstream;
+  borrower.licenseSupplement.from = 'a';
+  assert.throws(check, /own crate/);
+  borrower.licenseSupplement.from = 'b';
+  // Self-consistent packet text that is not the sibling's archive member.
+  borrower.notices = [other];
+  borrower.materials = [crateA, other, inventoryA];
+  borrower.licenseSupplement.sha256 = other.sha256;
+  assert.throws(check, /sibling's locked archive member/);
+});
+test('every recorded license supplement still names a pair of crates locked in Cargo.lock', () => {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const inventory = JSON.parse(readFileSync(resolve(root, 'tooling/release/package-inventory.json'), 'utf8'));
   const lock = readFileSync(resolve(root, 'Cargo.lock'), 'utf8');
@@ -358,4 +411,33 @@ test('every recorded license supplement still names a locked closure crate witho
       assert.ok(lock.includes(`name = "${name}"\nversion = "${version}"`), `License supplement names ${id}, which Cargo.lock does not lock`);
     }
   }
+});
+test('locked supplement archives, when cached, lack their own text and carry the pinned sibling bytes', t => {
+  // Reads Cargo's verified registry cache only; skipped where it was never fetched.
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const inventory = JSON.parse(readFileSync(resolve(root, 'tooling/release/package-inventory.json'), 'utf8'));
+  const checksums = lockChecksums(readFileSync(resolve(root, 'Cargo.lock'), 'utf8'));
+  const cacheRoot = resolve(process.env.CARGO_HOME ?? resolve(process.env.HOME ?? '/nonexistent', '.cargo'), 'registry/cache');
+  const source = 'registry+https://github.com/rust-lang/crates.io-index';
+  const caches = existsSync(cacheRoot) ? readdirSync(cacheRoot).filter(dir => dir.startsWith('index.crates.io-')).map(dir => resolve(cacheRoot, dir)) : [];
+  const locate = id => {
+    const [name, version] = id.split('@');
+    const archive = caches.map(dir => resolve(dir, `${name}-${version}.crate`)).find(existsSync);
+    return archive && { archive, prefix: `${name}-${version}`, sha256: checksums.get(`${name}@${version}|${source}`) };
+  };
+  let checked = 0;
+  for (const entry of inventory.nativeLicenseSupplements ?? []) {
+    const crate = locate(entry.crate), from = locate(entry.from);
+    if (!crate || !from) continue;
+    for (const locked of [crate, from]) assert.equal(hash(locked.archive), locked.sha256, `Cached archive differs from Cargo.lock: ${locked.prefix}`);
+    const members = archive => execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' }).trimEnd().split('\n');
+    const own = members(crate.archive).map(name => name.slice(crate.prefix.length + 1)).filter(isLicenseMaterialPath);
+    assert.deepEqual(own, [], `${entry.crate} now ships its own license text; drop its supplement`);
+    const member = `${from.prefix}/${entry.path}`;
+    assert.ok(members(from.archive).includes(member), `${entry.from} archive has no ${entry.path}`);
+    const bytes = execFileSync('tar', ['-xzOf', from.archive, member], { maxBuffer: 1024 * 1024 });
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, `Pinned supplement sha256 differs from ${member}`);
+    checked++;
+  }
+  if (!checked) t.skip('No locked supplement archives in the Cargo registry cache; run cargo fetch --locked');
 });

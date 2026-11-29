@@ -11,7 +11,7 @@ was copied into the engine.
 - `png` 0.18.1 — MIT OR Apache-2.0. Exact source:
   https://github.com/image-rs/image-png (crate `png`, tag png-0.18.1 / the
   0.18.1 crates.io release).
-- `flate2` 1.1.10 — MIT OR Apache-2.0.
+- `flate2` 1.1.11 — MIT OR Apache-2.0.
   https://github.com/rust-lang/flate2-rs
 - `miniz_oxide` 0.8.9 / 0.9.1 — MIT OR Zlib OR Apache-2.0 (MIT option used).
   https://github.com/Frommi/miniz_oxide

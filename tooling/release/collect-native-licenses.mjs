@@ -6,7 +6,7 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { files, hash, inside, json, requireDisk } from './archive-files.mjs';
-import { checkProducerSources, licenseSupplement, lockChecksums, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
+import { checkProducerSources, isLicenseMaterialPath, licenseSupplement, lockChecksums, nativeClosure, NITRO_LICENSE_SHA256, RUST_ROOT_NOTICES, rustCompilerSource, rustNoticeUrl } from './license-materials.mjs';
 import { verifyRegistrySource } from './unpack-archive.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -87,7 +87,7 @@ for (const pkg of selected) {
   try {
     const source = verifyRegistrySource(archive, resolve(scratch, 'unpacked'), directory, { prefix: key, sha256: checksum });
     const sourceFiles = files(source);
-    const licenses = sourceFiles.filter(path => /(?:^|\/)(?:licen[cs]e|copying|copyright|notice|authors)(?:[.\/_-]|$)/i.test(path) || /(?:^|\/)LICENSES\//i.test(path));
+    const licenses = sourceFiles.filter(isLicenseMaterialPath);
     if (pkg.license_file) licenses.push(relative(directory, resolve(directory, pkg.license_file)).split(sep).join('/'));
     let notices, supplementRecord;
     if (licenses.length > 0) {

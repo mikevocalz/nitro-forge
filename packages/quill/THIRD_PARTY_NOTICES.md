@@ -74,7 +74,7 @@ skrifa/read-fonts stack above via its `PathSink` pen protocol (no second
 font parser). Transitive dependencies added by this admission: arrayref
 0.3.9 (BSD-2-Clause), arrayvec 0.7.8 (MIT OR Apache-2.0 — this
 distribution uses the MIT option), strict-num 0.1.1 (MIT), cfg-if 1.0.5
-(MIT OR Apache-2.0 — MIT option), log 0.4.34 (MIT OR Apache-2.0 — MIT
+(MIT OR Apache-2.0 — MIT option), log 0.4.35 (MIT OR Apache-2.0 — MIT
 option); bytemuck 1.x (Zlib OR Apache-2.0 OR MIT) was already in the tree.
 Exact sources, versions and checksums are pinned in Cargo.lock; no
 upstream code was copied into the engine.
