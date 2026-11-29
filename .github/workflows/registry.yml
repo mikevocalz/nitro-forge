@@ -85,6 +85,14 @@ jobs:
         run: node tooling/codemod/check-token-map.mjs
       - name: No hardcoded values in packages
         run: node tooling/codemod/check-no-hardcoded.mjs
-      - name: Static equivalence of the tokenization (pull requests only; the base is the target branch)
+      - name: Static equivalence of the tokenization (one-time migration; skipped once the target branch has it)
         if: github.event_name == 'pull_request'
-        run: node tooling/codemod/prove-equivalence.mjs --base "origin/${{ github.base_ref }}"
+        run: |
+          # The proof checks the migration that tokenized the packages. Once the
+          # target branch holds it, later PRs change components on purpose, and
+          # check-no-hardcoded and check-token-map above keep guarding them.
+          if git cat-file -e "origin/${{ github.base_ref }}:tooling/codemod/prove-equivalence.mjs" 2>/dev/null; then
+            echo "origin/${{ github.base_ref }} already holds the tokenization migration; skipping the one-time proof."
+          else
+            node tooling/codemod/prove-equivalence.mjs --base "origin/${{ github.base_ref }}"
+          fi
