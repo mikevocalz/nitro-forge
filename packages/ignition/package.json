@@ -66,6 +66,7 @@
     "android/src",
     "app.plugin.cjs",
     "app.plugin.d.cts",
-    "plugin/withForge.cjs"
+    "plugin/withForge.cjs",
+    "skills"
   ]
 }
