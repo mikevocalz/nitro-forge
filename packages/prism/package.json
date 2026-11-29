@@ -1,6 +1,7 @@
 {
   "name": "@nitro-forge/prism",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Nitro-Forge prism document API.",
   "type": "module",
   "main": "./lib/index.js",
@@ -44,5 +45,10 @@
     "@nitro-forge/editor-controls": "workspace:*",
     "typescript": "7.0.2",
     "vitest": "5.1.0"
-  }
+  },
+  "files": [
+    "lib",
+    "src",
+    "THIRD_PARTY_NOTICES.md"
+  ]
 }
