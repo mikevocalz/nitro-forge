@@ -77,7 +77,7 @@
     "react-native-vision-camera-worklets": "5.2.4",
     "react-native-web": "0.21.4",
     "react-native-webgpu": "0.21.0",
-    "react-native-worklets": "0.13.1",
+    "react-native-worklets": "0.14.0",
     "tailwindcss": "4.3.5",
     "uniwind": "1.13.2",
     "zustand": "5.1.0"
