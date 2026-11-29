@@ -1,6 +1,6 @@
 /**
- * `pnpm run check:packages`: typecheck, build (where a package has a build
- * script), boundary-check the built entries and `pnpm pack` every release
+ * `pnpm run check:packages`: build (where a package has a build script),
+ * typecheck, boundary-check the built entries and `pnpm pack` every release
  * package, then verify each tarball and write SHA256SUMS. Local files only.
  * It never publishes, tags or uploads.
  *
@@ -47,9 +47,13 @@ step("Boundary check");
 process.stdout.write(run(process.execPath, ["tooling/release/check-package-boundaries.mjs"]));
 
 const filters = RELEASE_PACKAGES.flatMap((n) => ["--filter", manifests[n].name]);
-step("Typecheck and build");
+// Build first, with each package's workspace dependencies ("name..."): the
+// engines' tests typecheck against the editor-controls declarations in dist/,
+// and each engine's lib/ build reads Ignition's built lib/ types.
+const withDependencies = RELEASE_PACKAGES.flatMap((n) => ["--filter", `${manifests[n].name}...`]);
+step("Build and typecheck");
+run("pnpm", [...withDependencies, "run", "--if-present", "build"], { stdio: "inherit" });
 run("pnpm", [...filters, "run", "typecheck"], { stdio: "inherit" });
-run("pnpm", [...filters, "run", "--if-present", "build"], { stdio: "inherit" });
 const unbuilt = RELEASE_PACKAGES.filter((n) => !manifests[n].scripts?.build);
 if (unbuilt.length) console.log(`no build script (TypeScript source ships as-is): ${unbuilt.join(", ")}`);
 
