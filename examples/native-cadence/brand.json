@@ -4,8 +4,8 @@
   "productName": "Nitro Forge Cadence QA",
   "shortName": "Cadence QA",
   "engine": null,
-  "slug": "nitro-forge-cadence-native",
-  "scheme": "forge-cadence",
+  "slug": "nitro-forge-cadence-qa",
+  "scheme": "nitro-forge-cadence-qa",
   "ios": {
     "bundleIdentifier": "ai.nitroforge.cadence.native"
   },

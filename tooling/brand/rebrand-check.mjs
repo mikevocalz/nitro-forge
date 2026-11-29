@@ -50,6 +50,10 @@ const renamed = brandLib.rebrand(original, args.from, args.to);
 const renamedFile = join(dirname(resolve(args.manifest)), `.rebrand-${basename(args.manifest)}`);
 writeFileSync(renamedFile, JSON.stringify(renamed, null, 2));
 const brand = brandLib.load(renamedFile);
+// Some config plugins write to package.json during prebuild
+// (react-native-audio-api adds its own key); put it back afterwards.
+const packageFile = join(app, 'package.json');
+const packageText = existsSync(packageFile) ? readFileSync(packageFile, 'utf8') : null;
 const env = { ...process.env, FORGE_BRAND_FILE: renamedFile, CI: '1', EXPO_NO_TELEMETRY: '1' };
 const expo = (...a) => execFileSync('pnpm', ['exec', 'expo', ...a], { cwd: app, env, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
 
@@ -171,6 +175,7 @@ try {
   }
 } finally {
   rmSync(renamedFile, { force: true });
+  if (packageText !== null && readFileSync(packageFile, 'utf8') !== packageText) writeFileSync(packageFile, packageText);
   if (!args.keep) for (const p of platforms) rmSync(join(app, p), { recursive: true, force: true });
 }
 
