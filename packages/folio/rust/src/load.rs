@@ -200,6 +200,12 @@ fn ciphertext_view(bytes: &[u8], locked: Document) -> Result<Document, EngineErr
 
     let mut view = Document::load_mem(&out).map_err(lopdf_err)?;
     view.version = locked.version.clone();
+    // The rebuilt file starts with a bare header, so without this the view
+    // took lopdf's default binary mark (the `%` comment on line 2) and the
+    // next save wrote a different second line than this one, so the first
+    // snapshot of a locked file never matched later ones (found by the
+    // `pdf_open` fuzz target).
+    view.binary_mark = locked.binary_mark.clone();
     view.trailer = locked.trailer.clone();
     view.reference_table.cross_reference_type = locked.reference_table.cross_reference_type;
     // Ids that live in unreadable object streams stay reserved.
@@ -262,6 +268,16 @@ mod tests {
         let doc = super::load_pdf(bytes).expect("loads");
         assert!(doc.objects.contains_key(&(1, 0)), "page tree kept");
         assert!(!doc.objects.contains_key(&(1, 10)), "shadow dropped");
+        let (e, r) = open(bytes);
+        r.expect("opens");
+        assert_stable(&e);
+    }
+
+    /// A locked file's rebuilt view kept lopdf's default binary mark, not
+    /// the file's own, so its first save differed from every later one.
+    #[test]
+    fn locked_file_keeps_its_binary_mark() {
+        let bytes = include_bytes!("../tests/fuzz-regressions/locked-binary-mark.pdf");
         let (e, r) = open(bytes);
         r.expect("opens");
         assert_stable(&e);
