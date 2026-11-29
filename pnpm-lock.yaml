@@ -822,8 +822,8 @@ importers:
         specifier: 1.0.0-alpha.nightly.136.gdb81de61bd32
         version: 1.0.0-alpha.nightly.136.gdb81de61bd32
       nitrogen:
-        specifier: 1.0.0-alpha.nightly.136.gdb81de61bd32
-        version: 1.0.0-alpha.nightly.136.gdb81de61bd32
+        specifier: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+        version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
       react-native-nitro-modules:
         specifier: 1.0.0-alpha.nightly.136.gdb81de61bd32
         version: 1.0.0-alpha.nightly.136.gdb81de61bd32(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -4160,8 +4160,8 @@ packages:
   nitro-core@1.0.0-alpha.nightly.136.gdb81de61bd32:
     resolution: {integrity: sha512-2nVhDQRQwoa2To1GKoBGU6eV+7SYLyBPy5tYWiFwuQuwo7ZahIizfG2uiuevwawquR0JvAu1Ddx87x4pjUnirw==}
 
-  nitrogen@1.0.0-alpha.nightly.136.gdb81de61bd32:
-    resolution: {integrity: sha512-q2T/wNUuxxWLFhzo1bXQSFJJHB8YEw8DEGre7EVK05E5cCB2bRGznrQbZrdObuRT4eYUwvjW3sRmW1CT87zhYA==}
+  nitrogen@1.0.0-alpha.nightly.137.gd4793c40b8b8:
+    resolution: {integrity: sha512-U+/MugSAIfM55gzXCFyND9vb2c4FCOWROr/TlYEHE3Bt+55lXmxEFsmK/ohdGL3n7jiDrrWcR2gf7uf55C9eHw==}
     hasBin: true
 
   node-fetch@2.7.0:
@@ -8205,7 +8205,7 @@ snapshots:
 
   nitro-core@1.0.0-alpha.nightly.136.gdb81de61bd32: {}
 
-  nitrogen@1.0.0-alpha.nightly.136.gdb81de61bd32:
+  nitrogen@1.0.0-alpha.nightly.137.gd4793c40b8b8:
     dependencies:
       chalk: 5.6.2
       nitro-core: 1.0.0-alpha.nightly.136.gdb81de61bd32
