@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const SOURCE = path.resolve(__dirname, '..');
-const NITRO = '1.0.0-alpha.nightly.136.gdb81de61bd32';
+const NITRO = require('../package.json').peerDependencies['react-native-nitro-modules'];
 const VERSIONS = {
   expo: '58.0.24',
   'react-native': '0.88.1',
@@ -40,6 +40,7 @@ function fixture(t) {
   json(path.join(root, 'package.json'), {
     name: '@nitro-forge/ignition', type: 'module',
     exports: { './app.plugin.cjs': './app.plugin.cjs' },
+    peerDependencies: { 'react-native-nitro-modules': NITRO, 'nitro-core': NITRO },
   });
   write(path.join(root, 'app.plugin.cjs'), fs.readFileSync(path.join(SOURCE, 'app.plugin.cjs')));
   write(path.join(root, 'plugin/withForge.cjs'), fs.readFileSync(path.join(SOURCE, 'plugin/withForge.cjs')));
