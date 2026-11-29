@@ -299,6 +299,34 @@
       "reason": "ForgeIcon size 23: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
     },
     {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "zIndex",
+      "value": "30",
+      "reason": "Keyboard shortcuts panel (PR 101). It sits above the chrome (tokens.z.chrome, 20) and below toasts (tokens.z.toast, 35); no z token holds 30, and picking one changes the stacking, a design call."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "width",
+      "value": "300",
+      "reason": "Keyboard shortcuts panel width (PR 101). No spacing or size token holds 300; capped by maxWidth 90%."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "colour",
+      "property": "boxShadow",
+      "value": "0 6px 20px #00000030",
+      "reason": "Keyboard shortcuts panel shadow (PR 101). tokens.shadow.floatMd is 0 4px 16px #00000030, a different blur and offset; adopting it is a visual change for a rendered check."
+    },
+    {
+      "file": "packages/studio-workspace/src/index.tsx",
+      "kind": "number",
+      "property": "lineHeight",
+      "value": "16",
+      "reason": "Shortcuts hint line height under the 11 px caption (PR 101). tokens.leading has 18 and 19 only; a leading token for the caption ramp is a design-system addition."
+    },
+    {
       "file": "packages/studio-workspace/src/persona-composer.tsx",
       "kind": "tailwind",
       "property": "shadow",

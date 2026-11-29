@@ -319,6 +319,7 @@
         "@nitro-forge/persona-turret",
         "@nitro-forge/quill-text-editor",
         "@nitro-forge/studio-gesture",
+        "@nitro-forge/workspace-utilities",
         "@nyc-tron/DragGrabHandle"
       ],
       "files": [
@@ -326,6 +327,11 @@
           "path": "tooling/registry/stage/forge-workspace/index.tsx",
           "type": "registry:ui",
           "target": "@components/forge/index.tsx"
+        },
+        {
+          "path": "tooling/registry/stage/forge-workspace/keyboard-shortcuts.ts",
+          "type": "registry:lib",
+          "target": "@components/forge/keyboard-shortcuts.ts"
         },
         {
           "path": "tooling/registry/stage/forge-workspace/model.ts",
@@ -343,6 +349,7 @@
         "needsProvider": true,
         "sourceFiles": [
           "packages/studio-workspace/src/index.tsx",
+          "packages/studio-workspace/src/keyboard-shortcuts.ts",
           "packages/studio-workspace/src/model.ts"
         ],
         "platforms": [

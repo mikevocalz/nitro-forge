@@ -386,8 +386,8 @@
    "name": "--color-paper-text-muted",
    "tier": "semantic-colour",
    "role": "Secondary text on paper",
-   "dark": "#797F8D",
-   "light": "#797F8D",
+   "dark": "#707582",
+   "light": "#707582",
    "status": "new-forge-extension",
    "source": "workspaceThemes.paperMuted",
    "overridable": false
