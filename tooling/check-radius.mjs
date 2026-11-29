@@ -89,6 +89,12 @@ export const TOKEN_MIRRORS = Object.freeze([
   "packages/editor-controls/src/radius.ts",
 ]);
 const GENERATED_SHEETS = TOKEN_FILES.filter(file => file.endsWith(".css"));
+/** Modules build-theme.mjs reads besides theme.ts (tokens.ts and what it imports), copied when present. */
+const GENERATOR_INPUTS = Object.freeze([
+  "packages/studio-workspace/src/tokens.ts",
+  "packages/studio-workspace/src/forge-directions.ts",
+  "packages/studio-workspace/src/interaction-policy.ts",
+]);
 
 const SOURCE_EXTENSIONS = /\.(?:tsx?|mts|cts|jsx?|mjs|cjs|css|html)$/;
 // Not product UI: dependencies, build output, generated native projects, and
@@ -411,6 +417,7 @@ export function checkTokens(rootDir) {
     mkdirSync(join(out, "src"), { recursive: true });
     cpSync(buildPath, join(temp, BUILD_FILE));
     cpSync(themePath, join(temp, THEME_FILE));
+    for (const input of GENERATOR_INPUTS) if (existsSync(join(rootDir, input))) cpSync(join(rootDir, input), join(temp, input));
     execFileSync(process.execPath, [join(temp, BUILD_FILE)], { cwd: temp, stdio: "pipe" });
     for (const sheet of GENERATED_SHEETS) {
       const fresh = join(temp, sheet);
