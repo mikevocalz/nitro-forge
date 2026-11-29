@@ -24,7 +24,7 @@ Bounded persistent world-space 2D drafting and linear coordinate constraints. St
 <!-- generated:begin install source=packages/draft/package.json,compatibility.v1.json,tooling/docs/examples/draft.ts -->
 - Package: `@nitro-forge/draft`
 - Import: `import { DraftDocument } from '@nitro-forge/draft';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none

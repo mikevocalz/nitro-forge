@@ -1966,7 +1966,7 @@ Nitro-Forge prism document API. Studio task line (APP_MANIFESTS): "Create an ima
 <!-- generated:begin install source=packages/prism/package.json,compatibility.v1.json,tooling/docs/examples/prism.ts -->
 - Package: `@nitro-forge/prism`
 - Import: `import { PrismDocument } from '@nitro-forge/prism';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2077,7 +2077,7 @@ Nitro-Forge cadence document API. Studio task line (APP_MANIFESTS): "Make an aud
 <!-- generated:begin install source=packages/cadence/package.json,compatibility.v1.json,tooling/docs/examples/cadence.ts -->
 - Package: `@nitro-forge/cadence`
 - Import: `import { CadenceDocument } from '@nitro-forge/cadence';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2190,7 +2190,7 @@ Nitro-Forge splice document API. Studio task line (APP_MANIFESTS): "Edit a video
 <!-- generated:begin install source=packages/splice/package.json,compatibility.v1.json,tooling/docs/examples/splice.ts -->
 - Package: `@nitro-forge/splice`
 - Import: `import { SpliceDocument } from '@nitro-forge/splice';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2302,7 +2302,7 @@ Nitro-Forge folio document API. Studio task line (APP_MANIFESTS): "Work with a P
 <!-- generated:begin install source=packages/folio/package.json,compatibility.v1.json,tooling/docs/examples/folio.ts -->
 - Package: `@nitro-forge/folio`
 - Import: `import { FolioDocument } from '@nitro-forge/folio';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2413,7 +2413,7 @@ Nitro-Forge pitch document API. Studio task line (APP_MANIFESTS): "Build a prese
 <!-- generated:begin install source=packages/pitch/package.json,compatibility.v1.json,tooling/docs/examples/pitch.ts -->
 - Package: `@nitro-forge/pitch`
 - Import: `import { PitchDocument } from '@nitro-forge/pitch';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2525,7 +2525,7 @@ Nitro-Forge tally document API. Studio task line (APP_MANIFESTS): "Open a spread
 <!-- generated:begin install source=packages/tally/package.json,compatibility.v1.json,tooling/docs/examples/tally.ts -->
 - Package: `@nitro-forge/tally`
 - Import: `import { TallyDocument } from '@nitro-forge/tally';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2637,7 +2637,7 @@ Nitro-Forge quill document API. Studio task line (APP_MANIFESTS): "Write a docum
 <!-- generated:begin install source=packages/quill/package.json,compatibility.v1.json,tooling/docs/examples/quill.ts -->
 - Package: `@nitro-forge/quill`
 - Import: `import { QuillDocument } from '@nitro-forge/quill';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2747,7 +2747,7 @@ Persistent photo catalog metadata and version identities. Studio task line (APP_
 <!-- generated:begin install source=packages/photo/package.json,compatibility.v1.json,tooling/docs/examples/photo.ts -->
 - Package: `@nitro-forge/photo`
 - Import: `import { PhotoDocument } from '@nitro-forge/photo';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2864,7 +2864,7 @@ Bounded persistent 2D motion with Prism frame rendering. Studio task line (APP_M
 <!-- generated:begin install source=packages/motion/package.json,compatibility.v1.json,tooling/docs/examples/motion.ts -->
 - Package: `@nitro-forge/motion`
 - Import: `import { MotionDocument } from '@nitro-forge/motion';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -2974,7 +2974,7 @@ Bounded persistent fixed-frame design layout with real Prism rendering. Studio t
 <!-- generated:begin install source=packages/design/package.json,compatibility.v1.json,tooling/docs/examples/design.ts -->
 - Package: `@nitro-forge/design`
 - Import: `import { DesignDocument } from '@nitro-forge/design';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -3085,7 +3085,7 @@ Bounded persistent world-space 2D drafting and linear coordinate constraints. St
 <!-- generated:begin install source=packages/draft/package.json,compatibility.v1.json,tooling/docs/examples/draft.ts -->
 - Package: `@nitro-forge/draft`
 - Import: `import { DraftDocument } from '@nitro-forge/draft';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
@@ -3197,7 +3197,7 @@ Bounded persistent 3D scene graph: TRS nodes, PBR-state materials, host-side det
 <!-- generated:begin install source=packages/scene/package.json,compatibility.v1.json,tooling/docs/examples/scene.ts -->
 - Package: `@nitro-forge/scene`
 - Import: `import { SceneDocument } from '@nitro-forge/scene';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none

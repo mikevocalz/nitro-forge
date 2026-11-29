@@ -24,7 +24,7 @@ Nitro-Forge splice document API. Studio task line (APP_MANIFESTS): "Edit a video
 <!-- generated:begin install source=packages/splice/package.json,compatibility.v1.json,tooling/docs/examples/splice.ts -->
 - Package: `@nitro-forge/splice`
 - Import: `import { SpliceDocument } from '@nitro-forge/splice';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
