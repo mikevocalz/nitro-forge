@@ -107,6 +107,7 @@ Treat it as an importer bug, not a fuzzer problem:
 | `pdf_open` | A damaged PDF whose body held a second generation of an object number (`1 10 obj` beside the table's `1 0 obj`, the page tree): the first save wrote both and the reload kept only one, so the page tree was lost and the first snapshot never matched later ones | `load::normalize` keeps one generation per object number, the one the file's table names, or else the highest | `shared_object_number_keeps_the_tables_generation` (`shadowed-generation.pdf`) |
 | `pdf_open` | A locked (encrypted) file's rebuilt view took lopdf's default binary mark, the `%` comment on line 2, instead of the file's own, so its first save differed from every later one | `load::ciphertext_view` copies the file's binary mark | `locked_file_keeps_its_binary_mark` (`locked-binary-mark.pdf`) |
 | `snapshot_restore` | A locked (encrypted) file with no readable objects was accepted; its next save had a trailer pointing at nothing and could not be restored | `load::check_reloadable` requires a catalog dictionary and a resolvable `/Encrypt` | `locked_file_without_catalog_is_refused` (`locked-no-catalog.nfd1`) |
+| `snapshot_restore` | A stored Splice project whose clip named a source the file didn't carry was rejected as an internal, non-recoverable error (`clip references missing source`) instead of a validation error | `Doc::validate_restored` checks each clip's source before the invariant checks run | `restore_rejects_a_clip_on_a_missing_source` |
 
 ## Adding a target
 
