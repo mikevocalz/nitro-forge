@@ -549,6 +549,14 @@ impl Doc {
             }
             for c in &t.clips {
                 claim(c.id)?;
+                // `validate` looks each clip's source up as an invariant, so a
+                // stored file naming a source it doesn't carry is caught here.
+                if !self.sources.contains_key(&c.source_id) {
+                    return Err(EngineError::validation(format!(
+                        "clip {} references missing source {}",
+                        c.id, c.source_id
+                    )));
+                }
             }
             for x in &t.transitions {
                 claim(x.id)?;
@@ -2045,6 +2053,21 @@ mod tests {
         let bytes = encode_envelope(&serde_json::to_vec(&doc).unwrap());
         let before = describe(&e);
         assert_eq!(e.restore(&bytes).unwrap_err().code, ErrorCode::Validation);
+        assert_eq!(describe(&e), before);
+    }
+
+    #[test]
+    fn restore_rejects_a_clip_on_a_missing_source() {
+        let mut e = eng();
+        let (sid, tid) = setup(&mut e);
+        apply(&mut e, "addClip", json!({"track": tid, "source": sid, "in_s": 0.0, "out_s": 2.0})).unwrap();
+        let mut doc = describe(&e);
+        doc["sources"].as_object_mut().unwrap().clear();
+        let bytes = encode_envelope(&serde_json::to_vec(&doc).unwrap());
+        let before = describe(&e);
+        let err = e.restore(&bytes).unwrap_err();
+        assert_eq!(err.code, ErrorCode::Validation, "{err:?}");
+        assert!(err.recoverable, "{err:?}");
         assert_eq!(describe(&e), before);
     }
 

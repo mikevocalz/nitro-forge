@@ -253,7 +253,7 @@ function enginePage(entry, kind) {
   const f = FOUNDATION[entry.name];
   const ex = exampleOf(entry.name);
   const description = (pj.description || '').trim() || 'The package has no description field.';
-  const exportKeys = Object.keys(pj.exports ?? {}).map((k) => (k === '.' ? entry.package : `${entry.package}/${k.slice(2)}`));
+  const exportKeys = Object.keys(pj.exports ?? {}).filter((k) => k !== './package.json').map((k) => (k === '.' ? entry.package : `${entry.package}/${k.slice(2)}`));
   const task = manifestTask[entry.name];
   const mark = (section, files, body) => `<!-- generated:begin ${section} source=${files} -->\n${body}\n<!-- generated:end ${section} -->`;
   const pkgJson = `packages/${entry.name}/package.json`;

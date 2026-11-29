@@ -124,6 +124,30 @@ test("accepts a conditional export that names its types", (t) => {
   assert.deepEqual(verify(dir), []);
 });
 
+const WITH_LIB = { ...SOURCE, files: [...SOURCE.files, "lib"] };
+
+test("accepts built lib/ declarations whose .ts specifiers resolve to sibling .d.ts files", (t) => {
+  const dir = fixture(t, (pkg, files) => {
+    pkg.files = [...pkg.files, "lib"];
+    pkg.exports["./built"] = { types: "./lib/built.d.ts", default: "./lib/built.js" };
+    pkg.exports["./package.json"] = "./package.json";
+    files["lib/built.js"] = 'export * from "./part.js";\n';
+    files["lib/part.js"] = "export const part = 1;\n";
+    files["lib/built.d.ts"] = 'export * from "./part.ts";\n';
+    files["lib/part.d.ts"] = "export declare const part = 1;\n";
+  });
+  assert.deepEqual(verify(dir, WITH_LIB), []);
+});
+
+test("a .ts specifier outside a declaration file still needs the .ts file", (t) => {
+  const errors = verify(fixture(t, (pkg, files) => {
+    pkg.files = [...pkg.files, "lib"];
+    files["lib/a.js"] = 'export * from "./b.ts";\n';
+    files["lib/b.d.ts"] = "export {};\n";
+  }), WITH_LIB);
+  assert.deepEqual(errors, ["@nitro-forge/prism: lib/a.js imports ./b.ts, which is not in the tarball"]);
+});
+
 test("rejects imports that leave the package, are not packed, or are undeclared", (t) => {
   const errors = verify(fixture(t, (_pkg, files) => {
     files["src/index.ts"] += [
