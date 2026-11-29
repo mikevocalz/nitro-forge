@@ -90,6 +90,10 @@
      "target": "index.tsx"
     },
     {
+     "from": "packages/studio-workspace/src/keyboard-shortcuts.ts",
+     "target": "keyboard-shortcuts.ts"
+    },
+    {
      "from": "packages/studio-workspace/src/model.ts",
      "target": "model.ts"
     }

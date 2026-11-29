@@ -6,7 +6,8 @@
         "@nitro-forge/forge-directions",
         "@nitro-forge/forge-document-stage",
         "@nitro-forge/quill-text-editor",
-        "@nitro-forge/studio-gesture"
+        "@nitro-forge/studio-gesture",
+        "@nitro-forge/workspace-utilities"
       ],
       "inHandoffOnly": [
         "@nyc-tron/gestures/GestureHandlerDrag",
