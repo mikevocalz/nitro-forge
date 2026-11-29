@@ -10,6 +10,13 @@ const BUNDLE_ID = /^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$/;
 const ANDROID_PACKAGE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const ICON_KEYS = ['app', 'adaptiveForeground', 'adaptiveBackground', 'adaptiveMonochrome', 'favicon'];
+/** Keys brand.schema.json allows; it sets additionalProperties: false at each level. */
+const ALLOWED_KEYS = {
+  '': ['$schema', 'id', 'productName', 'shortName', 'engine', 'slug', 'scheme', 'ios', 'android', 'icons'],
+  ios: ['bundleIdentifier'],
+  android: ['package'],
+  icons: ['family', ...ICON_KEYS],
+};
 /** Fields a rebrand rewrites. `engine` and `icons` bind code and artwork, not the name. */
 const NAME_FIELDS = ['id', 'productName', 'shortName', 'slug', 'scheme', 'ios.bundleIdentifier', 'android.package'];
 
@@ -25,6 +32,12 @@ function validate(brand, where = 'brand manifest') {
   if (!BUNDLE_ID.test(brand.ios?.bundleIdentifier ?? '')) problems.push(`ios.bundleIdentifier "${brand.ios?.bundleIdentifier}" is not a reverse-DNS identifier`);
   if (!ANDROID_PACKAGE.test(brand.android?.package ?? '')) problems.push(`android.package "${brand.android?.package}" is not a valid Java package name`);
   for (const key of ICON_KEYS) str(`icons.${key}`, brand.icons?.[key]);
+  str('icons.family', brand.icons?.family);
+  // A misspelt key (say "shortname") would otherwise be ignored without a word.
+  for (const [at, keys] of Object.entries(ALLOWED_KEYS)) {
+    const obj = at ? brand[at] : brand;
+    if (obj && typeof obj === 'object') for (const key of Object.keys(obj)) if (!keys.includes(key)) problems.push(`${at ? `${at}.` : ''}${key} is not a brand manifest field`);
+  }
   if (problems.length) throw new Error(`${where}: ${problems.join('; ')}`);
   return brand;
 }

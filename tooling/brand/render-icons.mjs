@@ -40,7 +40,7 @@ function write(file, data) { mkdirSync(dirname(file), { recursive: true }); writ
 
 export function manifests() {
   const files = [
-    ...readdirSync(join(root, 'apps/example/brands')).filter(f => f.endsWith('.json')).map(f => join(root, 'apps/example/brands', f)),
+    ...readdirSync(join(root, 'apps/example/brands')).filter(f => f.endsWith('.json') && !f.startsWith('.')).map(f => join(root, 'apps/example/brands', f)),
     join(root, 'apps/forge-audio-lab/brand.json'),
     join(root, 'apps/forge-media-lab/brand.json'),
     join(root, 'examples/native-cadence/brand.json'),

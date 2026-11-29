@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const brandLib = createRequire(import.meta.url)('./brand.cjs');
 const STUDIOS = ['prism', 'quill', 'tally', 'pitch', 'folio', 'splice', 'cadence'];
 const files = [
-  ...readdirSync(join(root, 'apps/example/brands')).filter(f => f.endsWith('.json')).map(f => join(root, 'apps/example/brands', f)),
+  ...readdirSync(join(root, 'apps/example/brands')).filter(f => f.endsWith('.json') && !f.startsWith('.')).map(f => join(root, 'apps/example/brands', f)),
   join(root, 'apps/forge-audio-lab/brand.json'),
   join(root, 'apps/forge-media-lab/brand.json'),
   join(root, 'examples/native-cadence/brand.json'),
@@ -108,6 +108,8 @@ test('validate rejects slug-like and malformed identifiers', () => {
   assert.throws(() => brandLib.validate({ ...good, android: { package: 'ai.nitro-forge.prism' } }), /Java package/);
   assert.throws(() => brandLib.validate({ ...good, ios: { bundleIdentifier: 'prism' } }), /reverse-DNS/);
   assert.throws(() => brandLib.validate({ ...good, shortName: '' }), /shortName/);
+  assert.throws(() => brandLib.validate({ ...good, shortname: 'Prism' }), /shortname is not a brand manifest field/);
+  assert.throws(() => brandLib.validate({ ...good, icons: { ...good.icons, family: '' } }), /icons\.family/);
 });
 
 test('findDisplayName catches a hardcoded name in JSX and strings, not in imports, comments or identifiers', () => {
@@ -150,4 +152,75 @@ for (const [app, manifest] of APPS) {
 test('visibleSource keeps a "//" that sits inside a word, so a name after it is still found', () => {
   assert.equal(brandLib.findDisplayName('<Text>Bench//Audio Lab</Text>', 'Audio Lab').length, 1);
   assert.equal(brandLib.findDisplayName('x(); // Audio Lab', 'Audio Lab').length, 0);
+});
+
+// ---- F4 review (2026-11-29): one naming pattern, suite-wide rebrand, T3 inputs.
+
+const byId = Object.fromEntries(brands.map(b => [b.id, b]));
+const suite = byId.suite;
+const nameFieldText = b => brandLib.NAME_FIELDS.map(f => f.split('.').reduce((o, k) => o?.[k], b)).join('\n');
+/** iOS and Android ids that differ on purpose. Cadence QA's are named by receipts under docs/completion/evidence. */
+const SPLIT_IDS = { 'cadence-qa': 'receipts P01-P03, W29, W31 and W32 name ai.nitroforge.cadence.native and ai.nitroforge.cadence.studio' };
+
+test('every manifest follows the suite naming pattern, so a suite rename reaches it', () => {
+  const compact = brandLib.spellings(suite.productName).compact;
+  for (const b of brands) {
+    assert.equal(b.icons.family, b.id, `${b.file}: icon family "${b.icons.family}" is not the manifest id`);
+    if (b === suite) continue;
+    assert.equal(b.productName, `${suite.productName} ${b.shortName}`, `${b.file}: productName is not "<suite> <shortName>"`);
+    for (const key of ['slug', 'scheme']) assert.ok(b[key].startsWith(`${suite.slug}-`), `${b.file}: ${key} "${b[key]}" does not start with "${suite.slug}-"`);
+    for (const id of [b.ios.bundleIdentifier, b.android.package]) assert.ok(id.startsWith(`ai.${compact}.`), `${b.file}: "${id}" does not start with "ai.${compact}."`);
+    if (!SPLIT_IDS[b.id]) assert.equal(b.ios.bundleIdentifier, b.android.package, `${b.file}: iOS and Android ids differ`);
+  }
+});
+
+test('renaming the suite in every manifest leaves no old name in any name field', () => {
+  for (const b of brands) {
+    const raw = JSON.parse(readFileSync(b.file, 'utf8'));
+    // The suite's launcher name is not part of its full name, so it is renamed on its own.
+    let next = brandLib.rebrand(raw, suite.productName, 'Acme Works');
+    if (b === suite) next = brandLib.rebrand(next, suite.shortName, 'Acme');
+    const text = nameFieldText(next);
+    assert.deepEqual(brandLib.findName(text, suite.productName), [], `${b.file}: old suite name left after the rename`);
+    assert.doesNotMatch(text, /forge/i, `${b.file}: a part of the old suite name is left: ${text.replace(/\n/g, ' | ')}`);
+  }
+});
+
+test('no app.json spells a product name; names come from the manifest', () => {
+  const strings = v => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
+  for (const app of ['apps/example', 'apps/forge-audio-lab', 'apps/forge-media-lab', 'examples/native-cadence']) {
+    const text = strings(JSON.parse(readFileSync(join(root, app, 'app.json'), 'utf8'))).join('\n');
+    for (const b of brands) for (const name of [b.productName, b.shortName]) {
+      assert.deepEqual(brandLib.findDisplayName(text, name), [], `${app}/app.json spells "${name}"; use a {productName} or {shortName} token in the brand plugin's infoPlist option`);
+    }
+  }
+});
+
+test('the brand plugin fills {productName} and {shortName} and refuses any other token', () => {
+  const { fillNames } = createRequire(import.meta.url)('./plugin.cjs');
+  const b = byId['audio-lab'];
+  assert.equal(fillNames('Allow {shortName} to record audio.', b, 'k'), 'Allow Audio Lab to record audio.');
+  assert.equal(fillNames('{productName}', b, 'k'), 'Nitro Forge Audio Lab');
+  assert.throws(() => fillNames('Allow {name} to record.', b, 'k'), /unknown token \{name\}/);
+  assert.throws(() => fillNames('', b, 'k'), /non-empty/);
+});
+
+test('launcher-check turns introspected config into the labels NYC-Tron measures', async () => {
+  const { launcherConfig, verifyResult, APPS } = await import('./launcher-check.mjs');
+  assert.equal(APPS.length, brands.length, 'launcher-check covers every manifest');
+  const cfg = launcherConfig({
+    name: 'Nitro Forge Audio Lab',
+    extra: { appIdentity: { fullName: 'Nitro Forge Audio Lab', launcherName: 'Audio Lab' } },
+    ios: { infoPlist: { CFBundleDisplayName: 'Audio Lab' } },
+    _internal: { modResults: { ios: { infoPlist: { CFBundleDisplayName: 'Audio Lab' } }, android: { strings: { resources: { string: [{ $: { name: 'app_name' }, _: 'Audio Lab' }] } } } } },
+  });
+  assert.deepEqual(cfg.expo, { name: 'Audio Lab', platforms: ['ios', 'android'], ios: { infoPlist: { CFBundleDisplayName: 'Audio Lab' } }, extra: { appIdentity: { fullName: 'Nitro Forge Audio Lab', launcherName: 'Audio Lab' } } });
+  // Without a strings.xml result the Android label is Expo's default, the full name, and Tron will see it.
+  assert.equal(launcherConfig({ name: 'Nitro Forge X', extra: {} }).expo.name, 'Nitro Forge X');
+  const pass = { problems: [], rows: [{ target: 'ios-home', status: 'PASS', label: 'Forge' }, { target: 'android-launcher3', status: 'PASS', label: 'Forge' }, { target: 'android-pixel-launcher', status: 'NOT RUN', label: 'Forge' }] };
+  assert.deepEqual(verifyResult(pass, ['ios-home', 'android-launcher3']), []);
+  assert.equal(verifyResult(pass, ['ipados-home']).length, 1, 'a required target with no rows fails');
+  assert.equal(verifyResult({ problems: [], rows: [{ target: 'ios-home', status: 'NOT RUN', label: 'Forge', reason: 'needs macOS' }] }, ['ios-home']).length, 1);
+  assert.equal(verifyResult({ problems: ['x: no appIdentity'], rows: [] }, []).length, 1);
+  assert.equal(verifyResult({ problems: [], rows: [{ target: 'android-launcher3', status: 'OVERFLOW', label: 'Long', overflow: 3, unit: 'dp' }] }, []).length, 1);
 });

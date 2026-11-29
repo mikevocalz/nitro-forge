@@ -13,13 +13,15 @@
       [
         "../../tooling/brand/plugin.cjs",
         {
-          "manifest": "./brand.json"
+          "manifest": "./brand.json",
+          "infoPlist": {
+            "NSMicrophoneUsageDescription": "Allow {shortName} to record audio for your project."
+          }
         }
       ],
       [
         "react-native-audio-api",
         {
-          "iosMicrophonePermission": "Allow Nitro Forge to record audio for your project.",
           "iosBackgroundMode": false,
           "androidPermissions": [
             "android.permission.RECORD_AUDIO"

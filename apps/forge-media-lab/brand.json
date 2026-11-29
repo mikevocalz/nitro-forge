@@ -4,8 +4,8 @@
   "productName": "Nitro Forge Media Lab",
   "shortName": "Media Lab",
   "engine": null,
-  "slug": "forge-media-lab",
-  "scheme": "forge-media-lab",
+  "slug": "nitro-forge-media-lab",
+  "scheme": "nitro-forge-media-lab",
   "ios": {
     "bundleIdentifier": "ai.nitroforge.medialab"
   },
