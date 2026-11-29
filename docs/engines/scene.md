@@ -24,7 +24,7 @@ Bounded persistent 3D scene graph: TRS nodes, PBR-state materials, host-side det
 <!-- generated:begin install source=packages/scene/package.json,compatibility.v1.json,tooling/docs/examples/scene.ts -->
 - Package: `@nitro-forge/scene`
 - Import: `import { SceneDocument } from '@nitro-forge/scene';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none

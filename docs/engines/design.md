@@ -24,7 +24,7 @@ Bounded persistent fixed-frame design layout with real Prism rendering. Studio t
 <!-- generated:begin install source=packages/design/package.json,compatibility.v1.json,tooling/docs/examples/design.ts -->
 - Package: `@nitro-forge/design`
 - Import: `import { DesignDocument } from '@nitro-forge/design';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none

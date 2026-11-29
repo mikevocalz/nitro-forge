@@ -114,8 +114,9 @@ stage("point dependencies at the tarballs and add the config plugin", () => {
   pkg.dependencies = { ...pkg.dependencies, ...RUNTIME, ...overrides };
   pkg.packageManager = "pnpm@12.18.0";
   writeJson(join(app, "package.json"), pkg);
-  // Overrides make the engines' "@nitro-forge/ignition": "<version>" dependency
-  // resolve to the tarball too; these packages are never on a registry.
+  // Overrides make the engines' "@nitro-forge/ignition" peer, a GitHub Release
+  // URL that exists only once the release is cut, resolve to the local tarball
+  // too; these packages are never on a registry.
   writeFileSync(join(app, "pnpm-workspace.yaml"), [
     "packages:", '  - "."', "minimumReleaseAge: 0", "overrides:",
     ...Object.entries(overrides).map(([n, s]) => `  ${JSON.stringify(n)}: ${JSON.stringify(s)}`),

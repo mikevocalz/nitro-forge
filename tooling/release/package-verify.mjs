@@ -148,7 +148,8 @@ function packageNameOf(spec) {
  * @param {object} args
  * @param {string} args.packedDir directory holding the tarball's `package/` contents
  * @param {object} args.source the workspace package.json the tarball was packed from
- * @param {Record<string,string>} [args.releaseVersions] package name -> version for the whole release set
+ * @param {Record<string,string>} [args.releaseVersions] package name -> the exact spec a packed manifest must
+ *   use for it, for the whole release set (pack-packages.mjs passes each package's release tarball URL)
  * @returns {string[]} human-readable errors; empty means the tarball passed
  */
 export function verifyPackedPackage({ packedDir, source, releaseVersions = {} }) {

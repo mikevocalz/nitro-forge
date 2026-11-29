@@ -24,7 +24,7 @@ Bounded persistent 2D motion with Prism frame rendering. Studio task line (APP_M
 <!-- generated:begin install source=packages/motion/package.json,compatibility.v1.json,tooling/docs/examples/motion.ts -->
 - Package: `@nitro-forge/motion`
 - Import: `import { MotionDocument } from '@nitro-forge/motion';`
-- Peers: none
+- Peers: `@nitro-forge/ignition`
 - Requires: `@nitro-forge/ignition` (native host, install-order.md step 1)
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none

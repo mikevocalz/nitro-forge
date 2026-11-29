@@ -1,14 +1,15 @@
 /**
  * `pnpm run check:packages`: build (where a package has a build script),
  * typecheck, boundary-check the built entries and `pnpm pack` every release
- * package, then verify each tarball and write SHA256SUMS. Local files only.
- * It never publishes, tags or uploads.
+ * package with its `@nitro-forge/*` dependencies pointed at release tarball
+ * URLs (pack-tarballs.mjs), then verify each tarball and write SHA256SUMS.
+ * Local files only. It never publishes, tags or uploads.
  *
  *   node tooling/release/pack-packages.mjs [--out dist/release]
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,8 @@ import {
   DEFERRED_PACKAGES, RELEASE_PACKAGES, checkTarMembers, classifyWorkspace, formatSha256Sums,
   listFiles, verifyPackedPackage,
 } from "./package-verify.mjs";
+import { packWithTarballDeps } from "./pack-tarballs.mjs";
+import { releaseTarballUrl, workspaceIndex } from "./tarball-deps.mjs";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const { values } = parseArgs({ options: { out: { type: "string", default: "dist/release" } } });
@@ -66,33 +69,50 @@ process.stdout.write(run(process.execPath, ["tooling/release/check-package-bound
 step(`Pack into ${values.out}`);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-const releaseVersions = Object.fromEntries(RELEASE_PACKAGES.map((n) => [manifests[n].name, manifests[n].version]));
+// Packed manifests name each internal dependency by its GitHub Release tarball
+// URL (tarball-deps.mjs), never by an npm version.
+const releaseSpecs = Object.fromEntries(RELEASE_PACKAGES.map((n) =>
+  [manifests[n].name, releaseTarballUrl(manifests[n].name, manifests[n].version)]));
+const workspace = workspaceIndex(Object.values(manifests));
 const scratch = mkdtempSync(join(tmpdir(), "nf-pack-"));
 const results = [];
 try {
   for (const name of RELEASE_PACKAGES) {
     const cwd = join(root, "packages", name);
-    const packed = JSON.parse(run("pnpm", ["pack", "--pack-destination", out, "--json"], { cwd }));
-    const tarball = packed.filename;
-    const file = tarball.split("/").pop();
+    const packed = packWithTarballDeps(cwd, out, workspace);
+    if (packed.errors.length) {
+      // packWithTarballDeps deleted the tarball; there is nothing to hash.
+      results.push({ name: packed.name, file: packed.file ?? name, sha256: null, errors: packed.errors });
+      console.log(`FAIL ${packed.file ?? name}`);
+      for (const e of packed.errors) console.log(`     ${e}`);
+      continue;
+    }
+    const tarball = packed.path;
+    const file = packed.file;
+    const bytes = statSync(tarball).size;
     const memberNames = run("tar", ["-tzf", tarball]).split("\n").filter(Boolean);
     const errors = checkTarMembers(memberNames);
     const dest = join(scratch, name);
     mkdirSync(dest);
     if (!errors.length) {
       run("tar", ["-xzf", tarball, "-C", dest, "--no-same-owner", "--no-same-permissions"]);
-      errors.push(...verifyPackedPackage({ packedDir: join(dest, "package"), source: manifests[name], releaseVersions }));
+      errors.push(...verifyPackedPackage({ packedDir: join(dest, "package"), source: manifests[name], releaseVersions: releaseSpecs }));
     }
     const sha256 = createHash("sha256").update(readFileSync(tarball)).digest("hex");
     const count = errors.length ? memberNames.length : listFiles(join(dest, "package")).length;
-    results.push({ name: manifests[name].name, file, sha256, count, bytes: packed.size, errors });
-    console.log(`${errors.length ? "FAIL" : "ok  "} ${file}  ${count} files  ${packed.size} bytes`);
+    results.push({ name: manifests[name].name, file, sha256, count, bytes, errors });
+    console.log(`${errors.length ? "FAIL" : "ok  "} ${file}  ${count} files  ${bytes} bytes`);
     for (const e of errors) console.log(`     ${e}`);
   }
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
 
+const failedEarly = results.filter((r) => !r.sha256);
+if (failedEarly.length) {
+  console.error(`\ncheck:packages FAILED for ${failedEarly.map((r) => r.name).join(", ")}`);
+  process.exit(1);
+}
 writeFileSync(join(out, "SHA256SUMS"), formatSha256Sums(results));
 step("SHA256SUMS");
 process.stdout.write(readFileSync(join(out, "SHA256SUMS"), "utf8"));
