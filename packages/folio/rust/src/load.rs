@@ -87,12 +87,24 @@ fn check_reloadable(doc: &Document) -> Result<(), EngineError> {
 /// counts it. The next save then numbers its own xref stream one higher,
 /// so every snapshot -> restore cycle of an xref-stream file grew the
 /// document by one id and no snapshot was ever stable (found by the
-/// `pdf_open` fuzz target). `max_id` stays at least the highest id any
-/// remaining object or the trailer refers to, so a new object can never
-/// take the id of a dangling reference.
+/// `pdf_open` fuzz target).
+///
+/// Recovery can also load two objects with one object number and different
+/// generations, such as `1 0 obj` from the table and a damaged `1 10 obj`
+/// found in the body. A cross-reference table holds one entry per number,
+/// so a save wrote both and the reload kept only the last: the object the
+/// file's own table named (here the page tree) was dropped, and the first
+/// snapshot differed from every later one (found by the `pdf_open` fuzz
+/// target). One generation per number is kept: the one the file's table
+/// names, or else the highest.
+///
+/// `max_id` stays at least the highest id any remaining object or the
+/// trailer refers to, so a new object can never take the id of a dangling
+/// reference.
 fn normalize(doc: &mut Document) {
     doc.objects
         .retain(|id, object| id.0 != 0 && !matches!(object.type_name(), Ok(b"XRef")));
+    drop_shadowed_generations(doc);
     let mut max_id = doc.objects.keys().next_back().map_or(0, |id| id.0);
     let mut stack: Vec<&Object> = doc.objects.values().collect();
     stack.extend(doc.trailer.iter().map(|(_, v)| v));
@@ -106,6 +118,34 @@ fn normalize(doc: &mut Document) {
         }
     }
     doc.max_id = max_id;
+}
+
+/// Keep one generation per object number (see [`normalize`]).
+fn drop_shadowed_generations(doc: &mut Document) {
+    let mut keep: std::collections::BTreeMap<u32, u16> = std::collections::BTreeMap::new();
+    let mut shared = Vec::new();
+    for &(number, generation) in doc.objects.keys() {
+        if let Some(prev) = keep.insert(number, generation) {
+            // Keys are ordered, so the later generation is the higher one.
+            debug_assert!(prev < generation);
+            shared.push(number);
+        }
+    }
+    if shared.is_empty() {
+        return;
+    }
+    for number in shared {
+        let named = match doc.reference_table.get(number) {
+            Some(XrefEntry::Normal { generation, .. }) => Some(*generation),
+            Some(XrefEntry::Compressed { .. }) => Some(0),
+            _ => None,
+        };
+        if let Some(generation) = named.filter(|g| doc.objects.contains_key(&(number, *g))) {
+            keep.insert(number, generation);
+        }
+    }
+    doc.objects
+        .retain(|&(number, generation), _| keep.get(&number) == Some(&generation));
 }
 
 fn ciphertext_view(bytes: &[u8], locked: Document) -> Result<Document, EngineError> {
@@ -212,6 +252,19 @@ mod tests {
         if let Ok(doc) = super::load_pdf(bytes) {
             assert!(doc.objects.keys().all(|id| id.0 != 0));
         }
+    }
+
+    /// A damaged `1 10 obj` in the body shadowed the table's `1 0 obj` (the
+    /// page tree). The first save wrote both and the reload kept only one.
+    #[test]
+    fn shared_object_number_keeps_the_tables_generation() {
+        let bytes = include_bytes!("../tests/fuzz-regressions/shadowed-generation.pdf");
+        let doc = super::load_pdf(bytes).expect("loads");
+        assert!(doc.objects.contains_key(&(1, 0)), "page tree kept");
+        assert!(!doc.objects.contains_key(&(1, 10)), "shadow dropped");
+        let (e, r) = open(bytes);
+        r.expect("opens");
+        assert_stable(&e);
     }
 
     #[test]

@@ -104,6 +104,7 @@ Treat it as an importer bug, not a fuzzer problem:
 | --- | --- | --- | --- |
 | `pdf_open`, `snapshot_restore` | A PDF with a cross-reference stream grew by one object id on every snapshot, because lopdf keeps the `/Type /XRef` stream in `max_id` but never writes it back | `load::normalize` drops xref streams and recomputes `max_id` | `xref_stream_file_snapshot_is_stable` (`signatures.pdf`, `xref-stream-max-id.pdf`) |
 | `pdf_open` | A damaged PDF with an `0 0 obj` in its body: the first save wrote object 0 and the reload dropped it, so the first snapshot never matched later ones | `load::normalize` drops object number 0, the free-list head | `object_zero_is_dropped_on_load` (`object-zero.pdf`) |
+| `pdf_open` | A damaged PDF whose body held a second generation of an object number (`1 10 obj` beside the table's `1 0 obj`, the page tree): the first save wrote both and the reload kept only one, so the page tree was lost and the first snapshot never matched later ones | `load::normalize` keeps one generation per object number, the one the file's table names, or else the highest | `shared_object_number_keeps_the_tables_generation` (`shadowed-generation.pdf`) |
 | `snapshot_restore` | A locked (encrypted) file with no readable objects was accepted; its next save had a trailer pointing at nothing and could not be restored | `load::check_reloadable` requires a catalog dictionary and a resolvable `/Encrypt` | `locked_file_without_catalog_is_refused` (`locked-no-catalog.nfd1`) |
 
 ## Adding a target
