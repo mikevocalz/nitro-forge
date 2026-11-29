@@ -1,0 +1,281 @@
+{
+  "@expo/ui": {
+    "current": "58.0.28",
+    "latest": "58.0.30",
+    "wanted": "58.0.28",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      },
+      {
+        "name": "@nitro-forge/audio-lab",
+        "location": "<checkout>/apps/forge-audio-lab"
+      },
+      {
+        "name": "@nitro-forge/media-lab",
+        "location": "<checkout>/apps/forge-media-lab"
+      }
+    ]
+  },
+  "expo-dev-client": {
+    "current": "58.0.19",
+    "latest": "58.0.22",
+    "wanted": "58.0.19",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "expo-file-system": {
+    "current": "58.0.13",
+    "latest": "58.0.15",
+    "wanted": "58.0.13",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "expo-image": {
+    "current": "58.0.18",
+    "latest": "58.0.19",
+    "wanted": "58.0.18",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "expo-router": {
+    "current": "58.0.31",
+    "latest": "58.0.33",
+    "wanted": "58.0.31",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "react-native-audio-api": {
+    "current": "1.0.0",
+    "latest": "1.0.1",
+    "wanted": "1.0.0",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/audio-lab",
+        "location": "<checkout>/apps/forge-audio-lab"
+      }
+    ]
+  },
+  "react-native-svg": {
+    "current": "15.16.0",
+    "latest": "15.16.1",
+    "wanted": "15.16.0",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      },
+      {
+        "name": "@nitro-forge/studio-preview",
+        "location": "<checkout>/apps/studio-preview"
+      },
+      {
+        "name": "@nitro-forge/studio-workspace",
+        "location": "<checkout>/packages/studio-workspace"
+      }
+    ]
+  },
+  "react-native-vision-camera": {
+    "current": "5.2.4",
+    "latest": "5.2.5",
+    "wanted": "5.2.4",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "react-native-vision-camera-worklets": {
+    "current": "5.2.4",
+    "latest": "5.2.5",
+    "wanted": "5.2.4",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "expo": {
+    "current": "58.0.24",
+    "latest": "58.1.0",
+    "wanted": "58.0.24",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      },
+      {
+        "name": "@nitro-forge/audio-lab",
+        "location": "<checkout>/apps/forge-audio-lab"
+      },
+      {
+        "name": "@nitro-forge/media-lab",
+        "location": "<checkout>/apps/forge-media-lab"
+      }
+    ]
+  },
+  "playwright": {
+    "current": "1.62.1",
+    "latest": "1.65.1",
+    "wanted": "1.62.1",
+    "isDeprecated": false,
+    "dependencyType": "devDependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/studio-preview",
+        "location": "<checkout>/apps/studio-preview"
+      }
+    ]
+  },
+  "pnpm": {
+    "current": "12.18.0",
+    "latest": "12.23.0",
+    "wanted": "12.18.0",
+    "isDeprecated": false,
+    "dependencyType": "devDependencies",
+    "dependentPackages": [
+      {
+        "name": "nitro-forge",
+        "location": "<checkout>"
+      }
+    ]
+  },
+  "react-native-reanimated@4.7.1": {
+    "current": "4.7.1",
+    "latest": "4.8.0",
+    "wanted": "4.7.1",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "react-native-reanimated@4.7.1 (dev)": {
+    "current": "4.7.1",
+    "latest": "4.8.0",
+    "wanted": "4.7.1",
+    "isDeprecated": false,
+    "dependencyType": "devDependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/studio-workspace",
+        "location": "<checkout>/packages/studio-workspace"
+      }
+    ]
+  },
+  "react-native-skia": {
+    "current": "3.9.1",
+    "latest": "3.13.1",
+    "wanted": "3.9.1",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "react-native-webgpu": {
+    "current": "0.21.0",
+    "latest": "0.26.0",
+    "wanted": "0.21.0",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "react-native-worklets@0.13.1": {
+    "current": "0.13.1",
+    "latest": "0.14.0",
+    "wanted": "0.13.1",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      }
+    ]
+  },
+  "react-native-worklets@0.13.1 (dev)": {
+    "current": "0.13.1",
+    "latest": "0.14.0",
+    "wanted": "0.13.1",
+    "isDeprecated": false,
+    "dependencyType": "devDependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/studio-workspace",
+        "location": "<checkout>/packages/studio-workspace"
+      }
+    ]
+  },
+  "uniwind": {
+    "current": "1.13.2",
+    "latest": "1.14.0",
+    "wanted": "1.13.2",
+    "isDeprecated": false,
+    "dependencyType": "dependencies",
+    "dependentPackages": [
+      {
+        "name": "@nitro-forge/example",
+        "location": "<checkout>/apps/example"
+      },
+      {
+        "name": "@nitro-forge/audio-lab",
+        "location": "<checkout>/apps/forge-audio-lab"
+      },
+      {
+        "name": "@nitro-forge/media-lab",
+        "location": "<checkout>/apps/forge-media-lab"
+      }
+    ]
+  }
+}
