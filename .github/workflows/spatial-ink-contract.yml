@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Use the root packageManager pin; a second version can drift.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version: 24
