@@ -15,3 +15,6 @@ ios/build/
 artifacts/
 __pycache__/
 native/persona/site/shots/
+
+# Recorded simulator and Maestro logs that the release tests read
+!tooling/release/test-fixtures/*.log
