@@ -413,8 +413,8 @@ importers:
         specifier: 5.2.4
         version: 5.2.4(da404475bb6f435b56ce7e092097d3d0)
       react-native-vision-camera-worklets:
-        specifier: 5.2.4
-        version: 5.2.4(81a8781ae448bcc02d88854e8c0b543d)
+        specifier: 5.2.5
+        version: 5.2.5(81a8781ae448bcc02d88854e8c0b543d)
       react-native-web:
         specifier: 0.21.4
         version: 0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4458,8 +4458,8 @@ packages:
       react-native-nitro-modules: 1.0.0-alpha.nightly.138.g43e09c161101
       zustand: ^5.0.0
 
-  react-native-vision-camera-worklets@5.2.4:
-    resolution: {integrity: sha512-0JXDMCQdM8YTmzm9RddSBTqreafE6EgQSpn4vfp+gTdu/djZFti4NbzKRifl74w4JTkIoLF9SXqbTgz882gB5g==}
+  react-native-vision-camera-worklets@5.2.5:
+    resolution: {integrity: sha512-fksdeyLWTZ7k/0jJRa4cNDDSxh4ZNKZtPyqwpxzkRQPtXIEqI0v7DRcRIAXyKOiPteBJuB/uqXGUszN8xjlPzA==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -8510,7 +8510,7 @@ snapshots:
       - '@videojs/youtube-video'
       - react-dom
 
-  react-native-vision-camera-worklets@5.2.4(81a8781ae448bcc02d88854e8c0b543d):
+  react-native-vision-camera-worklets@5.2.5(81a8781ae448bcc02d88854e8c0b543d):
     dependencies:
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
