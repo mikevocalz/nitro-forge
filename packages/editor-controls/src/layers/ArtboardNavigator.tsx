@@ -235,7 +235,7 @@ function ArtboardNavigatorBody({
       {grid&&!editing?<View style={{paddingHorizontal:tokens.spacing.fixedStack,minHeight:tokens.spacing.fixedTarget,justifyContent:"center"}}>{name}</View>:null}
     </Pressable>;
     return <View key={a.id}
-      {...{className:joinClasses(styled&&"rounded-card border",
+      {...{className:joinClasses(styled&&"rounded-control border",
         styled&&(target?"border-accent":selected?"border-primary":"border-transparent"),
         styled&&(selected||dragging?"bg-surface-raised":"bg-transparent"))}}
       style={[grid?{width:tileWidth,marginBottom:GAP}:{flexDirection:"row",alignItems:"center",minHeight:LIST_ROW,marginBottom:tokens.spacing.fixedStack},
