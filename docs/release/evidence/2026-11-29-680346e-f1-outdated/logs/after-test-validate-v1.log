@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: releaseChannel splits stable and prerelease like Tron
+ok 1 - releaseChannel splits stable and prerelease like Tron
+  ---
+  duration_ms: 1.67141
+  type: 'test'
+  ...
+# Subtest: evidenceExists rejects missing, absolute, escaping and directory paths
+ok 2 - evidenceExists rejects missing, absolute, escaping and directory paths
+  ---
+  duration_ms: 0.558544
+  type: 'test'
+  ...
+# Subtest: evidenceExists rejects a symlink that leaves the repository
+ok 3 - evidenceExists rejects a symlink that leaves the repository
+  ---
+  duration_ms: 1.262522
+  type: 'test'
+  ...
+# Subtest: stable mode is ready only when every gate passed with evidence, commit and reviewer
+ok 4 - stable mode is ready only when every gate passed with evidence, commit and reviewer
+  ---
+  duration_ms: 3.236746
+  type: 'test'
+  ...
+# Subtest: stable mode blocks on any gate that has not passed
+ok 5 - stable mode blocks on any gate that has not passed
+  ---
+  duration_ms: 0.920265
+  type: 'test'
+  ...
+# Subtest: prerelease mode reports without failing
+ok 6 - prerelease mode reports without failing
+  ---
+  duration_ms: 1.435054
+  type: 'test'
+  ...
+# Subtest: a signed descoped gate does not block stable and is counted apart from passed gates
+ok 7 - a signed descoped gate does not block stable and is counted apart from passed gates
+  ---
+  duration_ms: 0.797971
+  type: 'test'
+  ...
+# Subtest: a descoped gate needs an existing decision under docs/completion, its reviewer role and a review date
+ok 8 - a descoped gate needs an existing decision under docs/completion, its reviewer role and a review date
+  ---
+  duration_ms: 4.866813
+  type: 'test'
+  ...
+# Subtest: stable is blocked while the Tron pin is a prerelease, even with every gate passed
+ok 9 - stable is blocked while the Tron pin is a prerelease, even with every gate passed
+  ---
+  duration_ms: 1.931282
+  type: 'test'
+  ...
+# Subtest: a descoped decision must resolve inside docs/completion, not just start with it
+ok 10 - a descoped decision must resolve inside docs/completion, not just start with it
+  ---
+  duration_ms: 1.582781
+  type: 'test'
+  ...
+# Subtest: only a descoped gate may carry a decision path
+ok 11 - only a descoped gate may carry a decision path
+  ---
+  duration_ms: 0.787064
+  type: 'test'
+  ...
+# Subtest: the signing reviewer matches the gate's role after trimming and case folding
+ok 12 - the signing reviewer matches the gate's role after trimming and case folding
+  ---
+  duration_ms: 0.489113
+  type: 'test'
+  ...
+# Subtest: a passed gate without existing evidence, full commit or reviewer is invalid in every mode
+ok 13 - a passed gate without existing evidence, full commit or reviewer is invalid in every mode
+  ---
+  duration_ms: 5.40946
+  type: 'test'
+  ...
+# Subtest: gate file structure: missing, duplicate, unknown ids and bad status are errors
+ok 14 - gate file structure: missing, duplicate, unknown ids and bad status are errors
+  ---
+  duration_ms: 0.518029
+  type: 'test'
+  ...
+# Subtest: an unfinished gate may cite partial evidence, but the path must exist
+ok 15 - an unfinished gate may cite partial evidence, but the path must exist
+  ---
+  duration_ms: 0.380662
+  type: 'test'
+  ...
+# Subtest: compatibility claims need an existing receipt at a full commit
+ok 16 - compatibility claims need an existing receipt at a full commit
+  ---
+  duration_ms: 0.599808
+  type: 'test'
+  ...
+# Subtest: formatTable prints one row per gate
+ok 17 - formatTable prints one row per gate
+  ---
+  duration_ms: 0.741771
+  type: 'test'
+  ...
+# Subtest: the committed gate file and compatibility record are well formed
+ok 18 - the committed gate file and compatibility record are well formed
+  ---
+  duration_ms: 2.386403
+  type: 'test'
+  ...
+# Subtest: CLI: stable exits 1 with a table, prerelease exits 0
+ok 19 - CLI: stable exits 1 with a table, prerelease exits 0
+  ---
+  duration_ms: 203.618111
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 344.264708

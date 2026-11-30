@@ -49,7 +49,9 @@ function run(file, args, { optional = false, timeout = 90000, log } = {}) {
   if (log) writeFileSync(inside(output, log), (result.stdout ?? '') + (result.stderr ?? ''));
   if (result.error || result.status !== 0) {
     if (optional) return '';
-    throw new Error(`${file} failed: ${result.error?.message ?? result.stderr?.slice(-4000) ?? result.status}`);
+    // Maestro reports test failures on stdout with an empty stderr, so keep both.
+    const output = [result.stderr, result.stdout].filter(Boolean).join('\n').slice(-4000);
+    throw new Error(`${file} failed (status ${result.status}${result.signal ? ', signal ' + result.signal : ''}): ${result.error?.message ?? output}`);
   }
   return result.stdout;
 }
@@ -78,9 +80,25 @@ function flow(name, definition) {
   mkdirSync(directory);
   const path = inside(directory, 'flow.yaml'), report = inside(directory, 'report.xml');
   writeFileSync(path, serializeFlow(definition));
-  driver(['--device', device, '--platform', platform, '--no-ansi', 'test', '--no-reinstall-driver',
-    '--format', 'junit', '--output', report, '--test-output-dir', inside(directory, 'artifacts'), '--debug-output', inside(directory, 'debug'), path],
-  { timeout: 1200000, log: `${name}-maestro.log` }, 'flow-' + name);
+  try {
+    driver(['--device', device, '--platform', platform, '--no-ansi', 'test', '--no-reinstall-driver',
+      '--format', 'junit', '--output', report, '--test-output-dir', inside(directory, 'artifacts'), '--debug-output', inside(directory, 'debug'), path],
+    { timeout: 1200000, log: `${name}-maestro.log` }, 'flow-' + name);
+  } catch (error) {
+    // The output directory is only reachable as an artifact; echo the failing
+    // flow's own Maestro log tail into the job log so the cause is readable there.
+    // Diagnostics only: a problem reading them must not hide the flow's own error.
+    try {
+      for (const file of files(directory).filter(file => file.endsWith('maestro.log'))) {
+        console.error(`--- ${name}/${file} (last 150 lines) ---\n` + readFileSync(inside(directory, file), 'utf8').split('\n').slice(-150).join('\n'));
+      }
+      // Android: the device log captured right after the failed command (transport.mjs).
+      for (const file of files(output).filter(file => file.endsWith(`-flow-${name}-after-logcat.log`))) {
+        console.error(`--- ${file} ---\n` + readFileSync(inside(output, file), 'utf8'));
+      }
+    } catch (diagnostic) { console.error(`(flow diagnostics unavailable: ${diagnostic.message})`); }
+    throw error;
+  }
   const passed = requirePassedFlow(readFileSync(report, 'utf8'));
   const images = files(directory).filter(file => file.endsWith('.png'));
   const expectedImages = definition.commands.filter(command => typeof command.takeScreenshot === 'string').map(command => `${command.takeScreenshot}.png`);

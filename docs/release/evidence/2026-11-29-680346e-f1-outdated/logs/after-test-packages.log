@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: a complete tarball tree passes
+ok 1 - a complete tarball tree passes
+  ---
+  duration_ms: 6.205117
+  type: 'test'
+  ...
+# Subtest: requires the MIT license field and a LICENSE file in every tarball
+ok 2 - requires the MIT license field and a LICENSE file in every tarball
+  ---
+  duration_ms: 5.674583
+  type: 'test'
+  ...
+# Subtest: rejects a workspace: specifier left in any dependency field
+ok 3 - rejects a workspace: specifier left in any dependency field
+  ---
+  duration_ms: 1.344493
+  type: 'test'
+  ...
+# Subtest: rejects an internal dependency on a version the release set does not pack
+ok 4 - rejects an internal dependency on a version the release set does not pack
+  ---
+  duration_ms: 1.420171
+  type: 'test'
+  ...
+# Subtest: rejects an internal dependency outside the release set
+ok 5 - rejects an internal dependency outside the release set
+  ---
+  duration_ms: 1.261435
+  type: 'test'
+  ...
+# Subtest: rejects members outside the files allowlist and test or native sources
+ok 6 - rejects members outside the files allowlist and test or native sources
+  ---
+  duration_ms: 1.212614
+  type: 'test'
+  ...
+# Subtest: rejects a files entry that packed nothing
+ok 7 - rejects a files entry that packed nothing
+  ---
+  duration_ms: 1.708557
+  type: 'test'
+  ...
+# Subtest: requires a files allowlist in the source manifest
+ok 8 - requires a files allowlist in the source manifest
+  ---
+  duration_ms: 1.814705
+  type: 'test'
+  ...
+# Subtest: rejects missing export targets and missing types
+ok 9 - rejects missing export targets and missing types
+  ---
+  duration_ms: 1.040118
+  type: 'test'
+  ...
+# Subtest: accepts a conditional export that names its types
+ok 10 - accepts a conditional export that names its types
+  ---
+  duration_ms: 1.010319
+  type: 'test'
+  ...
+# Subtest: accepts built lib/ declarations whose .ts specifiers resolve to sibling .d.ts files
+ok 11 - accepts built lib/ declarations whose .ts specifiers resolve to sibling .d.ts files
+  ---
+  duration_ms: 1.058469
+  type: 'test'
+  ...
+# Subtest: a .ts specifier outside a declaration file still needs the .ts file
+ok 12 - a .ts specifier outside a declaration file still needs the .ts file
+  ---
+  duration_ms: 0.818746
+  type: 'test'
+  ...
+# Subtest: rejects imports that leave the package, are not packed, or are undeclared
+ok 13 - rejects imports that leave the package, are not packed, or are undeclared
+  ---
+  duration_ms: 0.978161
+  type: 'test'
+  ...
+# Subtest: extracts specifiers from import, export, dynamic import and require; skips comments
+ok 14 - extracts specifiers from import, export, dynamic import and require; skips comments
+  ---
+  duration_ms: 0.114492
+  type: 'test'
+  ...
+# Subtest: classifies workspace packages and fails closed on unknown public ones
+ok 15 - classifies workspace packages and fails closed on unknown public ones
+  ---
+  duration_ms: 0.389094
+  type: 'test'
+  ...
+# Subtest: SHA256SUMS uses sha256sum text format and round-trips
+ok 16 - SHA256SUMS uses sha256sum text format and round-trips
+  ---
+  duration_ms: 7.478001
+  type: 'test'
+  ...
+# Subtest: a real gzip tarball is checked member by member and verified after extraction
+ok 17 - a real gzip tarball is checked member by member and verified after extraction
+  ---
+  duration_ms: 22.486875
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.778233

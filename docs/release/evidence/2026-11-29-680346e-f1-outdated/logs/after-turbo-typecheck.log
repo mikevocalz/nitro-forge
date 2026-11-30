@@ -1,0 +1,101 @@
+
+   • turbo 2.11.13
+   • Packages in scope: @nitro-forge/adaptive-layout, @nitro-forge/agpl-speed-curve, @nitro-forge/audio-lab, @nitro-forge/audio-ui, @nitro-forge/cadence, @nitro-forge/collaboration-server, @nitro-forge/console, @nitro-forge/design, @nitro-forge/draft, @nitro-forge/editor-controls, @nitro-forge/example, @nitro-forge/folio, @nitro-forge/icons, @nitro-forge/ignition, @nitro-forge/media-lab, @nitro-forge/media-ui, @nitro-forge/motion, @nitro-forge/native-signal, @nitro-forge/photo, @nitro-forge/pitch, @nitro-forge/prism, @nitro-forge/quill, @nitro-forge/scene, @nitro-forge/spatial-ink, @nitro-forge/splice, @nitro-forge/studio-layout, @nitro-forge/studio-preview, @nitro-forge/studio-workspace, @nitro-forge/tally, @nitro-forge/telemetry
+   • Running typecheck in 30 packages
+   • Remote caching disabled, using shared worktree cache
+
+@nitro-forge/icons:typecheck: cache miss, executing 8afe4c4593b5b815
+@nitro-forge/icons:typecheck: $ node --check src/index.js && node --check src/catalog.js && node --check src/glyphs.js && node --check src/state.js && node --check src/ForgeIcon.js
+@nitro-forge/studio-layout:typecheck: cache miss, executing e95dfb76cef2a422
+@nitro-forge/studio-layout:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/adaptive-layout:typecheck: cache miss, executing 158c3c34c3335306
+@nitro-forge/adaptive-layout:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/spatial-ink:typecheck: cache miss, executing 56db1c9a5ce26570
+@nitro-forge/spatial-ink:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/native-signal:typecheck: cache miss, executing a630a5c25c3692de
+@nitro-forge/native-signal:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/agpl-speed-curve:typecheck: cache miss, executing 8a932d2e70522044
+@nitro-forge/agpl-speed-curve:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/editor-controls:build: cache miss, executing ee40aea7f953d6ba
+@nitro-forge/editor-controls:build: $ tsc -p tsconfig.build.json
+@nitro-forge/editor-controls:typecheck: cache miss, executing 0d7a55ede1c0bcba
+@nitro-forge/editor-controls:typecheck: $ tsc --noEmit -p tsconfig.json && tsc --noEmit -p examples/native-instruments/tsconfig.json
+@nitro-forge/ignition:typecheck: cache miss, executing fd6b618fcd949ae7
+@nitro-forge/ignition:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/ignition:build: cache miss, executing 0802b1a80ddb0ae6
+@nitro-forge/ignition:build: $ tsc -p tsconfig.build.json
+@nitro-forge/media-ui:typecheck: cache miss, executing 23fdd5cfc71ff75b
+@nitro-forge/media-ui:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/audio-lab:typecheck: cache miss, executing d1fa58251fee3179
+@nitro-forge/audio-lab:typecheck: $ tsc --noEmit
+@nitro-forge/media-lab:typecheck: cache miss, executing 3b7f13ddbe0b8a67
+@nitro-forge/media-lab:typecheck: $ tsc --noEmit
+@nitro-forge/audio-ui:typecheck: cache miss, executing 97a47d311c515c8f
+@nitro-forge/audio-ui:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/scene:build: cache miss, executing 1488b4071775dedd
+@nitro-forge/scene:build: $ tsc -p tsconfig.build.json
+@nitro-forge/pitch:typecheck: cache miss, executing c908c11be0ec12e5
+@nitro-forge/pitch:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/quill:typecheck: cache miss, executing 96109f7f1589d527
+@nitro-forge/quill:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/scene:typecheck: cache miss, executing 09037dd01312e59f
+@nitro-forge/scene:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/pitch:build: cache miss, executing 70651fccfb6abc71
+@nitro-forge/pitch:build: $ tsc -p tsconfig.build.json
+@nitro-forge/splice:typecheck: cache miss, executing 27c727e8f3a5f235
+@nitro-forge/splice:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/tally:typecheck: cache miss, executing 07185b5d5e5c55c1
+@nitro-forge/tally:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/cadence:typecheck: cache miss, executing cbd5fe434670f847
+@nitro-forge/cadence:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/draft:typecheck: cache miss, executing 870df4fbd90fec87
+@nitro-forge/draft:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/photo:typecheck: cache miss, executing 9598f86ded2045c5
+@nitro-forge/photo:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/studio-workspace:typecheck: cache miss, executing c0624140af384e48
+@nitro-forge/studio-workspace:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/quill:build: cache miss, executing 0c3ea60d153c932d
+@nitro-forge/quill:build: $ tsc -p tsconfig.build.json
+@nitro-forge/prism:typecheck: cache miss, executing adab76b91c733c12
+@nitro-forge/prism:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/tally:build: cache miss, executing cd833613e7f7cc7d
+@nitro-forge/tally:build: $ tsc -p tsconfig.build.json
+@nitro-forge/splice:build: cache miss, executing b9b581d4d6d2334e
+@nitro-forge/splice:build: $ tsc -p tsconfig.build.json
+@nitro-forge/prism:build: cache miss, executing c2d855506a821fa1
+@nitro-forge/prism:build: $ tsc -p tsconfig.build.json
+@nitro-forge/design:build: cache miss, executing 2e2a253dc8a41449
+@nitro-forge/design:build: $ tsc -p tsconfig.build.json
+@nitro-forge/collaboration-server:typecheck: cache miss, executing 5ad3e1ea13c24e96
+@nitro-forge/collaboration-server:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/cadence:build: cache miss, executing 1d0b6d0efa30e81d
+@nitro-forge/cadence:build: $ tsc -p tsconfig.build.json
+@nitro-forge/draft:build: cache miss, executing 328aeba7efa6b89a
+@nitro-forge/draft:build: $ tsc -p tsconfig.build.json
+@nitro-forge/folio:build: cache miss, executing 399c1c51165cbf13
+@nitro-forge/folio:build: $ tsc -p tsconfig.build.json
+@nitro-forge/design:typecheck: cache miss, executing eeae07f88b854593
+@nitro-forge/design:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/folio:typecheck: cache miss, executing fd9f02fd2cc1dc0e
+@nitro-forge/folio:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/motion:typecheck: cache miss, executing 4422877eaa2d51af
+@nitro-forge/motion:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/motion:build: cache miss, executing 2542b2ebf51d0dc8
+@nitro-forge/motion:build: $ tsc -p tsconfig.build.json
+@nitro-forge/telemetry:typecheck: cache miss, executing 7332b974cbdde700
+@nitro-forge/telemetry:typecheck: $ tsc --noEmit -p tsconfig.json
+@nitro-forge/photo:build: cache miss, executing 575bac289b38767a
+@nitro-forge/photo:build: $ tsc -p tsconfig.build.json
+@nitro-forge/studio-preview:typecheck: cache miss, executing c6a6057bd63d2e0d
+@nitro-forge/studio-preview:typecheck: $ tsc --noEmit
+@nitro-forge/example:typecheck: cache miss, executing ead84bebb2cb05a6
+@nitro-forge/example:typecheck: $ tsc --noEmit -p tsconfig.json
+
+ Tasks:    43 successful, 43 total
+Cached:    0 cached, 43 total
+  Time:    13.49s 
+
+
+real	0m13.555s
+user	0m42.694s
+sys	0m9.257s

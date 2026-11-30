@@ -1,0 +1,17 @@
+Scope: 8 of 31 workspace projects
+packages/ignition typecheck$ tsc --noEmit -p tsconfig.json
+packages/ignition typecheck: Done
+packages/prism typecheck$ tsc --noEmit -p tsconfig.json
+packages/cadence typecheck$ tsc --noEmit -p tsconfig.json
+packages/folio typecheck$ tsc --noEmit -p tsconfig.json
+packages/splice typecheck$ tsc --noEmit -p tsconfig.json
+packages/prism typecheck: Done
+packages/pitch typecheck$ tsc --noEmit -p tsconfig.json
+packages/splice typecheck: Done
+packages/tally typecheck$ tsc --noEmit -p tsconfig.json
+packages/folio typecheck: Done
+packages/quill typecheck$ tsc --noEmit -p tsconfig.json
+packages/cadence typecheck: Done
+packages/pitch typecheck: Done
+packages/tally typecheck: Done
+packages/quill typecheck: Done

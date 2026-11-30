@@ -2279,7 +2279,7 @@
   },
   "devDependencies": {
     "@nyc-tron/core": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz",
-    "@types/react": "~19.3.0",
+    "@types/react": "~19.3.3",
     "@typescript/typescript6": "6.0.2",
     "typescript": "7.0.2"
   },

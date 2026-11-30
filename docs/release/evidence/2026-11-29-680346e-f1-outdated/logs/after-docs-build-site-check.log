@@ -1,0 +1,2 @@
+build-site: 37 pages, site.css 12784 bytes, site.js 9380 bytes
+build-site --check: OK (37 pages, 28 colour pairs)

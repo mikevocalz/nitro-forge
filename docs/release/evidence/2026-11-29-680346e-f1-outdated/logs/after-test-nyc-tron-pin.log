@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: patchedDependencies parsing handles both quote styles and comments, and removes the block
+ok 1 - patchedDependencies parsing handles both quote styles and comments, and removes the block
+  ---
+  duration_ms: 2.134046
+  type: 'test'
+  ...
+# Subtest: a patch entry for the pinned version with a matching file and hash is accepted
+ok 2 - a patch entry for the pinned version with a matching file and hash is accepted
+  ---
+  duration_ms: 2.593873
+  type: 'test'
+  ...
+# Subtest: a patch entry is rejected for another version, a missing file, an unnamed patch or a stale hash
+ok 3 - a patch entry is rejected for another version, a missing file, an unnamed patch or a stale hash
+  ---
+  duration_ms: 2.476172
+  type: 'test'
+  ...
+# Subtest: registry resolutions and unpinned tarballs still fail next to an accepted patch
+ok 4 - registry resolutions and unpinned tarballs still fail next to an accepted patch
+  ---
+  duration_ms: 1.162992
+  type: 'test'
+  ...
+# Subtest: the committed rc.2 patch only adds export entries that the installed release ships
+ok 5 - the committed rc.2 patch only adds export entries that the installed release ships
+  ---
+  duration_ms: 2.420135
+  type: 'test'
+  ...
+# Subtest: a patch that removes a line, touches another file, adds code or points outside dist fails
+ok 6 - a patch that removes a line, touches another file, adds code or points outside dist fails
+  ---
+  duration_ms: 1.817899
+  type: 'test'
+  ...
+# Subtest: with an installed package, a target the release does not ship fails
+ok 7 - with an installed package, a target the release does not ship fails
+  ---
+  duration_ms: 1.130342
+  type: 'test'
+  ...
+# Subtest: old editor-control imports are reported by file and line; the new paths pass
+ok 8 - old editor-control imports are reported by file and line; the new paths pass
+  ---
+  duration_ms: 0.669381
+  type: 'test'
+  ...
+# Subtest: the repository passes every check
+ok 9 - the repository passes every check
+  ---
+  duration_ms: 63.358661
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 168.151426

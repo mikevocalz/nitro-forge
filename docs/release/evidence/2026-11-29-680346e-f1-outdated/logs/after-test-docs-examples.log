@@ -1,0 +1,47 @@
+warning: unused doc comment
+   --> packages/cadence/rust/src/lib.rs:727:13
+    |
+727 | /             /// Split a clip at an absolute timeline tick strictly inside it.
+728 | |             /// The left half keeps the id; the right half gets a new id and
+729 | |             /// copies gain/mute. Notes are clip-relative: a note entirely on
+730 | |             /// one side moves or stays; a note spanning the split point is
+731 | |             /// cut into two notes at the boundary (same pitch/velocity/
+732 | |             /// channel, no overlap, no zero-length piece).
+    | |___________________________________________________________^
+733 | /             "splitClip" => {
+734 | |                 let id = req_u64(p, "id")?;
+735 | |                 let at = req_ticks(p, "at_ticks")?;
+736 | |                 let (ti, ci) = self
+...   |
+787 | |                 Ok(Self::changed(json!({ "left_id": id, "right_id": right_id })))
+788 | |             }
+    | |_____________- rustdoc does not generate documentation for match arms
+    |
+    = help: use `//` for a plain comment
+    = note: `#[warn(unused_doc_comments)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `B64_ALPHABET` is never used
+   --> packages/cadence/rust/src/lib.rs:267:7
+    |
+267 | const B64_ALPHABET: &[u8; 64] =
+    |       ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `base64_encode` is never used
+   --> packages/cadence/rust/src/lib.rs:270:4
+    |
+270 | fn base64_encode(bytes: &[u8]) -> String {
+    |    ^^^^^^^^^^^^^
+
+warning: `cadence-engine` (lib) generated 3 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+
+ RUN  v5.1.2 <checkout>
+
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  21:39:18
+   Duration  742ms (tests 73%, transform 22%, import 5%, worker 1%)
+

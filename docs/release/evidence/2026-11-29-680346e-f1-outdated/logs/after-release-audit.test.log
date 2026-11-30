@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: handles pinned exact and semver ranges without guessing exotic specs
+ok 1 - handles pinned exact and semver ranges without guessing exotic specs
+  ---
+  duration_ms: 2.042415
+  type: 'test'
+  ...
+# Subtest: separates a newer npm tag from compatible deployment approval
+ok 2 - separates a newer npm tag from compatible deployment approval
+  ---
+  duration_ms: 0.27262
+  type: 'test'
+  ...
+# Subtest: detects version order numerically
+ok 3 - detects version order numerically
+  ---
+  duration_ms: 1.114429
+  type: 'test'
+  ...
+# Subtest: excludes workspace packages but includes external platform dependencies
+ok 4 - excludes workspace packages but includes external platform dependencies
+  ---
+  duration_ms: 0.379497
+  type: 'test'
+  ...
+# Subtest: does not mislabel Nitro v1 nightly alpha as newest stable npm production
+ok 5 - does not mislabel Nitro v1 nightly alpha as newest stable npm production
+  ---
+  duration_ms: 0.251855
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 89.219195

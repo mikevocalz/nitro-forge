@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: all 341 IDs have one delivery phase and retain mandatory platform gates
+ok 1 - all 341 IDs have one delivery phase and retain mandatory platform gates
+  ---
+  duration_ms: 5.963881
+  type: 'test'
+  ...
+# Subtest: dropping an absent component cannot silently shrink the scope
+ok 2 - dropping an absent component cannot silently shrink the scope
+  ---
+  duration_ms: 8.011323
+  type: 'test'
+  ...
+# Subtest: a component cannot be delivered in two phases
+ok 3 - a component cannot be delivered in two phases
+  ---
+  duration_ms: 8.232797
+  type: 'test'
+  ...
+# Subtest: legacy DONE or passing builds cannot promote an unverified component
+ok 4 - legacy DONE or passing builds cannot promote an unverified component
+  ---
+  duration_ms: 6.660775
+  type: 'test'
+  ...
+# Subtest: passing gates require matching component-specific evidence
+ok 5 - passing gates require matching component-specific evidence
+  ---
+  duration_ms: 7.4611
+  type: 'test'
+  ...
+# Subtest: required target scope and dependencies cannot be silently removed or cycled
+ok 6 - required target scope and dependencies cannot be silently removed or cycled
+  ---
+  duration_ms: 14.97712
+  type: 'test'
+  ...
+# Subtest: unit/build records cannot masquerade as platform runtime and screen-reader evidence
+ok 7 - unit/build records cannot masquerade as platform runtime and screen-reader evidence
+  ---
+  duration_ms: 8.57907
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 196.513648

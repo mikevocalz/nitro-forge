@@ -1,0 +1,24 @@
+
+ RUN  v5.1.2 <checkout>/apps/studio-preview
+
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/shell/MenuButton.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/overlays/CommandPopover.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/overlays/popover-position.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+core@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+_90b67c8331d4571f7107ce7665312cee/node_modules/@nyc-tron/core/dist/overlays.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/overlays/focus-cycle.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/overlays/focus-restore.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/styles.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/shell/shell-keys.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/forge/inputs/PrecisionScrubber.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/gestures/editor-interaction-scope.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/forge/inputs/precision.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/forge/inputs/precision-scrubber-model.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/gestures/drag-transport.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/gestures/PanResponderDrag.js" points to missing source files
+Sourcemap for "<checkout>/node_modules/.pnpm/@nyc-tron+ui@https+++github.com+mikevocalz+NYC-Tron-UI+releases+download+v1.0.0-rc.2+ny_b7ab77e65aa9cfb419b8b62ba107ba9c/node_modules/@nyc-tron/ui/dist/components/gestures/pan-responder-config.js" points to missing source files
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  21:38:47
+   Duration  1.23s (import 55%, transform 28%, tests 16%, worker 1%)
+

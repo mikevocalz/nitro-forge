@@ -1,0 +1,20 @@
+Scope: all 31 workspace projects
+✓ Lockfile passes supply-chain policies (verified 3h ago)
+Downloading @turbo/linux-64@2.11.13: 0.00 B/27.39 MB
+Downloading @turbo/linux-64@2.11.13: 16.02 MB/27.39 MB
+Downloading @rolldown/binding-linux-x64-gnu@1.3.4: 0.00 B/9.44 MB
+Progress: resolved 0, reused 246, downloaded 16, added 0
+Progress: resolved 0, reused 567, downloaded 16, added 0
+Packages: +97 -109
++++++++++++++++++++++++++++++++++++++-------------------------------------------
+Progress: resolved 97, reused 572, downloaded 16, added 97, done
+
+devDependencies:
+- @types/node 26.6.6
++ @types/node 26.6.11
+- turbo 2.11.11
++ turbo 2.11.13
+- vitest 5.1.0
++ vitest 5.1.2
+
+Done in 9.3s using pnpm v12.18.0
