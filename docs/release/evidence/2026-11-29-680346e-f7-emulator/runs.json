@@ -1,0 +1,656 @@
+{
+  "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+  "capturedAt": "2026-11-29",
+  "note": "Read from the GitHub Actions REST API. Artifacts were not downloaded (proxy blocks the storage host); digests are as the API lists them.",
+  "runs": [
+    {
+      "runId": 46311971716,
+      "workflow": "CI",
+      "path": ".github/workflows/ci.yml",
+      "event": "push",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971716",
+      "createdAt": "2026-11-29T21:24:27Z",
+      "jobs": [
+        {
+          "jobId": 141500171755,
+          "name": "Rust workspace tests",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:30Z",
+          "completedAt": "2026-11-29T21:27:27Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971716/job/141500171755"
+        },
+        {
+          "jobId": 141500172080,
+          "name": "TypeScript typecheck and tests",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:29Z",
+          "completedAt": "2026-11-29T21:26:46Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971716/job/141500172080"
+        },
+        {
+          "jobId": 141501051302,
+          "name": "ci-required",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:27:29Z",
+          "completedAt": "2026-11-29T21:27:31Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971716/job/141501051302"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46311971720,
+      "workflow": "Studio workspace and dock contract",
+      "path": ".github/workflows/studio-layout-ci.yml",
+      "event": "push",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971720",
+      "createdAt": "2026-11-29T21:24:27Z",
+      "jobs": [
+        {
+          "jobId": 141500171478,
+          "name": "rust-session-contracts",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:29Z",
+          "completedAt": "2026-11-29T21:29:02Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971720/job/141500171478"
+        },
+        {
+          "jobId": 141500171593,
+          "name": "dock-layout",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:29Z",
+          "completedAt": "2026-11-29T21:26:15Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971720/job/141500171593"
+        },
+        {
+          "jobId": 141500171674,
+          "name": "expo-native-bundles",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:30Z",
+          "completedAt": "2026-11-29T21:25:37Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971720/job/141500171674"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "studio-preview-rendered-build",
+          "sizeBytes": 551339,
+          "digest": "sha256:9ae25551e57c947bf4bfd573b8dcffaacc32dec0d96fe3e763a794c4977c6f17",
+          "expired": false
+        }
+      ]
+    },
+    {
+      "runId": 46311971782,
+      "workflow": "Editor controls rendered web acceptance",
+      "path": ".github/workflows/editor-controls-browser.yml",
+      "event": "push",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971782",
+      "createdAt": "2026-11-29T21:24:27Z",
+      "jobs": [
+        {
+          "jobId": 141500171928,
+          "name": "chromium",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:29Z",
+          "completedAt": "2026-11-29T21:28:35Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971782/job/141500171928"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "editor-controls-browser-captures",
+          "sizeBytes": 15696997,
+          "digest": "sha256:031c522a6dc976cb2ffc951752e7011e24c80ba3a07facc74b6b2e9f7fcbb295",
+          "expired": false
+        }
+      ]
+    },
+    {
+      "runId": 46311971848,
+      "workflow": "Extracted adaptive layout geometry tests",
+      "path": ".github/workflows/adaptive-layout.yml",
+      "event": "push",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971848",
+      "createdAt": "2026-11-29T21:24:27Z",
+      "jobs": [
+        {
+          "jobId": 141500171990,
+          "name": "fold-geometry",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:29Z",
+          "completedAt": "2026-11-29T21:24:44Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971848/job/141500171990"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46311971849,
+      "workflow": "Full component completion ledger",
+      "path": ".github/workflows/completion-plan.yml",
+      "event": "push",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971849",
+      "createdAt": "2026-11-29T21:24:27Z",
+      "jobs": [
+        {
+          "jobId": 141500171936,
+          "name": "tron-component-program",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:29Z",
+          "completedAt": "2026-11-29T21:24:41Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971849/job/141500171936"
+        },
+        {
+          "jobId": 141500172196,
+          "name": "completion-ledger",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T21:24:29Z",
+          "completedAt": "2026-11-29T21:24:39Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46311971849/job/141500172196"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46323508102,
+      "workflow": "Forge clean tarball consumer",
+      "path": ".github/workflows/forge-clean-consumer.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102",
+      "createdAt": "2026-11-29T23:28:32Z",
+      "jobs": [
+        {
+          "jobId": 141536876230,
+          "name": "source",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:34Z",
+          "completedAt": "2026-11-29T23:28:50Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102/job/141536876230"
+        },
+        {
+          "jobId": 141536954964,
+          "name": "apple-payload",
+          "conclusion": "success",
+          "runsOn": [
+            "xcode-27"
+          ],
+          "startedAt": "2026-11-29T23:29:05Z",
+          "completedAt": "2026-11-29T23:36:38Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102/job/141536954964"
+        },
+        {
+          "jobId": 141536955003,
+          "name": "android-payload",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:29:21Z",
+          "completedAt": "2026-11-29T23:35:56Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102/job/141536955003"
+        },
+        {
+          "jobId": 141539233766,
+          "name": "archives",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:39:19Z",
+          "completedAt": "2026-11-29T23:40:56Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102/job/141539233766"
+        },
+        {
+          "jobId": 141540446361,
+          "name": "bundle",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:49:25Z",
+          "completedAt": "2026-11-29T23:50:21Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102/job/141540446361"
+        },
+        {
+          "jobId": 141543073329,
+          "name": "native-compile (ubuntu-latest, android)",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-30T00:01:41Z",
+          "completedAt": "2026-11-30T00:35:46Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102/job/141543073329"
+        },
+        {
+          "jobId": 141543073382,
+          "name": "native-compile (xcode-27, ios)",
+          "conclusion": "success",
+          "runsOn": [
+            "xcode-27"
+          ],
+          "startedAt": "2026-11-29T23:52:54Z",
+          "completedAt": "2026-11-30T00:59:39Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323508102/job/141543073382"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "forge-consumer-ios-compile-attempt-1",
+          "sizeBytes": 30399865,
+          "digest": "sha256:63f53f08b1804c63bae27487a8536e09ccbe9e959eeff5897b5cc7a8c092d59a",
+          "expired": false
+        },
+        {
+          "name": "forge-consumer-ios-runtime-attempt-1",
+          "sizeBytes": 212227122,
+          "digest": "sha256:c6a3a567602135a2b86c6a9abe6a9d2929aa06b2a8125d0353fb87b46201aa2a",
+          "expired": false
+        },
+        {
+          "name": "forge-consumer-android-runtime-attempt-1",
+          "sizeBytes": 6343224,
+          "digest": "sha256:ad6c8abef9220dbd8f32f01bedb4b65c06e1472be92f2c7aff2d457236a2592f",
+          "expired": false
+        },
+        {
+          "name": "forge-consumer-android-compile-attempt-1",
+          "sizeBytes": 118745563,
+          "digest": "sha256:deb77ba67e28f12999074f4d0de3cc20a326bf7f85a3b0cec1c80e915dd72f30",
+          "expired": false
+        },
+        {
+          "name": "forge-candidate",
+          "sizeBytes": 139361727,
+          "digest": "sha256:8603f6cb6facf5625fbf71fd4d956a29a50607f144e7b2b8f3685b9251ca9b37",
+          "expired": false
+        },
+        {
+          "name": "forge-consumer-graph",
+          "sizeBytes": 57009,
+          "digest": "sha256:d9ca0f02a76f9d5749617fac2491d7470546b49e1049c6254d9c57bece928ebd",
+          "expired": false
+        },
+        {
+          "name": "forge-license-materials",
+          "sizeBytes": 15592703,
+          "digest": "sha256:4b712fc4e99335ce9d9aeeca18b4531a0a7d8c3f6275b70e47f904327d825dde",
+          "expired": false
+        },
+        {
+          "name": "forge-native-apple",
+          "sizeBytes": 51428900,
+          "digest": "sha256:d18e1a13c32aade1f6847eb38ba97205311d6294061dbd926725811088a976a7",
+          "expired": false
+        },
+        {
+          "name": "forge-native-android",
+          "sizeBytes": 74690362,
+          "digest": "sha256:2f0e21a89131f1cab404485ac7d67c869b619625363677b3a0fe9b1b5f37cd2d",
+          "expired": false
+        }
+      ]
+    },
+    {
+      "runId": 46323510697,
+      "workflow": "Cadence + NYC-Tron native consumer",
+      "path": ".github/workflows/cadence-native-consumer.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323510697",
+      "createdAt": "2026-11-29T23:28:33Z",
+      "jobs": [
+        {
+          "jobId": 141536884168,
+          "name": "Native consumer install, TypeScript and bundle",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:37Z",
+          "completedAt": "2026-11-29T23:29:21Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323510697/job/141536884168"
+        },
+        {
+          "jobId": 141537107817,
+          "name": "Expo 58 iOS consumer compile",
+          "conclusion": "success",
+          "runsOn": [
+            "xcode-27"
+          ],
+          "startedAt": "2026-11-29T23:29:36Z",
+          "completedAt": "2026-11-29T23:41:46Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323510697/job/141537107817"
+        },
+        {
+          "jobId": 141537107818,
+          "name": "Expo 58 Android consumer compile",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:29:24Z",
+          "completedAt": "2026-11-29T23:47:10Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323510697/job/141537107818"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46323513546,
+      "workflow": "Ignition v1 shared host",
+      "path": ".github/workflows/ignition-v1-integration.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323513546",
+      "createdAt": "2026-11-29T23:28:36Z",
+      "jobs": [
+        {
+          "jobId": 141536893323,
+          "name": "host-and-native-contract",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:39Z",
+          "completedAt": "2026-11-29T23:31:01Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323513546/job/141536893323"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46323516400,
+      "workflow": "Media UI cross-platform contracts",
+      "path": ".github/workflows/media-ui-cross-platform.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323516400",
+      "createdAt": "2026-11-29T23:28:38Z",
+      "jobs": [
+        {
+          "jobId": 141536903028,
+          "name": "TypeScript + contract tests (windows-latest)",
+          "conclusion": "success",
+          "runsOn": [
+            "windows-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:41Z",
+          "completedAt": "2026-11-29T23:29:52Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323516400/job/141536903028"
+        },
+        {
+          "jobId": 141536903254,
+          "name": "TypeScript + contract tests (ubuntu-latest)",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:40Z",
+          "completedAt": "2026-11-29T23:29:32Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323516400/job/141536903254"
+        },
+        {
+          "jobId": 141536903308,
+          "name": "TypeScript + contract tests (macos-latest)",
+          "conclusion": "success",
+          "runsOn": [
+            "macos-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:40Z",
+          "completedAt": "2026-11-29T23:29:35Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323516400/job/141536903308"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46323519419,
+      "workflow": "Forge audio SDK 58 cross-platform contracts",
+      "path": ".github/workflows/audio-ui-cross-platform.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323519419",
+      "createdAt": "2026-11-29T23:28:40Z",
+      "jobs": [
+        {
+          "jobId": 141536913848,
+          "name": "audio TS + lifecycle contracts (ubuntu-latest)",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:43Z",
+          "completedAt": "2026-11-29T23:29:31Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323519419/job/141536913848"
+        },
+        {
+          "jobId": 141536914054,
+          "name": "audio TS + lifecycle contracts (macos-latest)",
+          "conclusion": "success",
+          "runsOn": [
+            "macos-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:43Z",
+          "completedAt": "2026-11-29T23:29:35Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323519419/job/141536914054"
+        },
+        {
+          "jobId": 141536914121,
+          "name": "audio TS + lifecycle contracts (windows-latest)",
+          "conclusion": "success",
+          "runsOn": [
+            "windows-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:43Z",
+          "completedAt": "2026-11-29T23:29:53Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323519419/job/141536914121"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46323522098,
+      "workflow": "App identity and rebrand",
+      "path": ".github/workflows/app-identity.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323522098",
+      "createdAt": "2026-11-29T23:28:42Z",
+      "jobs": [
+        {
+          "jobId": 141536922925,
+          "name": "brand-and-rebrand",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:45Z",
+          "completedAt": "2026-11-29T23:29:54Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323522098/job/141536922925"
+        },
+        {
+          "jobId": 141536923103,
+          "name": "rebranded-ios-build",
+          "conclusion": "success",
+          "runsOn": [
+            "macos-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:45Z",
+          "completedAt": "2026-11-29T23:40:00Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323522098/job/141536923103"
+        },
+        {
+          "jobId": 141536923153,
+          "name": "rebranded-android-build",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:45Z",
+          "completedAt": "2026-11-29T23:39:51Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323522098/job/141536923153"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "rebranded-sound-bench-android-apk",
+          "sizeBytes": 69892846,
+          "digest": "sha256:b2d5b6dfaba2b62002d8162a3c50a9041c1cf49bbb6d7520bdf01d9fc5fa8fcd",
+          "expired": false
+        },
+        {
+          "name": "rebranded-sound-bench-ios-simulator-app",
+          "sizeBytes": 42859417,
+          "digest": "sha256:805434009acdd6ddb0a12ba4ddb61bbc420f6337b122d967fa048c63e74e97b8",
+          "expired": false
+        }
+      ]
+    },
+    {
+      "runId": 46323524706,
+      "workflow": "Forge audio SDK58 native builds",
+      "path": ".github/workflows/audio-sdk58-native-build.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323524706",
+      "createdAt": "2026-11-29T23:28:43Z",
+      "jobs": [
+        {
+          "jobId": 141536931828,
+          "name": "ios-native-build",
+          "conclusion": "success",
+          "runsOn": [
+            "macos-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:48Z",
+          "completedAt": "2026-11-29T23:41:56Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323524706/job/141536931828"
+        },
+        {
+          "jobId": 141536932001,
+          "name": "android-native-build",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:46Z",
+          "completedAt": "2026-11-29T23:44:54Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323524706/job/141536932001"
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "runId": 46323527310,
+      "workflow": "v1 readiness gates",
+      "path": ".github/workflows/v1-readiness.yml",
+      "event": "workflow_dispatch",
+      "headSha": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323527310",
+      "createdAt": "2026-11-29T23:28:45Z",
+      "jobs": [
+        {
+          "jobId": 141536940673,
+          "name": "radius",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:48Z",
+          "completedAt": "2026-11-29T23:29:03Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323527310/job/141536940673"
+        },
+        {
+          "jobId": 141536940867,
+          "name": "v1-gates",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:28:51Z",
+          "completedAt": "2026-11-29T23:29:03Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323527310/job/141536940867"
+        },
+        {
+          "jobId": 141536940943,
+          "name": "v1-component-scope",
+          "conclusion": "success",
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "startedAt": "2026-11-29T23:29:05Z",
+          "completedAt": "2026-11-29T23:29:20Z",
+          "url": "https://github.com/mikevocalz/nitro-forge/actions/runs/46323527310/job/141536940943"
+        }
+      ],
+      "artifacts": []
+    }
+  ]
+}
