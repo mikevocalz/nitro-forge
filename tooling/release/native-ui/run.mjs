@@ -87,9 +87,16 @@ function flow(name, definition) {
   } catch (error) {
     // The output directory is only reachable as an artifact; echo the failing
     // flow's own Maestro log tail into the job log so the cause is readable there.
-    for (const file of files(directory).filter(file => file.endsWith('maestro.log'))) {
-      console.error(`--- ${name}/${file} (last 150 lines) ---\n` + readFileSync(inside(directory, file), 'utf8').split('\n').slice(-150).join('\n'));
-    }
+    // Diagnostics only: a problem reading them must not hide the flow's own error.
+    try {
+      for (const file of files(directory).filter(file => file.endsWith('maestro.log'))) {
+        console.error(`--- ${name}/${file} (last 150 lines) ---\n` + readFileSync(inside(directory, file), 'utf8').split('\n').slice(-150).join('\n'));
+      }
+      // Android: the device log captured right after the failed command (transport.mjs).
+      for (const file of files(output).filter(file => file.endsWith(`-flow-${name}-after-logcat.log`))) {
+        console.error(`--- ${file} ---\n` + readFileSync(inside(output, file), 'utf8'));
+      }
+    } catch (diagnostic) { console.error(`(flow diagnostics unavailable: ${diagnostic.message})`); }
     throw error;
   }
   const passed = requirePassedFlow(readFileSync(report, 'utf8'));
