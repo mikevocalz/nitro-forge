@@ -13,4 +13,4 @@ path = "src/lib.rs"
 # Pinned to the exact version already resolved in Cargo.lock via image 0.25
 # (folio-render) so the workspace keeps a single moxcms copy. P07 decision
 # record: docs/completion/reports/P07-icc-color-management-decision.md.
-moxcms = { version = "=0.8.1", features = ["extended_range"] }
+moxcms = { version = "=0.9.2", features = ["extended_range"] }
