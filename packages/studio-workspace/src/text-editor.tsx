@@ -268,7 +268,7 @@ export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditor
         </View>
       </ScrollView>
       {docked && mode === 'write' && <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0,
-        width: 248, backgroundColor: colors.base, borderLeftWidth: edge.borderWidth, borderLeftColor: edge.borderColor }}
+        width: '28%', maxWidth: tokens.spacing.off360, backgroundColor: colors.base, borderLeftWidth: edge.borderWidth, borderLeftColor: edge.borderColor }}
         contentContainerStyle={{ gap: scale.space.group, padding: scale.space.group }}>
         {formatPanel}{outlinePanel}
       </ScrollView>}

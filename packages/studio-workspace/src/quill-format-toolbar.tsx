@@ -1,6 +1,7 @@
 import { RichTextRibbon } from '@nitro-forge/editor-controls/document/RichTextRibbon';
 import { ribbonStateFor } from '@nitro-forge/editor-controls/document/ribbon-model';
 import { Select, Text, View } from './ui';
+import { tokens } from './tokens';
 import { workspaceScale, type WorkspaceColors } from './theme';
 import { selectedParagraph, selectedRuns, type InputSelection } from './quill-selection';
 
@@ -23,7 +24,7 @@ export function QuillFormatToolbar({ selection, text, state, disabled, colors, o
   const selected = selectedRuns(state, text, selection);
   const paragraph = selectedParagraph(state, text, selection);
   return <View style={{ gap: workspaceScale.space.element }}>
-    <Text accessibilityRole="header" style={{ color: colors.text, fontWeight: '600', fontSize: workspaceScale.type.body }}>Typography</Text>
+    <Text accessibilityRole="header" style={{ color: colors.text, fontWeight: tokens.fontWeight.semibold, fontSize: workspaceScale.type.body }}>Typography</Text>
     <Select label="Paragraph style" value={paragraph?.kind ?? ''} disabled={disabled || !selection}
       options={paragraphOptions} onValueChange={kind => onFormat(latest => {
         const target = selectedParagraph(latest, text, selection);
@@ -32,7 +33,7 @@ export function QuillFormatToolbar({ selection, text, state, disabled, colors, o
       })} />
     <RichTextRibbon characterColors={{ text: colors.text, selectedText: colors.accent, selectedBackground: colors.soft }}
       className="rounded-sm" style={{ alignSelf: 'flex-start', maxWidth: '100%', padding: 0,
-      backgroundColor: colors.raised, borderColor: colors.line, borderWidth: 1, borderRadius: workspaceScale.radius.control }} state={ribbonStateFor(selected?.runs ?? [])}
+      backgroundColor: colors.raised, borderColor: colors.line, borderWidth: tokens.borderWidth.hairline, borderRadius: workspaceScale.radius.control }} state={ribbonStateFor(selected?.runs ?? [])}
     disabled={disabled || !selection || selection.start === selection.end}
     onToggle={toggle => onFormat(latest => {
       const range = selectedRuns(latest, text, selection);
