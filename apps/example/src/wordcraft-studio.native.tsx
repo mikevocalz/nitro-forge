@@ -2,14 +2,17 @@ import { useRef, useState } from 'react';
 import { Alert, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
+import { NativeDropdown } from '@nyc-tron/expo-controls/NativeDropdown';
+import { NativeActionMenu } from '@nyc-tron/expo-controls/NativeActionMenu';
 import { File } from 'expo-file-system';
-import { Banner, Button, Menu, Text, View } from '@nitro-forge/studio-workspace/ui';
+import { Banner, Button, Text, View } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius, workspaceThemes } from '@nitro-forge/studio-workspace/theme';
-import { WordCraftEditor, isWordCraftRibbonTab, wordCraftRibbonTabs, type WordCraftEditorHandle, type WordCraftWrite } from '../../../packages/quill/embedding/wordcraft';
+import { WordCraftEditor, isWordCraftDocumentTool, isWordCraftRibbonTab, wordCraftDocumentTools, wordCraftRibbonTabs, type WordCraftEditorHandle, type WordCraftWrite } from '../../../packages/quill/embedding/wordcraft';
 import { pickOutputDirectory, writeFileCopy } from './native-file-copy';
 import { brand } from './brand';
 import { ForgeIcon } from '@nitro-forge/icons/native';
 
+const ribbonOptions = wordCraftRibbonTabs.map(tab => ({ value: tab, label: tab }));
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
 const mimeByExtension: Record<string, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -23,6 +26,7 @@ export function WordCraftStudio() {
   const { width, fontScale } = useWindowDimensions();
   const compact = width / Math.max(fontScale, 1) < 620;
   const editor = useRef<WordCraftEditorHandle>(null);
+  const [activeTab, setActiveTab] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [working, setWorking] = useState(false);
@@ -73,6 +77,12 @@ export function WordCraftStudio() {
     } finally { setWriting(false); }
   };
 
+  const menuDisabled = !ready || working || writing;
+  const menuTrigger = (label: string) => <View style={{ minHeight: 44, justifyContent: 'center',
+    paddingHorizontal: 10, borderColor: theme.line, borderWidth: 1, borderRadius: forgeRadius.sm }}>
+    <Text style={{ color: menuDisabled ? theme.muted : theme.text, fontWeight: '600' }}>{label}</Text>
+  </View>;
+
   return <SafeAreaView style={{ flex: 1, backgroundColor: theme.base }}>
     <Stack.Screen options={{ title, headerShown: false }} />
     <View style={{ flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'stretch' : 'center',
@@ -93,14 +103,6 @@ export function WordCraftStudio() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
         <Button title="Open" aria-label="Open a document in WordCraft" disabled={!ready || dirty || working || writing}
           size="sm" targetSize={44} variant="ghost" cornerRadius={forgeRadius.sm} onPress={() => { void openFile(); }} />
-        {compact && <Menu title="Ribbon" triggerLabel="Choose a ribbon tab"
-          actions={wordCraftRibbonTabs.map(tab => ({ id: tab, title: tab, disabled: !ready || working || writing }))}
-          onAction={tab => { if (isWordCraftRibbonTab(tab)) void run(handle => handle.selectRibbonTab(tab)); }}>
-          <View style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 10,
-            borderColor: theme.line, borderWidth: 1, borderRadius: forgeRadius.sm }}>
-            <Text style={{ color: theme.text, fontWeight: '600' }}>Ribbon</Text>
-          </View>
-        </Menu>}
         <Button title="Forge editor" aria-label="Open the Forge document editor" size="sm" targetSize={44} variant="ghost" cornerRadius={forgeRadius.sm}
           disabled={working || writing} onPress={() => router.push('/editor/quill')} />
         <Button title={retryWrite ? 'Retry save' : 'Save copy'} disabled={!ready || working || writing}
@@ -110,9 +112,20 @@ export function WordCraftStudio() {
           }} />
       </View>
     </View>
+    {compact && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingHorizontal: 10, paddingVertical: 4 }}>
+      <View style={{ width: 152, maxWidth: '100%' }}>
+        <NativeDropdown label="Ribbon tab" value={activeTab ?? 'Home'} appearance="menu" disabled={menuDisabled || !activeTab}
+          options={activeTab && !isWordCraftRibbonTab(activeTab) ? [...ribbonOptions, { value: activeTab, label: activeTab }] : ribbonOptions}
+          onValueChange={tab => { if (isWordCraftRibbonTab(tab)) void run(handle => handle.selectRibbonTab(tab)); }} />
+      </View>
+      <NativeActionMenu accessibilityLabel="Document tools" disabled={menuDisabled} trigger={menuTrigger('Document tools')}
+        actions={wordCraftDocumentTools} onAction={tool => {
+          if (isWordCraftDocumentTool(tool)) void run(handle => handle.openDocumentTool(tool));
+        }} />
+    </View>}
     {!!error && <Banner tone="danger" title={error} live="alert" />}
     {!!status && !error && <Banner tone="info" title={status} live="status" />}
-    <WordCraftEditor ref={editor} onReady={() => setReady(true)} onDirtyChange={setDirty}
+    <WordCraftEditor ref={editor} {...(compact ? { onRibbonTabChange: setActiveTab } : {})} onReady={() => setReady(true)} onDirtyChange={setDirty}
       onWriteFile={save} onError={cause => setError(cause.message)} />
   </SafeAreaView>;
 }

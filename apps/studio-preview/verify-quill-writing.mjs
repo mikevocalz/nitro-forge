@@ -12,19 +12,63 @@ export async function verifyFullQuill(page, base) {
   assert.equal(new URL(runtime.url()).origin, new URL(base).origin);
   await runtime.waitForFunction(() => typeof window.wordcraft?.execute === 'function', undefined, { timeout: 90_000 });
   if (page.viewportSize()?.width < 800) {
-    await page.getByRole('button', { name: 'Ribbon tabs' }).click();
-    await page.getByRole('menuitem', { name: 'Review', exact: true }).click();
+    const tabs = page.getByRole('button', { name: 'Ribbon tabs' });
+    await tabs.press('ArrowUp');
+    const help = page.getByRole('menuitem', { name: 'Help', exact: true });
+    assert.equal(await help.evaluate(item => item === document.activeElement), true);
+    await page.keyboard.press('Escape');
+    await page.getByRole('menu').waitFor({ state: 'hidden' });
+    assert.equal(await tabs.evaluate(item => item === document.activeElement), true);
+
+    await runtime.evaluate(() => window.wordcraft.execute('file.new', {}));
+    await tabs.click();
+    await page.getByRole('menuitem', { name: 'Review', exact: true }).press('Enter');
     await runtime.waitForFunction(async () => {
       const { ui } = await window.wordcraft.uiInspect({});
       return ui.tab === 'Review' && !ui.backstage;
     });
-    await runtime.evaluate(() => window.wordcraft.execute('file.new', {}));
+    // No extra canvas click: keyboard input must follow the user's menu action.
+    await page.keyboard.type('Keyboard draft');
+    await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
+      .some(block => block.text === 'Keyboard draft'));
     await page.getByRole('button', { name: 'Document tools' }).click();
     await page.getByRole('menuitem', { name: 'Insert table' }).click();
     await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).dialogs.length > 0);
-    await frame.locator('#wordcraft_canvas').press('Enter');
+    await page.keyboard.press('Enter');
     await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
       .some(block => block.type === 'table' && block.rows === 2 && block.cols === 5));
+  } else {
+    await page.getByRole('button', { name: 'Show inspector' }).click();
+    const size = page.getByRole('combobox', { name: 'Font size' });
+    const style = page.getByRole('combobox', { name: 'Paragraph style' });
+    assert.ok(await size.isDisabled());
+    await runtime.evaluate(async () => {
+      const editor = window.wordcraft;
+      await editor.execute('file.new', {});
+      await editor.execute('ui.tab', { tab: 'Home' });
+      await editor.execute('text.insert', { text: 'Inspector selection' });
+      await editor.execute('select.all', {});
+      await editor.execute('format.size', { size: 13.5 });
+    });
+    await frame.locator('canvas').press('Shift');
+    await size.getByText('13.5 pt').waitFor();
+    await size.press('Enter');
+    await size.press('ArrowDown');
+    await size.press('Escape');
+    assert.equal(await size.innerText(), '13.5 pt');
+    await size.press('Enter');
+    await size.press('ArrowDown');
+    await size.press('Enter');
+    await size.getByText('14 pt').waitFor();
+    assert.ok(await size.evaluate(element => element === document.activeElement));
+    assert.equal(await runtime.evaluate(async () => (await window.wordcraft.execute('format.state', {})).size), 14);
+    await size.click();
+    await page.getByRole('option', { name: '24 pt', exact: true }).click();
+    await runtime.waitForFunction(async () => (await window.wordcraft.execute('format.state', {})).size === 24);
+    await style.click();
+    await page.getByRole('option', { name: 'Heading 1', exact: true }).click();
+    await runtime.waitForFunction(async () => (await window.wordcraft.execute('format.state', {})).style === 'Heading1');
+    await page.getByRole('button', { name: 'Hide inspector' }).click();
   }
   const doc = await runtime.evaluate(async () => {
     const editor = window.wordcraft;

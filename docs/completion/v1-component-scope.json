@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 231,
+  "reachableFiles": 237,
   "v1": {
     "platforms": [
       "ios",
@@ -753,7 +753,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/src/quill-format-toolbar.tsx:30",
+            "at": "packages/studio-workspace/src/quill-format-toolbar.tsx:34",
             "kind": "render",
             "binding": "RichTextRibbon",
             "module": "@nitro-forge/editor-controls/document/RichTextRibbon",
@@ -767,7 +767,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/src/text-editor.tsx:205",
+            "at": "packages/studio-workspace/src/text-editor.tsx:206",
             "kind": "render",
             "binding": "NavigationOutline",
             "module": "@nitro-forge/editor-controls/document/NavigationOutline",
@@ -1135,8 +1135,8 @@
         "ribbonStateFor"
       ],
       "uses": [
-        "packages/studio-workspace/src/quill-format-toolbar.tsx:30",
-        "packages/studio-workspace/src/quill-format-toolbar.tsx:35"
+        "packages/studio-workspace/src/quill-format-toolbar.tsx:36",
+        "packages/studio-workspace/src/quill-format-toolbar.tsx:41"
       ]
     },
     {
@@ -1243,7 +1243,17 @@
       ],
       "uses": [
         "apps/example/src/studio-ui.tsx:17",
+        "apps/example/src/wordcraft-studio.native.tsx:121",
         "apps/studio-preview/src/studio-ui.tsx:23"
+      ]
+    },
+    {
+      "module": "@nyc-tron/expo-controls/NativeDropdown",
+      "names": [
+        "NativeDropdown"
+      ],
+      "uses": [
+        "apps/example/src/wordcraft-studio.native.tsx:117"
       ]
     },
     {
@@ -1327,7 +1337,7 @@
         "DragGrabHandle"
       ],
       "uses": [
-        "packages/studio-workspace/src/index.tsx:360",
+        "packages/studio-workspace/src/index.tsx:362",
         "packages/studio-workspace/src/persona-composer.tsx:291"
       ]
     },
@@ -1391,7 +1401,7 @@
         "FilePicker"
       ],
       "uses": [
-        "apps/studio-preview/src/main.tsx:93"
+        "apps/studio-preview/src/main.tsx:94"
       ]
     },
     {
@@ -1434,14 +1444,17 @@
         "apps/studio-preview/src/app-launcher.tsx:28",
         "apps/studio-preview/src/app-launcher.tsx:29",
         "apps/studio-preview/src/app-launcher.tsx:33",
-        "apps/studio-preview/src/main.tsx:87",
-        "apps/studio-preview/src/main.tsx:142",
-        "apps/studio-preview/src/main.tsx:198",
-        "apps/studio-preview/src/main.tsx:226",
-        "apps/studio-preview/src/main.tsx:235",
-        "apps/studio-preview/src/main.tsx:237",
+        "apps/studio-preview/src/main.tsx:88",
+        "apps/studio-preview/src/main.tsx:143",
+        "apps/studio-preview/src/main.tsx:199",
         "apps/studio-preview/src/main.tsx:238",
-        "apps/studio-preview/src/main.tsx:241"
+        "apps/studio-preview/src/main.tsx:247",
+        "apps/studio-preview/src/main.tsx:249",
+        "apps/studio-preview/src/main.tsx:250",
+        "apps/studio-preview/src/main.tsx:253",
+        "apps/studio-preview/src/main.tsx:256",
+        "apps/studio-preview/src/main.tsx:257",
+        "apps/studio-preview/src/main.tsx:260"
       ]
     },
     {

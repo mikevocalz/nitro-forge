@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { focusWordCraftCanvas } from './wordcraft-focus.web';
 import { WordCraftInspector } from './wordcraft-inspector.web';
-import { wordCraftRibbonTabs } from './wordcraft-ribbon';
+import { wordCraftDocumentTools, wordCraftRibbonTabs } from './wordcraft-ribbon';
 import { Button, Menu, Text, View } from '@nitro-forge/studio-workspace/ui';
 import { workspaceThemes, workspaceScale } from '@nitro-forge/studio-workspace/theme';
 
@@ -11,17 +12,10 @@ type EditorFrame = HTMLIFrameElement & {
     wordcraft?: PageEditor;
     localStorage: { getItem(key: string): string | null; setItem(key: string, value: string): void };
   } | null;
-  focus(): void;
 };
 const ribbonTabs = wordCraftRibbonTabs
   .map(tab => ({ id: tab, title: tab }));
-const documentTools = [
-  { id: 'font', title: 'Font' }, { id: 'paragraph', title: 'Paragraph' },
-  { id: 'insertTable', title: 'Insert table' }, { id: 'pageSetup', title: 'Page setup' },
-  { id: 'crossReference', title: 'Cross-reference' }, { id: 'insertMergeField', title: 'Merge field' },
-  { id: 'find', title: 'Find' }, { id: 'replace', title: 'Replace' },
-  { id: 'wordCount', title: 'Word count' },
-];
+
 
 /** The same-origin release runs its own file pickers, clipboard and download flows. */
 export function WordCraftFrame({ src, title, theme, leading, trailing }: {
@@ -80,7 +74,7 @@ export function WordCraftFrame({ src, title, theme, leading, trailing }: {
       } else {
         await page.wordcraft.execute(command, { tab: name });
       }
-      element?.focus();
+      focusWordCraftCanvas(element);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -113,7 +107,7 @@ export function WordCraftFrame({ src, title, theme, leading, trailing }: {
       paddingHorizontal: workspaceScale.space.inset, backgroundColor: colors.base }}>
       <Menu title="Ribbon tabs" triggerLabel="Ribbon tabs" actions={ribbonTabs}
         onAction={id => { void openTool('ui.tab', id); }}>{trigger('Ribbon tabs')}</Menu>
-      <Menu title="Document tools" triggerLabel="Document tools" actions={documentTools}
+      <Menu title="Document tools" triggerLabel="Document tools" actions={wordCraftDocumentTools}
         onAction={id => { void openTool('ui.dialog', id); }}>{trigger('Document tools')}</Menu>
     </View>}
     {!!error && <Text accessibilityRole="alert" style={{ color: colors.error, backgroundColor: colors.raised,

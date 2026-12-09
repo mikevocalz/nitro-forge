@@ -3,7 +3,7 @@ import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { WordCraftSession, type WordCraftEditorHandle, type WordCraftEvents } from './wordcraft-session';
 
-export { isWordCraftRibbonTab, wordCraftRibbonTabs, type WordCraftRibbonTab } from './wordcraft-ribbon';
+export { isWordCraftDocumentTool, wordCraftDocumentTools, type WordCraftDocumentTool, isWordCraftRibbonTab, wordCraftRibbonTabs, type WordCraftRibbonTab } from './wordcraft-ribbon';
 export type { WordCraftEditorHandle, WordCraftFile, WordCraftWrite } from './wordcraft-session';
 
 export interface WordCraftEditorProps extends WordCraftEvents {
@@ -34,9 +34,15 @@ export const WordCraftEditor = forwardRef<WordCraftEditorHandle, WordCraftEditor
     }
     return active.current;
   };
+  const watchRibbon = !!props.onRibbonTabChange;
+  const configureRibbon = () => {
+    view.current?.injectJavaScript(`window.NitroQuillWordCraft?.watchRibbon?.(${!!callbacks.current.onRibbonTabChange}); true;`);
+  };
+  useEffect(configureRibbon, [watchRibbon]);
   useImperativeHandle(ref, () => ({
     open: file => session().open(file),
     requestSave: () => session().requestSave(),
+    openDocumentTool: tool => session().openDocumentTool(tool),
     selectRibbonTab: tab => session().selectRibbonTab(tab),
     isDirty: () => session().isDirty(),
     retrySave: () => session().retrySave(),
@@ -49,6 +55,7 @@ export const WordCraftEditor = forwardRef<WordCraftEditorHandle, WordCraftEditor
     allowFileAccess allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false}
     originWhitelist={['*']} onShouldStartLoadWithRequest={request => isEditorPage(request.url)}
     javaScriptEnabled domStorageEnabled keyboardDisplayRequiresUserAction={false} setSupportMultipleWindows={false}
+    onLoadEnd={configureRibbon}
     onMessage={event => {
       // Android's WebMessageListener reports an opaque origin for local files.
       const { url, data } = event.nativeEvent;
