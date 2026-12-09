@@ -100,6 +100,51 @@
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
+    },
+    {
+      "name": "cadcraft",
+      "repository": "storytold/cadcraft",
+      "baseRef": "main",
+      "lastObservedSha": "4eade05f6618c43f663a00420cdf6dc7255dcc87",
+      "admittedSha": null,
+      "licenseReview": "unreviewed",
+      "runtimeStatus": "not-integrated"
+    },
+    {
+      "name": "lightcraft",
+      "repository": "storytold/lightcraft",
+      "baseRef": "main",
+      "lastObservedSha": "433c2bc38c3501c16358a931254bcd4ba8174c1d",
+      "admittedSha": null,
+      "licenseReview": "unreviewed",
+      "runtimeStatus": "not-integrated"
+    },
+    {
+      "name": "texturecraft",
+      "repository": "storytold/texturecraft",
+      "baseRef": "main",
+      "lastObservedSha": "fe53df88fb145a6206122a71fe7ab997b3df6fd0",
+      "admittedSha": null,
+      "licenseReview": "unreviewed",
+      "runtimeStatus": "not-integrated"
+    },
+    {
+      "name": "materialcraft",
+      "repository": "storytold/materialcraft",
+      "baseRef": "main",
+      "lastObservedSha": "66d9cd293a48d1f2e02976df55de6033f8507298",
+      "admittedSha": null,
+      "licenseReview": "unreviewed",
+      "runtimeStatus": "not-integrated"
+    },
+    {
+      "name": "solidcraft",
+      "repository": "tangency-labs/solidcraft",
+      "baseRef": "main",
+      "lastObservedSha": "9d9bd859f1bf06067888213a11f5f7bd7320071e",
+      "admittedSha": null,
+      "licenseReview": "unreviewed",
+      "runtimeStatus": "not-integrated"
     }
   ]
 }

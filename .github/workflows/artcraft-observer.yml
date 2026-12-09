@@ -37,10 +37,24 @@ jobs:
         with:
           node-version: '24'
       - name: Observe public ArtCraft merged heads (never change admitted sources)
-        run: node tooling/upstream/watch.mjs --write
+        id: observe
+        run: |
+          node tooling/upstream/watch.mjs --write
+          if [[ -n "$(git status --porcelain -- upstream.candidates.json reports/upstream/last-observed-update.md)" ]]; then echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Preserve the exact upstream review even if PR creation is restricted
+        if: steps.observe.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: upstream-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/upstream/last-observed-update.md
+            upstream.candidates.json
+          retention-days: 30
+          if-no-files-found: error
       - name: Propose reviewer-only upstream observation PR
+        id: propose
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -61,3 +75,8 @@ jobs:
           add-paths: |
             upstream.candidates.json
             reports/upstream/last-observed-update.md
+      - name: Show recovery instructions when GitHub rejects the review PR
+        if: failure() && steps.propose.outcome == 'failure'
+        run: |
+          echo 'GitHub could not publish the observer PR. Download this run’s upstream-review artifact for the full commit ranges and merged PRs.' >> "$GITHUB_STEP_SUMMARY"
+          echo "[Review the bot branch if it was pushed](https://github.com/${GITHUB_REPOSITORY}/compare/master...bot/artcraft-observed-heads?expand=1)" >> "$GITHUB_STEP_SUMMARY"

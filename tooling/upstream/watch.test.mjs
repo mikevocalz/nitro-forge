@@ -85,3 +85,39 @@ test("cannot mark observed-only source admitted without a pinned and reviewed so
     "Observed HEAD updates may not replace admitted source");
   assert.equal(updated.candidates[0].licenseReview, "reviewed");
 });
+
+import { mergedPrs, inspectChange } from "./merged-prs.mjs";
+
+test("collects paginated exact merge commits, deduplicates associations, reports overflow", async () => {
+  const target = { repository: "storytold/wordcraft", baseRef: "main" };
+  const merge = { number: 9, title: "styles", merged: true, baseRefName: "main", repository: { nameWithOwner: target.repository }, mergeCommit: { oid: shaA } };
+  const pages = [];
+  const result = await mergedPrs(target, async page => {
+    pages.push(page);
+    return { status: "ahead", total_commits: 2, commits: [{ sha: page === 1 ? shaA : shaB, node_id: page === 1 ? "a" : "b" }] };
+  }, async batch => batch.map(id => ({
+    oid: id === "a" ? shaA : shaB, associatedPullRequests: {
+      pageInfo: { hasNextPage: id === "b" },
+      nodes: [merge, { ...merge, number: 10, mergeCommit: { oid: "c".repeat(40) } }, { ...merge, number: 11, baseRefName: "dev" }],
+    },
+  })));
+  assert.deepEqual(pages, [1, 2]);
+  assert.deepEqual(result.prs, [{ number: 9, title: "styles" }]);
+  assert.match(result.warnings.join(" "), /More than 20/);
+  assert.equal(result.total, 2);
+});
+
+test("reports rewritten history and missing API coverage explicitly", async () => {
+  const result = await mergedPrs({}, async () => ({ status: "diverged" }), assert.fail);
+  assert.match(result.warnings[0], /rewritten/);
+  const missing = await inspectChange({}, async () => { throw Error("status 403"); }, "token");
+  assert.match(missing.warnings[0], /incomplete.*403/);
+});
+
+test("untrusted upstream titles cannot insert HTML, links, or mentions", () => {
+  const [change] = compareObserved(sample(), { photocraft: shaB });
+  change.details = { prs: [{ number: 9, title: "[bad](fake) <img> @all\n" }], warnings: [], total: 2 };
+  const text = buildReport([change]);
+  assert.match(text, /pull\/9/);
+  assert.doesNotMatch(text, /\[bad\]|<img>|@all/);
+});
