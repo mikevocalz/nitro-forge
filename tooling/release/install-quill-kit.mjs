@@ -10,6 +10,10 @@ import { parseArgs } from 'node:util';
 const kitRoot = dirname(fileURLToPath(import.meta.url));
 const app = process.cwd();
 assert.ok(existsSync(join(app, 'package.json')), 'Run from the consuming React Native project');
+const appManifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
+assert.ok(!['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'].some(file => existsSync(join(app, file))) &&
+  (!appManifest.packageManager || appManifest.packageManager.startsWith('npm@')),
+  'This installer supports npm projects. Use the archived packages with your app’s existing manager instead of creating a second lockfile.');
 const kit = JSON.parse(readFileSync(join(kitRoot, 'kit.json'), 'utf8'));
 const { values } = parseArgs({ options: { wordcraft: { type: 'boolean' } } });
 const specs = [];
@@ -18,7 +22,10 @@ if (values.wordcraft) {
   const { file, sha256, webview } = kit.wordcraft;
   assert.match(file, /^wordcraft-web-[0-9.]+\.zip$/);
   assert.equal(createHash('sha256').update(readFileSync(join(kitRoot, file))).digest('hex'), sha256, 'Damaged WordCraft archive');
-  specs.push(`react-native-webview@${webview}`);
+  assert.match(webview.file, /^react-native-webview-[0-9.]+\.tgz$/);
+  const archive = join(kitRoot, webview.file);
+  assert.equal(createHash('sha256').update(readFileSync(archive)).digest('hex'), webview.sha256, 'Damaged WebView archive');
+  specs.push(`react-native-webview@file:${relative(app, archive)}`);
 }
 for (const [name, { file, sha256 }] of Object.entries(kit.archives)) {
   assert.match(file, /^nitro-forge-[\w.-]+\.tgz$/);
@@ -26,7 +33,23 @@ for (const [name, { file, sha256 }] of Object.entries(kit.archives)) {
   assert.equal(createHash('sha256').update(readFileSync(archive)).digest('hex'), sha256, `Damaged ${name} archive`);
   specs.push(`${name}@file:${relative(app, archive)}`);
 }
-for (const [name, spec] of Object.entries(kit.runtime)) specs.push(`${name}@${spec}`);
+const declared = { ...appManifest.devDependencies, ...appManifest.optionalDependencies, ...appManifest.dependencies };
+for (const [name, spec] of Object.entries(kit.runtime)) {
+  if (name === 'react' || name === 'react-native') {
+    const installed = join(app, 'node_modules', name, 'package.json');
+    if (existsSync(installed)) {
+      const { version } = JSON.parse(readFileSync(installed, 'utf8'));
+      assert.equal(version, spec, `Your app has ${name}@${version}. This kit was validated with ${name}@${spec}. Align the app intentionally or choose a matching kit.`);
+      if (declared[name]) continue;
+    } else if (declared[name]) {
+      // Keep a host's range intact. With no installed version a range alone
+      // does not identify which React or React Native the app actually uses.
+      assert.equal(declared[name], spec, `Install the app’s existing dependencies to verify ${name} (${declared[name]}) against this kit's ${spec}, then retry.`);
+      continue;
+    }
+  }
+  specs.push(`${name}@${spec}`);
+}
 execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--save-exact', ...specs], { cwd: app, stdio: 'inherit' });
 
 if (values.wordcraft) {

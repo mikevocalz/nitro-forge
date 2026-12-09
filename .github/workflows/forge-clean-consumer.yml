@@ -16,6 +16,12 @@ on:
       - 'tooling/nyc-tron.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/forge-clean-consumer.yml'
+  workflow_call:
+    inputs:
+      engines:
+        description: Native engine selection and output
+        type: string
+        default: all
   workflow_dispatch:
     inputs:
       engines:

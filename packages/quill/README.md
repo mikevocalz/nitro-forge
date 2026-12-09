@@ -184,6 +184,12 @@ pnpm --filter @nitro-forge/quill test
 node --experimental-strip-types --test packages/studio-workspace/src/quill-selection.test.ts apps/example/src/quill-file-names.test.ts
 ```
 
+To check the optional WordCraft runtime, pass the prepared file to the browser test. It launches Chromium offline, edits a document, saves and reopens the emitted DOCX bytes, and detects HTTP requests.
+
+```bash
+node packages/quill/tests/wordcraft-offline-browser.mjs /path/to/vendor/quill-kit/offline/index.html
+```
+
 The Rust and TypeScript suites exercise the engine, adapters and file-model behavior. The [native Quill brand](../../apps/example/brands/quill.json) selects the standalone app with `FORGE_BRAND=quill`. Its on-device save/open check should include writing a draft, exporting DOCX, reopening the file and comparing the text and supported styles.
 
 ## Upstream updates

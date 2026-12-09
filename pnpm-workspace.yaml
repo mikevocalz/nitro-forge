@@ -41,6 +41,7 @@ patchedDependencies:
   react-native-skia@3.9.1: patches/react-native-skia@3.9.1.patch
   react-native-svg@15.16.0: patches/react-native-svg@15.16.0.patch
   react-native-webgpu@0.21.0: patches/react-native-webgpu@0.21.0.patch
+  react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch
 
 # No release-age quarantine: CI and local installs take new versions immediately.
 minimumReleaseAge: 0
