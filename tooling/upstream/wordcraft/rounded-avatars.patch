@@ -1,0 +1,100 @@
+diff --git a/crates/review/src/ui/avatar.rs b/crates/review/src/ui/avatar.rs
+index fbc552fcd..1b8f8cfed 100644
+--- a/crates/review/src/ui/avatar.rs
++++ b/crates/review/src/ui/avatar.rs
+@@ -1,43 +1,45 @@
+-//! `Avatar`: a person's round face, the initials of their name on their colour.
++//! `Avatar`: a person's face, the initials of their name on their colour.
+ 
+ use craft_behavior::{Metrics, Sense};
+ use craft_theme::variant::Variant;
+ use craft_ui::contract::{Common, Component, Cx, MeasureCx, NoValue, Outcome, PaintUi, Props as _, Role, clicked};
+ use craft_ui::primitives::{Draw, PaintShape, StrokeWidth, TextRun};
+ use craft_ui::style::{ComponentStyle, DataColor, FocusLook, StyleColor, StyleCx, TypeRole};
+-use egui::{Color32, Rect, Response, Vec2};
++use egui::{Color32, CornerRadius, Rect, Response, Vec2};
+ 
+ use crate::collab::initials;
+ 
+ #[cfg(feature = "suite")]
+ pub(crate) mod stories;
+ 
+-/// Paints a round face filling `rect`: `fill` with the initials of `name` centred on it, in the ink that reads on `fill`.
++/// Paints a face filling `rect`: `fill` with the initials of `name` centred on it, in the ink that reads on `fill`.
+ pub fn paint_avatar(ui: &PaintUi<'_>, rect: Rect, name: &str, fill: DataColor) {
+     paint_avatar_letters(ui, rect, initials(name), fill);
+ }
+ 
+-/// Paints a round face filling `rect`: `fill` with `letters` centred on it, in the ink that reads on `fill`.
++/// Paints a face filling `rect`: `fill` with `letters` centred on it, in the ink that reads on `fill`.
+ fn paint_avatar_letters(ui: &PaintUi<'_>, rect: Rect, letters: String, fill: DataColor) {
+     let draw = ui.draw();
+-    draw.data_fill(&circle(rect), fill);
++    draw.data_fill(&avatar_shape(rect), fill);
+     let ink = ui.with_style(Variant::SECONDARY, |cx| cx.ink_on(fill));
+     paint_initials(&draw, rect, letters, ink);
+ }
+ 
+-/// Paints a round face in a theme colour `fill` with the initials of `name` in `ink`.
++/// Paints a face in a theme colour `fill` with the initials of `name` in `ink`.
+ pub(super) fn paint_face(draw: &Draw<'_>, rect: Rect, name: &str, fill: StyleColor, ink: StyleColor) {
+     paint_face_letters(draw, rect, initials(name), fill, ink);
+ }
+ 
+-/// Paints a round face in a theme colour `fill` with `letters` in `ink`.
++/// Paints a face in a theme colour `fill` with `letters` in `ink`.
+ fn paint_face_letters(draw: &Draw<'_>, rect: Rect, letters: String, fill: StyleColor, ink: StyleColor) {
+-    draw.fill(&circle(rect), fill);
++    draw.fill(&avatar_shape(rect), fill);
+     paint_initials(draw, rect, letters, ink);
+ }
+ 
+-fn circle(rect: Rect) -> PaintShape {
+-    PaintShape::Circle(rect.center(), rect.width().min(rect.height()) / 2.0)
++/// Quill uses the same four-point corners for initials, colour fills and hover outlines.
++pub(super) fn avatar_shape(rect: Rect) -> PaintShape {
++    let side = rect.width().min(rect.height());
++    PaintShape::Rect(Rect::from_center_size(rect.center(), Vec2::splat(side)), CornerRadius::same(4))
+ }
+ 
+ fn paint_initials(draw: &Draw<'_>, rect: Rect, letters: String, ink: StyleColor) {
+@@ -83,7 +85,7 @@ impl Outcome for AvatarOutput {
+     }
+ }
+ 
+-/// A round well at the control height with the initials of a person's name, named by the name. `fill` gives it the
++/// A well at the control height with the initials of a person's name, named by the name. `fill` gives it the
+ /// person's colour, else it takes the accent; `selected` draws a ring round it. A pressable avatar is a button.
+ #[derive(craft_ui::contract::Component, craft_ui::contract::Props)]
+ pub struct Avatar {
+@@ -156,7 +158,7 @@ impl Component for Avatar {
+         }
+         let draw = ui.draw();
+         if cx.resolved.selected == Some(true) || (self.pressable && cx.response.hovered()) {
+-            draw.stroke(&PaintShape::Circle(face.center(), side / 2.0), StrokeWidth::Medium, style.ring);
++            draw.stroke(&avatar_shape(face), StrokeWidth::Medium, style.ring);
+         }
+     }
+ 
+diff --git a/crates/review/src/ui/comments/row.rs b/crates/review/src/ui/comments/row.rs
+index cb1216ac7..c667b1e9a 100644
+--- a/crates/review/src/ui/comments/row.rs
++++ b/crates/review/src/ui/comments/row.rs
+@@ -19,7 +19,7 @@ use super::list::{CardEvent, RowOut};
+ use super::{CommentsWords, EDIT_LINES, Line, REPLY_LINES, age_text, date_time_text, status_label};
+ use crate::annotate::AnnotationKind;
+ use crate::comments::{CommentMessage, CommentThread, ReviewStatus, ReviewerStatus, ThreadId};
+-use crate::ui::avatar::paint_face;
++use crate::ui::avatar::{avatar_shape, paint_face};
+ 
+ /// The style of a card or heading row.
+ #[derive(Clone, Debug, PartialEq, ComponentStyle)]
+@@ -755,7 +755,7 @@ impl Sink for Paint<'_, '_> {
+     fn kind(&mut self, rect: Rect, id: &'static str, color: Option<[u8; 3]>) {
+         let rect = self.place(rect);
+         let draw = self.ui.draw();
+-        draw.fill(&PaintShape::Circle(rect.center(), rect.width().min(rect.height()) / 2.0), self.st.avatar);
++        draw.fill(&avatar_shape(rect), self.st.avatar);
+         let spec = IconSpec::svg(IconId::new(id));
+         let spec = match color {
+             Some([r, g, b]) => spec.data_color(DataColor::new(Color32::from_rgb(r, g, b))),

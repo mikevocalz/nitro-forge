@@ -138,9 +138,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          upstream=$(node --input-type=module -e 'import { WORDCRAFT_RELEASE } from "./packages/quill/embedding/wordcraft-assets.mjs"; console.log(WORDCRAFT_RELEASE.url)')
-          curl --fail --location --retry 3 "$upstream" --output "$RUNNER_TEMP/wordcraft.zip"
-          node tooling/release/pack-quill-kit.mjs --ignition "$RUNNER_TEMP"/candidate/nitro-forge-ignition-*.tgz --wordcraft-zip "$RUNNER_TEMP/wordcraft.zip" --out "$RUNNER_TEMP/quill-kit"
+          node tooling/release/pack-quill-kit.mjs --ignition "$RUNNER_TEMP"/candidate/nitro-forge-ignition-*.tgz --wordcraft-zip tooling/vendor/quill/wordcraft-web.zip --out "$RUNNER_TEMP/quill-kit"
       - name: Install Quill in an external app and prepare the offline WordCraft editor
         if: inputs.engines == 'quill'
         working-directory: ${{ runner.temp }}

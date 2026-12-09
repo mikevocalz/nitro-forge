@@ -17,7 +17,7 @@ const { values } = parseArgs({ options: {
   out: { type: 'string' }, ignition: { type: 'string' }, 'wordcraft-zip': { type: 'string' }, 'js-only': { type: 'boolean' },
 } });
 assert.ok(values.out && Boolean(values.ignition) !== Boolean(values['js-only']),
-  'Usage: node tooling/release/pack-quill-kit.mjs --out <new directory> (--ignition <Quill-only native archive> | --js-only) [--wordcraft-zip <official WordCraft release.zip>]');
+  'Usage: node tooling/release/pack-quill-kit.mjs --out <new directory> (--ignition <Quill-only native archive> | --js-only) [--wordcraft-zip <Quill WordCraft archive.zip>]');
 const destination = resolve(values.out);
 assert.ok(!existsSync(destination), 'Choose a new output directory');
 mkdirSync(dirname(destination), { recursive: true });
@@ -122,10 +122,10 @@ try {
   if (values['wordcraft-zip']) {
     const { WORDCRAFT_RELEASE } = await import('../../packages/quill/embedding/wordcraft-assets.mjs');
     const zip = resolve(values['wordcraft-zip']);
-    assert.equal(hash(zip), WORDCRAFT_RELEASE.sha256, 'Expected the pinned upstream WordCraft archive');
-    const file = new URL(WORDCRAFT_RELEASE.url).pathname.split('/').pop();
+    assert.equal(hash(zip), WORDCRAFT_RELEASE.sha256, 'Expected the pinned Quill WordCraft archive');
+    const file = WORDCRAFT_RELEASE.file;
     cpSync(zip, join(archives, file));
-    for (const resource of ['wordcraft-web-assets.cjs', 'wordcraft-release.json']) {
+    for (const resource of ['wordcraft-web-assets.cjs', 'wordcraft-build.json']) {
       cpSync(join(root, 'packages/quill/embedding', resource), join(archives, resource));
     }
     const webview = join(root, 'apps/example/node_modules/react-native-webview');

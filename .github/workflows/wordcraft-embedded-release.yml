@@ -8,6 +8,8 @@ on:
       - 'packages/quill/embedding/**'
       - 'packages/quill/tests/wordcraft-offline-browser.mjs'
       - 'tooling/upstream/wordcraft-release.mjs'
+      - 'tooling/upstream/wordcraft/**'
+      - 'tooling/vendor/quill/**'
       - 'tooling/upstream/wordcraft-web*'
       - 'packages/quill/tests/wordcraft-prebuild.node.mjs'
       - 'tooling/brand/plugin.cjs'
@@ -25,7 +27,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 100
     outputs:
       changed: ${{ steps.pin.outputs.changed }}
     steps:
@@ -45,6 +47,23 @@ jobs:
               echo changed=true >> "$GITHUB_OUTPUT"
             fi
           fi
+      - name: Rebuild Quill for the new upstream source
+        if: steps.pin.outputs.changed == 'true'
+        env:
+          CARGO_BUILD_JOBS: 2
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cd "$RUNNER_TEMP"
+          trunk_asset=trunk-x86_64-unknown-linux-gnu.tar.gz
+          for file in "$trunk_asset" "$trunk_asset.sha256"; do
+            curl -fsSL --retry 3 "https://github.com/trunk-rs/trunk/releases/download/v0.21.14/$file" -o "$file"
+          done
+          echo "$(cut -d' ' -f1 "$trunk_asset.sha256")  $trunk_asset" | sha256sum -c -
+          tar -xzf "$trunk_asset" -C "$HOME/.cargo/bin" trunk
+          cd "$GITHUB_WORKSPACE"
+          bash tooling/upstream/wordcraft/build-quill-web.sh "$RUNNER_TEMP/wordcraft-new.zip"
+          cp "$RUNNER_TEMP/wordcraft-new.zip" tooling/vendor/quill/wordcraft-web.zip
+          node tooling/upstream/wordcraft/stamp-build.mjs --write
       - name: Install dependencies
         if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
         run: |
@@ -54,12 +73,13 @@ jobs:
       - name: Verify the pinned archive and round-trip a document offline
         if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
         run: |
-          curl -fLsS --retry 3 "$(node -p 'require("./packages/quill/embedding/wordcraft-release.json").url')" -o "$RUNNER_TEMP/wordcraft.zip"
-          WORDCRAFT_WEB_ZIP="$RUNNER_TEMP/wordcraft.zip" node --test tooling/upstream/wordcraft-web.test.cjs packages/quill/tests/wordcraft-prebuild.node.mjs
-          node packages/quill/embedding/wordcraft-assets.mjs "$RUNNER_TEMP/wordcraft.zip" "$RUNNER_TEMP/offline"
+          node tooling/upstream/wordcraft/stamp-build.mjs
+          export WORDCRAFT_WEB_ZIP="$GITHUB_WORKSPACE/tooling/vendor/quill/wordcraft-web.zip"
+          node --test tooling/upstream/wordcraft-web.test.cjs packages/quill/tests/wordcraft-prebuild.node.mjs
+          node packages/quill/embedding/wordcraft-assets.mjs "$WORDCRAFT_WEB_ZIP" "$RUNNER_TEMP/offline"
           node packages/quill/tests/wordcraft-offline-browser.mjs "$RUNNER_TEMP/offline/index.html"
           node --test packages/quill/tests/wordcraft-host.node.mjs tooling/upstream/wordcraft-release.test.mjs
-          node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip "$RUNNER_TEMP/wordcraft.zip" --out "$RUNNER_TEMP/quill-kit"
+          node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip "$WORDCRAFT_WEB_ZIP" --out "$RUNNER_TEMP/quill-kit"
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
         with:
@@ -70,7 +90,10 @@ jobs:
         if: steps.pin.outputs.changed == 'true'
         with:
           name: verified-wordcraft-release
-          path: packages/quill/embedding/wordcraft-release.json
+          path: |
+            packages/quill/embedding/wordcraft-release.json
+            packages/quill/embedding/wordcraft-build.json
+            tooling/vendor/quill/wordcraft-web.zip
   propose:
     if: needs.verify.outputs.changed == 'true' && github.ref == 'refs/heads/master'
     needs: verify
@@ -83,14 +106,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: verified-wordcraft-release
-          path: packages/quill/embedding
+          path: .
       - uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676
         with:
           branch: bot/embedded-wordcraft-release
           base: master
           commit-message: Update verified offline WordCraft distribution
           title: Update Quill to the verified upstream WordCraft release
-          body: The official release archive passed the offline DOCX save/reopen check. The installable WordCraft kit is attached to the workflow run.
-          add-paths: packages/quill/embedding/wordcraft-release.json
+          body: The Quill build of the new upstream release passed the offline DOCX save/reopen check. The installable WordCraft kit is attached to the workflow run.
+          add-paths: |
+            packages/quill/embedding/wordcraft-release.json
+            packages/quill/embedding/wordcraft-build.json
+            tooling/vendor/quill/wordcraft-web.zip
       - if: failure()
         run: echo "[Open the tested release update](https://github.com/$GITHUB_REPOSITORY/compare/master...bot/embedded-wordcraft-release?expand=1). The verified pin and kit are in this run's artifacts." >> "$GITHUB_STEP_SUMMARY"

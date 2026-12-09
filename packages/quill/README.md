@@ -20,10 +20,10 @@ For a JavaScript-only kit, run `node tooling/release/pack-quill-kit.mjs --out /t
 
 ## Embed the full browser editor
 
-Build a kit with the official archive matching `embedding/wordcraft-release.json`. For example, from the Forge checkout:
+Build a kit with the Quill archive matching `embedding/wordcraft-build.json`. For example, from the Forge checkout:
 
 ```sh
-node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip /path/to/wordcraft-web-0.20.2.zip --out /tmp/quill-web-kit
+node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip tooling/vendor/quill/wordcraft-web.zip --out /tmp/quill-web-kit
 ```
 
 Copy that kit to `vendor/quill-kit` in your web app. From the app root, stage the pinned WASM distribution and its licenses under your public directory. This step only needs Node.js and `unzip`. It uses the archived copy supplied with the kit and can run offline.
@@ -54,7 +54,7 @@ Give the parent a height (for example a full-height flex screen). The responsive
 
 ## Launch WordCraft in the branded Forge app
 
-The branded Quill app opens the full WordCraft editor on iOS, Android and web. On a narrow native screen, **Ribbon** opens the built-in tabs, including Insert, Layout, References, Mailings and Review. **Forge editor** opens a separate manuscript. **Open** sends the selected file directly to WordCraft. **Save copy** writes WordCraft's output bytes to a new file in the folder you choose.
+The branded Quill app opens the full WordCraft editor on iOS, Android and web. On a narrow native screen, **Ribbon tab** follows the canvas selection and opens the built-in tabs, including Insert, Layout, References, Mailings and Review. **Document tools** opens WordCraft dialogs for tables, fonts, page setup, cross-references and other frequently used actions. **Forge editor** opens a separate manuscript. **Open** sends the selected file directly to WordCraft. **Save copy** writes WordCraft's output bytes to a new file in the folder you choose.
 
 From the repository root:
 
@@ -64,7 +64,7 @@ export FORGE_BRAND=quill
 corepack pnpm exec expo prebuild
 ```
 
-Native prebuild verifies the pinned upstream archive and embeds its offline page in the application. Keep `FORGE_BRAND=quill` set when bundling JavaScript and build the resulting native project with the Forge Quill engine archives. For an offline build, set `WORDCRAFT_WEB_ZIP` to the local pinned release archive before prebuild. To reuse an already prepared native bundle, set `FORGE_WORDCRAFT_ASSETS` to its directory instead. A missing or invalid release fails the build. When switching brands, regenerate from a clean native project to exclude resources belonging to the previous brand.
+Native prebuild verifies the pinned Quill archive and embeds its offline page in the application. Keep `FORGE_BRAND=quill` set when bundling JavaScript and build the resulting native project with the Forge Quill engine archives. Prebuild reads the archive from the checkout. Set `WORDCRAFT_WEB_ZIP` to use another local copy with the same checksum. To reuse an already prepared native bundle, set `FORGE_WORDCRAFT_ASSETS` to its directory instead. A missing or invalid release fails the build. When switching brands, regenerate from a clean native project to exclude resources belonging to the previous brand.
 
 ## Embed the NYC Tron editor
 
@@ -105,9 +105,9 @@ export function WritingScreen({ doc, writeWordFile, onError }: Props) {
 
 ## Embed the offline WordCraft editor
 
-The optional mobile component hosts the original WordCraft v0.20.2 WASM application. WordCraft owns the open office document and emits the original saved or exported file bytes. This path preserves WordCraft’s own format handling, ribbon and rendering. The separate NYC Tron editor above operates on `QuillDocument`. [Upstream release and notices](https://github.com/storytold/wordcraft/releases/tag/v0.20.2)
+The optional mobile component hosts Quill’s source build of WordCraft v0.20.2. The web and native renderers share Quill’s avatar shape and bundled-font picker. WordCraft owns the open office document and emits the original saved or exported file bytes. This path preserves WordCraft’s own format handling, ribbon and rendering. The separate NYC Tron editor above operates on `QuillDocument`. [Upstream release and notices](https://github.com/storytold/wordcraft/releases/tag/v0.20.2)
 
-1. Download `wordcraft-web-0.20.2.zip` from the upstream release. Add `--wordcraft-zip /path/to/wordcraft-web-0.20.2.zip` to the kit build command. To use WordCraft by itself, pass `--js-only` in place of the native Ignition archive. The packer checks the pinned release digest.
+1. Use the source-built archive in `tooling/vendor/quill`. Add `--wordcraft-zip tooling/vendor/quill/wordcraft-web.zip` to the kit build command. To use WordCraft by itself, pass `--js-only` in place of the native Ignition archive. The packer checks the pinned release digest.
 2. Copy the kit into your app, then run `node vendor/quill-kit/install.mjs --wordcraft` from the app root. This installs `react-native-webview@14.0.1` and prepares `vendor/quill-kit/offline` with the editor and its notices. The installed app reads its packaged files offline.
 3. In an Expo app, add the following plugin entry to `expo.plugins`, run prebuild and rebuild the native app.
 
@@ -224,7 +224,7 @@ The Rust and TypeScript suites exercise the engine, adapters and file-model beha
 
 ## Upstream updates
 
-Forge's ArtCraft observer tracks changes on WordCraft's main branch. The separate [embedded release workflow](../../.github/workflows/wordcraft-embedded-release.yml) checks the official stable web distribution daily. A new release must pass a pinned-archive check and an offline DOCX save/reopen in a fresh browser session before the workflow produces the update kit and proposes a change to [the shipped version](embedding/wordcraft-release.json). If GitHub blocks automatic PR creation, the run retains the verified pin and kit for review.
+Forge's ArtCraft observer tracks changes on WordCraft's main branch. The separate [embedded release workflow](../../.github/workflows/wordcraft-embedded-release.yml) checks the official stable web distribution daily. The workflow rebuilds Quill’s renderer changes against the new upstream source. The archive must pass a checksum check and an offline DOCX save/reopen in a fresh browser session before the workflow produces the update kit and proposes a change to [the shipped build](embedding/wordcraft-build.json). If GitHub blocks automatic PR creation, the run retains the verified pin and kit for review.
 
 Apps adopt the tested kit by updating their bundled resources and rebuilding. Native Quill uses its own Rust document model. An upstream WordCraft feature reaches that engine through a separate implementation and compatibility tests.
 

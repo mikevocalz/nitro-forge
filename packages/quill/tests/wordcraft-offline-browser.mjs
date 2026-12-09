@@ -23,8 +23,27 @@ async function until(check, description) {
   }
   throw new Error('Timed out ' + description);
 }
+// The 1440px canvas has a 24px avatar centred at (1411.5, 15.5). Sample its
+// fill two pixels below the top edge, where the original circular avatar narrows.
+async function checkAvatar(page) {
+  const capture = await page.screenshot({ clip: { x: 1398, y: 0, width: 35, height: 32 } });
+  const colors = await page.evaluate(async bytes => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const rgb = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+    return { fill: rgb(14, 6), left: rgb(4, 6), right: rgb(23, 6), corner: rgb(1, 4), outside: rgb(30, 6) };
+  }, [...capture]);
+  assert.notDeepEqual(colors.fill, colors.outside, 'avatar must have a visible fill');
+  assert.deepEqual(colors.corner, colors.outside, 'the outermost avatar corner should stay rounded');
+  assert.deepEqual(colors.left, colors.fill, 'avatar top-left corner should have a 4px radius');
+  assert.deepEqual(colors.right, colors.fill, 'avatar top-right corner should have a 4px radius');
+}
+
 try {
-  const context = await browser.newContext({ offline: true, viewport: { width: 1180, height: 820 } });
+  const context = await browser.newContext({ offline: true, viewport: { width: 1440, height: 920 } });
   context.on('request', req => { if (/^https?:/.test(req.url())) network.push(req.url()); });
   await context.addInitScript(() => {
     window.receipts = [];
@@ -45,9 +64,28 @@ try {
     await window.wordcraft.execute('text.insert', { text });
   }, text);
   await until(() => first.evaluate(() => window.receipts.some(e => e.type === 'dirty' && e.dirty)), 'waiting for local edit');
+  await first.evaluate(async () => {
+    await window.wordcraft.execute('ui.tab', { tab: 'Home' });
+    await window.wordcraft.execute('select.all', {});
+  });
+  await first.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await checkAvatar(first);
+  // A fresh profile lists Inter and then JetBrains Mono under All Fonts.
+  const canvas = first.locator('canvas');
+  await canvas.click({ position: { x: 303, y: 85 } });
+  await canvas.click({ position: { x: 230, y: 176 } });
+  await until(() => first.evaluate(async () => (await window.wordcraft.execute('format.state', {})).font === 'JetBrains Mono'),
+    'applying JetBrains Mono through the ribbon font picker');
+  await first.evaluate(() => window.NitroQuillWordCraft.watchRibbon(true));
+  // Direct page commands use the same path as a click inside the canvas.
+  await first.evaluate(() => window.wordcraft.execute('ui.tab', { tab: 'Layout' }));
+  await until(() => first.evaluate(() => window.receipts.some(e => e.type === 'ribbonState' && e.tab === 'Layout')), 'syncing the native ribbon picker with the canvas');
   await first.evaluate(() => window.NitroQuillWordCraft.send({ type: 'ribbon', tab: 'Review', id: 'select-review' }));
   assert.ok(await first.evaluate(() => window.receipts.some(e => e.id === 'select-review' && e.type === 'dispatched')));
   assert.equal(await first.evaluate(async () => (await window.wordcraft.uiInspect({})).ui.tab), 'Review');
+  await first.evaluate(() => window.NitroQuillWordCraft.send({ type: 'tool', tool: 'insertTable', id: 'table-dialog' }));
+  assert.ok(await first.evaluate(() => window.receipts.some(e => e.id === 'table-dialog' && e.type === 'dispatched')));
+  await first.evaluate(() => window.wordcraft.execute('ui.closeDialog', {}));
   await first.evaluate(() => window.NitroQuillWordCraft.send({ type: 'save', id: 'save-1' }));
   const file = await until(() => first.evaluate(() => window.receipts.find(e => e.type === 'file')), 'exporting DOCX');
   assert.match(file.name, /\.docx$/i);
@@ -66,6 +104,13 @@ try {
       return doc.pages > 0 && doc.blocks.some(block => block.text === expected);
     } catch { return false; } // File intake is asynchronous.
   }, text), 'reading DOCX in a fresh WordCraft session');
+  const reopenedFont = await second.evaluate(async () => {
+    await window.wordcraft.execute('select.all', {});
+    const state = await window.wordcraft.execute('format.state', {});
+    await window.wordcraft.execute('select.collapse', { end: true });
+    return state.font;
+  });
+  assert.equal(reopenedFont, 'JetBrains Mono', 'the selected ribbon font should persist in DOCX');
   if (process.env.WORDCRAFT_SCREENSHOT) await second.screenshot({ path: process.env.WORDCRAFT_SCREENSHOT });
   assert.deepEqual(network, [], 'The offline editor attempted an HTTP request.');
   console.log('Offline WordCraft opened the saved DOCX in a fresh session.');

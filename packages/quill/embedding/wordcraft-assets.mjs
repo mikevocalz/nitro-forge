@@ -1,4 +1,4 @@
-// Materialize the original WordCraft release for a local, offline WebView.
+// Materialize the Quill build of WordCraft for a local, offline WebView.
 // No module import or WASM fetch crosses a file:// origin at runtime.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -7,13 +7,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-export const WORDCRAFT_RELEASE = JSON.parse(readFileSync(new URL('./wordcraft-release.json', import.meta.url), 'utf8'));
+export const WORDCRAFT_RELEASE = JSON.parse(readFileSync(new URL('./wordcraft-build.json', import.meta.url), 'utf8'));
 
 export function prepareWordCraft(zip, output) {
   const destination = resolve(output);
   if (existsSync(destination)) throw new Error('Choose a new WordCraft asset directory.');
   const digest = createHash('sha256').update(readFileSync(zip)).digest('hex');
-  if (digest !== WORDCRAFT_RELEASE.sha256) throw new Error('Unexpected WordCraft release checksum.');
+  if (digest !== WORDCRAFT_RELEASE.sha256) throw new Error('Unexpected Quill WordCraft archive checksum.');
   mkdirSync(dirname(destination), { recursive: true });
   const scratch = mkdtempSync(join(dirname(destination), '.wordcraft-'));
   const source = join(scratch, 'wordcraft-web-' + WORDCRAFT_RELEASE.version);
@@ -64,13 +64,13 @@ try {
     mkdirSync(staged);
     writeFileSync(join(staged, 'index.html'), page);
     for (const file of readdirSync(source)) {
-      if (/^(NOTICE$|ATTRIBUTION|LICENSE-|OFL-)/.test(file)) cpSync(join(source, file), join(staged, file));
+      if (/^(NOTICE$|ATTRIBUTION|LICENSE-|OFL-|QUILL-BUILD\.txt$|(rounded-avatars|scoped-control-corners|font-picker|title-controls)\.patch$)/.test(file)) cpSync(join(source, file), join(staged, file));
     }
     renameSync(staged, destination);
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length !== 4) throw new Error('Usage: node wordcraft-assets.mjs <upstream.zip> <new-output-directory>');
+  if (process.argv.length !== 4) throw new Error('Usage: node wordcraft-assets.mjs <quill-release.zip> <new-output-directory>');
   prepareWordCraft(process.argv[2], process.argv[3]);
 }

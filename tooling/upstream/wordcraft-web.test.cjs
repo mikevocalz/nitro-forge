@@ -19,7 +19,7 @@ test('checksum failure publishes no browser asset', t => {
   assert.deepEqual(readdirSync(join(root, 'public')), []);
 });
 
-test('pinned archive installs browser commands, dependencies and license notices', {skip: !process.env.WORDCRAFT_WEB_ZIP}, t => {
+test('pinned archive installs browser commands, dependencies and license notices', t => {
   const root = mkdtempSync(join(tmpdir(), 'quill-web-release-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
   prepareWordCraftWeb(root);

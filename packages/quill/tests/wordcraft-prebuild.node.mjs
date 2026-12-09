@@ -53,7 +53,7 @@ test('an explicit native page is copied even when the release archive is unavail
   assert.equal(await runAndroidMod(configure('quill'), root), 'custom native page');
 });
 
-test('default branded prebuild installs the full pinned WebView and native save bridge', { skip: !pinnedArchive }, async t => {
+test('default branded prebuild installs the full pinned WebView and native save bridge', async t => {
   const root = mkdtempSync(join(tmpdir(), 'quill-native-prebuild-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   useEnvironment(t, { FORGE_BRAND_FILE: undefined, FORGE_WORDCRAFT_ASSETS: undefined, WORDCRAFT_WEB_ZIP: pinnedArchive });

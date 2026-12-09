@@ -77,14 +77,14 @@ SVG assets use the existing React Native Web asset registry.
 ### Quill browser distribution
 
 The Quill web editor uses the browser build named in
-`packages/quill/embedding/wordcraft-release.json`. Vite development and builds
+`packages/quill/embedding/wordcraft-build.json`. Vite development and builds
 stage its static assets at `public/engines/wordcraft/index.html`. The Expo suite and
 Quill builds also stage them for `expo start` and `expo export --platform web`.
 The browser release handles its own Open, Save, and Export commands. Its files
 and bundled font licenses are served from the same origin. Users need WebGPU
 or WebGL2 to initialize its document canvas.
 
-Preparation requires Node, curl, and unzip. To build offline, set
+The repository includes the verified Quill archive. Preparation requires Node and unzip. To supply another copy of the same archive, set
 `WORDCRAFT_WEB_ZIP` to the local pinned archive. To prepare a static directory
 directly, run:
 

@@ -17,6 +17,6 @@ function expoServesWeb(args) {
 module.exports = { prepareWordCraftWeb, expoServesWeb };
 if (require.main === module) {
   const [dest, zip, ...extra] = process.argv.slice(2);
-  assert.ok(dest && !extra.length, 'Usage: node tooling/upstream/wordcraft-web.cjs <public/engines/wordcraft> [official-release.zip]');
+  assert.ok(dest && !extra.length, 'Usage: node tooling/upstream/wordcraft-web.cjs <public/engines/wordcraft> [quill-release.zip]');
   prepareWordCraftWeb(dest, zip);
 }
