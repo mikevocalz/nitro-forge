@@ -1,2 +1,2 @@
-/** Web and desktop use the Forge document editor. */
+/** Platforms without a WordCraft surface are redirected by its route. */
 export function WordCraftStudio() { return null; }

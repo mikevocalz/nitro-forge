@@ -1,8 +1,18 @@
 const { getDefaultConfig } = require('expo/metro-config');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { getConfig } = require('expo/config');
 const { withUniwindConfig } = require('uniwind/metro');
 const { createHostNativeResolver } = require('./tooling/host-native-resolver.cjs');
 const config = getDefaultConfig(__dirname);
+// Expo embeds its config into the bundle. The same source file can therefore
+// produce different JavaScript for the suite and for each standalone editor.
+const { exp } = getConfig(__dirname);
+const brandKey = createHash('sha256').update(JSON.stringify([
+  exp.extra?.forgeBrand, exp.extra?.wordcraftBundled, exp.version, exp.experiments?.baseUrl,
+])).digest('hex');
+config.cacheVersion = `${config.cacheVersion ?? ''}-forge-${brandKey}`;
+
 // The monorepo root holds the workspace packages and pnpm's store links.
 config.watchFolders = [...new Set([...(config.watchFolders ?? []), path.resolve(__dirname, '../..')])];
 // Workspace packages export built lib/ files; their `@nitro-forge/source`

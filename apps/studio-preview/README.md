@@ -29,16 +29,16 @@ typecheck` checks the harness and its shared workspace imports.
 loopback server on port 4185, runs that check and shuts the server down. Build
 `nf-cli` first. `STUDIO_PREVIEW_URL` overrides the existing-server test URL.
 
-The development bridge binds only to loopback and rejects cross-origin requests.
-It is a local QA harness, not a production server or native-runtime substitute.
-`vite build` validates browser bundling but requires this dev bridge for engine
-operations; static hosting does not provide the Rust process.
+Quill opens the full WordCraft processor at `#/apps/quill`. Its browser engine runs
+entirely in the static build. On phones the Quill toolbar exposes all 13 ribbon
+tabs and document dialogs. On desktop, Inspector reads the current selection and
+opens typography and page setup controls. File operations belong to WordCraft.
 
-Quill supplies an essay text area, Apply text, DOCX/NFD opening and Word export.
-Save flushes the pending essay draft before creating its NFD snapshot. Word import
-uses the real engine; the current DOCX subset remains the engine contract described
-in ENGINE_OPS.md. The shared native example also supports the essay surface; native
-file-picker integration remains a host responsibility.
+In development, **Forge manuscript** opens a separate document at
+`#/apps/quill/manuscript`. It uses the Forge Rust engine for editing, NFD
+snapshots and its supported DOCX subset. That surface and the other Forge
+studios need the loopback Vite bridge and `nf-cli`. The static Quill route
+does not need either. See the browser distribution section below for builds.
 
 The current visual pass uses the authored shared icon package, semantic RN theme
 tokens and Tailwind v4 compilation. Workspace settings are in the menu; app entry
