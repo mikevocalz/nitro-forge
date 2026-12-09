@@ -130,9 +130,10 @@ function StudioEditor({ studio, theme, headerTrailing, density='standard', direc
           const result = await editor.apply<{ bytes_b64: string }>('exportDocx');
           const bytes = base64ToBytes(result.data.bytes_b64);
           const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-          const link = document.createElement('a'); link.href = url; link.download = 'essay.docx'; link.click();
+          const fileName = documentTitle.replace(/\.(?:docx|nfd)$/i, '') + '.docx';
+          const link = document.createElement('a'); link.href = url; link.download = fileName; link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          store.setState({ notice: 'Exported essay.docx to your downloads' });
+          store.setState({ notice: `Exported ${fileName} to your downloads` });
         }).catch(() => {});
       }} />}
 

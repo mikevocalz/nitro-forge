@@ -269,3 +269,4 @@ module.exports = withForge;
 module.exports.ENGINES = ENGINES;
 module.exports.ENGINES_PROPERTY = ENGINES_PROPERTY;
 module.exports.parseEngineList = parseEngineList;
+module.exports.withEngineProperties = withEngineProperties;

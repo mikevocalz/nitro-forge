@@ -13,6 +13,44 @@ const rgba = (value: unknown, fallback = tokens.color.stageFillFallback as strin
   ? `rgba(${value[0]},${value[1]},${value[2]},${(value[3] ?? 255) / 255})` : fallback;
 
 
+/** Shared formatted manuscript for the editor preview and the standalone stage. */
+export function QuillManuscript({ state }: { state: unknown }) {
+  const blocks = array(record(state).blocks);
+  return <>{blocks.map((block, index) => {
+    const heading = ['h1', 'h2', 'h3'].includes(block.kind);
+    const quote = block.kind === 'quote';
+    const fontSize = block.kind === 'h1' ? tokens.text.off28 : block.kind === 'h2' ? tokens.text.off22
+      : block.kind === 'h3' ? workspaceScale.type.title : tokens.text.off15;
+    let content: React.ReactNode;
+    if (block.kind === 'table' && block.table?.cols > 0) {
+      const cells = array(block.table.cells);
+      const rows = Array.from({ length: Math.ceil(cells.length / block.table.cols) }, (_, row) =>
+        cells.slice(row * block.table.cols, (row + 1) * block.table.cols)
+          .map(cell => array(cell.blocks).map(paragraph => array(paragraph.inlines).map(run => run.text).join('')).join('\n')).join('\t'));
+      content = rows.join('\n');
+    } else if (block.kind === 'toc' || block.kind === 'bibliography') {
+      content = array(block[block.kind]?.entries).map(entry => entry.title ?? entry.text).join('\n');
+    } else {
+      content = array(block.inlines).map((run, runIndex) => {
+        const style = record(run.style);
+        const decoration = style.underline && style.strike ? 'underline line-through'
+          : style.underline ? 'underline' : style.strike ? 'line-through' : undefined;
+        return <Text key={runIndex} style={{ fontWeight: style.bold ? '700' : undefined,
+          fontStyle: style.italic ? 'italic' : undefined, textDecorationLine: decoration, color: style.color,
+          backgroundColor: style.highlight, fontFamily: style.font_family, fontSize: style.font_size }}>{run.text}</Text>;
+      });
+    }
+    return <Text key={index} selectable accessibilityRole={heading ? 'header' : undefined}
+      style={{ color: tokens.color.stagePaperText, fontFamily: workspaceScale.font.serif, fontSize,
+        lineHeight: array(block.inlines).some(run => run.style?.font_size) ? undefined : block.kind === 'h1' ? 38 : 25,
+        textAlign: block.format?.alignment, fontWeight: heading ? '700' : '400', fontStyle: quote ? 'italic' : 'normal',
+        marginBottom: tokens.spacing.off14, borderLeftWidth: quote ? tokens.borderWidth.off3 : 0,
+        borderLeftColor: tokens.color.stageQuoteRule, paddingLeft: quote ? tokens.spacing.fixedInset : 0 }}>
+      {content}
+    </Text>;
+  })}</>;
+}
+
 /** Read-only projections of the real engine state. Hosts can replace this slot
  * with their native canvas without replacing the workspace or document session. */
 export function ForgeDocumentStage({ studioId, state, theme = 'dark' }: { studioId: Studio; state: unknown; theme?: 'dark' | 'light' }) {
@@ -23,10 +61,7 @@ export function ForgeDocumentStage({ studioId, state, theme = 'dark' }: { studio
   const paper = (children: React.ReactNode) => <View style={{ backgroundColor: tokens.color.stagePaper, minHeight: tokens.spacing.off360, padding: tokens.spacing.off28, width: '100%', maxWidth: tokens.spacing.off680, alignSelf: 'center', borderRadius: workspaceScale.radius.paper }}>{children}</View>;
   let content: React.ReactNode;
   if (studioId === 'quill') {
-    content = <>{heading('Document', 'Your text and paragraph styles')}{paper(array(doc.blocks).map((block, i) => <Text key={i} selectable style={{ color: tokens.color.stagePaperText, fontSize: block.kind === 'h1' ? tokens.text.off28 : block.kind === 'h2' ? tokens.text.off22 : tokens.text.off15, lineHeight: block.kind === 'h1' ? 38 : 25, marginBottom: tokens.spacing.off14, fontWeight: block.kind?.startsWith('h') ? '700' : '400', borderLeftWidth: block.kind === 'quote' ? tokens.borderWidth.off3 : 0, borderLeftColor: tokens.color.stageQuoteRule, paddingLeft: block.kind === 'quote' ? tokens.spacing.fixedInset : 0 }}>
-      {array(block.inlines).map((inline, j) => <Text key={j} style={{ fontWeight: inline.style?.bold ? '700' : undefined, fontStyle: inline.style?.italic ? 'italic' : 'normal', textDecorationLine: inline.style?.underline ? 'underline' : inline.style?.strike ? 'line-through' : 'none', color: inline.style?.color ?? tokens.color.stagePaperText }}>{inline.text}</Text>)}
-      {!array(block.inlines).some(i => i.text) ? 'Empty paragraph' : ''}
-    </Text>))}</>;
+    content = <>{heading('Document', 'Your text and paragraph styles')}{paper(<QuillManuscript state={state} />)}</>;
   } else if (studioId === 'tally') {
     const sheet = array(doc.sheets)[doc.active ?? 0];
     const cells = record(sheet?.cells);

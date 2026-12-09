@@ -184,7 +184,6 @@ overrides:
 patchedDependencies:
   '@expo/metro-file-map@58.0.6': d94b3c98e687527dc3346ea62612e0bee7783585d2b9851b7c09bdb871739662
   '@expo/ui@58.0.28': cbc7fc26f91e08d8f0f57a12112f9a40f53222c7b831fde8ea4538e53e6728d6
-  '@nyc-tron/ui@1.0.0-rc.2': 0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c
   '@react-native-masked-view/masked-view@0.3.2': f48c858f52edc54d1552859d00e993488f73bf8556165e08ad2f119dcfc91739
   expo-router@58.0.31: 750766f47b1ed12994e0a2424d4bf72f8fc13fb45b4df4592ec6bdcb459db8bf
   react-native-pulsar@1.7.0: 4d74b376618e44a01f4ed383b6b0d8c1e4fc965ae3fd3c07e63bdb3988d7a1db
@@ -323,17 +322,17 @@ importers:
         specifier: workspace:*
         version: link:../../packages/tally
       '@nyc-tron/core':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz
       '@nyc-tron/expo-controls':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz(@expo/ui@58.0.28)(@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz(@expo/ui@58.0.28)(@nyc-tron/ui@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@nyc-tron/reserved-regions':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-reserved-regions-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-reserved-regions-1.0.0-rc.2.tgz(@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz)(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-reserved-regions-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-reserved-regions-1.0.0-rc.3.tgz(@nyc-tron/core@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz)(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       expo:
         specifier: 58.0.24
         version: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -456,11 +455,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/media-ui
       '@nyc-tron/platform-services':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       expo:
         specifier: ^58.0.24
         version: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -514,8 +513,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/media-ui
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       expo:
         specifier: ^58.0.24
         version: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -569,11 +568,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/studio-workspace
       '@nyc-tron/expo-controls':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz(@expo/ui@58.0.28)(@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz(@expo/ui@58.0.28)(@nyc-tron/ui@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       expo-linear-gradient:
         specifier: 58.0.4
         version: 58.0.4(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -646,11 +645,11 @@ importers:
         specifier: workspace:*
         version: link:../media-ui
       '@nyc-tron/platform-services':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       expo:
         specifier: ^58.0.0
         version: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -683,8 +682,8 @@ importers:
         specifier: workspace:*
         version: link:../ignition
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0
@@ -744,8 +743,8 @@ importers:
         specifier: ^58.0.0
         version: 58.0.28(patch_hash=cbc7fc26f91e08d8f0f57a12112f9a40f53222c7b831fde8ea4538e53e6728d6)(@babel/core@7.29.7(supports-color@8.1.1))(expo@58.0.24)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       expo-linear-gradient:
         specifier: ^58.0.0
         version: 58.0.4(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -766,8 +765,8 @@ importers:
         version: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@nyc-tron/core':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0
@@ -787,8 +786,8 @@ importers:
         specifier: workspace:*
         version: link:../ignition
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -842,11 +841,11 @@ importers:
         specifier: workspace:*
         version: link:../editor-controls
       '@nyc-tron/platform-services':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       expo:
         specifier: ^58.0.0
         version: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -903,8 +902,8 @@ importers:
         specifier: workspace:*
         version: link:../ignition
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -936,8 +935,8 @@ importers:
         specifier: workspace:*
         version: link:../ignition
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -972,8 +971,8 @@ importers:
         specifier: workspace:*
         version: link:../ignition
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -998,8 +997,8 @@ importers:
         specifier: workspace:*
         version: link:../studio-layout
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       react-native-svg:
         specifier: 15.16.0
         version: 15.16.0(patch_hash=ddf82f31154857290b62dd2143fc5b895548773f51609b63dc0a016860000914)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -1041,8 +1040,8 @@ importers:
         specifier: workspace:*
         version: link:../ignition
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+        specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
+        version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -1963,16 +1962,16 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz':
-    resolution: {integrity: sha512-trAKaAymxEsVUnSEKv3nS2aAbjtmT2eFmmYJS6ebEECmWKyJDiosZqru3vNViCxEOfrSeyahmMnWNhE3FE8e1Q==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz}
-    version: 1.0.0-rc.2
+  '@nyc-tron/core@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz':
+    resolution: {integrity: sha512-98OpDq/fBnGPNy/Mip/cLL8dUYOkxI4aNGEHLzCzztpZKOGXQbIGUCHXMToMk9O0FisVFUnA7UdDIFZhEvcIsQ==, tarball: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz}
+    version: 1.0.0-rc.3
 
-  '@nyc-tron/expo-controls@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz':
-    resolution: {integrity: sha512-ABK5NwFfGCRFuJ6omz5J3AvhHmY7PuTOoJGxUWabi3Zl2zuh0/NuSs+f3OQ9153zgy+iVvQMp452JCzO1qlRCQ==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz}
-    version: 1.0.0-rc.2
+  '@nyc-tron/expo-controls@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz':
+    resolution: {integrity: sha512-vT0o6csgopZuLWau3N+CZw5RwVxccaPIXLFYauvmNTC5hBwk0guhq3q/PeYXOp0PBtarZfYyz6YZzpvPSt77zQ==, tarball: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz}
+    version: 1.0.0-rc.3
     peerDependencies:
       '@expo/ui': ^58.0.0
-      '@nyc-tron/ui': ^1.0.0-rc.2
+      '@nyc-tron/ui': ^1.0.0-rc.3
       expo: ^58.0.0
       react: '>=19.0.0'
       react-native: '>=0.88.0'
@@ -1983,9 +1982,9 @@ packages:
       expo:
         optional: true
 
-  '@nyc-tron/platform-services@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz':
-    resolution: {integrity: sha512-u2brfRl1adpzRMKSgn2d9AbQY9iCV6FqJ4WXKkmQBu+NRZBr9EpqahF6CgAt/z7kv8rYz0tbJDVBU/inRwFPaQ==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz}
-    version: 1.0.0-rc.2
+  '@nyc-tron/platform-services@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz':
+    resolution: {integrity: sha512-0sIc8FfkBrBA8mM9h9KlYyhx+oDsvnk0FkOrQsDuuFTzKyx3VuXwqWBhLrFRjdDg9bLaSzcxUISSSmgGLIwEow==, tarball: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz}
+    version: 1.0.0-rc.3
     peerDependencies:
       expo: ^58.0.0
       expo-file-system: ^58.0.0
@@ -1996,29 +1995,28 @@ packages:
       expo-file-system:
         optional: true
 
-  '@nyc-tron/reserved-regions@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-reserved-regions-1.0.0-rc.2.tgz':
-    resolution: {integrity: sha512-zzlSNuMGX48WhcnwOl3sRjZPoIOyvaLCBRgJchcS3Appw/g/BLPMcKC+5KAt2SJ12u1PClzPRAQDjJfwQKxLtA==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-reserved-regions-1.0.0-rc.2.tgz}
-    version: 1.0.0-rc.2
+  '@nyc-tron/reserved-regions@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-reserved-regions-1.0.0-rc.3.tgz':
+    resolution: {integrity: sha512-SDSL9nWDuGR3i0Vcm3oWd9P2CQMBhi+saNZ5ekDdKRBaRNlZ3qfk2DDvyMYnlKDaxpO9E498x8IwsAq6xtF0ng==, tarball: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-reserved-regions-1.0.0-rc.3.tgz}
+    version: 1.0.0-rc.3
     peerDependencies:
-      '@nyc-tron/core': ^1.0.0-rc.2
+      '@nyc-tron/core': ^1.0.0-rc.3
       expo: ^58.0.0
       react: '>=19.0.0'
       react-native: '>=0.88.0'
       zustand: ^5.0.0
 
-  '@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz':
-    resolution: {integrity: sha512-MBmIVKLgRVM2sT3XhMAoJ5t2XnF+hnIn8RtM6+4ze35m8/Y/HwKOIK2CM5HxocwWAOSMOeMEHSzjQrbtRAS6mw==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz}
-    version: 1.0.0-rc.2
+  '@nyc-tron/ui@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz':
+    resolution: {integrity: sha512-P85/Td7SZBvzAJxwQdNDtQ3Uw2Uz9+JtF6s3er/EObrlt1PEDwym6yz9CKyiTGbKPlfukJsGGQQ8u2SFthaPmA==, tarball: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz}
+    version: 1.0.0-rc.3
     peerDependencies:
       '@expo/ui': ^58.0.0
-      '@nyc-tron/core': ^1.0.0-rc.2
+      '@nyc-tron/core': ^1.0.0-rc.3
+      '@tanstack/react-form': ^1.33.6
       '@tanstack/react-table': ^9.0.0
       expo-drag-drop-content-view: '>=0.9.2 <1'
-      expo-linear-gradient: ^58.0.0
       react: '>=19.0.0'
       react-native: '>=0.88.0'
       react-native-gesture-handler: '>=3.3.0 <4'
-      react-native-skia: '>=3.9.1 <4'
       uniwind: '>=1.12.2 <2'
       zustand: ^5.0.0
     peerDependenciesMeta:
@@ -2026,15 +2024,13 @@ packages:
         optional: true
       '@nyc-tron/core':
         optional: true
+      '@tanstack/react-form':
+        optional: true
       '@tanstack/react-table':
         optional: true
       expo-drag-drop-content-view:
         optional: true
-      expo-linear-gradient:
-        optional: true
       react-native-gesture-handler:
-        optional: true
-      react-native-skia:
         optional: true
       uniwind:
         optional: true
@@ -6183,11 +6179,11 @@ snapshots:
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.1.11':
     optional: true
 
-  '@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz': {}
+  '@nyc-tron/core@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz': {}
 
-  '@nyc-tron/expo-controls@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz(@expo/ui@58.0.28)(@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@nyc-tron/expo-controls@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz(@expo/ui@58.0.28)(@nyc-tron/ui@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
-      '@nyc-tron/ui': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)
+      '@nyc-tron/ui': https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -6195,7 +6191,7 @@ snapshots:
       '@expo/ui': 58.0.28(patch_hash=cbc7fc26f91e08d8f0f57a12112f9a40f53222c7b831fde8ea4538e53e6728d6)(@babel/core@7.29.7(supports-color@8.1.1))(expo@58.0.24)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       expo: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
 
-  '@nyc-tron/platform-services@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@nyc-tron/platform-services@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz(expo-file-system@58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)))(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
       expo: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
       mediabunny: 1.65.2
@@ -6205,25 +6201,23 @@ snapshots:
     optionalDependencies:
       expo-file-system: 58.0.13(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))
 
-  '@nyc-tron/reserved-regions@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-reserved-regions-1.0.0-rc.2.tgz(@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz)(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@nyc-tron/reserved-regions@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-reserved-regions-1.0.0-rc.3.tgz(@nyc-tron/core@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz)(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
-      '@nyc-tron/core': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz
+      '@nyc-tron/core': https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz
       expo: 58.0.24(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.31)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
-  '@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz(patch_hash=0b7985b41d0d3fbb6a1f95ae429a86b8327347db5fefc08554b48c4da382be2c)(f4132b9c2a9693355f2ebb1d275b03e3)':
+  '@nyc-tron/ui@https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)':
     dependencies:
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
     optionalDependencies:
       '@expo/ui': 58.0.28(patch_hash=cbc7fc26f91e08d8f0f57a12112f9a40f53222c7b831fde8ea4538e53e6728d6)(@babel/core@7.29.7(supports-color@8.1.1))(expo@58.0.24)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      '@nyc-tron/core': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz
+      '@nyc-tron/core': https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz
       expo-drag-drop-content-view: 0.9.2(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      expo-linear-gradient: 58.0.4(expo@58.0.24)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react-native-gesture-handler: 3.5.0(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      react-native-skia: 3.9.1(patch_hash=8f88578e62e5266a27ae14d585aaf040b4eac113ff6745b1a1a455b1c7c21394)(e6252e037a153ae0e4e4b7dfaa13d6ee)
       uniwind: 1.13.2(@expo/metro-config@58.0.22(expo@58.0.24)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.87.2(supports-color@8.1.1))(metro-transform-worker@0.87.2(supports-color@8.1.1))(metro@0.87.2(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(tailwindcss@4.3.5)
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 

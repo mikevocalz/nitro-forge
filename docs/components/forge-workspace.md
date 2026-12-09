@@ -17,6 +17,8 @@ a11yStatus: "reviewed-fail"
 
 **Prerequisite.** Needs `StudioUIProvider`: install `studio-ui-provider` and `nyc-tron-host` first, and wrap the app once. Every studio component throws without it (install-order.md step 7).
 
+Needs `@nitro-forge/editor-controls` first (step 3). Private workspace package (packages/editor-controls) with no tarball. The editor controls moved there from NYC-Tron UI in #95. Do not take them from @nyc-tron/forge/*.
+
 Needs `@nitro-forge/studio-layout` first (step 3). Private workspace package with no tarball. Distribution waits on the versioning scheme (decision 3).
 
 Shared inner editor chrome for every studio: header with title and Save, a toolbar with Undo, Redo and a Workspace menu, three dock zones (left, right, bottom) plus floating panels, a panel rail, a compact bottom bar and a status line. Layout state sits in one vanilla Zustand store per instance. Presets hold layout only, never document data.
@@ -26,7 +28,7 @@ Shared inner editor chrome for every studio: header with title and Save, a toolb
 - Package: `@nitro-forge/forge-workspace` (registry item)
 - Import: `import { ForgeWorkspace, createStudioWorkspaceStore, ForgeDocumentStage } from '@/components/forge/index';`
 - Peers: `react`, `react-native`, `react-native-gesture-handler` >=3.4 <4, `zustand` 5.1.0; `react-native-reanimated` >=4.7.1 <5 only through persona-turret on native
-- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-document-stage`; `@nitro-forge/forge-icon`; `@nitro-forge/persona-turret`; `@nitro-forge/quill-text-editor`; `@nitro-forge/studio-gesture`; `@nitro-forge/workspace-utilities`; `@nyc-tron/DragGrabHandle`; `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); NYC-Tron parts reached through the provider: Menu, SegmentedControl, TabBar, Button, IconButton, KeyValueList, FieldGroup, ErrorMessage, Toolbar, List, ListItem
+- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-document-stage`; `@nitro-forge/forge-icon`; `@nitro-forge/persona-turret`; `@nitro-forge/quill-text-editor`; `@nitro-forge/studio-gesture`; `@nitro-forge/workspace-utilities`; `@nyc-tron/DragGrabHandle`; `@nitro-forge/editor-controls` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); NYC-Tron parts reached through the provider: Menu, SegmentedControl, TabBar, Button, IconButton, KeyValueList, FieldGroup, ErrorMessage, Toolbar, List, ListItem
 - Command: `npx shadcn@4.23.0 add @nitro-forge/forge-workspace`
 - Installs: `zustand@5.1.0` (the CLI adds them when they are absent)
 - Files: `components/forge/index.tsx`, `components/forge/keyboard-shortcuts.ts`, `components/forge/model.ts`

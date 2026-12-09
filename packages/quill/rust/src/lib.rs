@@ -3589,8 +3589,7 @@ impl QuillEngine {
     /// `exportDocx {}` → `.docx` bytes as `bytes_b64`, or as binary output.
     /// As a task: stage 1 builds the archive (progress 0.5), stage 2 returns
     /// it; cancellation between stages returns nothing. Read-only.
-    /// DOCX table export is deferred: documents containing table blocks
-    /// reject rather than silently dropping cell content.
+    /// Rectangular text tables are exported as WordprocessingML tables.
     fn op_export_docx(
         &self,
         cmd: &Command,
@@ -3599,11 +3598,11 @@ impl QuillEngine {
         if self.blocks.iter().any(|b| {
             matches!(
                 b.kind,
-                BlockKind::Table | BlockKind::Toc | BlockKind::Bibliography
+                BlockKind::Toc | BlockKind::Bibliography
             )
         }) {
             return Err(EngineError::validation(
-                "DOCX export does not support tables or field blocks yet",
+                "DOCX export does not support field blocks yet",
             ));
         }
         let bytes = docx::export_docx(&self.blocks)?;

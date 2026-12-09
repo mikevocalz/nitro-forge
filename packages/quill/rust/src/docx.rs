@@ -7,7 +7,7 @@
 //! `<w:color/>` run properties. Lists add a real numbering part, document relationship
 //! and content-type override with direct paragraph numPr references.
 
-use crate::{normalize_inlines, Block, BlockKind, Inline, Style};
+use crate::{normalize_inlines, tables, Block, BlockKind, Inline, Style};
 use ignition_core::EngineError;
 use quick_xml::escape::{resolve_predefined_entity, unescape};
 use quick_xml::events::{BytesRef, BytesStart, Event};
@@ -29,9 +29,7 @@ fn pstyle(kind: BlockKind) -> Option<&'static str> {
         BlockKind::H3 => Some("Heading3"),
         BlockKind::List => Some("ListParagraph"),
         BlockKind::Quote => Some("Quote"),
-        // `op_export_docx` rejects documents containing table/field
-        // blocks, so these arms are unreachable; they exist only for
-        // exhaustiveness.
+        // Tables have their own writer; fields are rejected before export.
         BlockKind::Table => None,
         BlockKind::Toc => None,
         BlockKind::Bibliography => None,
@@ -70,8 +68,34 @@ fn build_document_with_numbering(
         r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>"#,
     );
     for (index, b) in blocks.iter().enumerate() {
+        if let Some(table) = &b.table {
+            s.push_str("<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>");
+            for _ in 0..table.cols {
+                s.push_str("<w:gridCol/>");
+            }
+            s.push_str("</w:tblGrid>");
+            for row in table.cells.chunks_exact(table.cols) {
+                s.push_str("<w:tr>");
+                for cell in row {
+                    s.push_str("<w:tc>");
+                    for paragraph in &cell.blocks {
+                        write_paragraph(&mut s, paragraph, None);
+                    }
+                    s.push_str("</w:tc>");
+                }
+                s.push_str("</w:tr>");
+            }
+            s.push_str("</w:tbl>");
+        } else {
+            write_paragraph(&mut s, b, numbering.and_then(|n| n.paragraphs[index]));
+        }
+    }
+    s.push_str("</w:body></w:document>");
+    s
+}
+
+fn write_paragraph(s: &mut String, b: &Block, numbering: Option<(u64, u8)>) {
         s.push_str("<w:p>");
-        let numbering = numbering.and_then(|n| n.paragraphs[index]);
         if pstyle(b.kind).is_some() || numbering.is_some() {
             s.push_str("<w:pPr>");
         }
@@ -136,14 +160,15 @@ fn build_document_with_numbering(
             s.push_str("</w:t></w:r>");
         }
         s.push_str("</w:p>");
-    }
-    s.push_str("</w:body></w:document>");
-    s
 }
 
 /// Serialize `blocks` to a minimal valid .docx (ZIP bytes).
 pub fn export_docx(blocks: &[Block]) -> Result<Vec<u8>, EngineError> {
-    for inline in blocks.iter().flat_map(|block| &block.inlines) {
+    crate::tables::validate_tables(blocks)?;
+    if blocks.iter().filter_map(|b| b.table.as_ref()).any(|t| !t.merges.is_empty()) {
+        return Err(EngineError::unsupported("DOCX merged tables are unsupported"));
+    }
+    for inline in crate::all_blocks(blocks).flat_map(|block| &block.inlines) {
         if let Some(value) = &inline.style.highlight {
             crate::validate_highlight(value)?;
         }
@@ -307,6 +332,87 @@ fn attr_on(e: &BytesStart<'_>) -> bool {
 }
 
 /// Parse `word/document.xml` into blocks.
+/// Tracks direct table/row/cell children while the ordinary paragraph reader
+/// handles runs. Cell paragraphs never enter the top-level numbering sequence.
+struct TableReader {
+    depth: usize,
+    table: tables::Table,
+    row_cells: usize,
+    in_cell: bool,
+    grid_cols: usize,
+}
+
+impl TableReader {
+    fn new() -> Self {
+        Self {
+            depth: 0,
+            table: tables::Table { rows: 0, cols: 0, cells: Vec::new(), merges: Vec::new() },
+            row_cells: 0,
+            in_cell: false,
+            grid_cols: 0,
+        }
+    }
+
+    // Depth is relative to the open w:tbl; its direct children are at zero.
+    fn start(&mut self, name: &[u8], e: &BytesStart<'_>, empty: bool) -> Result<(), EngineError> {
+        match name {
+            b"tbl" | b"hMerge" | b"vMerge" => return Err(EngineError::unsupported("nested or merged DOCX table")),
+            b"gridSpan" if attr_val(e, b"val").as_deref() != Some("1") => return Err(EngineError::unsupported("DOCX table column spans are unsupported")),
+            b"gridBefore" | b"gridAfter" if attr_val(e, b"val").as_deref() != Some("0") => return Err(EngineError::unsupported("DOCX table rows must cover the complete grid")),
+            b"gridCol" => {
+                self.grid_cols += 1;
+                if self.grid_cols > tables::TABLE_COLS_MAX { return Err(EngineError::validation("DOCX table exceeds column limit")); }
+            }
+            b"tr" => {
+                if self.depth != 0 || empty || self.table.rows == tables::TABLE_ROWS_MAX { return Err(EngineError::validation("invalid DOCX table row")); }
+                self.row_cells = 0;
+                self.table.rows += 1;
+            }
+            b"tc" => {
+                if self.depth != 1 || self.table.rows == 0 || empty || self.row_cells == tables::TABLE_COLS_MAX { return Err(EngineError::validation("invalid DOCX table cell")); }
+                self.row_cells += 1;
+                self.in_cell = true;
+                self.table.cells.push(tables::TableCell { blocks: Vec::new() });
+            }
+            b"p" if !self.in_cell || self.depth != 2 => return Err(EngineError::unsupported("DOCX cell paragraphs must be direct children")),
+            b"numPr" | b"drawing" | b"pict" | b"object" | b"fldSimple" | b"fldChar" | b"sdt" | b"altChunk" | b"ins" | b"del" | b"br" | b"tab" | b"cr" | b"sym" | b"hyperlink" | b"txbxContent" => return Err(EngineError::unsupported("unsupported content in DOCX table cell")),
+            _ => {}
+        }
+        if !empty { self.depth += 1; }
+        Ok(())
+    }
+
+    fn end(&mut self, name: &[u8]) -> Result<(), EngineError> {
+        self.depth -= 1;
+        match name {
+            b"tc" => {
+                if self.table.cells.last().is_none_or(|cell| cell.blocks.is_empty()) { return Err(EngineError::validation("empty DOCX cell needs a paragraph")); }
+                self.in_cell = false;
+            }
+            b"tr" => {
+                if self.row_cells == 0 || (self.table.cols != 0 && self.row_cells != self.table.cols) { return Err(EngineError::unsupported("DOCX table must be rectangular")); }
+                self.table.cols = self.row_cells;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+fn push_paragraph(blocks: &mut Vec<Block>, table: &mut Option<TableReader>, paragraph: Block, cell_count: &mut usize) -> Result<(), EngineError> {
+    if let Some(reader) = table {
+        let cell = reader.table.cells.last_mut().filter(|_| reader.in_cell).ok_or_else(|| EngineError::validation("paragraph outside DOCX table cell"))?;
+        if paragraph.kind != BlockKind::Para || cell.blocks.len() == tables::CELL_BLOCKS_MAX || *cell_count == tables::CELL_BLOCKS_TOTAL_MAX {
+            return Err(EngineError::validation("unsupported cell paragraph or cell paragraph limit exceeded"));
+        }
+        cell.blocks.push(paragraph);
+        *cell_count += 1;
+    } else {
+        blocks.push(paragraph);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 fn parse_document(xml: &str) -> Result<Vec<Block>, EngineError> {
     parse_document_with_numbering(xml, &std::collections::BTreeMap::new())
@@ -318,6 +424,9 @@ fn parse_document_with_numbering(
     let mut r = Reader::from_str(xml);
     let mut blocks: Vec<Block> = Vec::new();
 
+    let mut table: Option<TableReader> = None;
+    let mut table_count = 0;
+    let mut cell_count = 0;
     let mut in_p = false;
     let mut in_r = false;
     let mut in_t = false;
@@ -364,6 +473,42 @@ fn parse_document_with_numbering(
                 run.clear();
                 run_ok = true;
             }
+        }
+        match &event {
+            Ok(Event::Start(e) | Event::Empty(e)) => {
+                let q = e.name();
+                let name = local_name(q.as_ref());
+                let empty = matches!(event, Ok(Event::Empty(_)));
+                if let Some(reader) = &mut table {
+                    reader.start(name, e, empty)?;
+                } else if name == b"tbl" {
+                    if in_p || empty || table_count == tables::TABLES_MAX {
+                        return Err(EngineError::validation("invalid or excessive DOCX table"));
+                    }
+                    table_count += 1;
+                    table = Some(TableReader::new());
+                    continue;
+                } else if matches!(name, b"tr" | b"tc") {
+                    return Err(EngineError::validation("row or cell outside DOCX table"));
+                }
+            }
+            Ok(Event::End(e)) if table.is_some() => {
+                let q = e.name();
+                let name = local_name(q.as_ref());
+                if name == b"tbl" {
+                    let finished = table.take().unwrap();
+                    if finished.table.rows == 0 || (finished.grid_cols != 0 && finished.grid_cols != finished.table.cols) {
+                        return Err(EngineError::validation("DOCX table grid disagrees with its rows"));
+                    }
+                    let mut block = Block::empty(BlockKind::Table);
+                    block.table = Some(finished.table);
+                    blocks.push(block);
+                    continue;
+                }
+                table.as_mut().unwrap().end(name)?;
+            }
+            Ok(Event::Eof) if table.is_some() => return Err(EngineError::serialization("unterminated DOCX table")),
+            _ => {}
         }
         if let Ok(Event::Start(e) | Event::Empty(e)) = &event {
             if in_num_pr
@@ -499,7 +644,7 @@ fn parse_document_with_numbering(
             Ok(Event::Empty(e)) => match local_name(e.name().as_ref()) {
                 b"p" => {
                     // self-contained empty paragraph
-                    blocks.push(Block {
+                    push_paragraph(&mut blocks, &mut table, Block {
                         kind: BlockKind::Para,
                         list: None,
                         style_id: None,
@@ -508,7 +653,7 @@ fn parse_document_with_numbering(
                         bibliography: None,
                         format: None,
                         inlines: Vec::new(),
-                    });
+                    }, &mut cell_count)?;
                 }
                 b"numPr" if in_p && !in_r => {
                     return Err(EngineError::unsupported(
@@ -631,7 +776,7 @@ fn parse_document_with_numbering(
                         } else {
                             None
                         };
-                        blocks.push(Block {
+                        push_paragraph(&mut blocks, &mut table, Block {
                             kind,
                             list,
                             style_id: None,
@@ -640,7 +785,7 @@ fn parse_document_with_numbering(
                             bibliography: None,
                             format: None,
                             inlines: normalize_inlines(std::mem::take(&mut inlines)),
-                        });
+                        }, &mut cell_count)?;
                     }
                     _ => {}
                 }
@@ -752,6 +897,7 @@ pub fn import_docx(bytes: &[u8]) -> Result<Vec<Block>, EngineError> {
     };
     let blocks = parse_document_with_numbering(&xml, &numbering)?;
     crate::lists::validate(&blocks)?;
+    tables::validate_tables(&blocks)?;
     Ok(blocks)
 }
 

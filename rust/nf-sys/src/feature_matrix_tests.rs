@@ -3,7 +3,7 @@
 //!
 //! - the default build (`cargo test -p nf-sys`): all 12 engines;
 //! - `--no-default-features --features prism`: Prism only;
-//! - `--no-default-features --features tally`: one other engine only;
+//! - `--no-default-features --features tally` or `quill`: single-studio archives;
 //! - `--no-default-features`: no engine at all (the crate must still build).
 //!
 //! CI runs each combination; see `.github/workflows/ignition-v1-integration.yml`.

@@ -41,9 +41,10 @@ jobs:
           /tmp/serial-queue-test
       - run: cmp packages/ignition/cpp/nf_v1.h rust/nf-sys/include/nf_v1.h
       - run: cargo test --locked -p nf-sys && cargo build --locked -p nf-sys
-      - name: Engine feature matrix (Prism only, Tally only, none, all)
+      - name: Engine feature matrix (Prism only, Quill only, Tally only, none, all)
         run: |
           cargo test --locked -p nf-sys --no-default-features --features prism
+          cargo test --locked -p nf-sys --no-default-features --features quill
           cargo test --locked -p nf-sys --no-default-features --features tally
           cargo test --locked -p nf-sys --no-default-features
           cargo test --locked -p nf-sys --no-default-features --features all

@@ -11,7 +11,7 @@ Start here: the provider prerequisite. Every studio component throws without Stu
 - [Agent guide](AGENTS.md): Contracts, commands and contributor rules, plus the agent-native section.
 - [Engine ops](docs/ENGINE_OPS.md): Authoritative op names and payloads per engine. The TS facades and the Rust engines follow it.
 - [Architecture](docs/ARCHITECTURE.md): Engine trait semantics, threading, ownership, undo, envelope format and error codes.
-- [Editor controls](packages/editor-controls/README.md): Where the controls came from, the import mapping from @nyc-tron/ui/components/forge, the rc.2 export patch.
+- [Editor controls](packages/editor-controls/README.md): Where the controls came from, the import mapping from @nyc-tron/ui/components/forge, the v2 package exports.
 - [Not in the registry](registry-excluded.json): 4 deferred adapters, 12 engines and 3 foundations (ignition, studio-layout, editor-controls), each with a reason.
 
 ## Needs StudioUIProvider (8)
@@ -806,6 +806,8 @@ a11yStatus: "reviewed-fail"
 
 **Prerequisite.** Needs `StudioUIProvider`: install `studio-ui-provider` and `nyc-tron-host` first, and wrap the app once. Every studio component throws without it (install-order.md step 7).
 
+Needs `@nitro-forge/editor-controls` first (step 3). Private workspace package (packages/editor-controls) with no tarball. The editor controls moved there from NYC-Tron UI in #95. Do not take them from @nyc-tron/forge/*.
+
 Needs `@nitro-forge/studio-layout` first (step 3). Private workspace package with no tarball. Distribution waits on the versioning scheme (decision 3).
 
 Shared inner editor chrome for every studio: header with title and Save, a toolbar with Undo, Redo and a Workspace menu, three dock zones (left, right, bottom) plus floating panels, a panel rail, a compact bottom bar and a status line. Layout state sits in one vanilla Zustand store per instance. Presets hold layout only, never document data.
@@ -815,7 +817,7 @@ Shared inner editor chrome for every studio: header with title and Save, a toolb
 - Package: `@nitro-forge/forge-workspace` (registry item)
 - Import: `import { ForgeWorkspace, createStudioWorkspaceStore, ForgeDocumentStage } from '@/components/forge/index';`
 - Peers: `react`, `react-native`, `react-native-gesture-handler` >=3.4 <4, `zustand` 5.1.0; `react-native-reanimated` >=4.7.1 <5 only through persona-turret on native
-- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-document-stage`; `@nitro-forge/forge-icon`; `@nitro-forge/persona-turret`; `@nitro-forge/quill-text-editor`; `@nitro-forge/studio-gesture`; `@nitro-forge/workspace-utilities`; `@nyc-tron/DragGrabHandle`; `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); NYC-Tron parts reached through the provider: Menu, SegmentedControl, TabBar, Button, IconButton, KeyValueList, FieldGroup, ErrorMessage, Toolbar, List, ListItem
+- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-document-stage`; `@nitro-forge/forge-icon`; `@nitro-forge/persona-turret`; `@nitro-forge/quill-text-editor`; `@nitro-forge/studio-gesture`; `@nitro-forge/workspace-utilities`; `@nyc-tron/DragGrabHandle`; `@nitro-forge/editor-controls` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); NYC-Tron parts reached through the provider: Menu, SegmentedControl, TabBar, Button, IconButton, KeyValueList, FieldGroup, ErrorMessage, Toolbar, List, ListItem
 - Command: `npx shadcn@4.23.0 add @nitro-forge/forge-workspace`
 - Installs: `zustand@5.1.0` (the CLI adds them when they are absent)
 - Files: `components/forge/index.tsx`, `components/forge/keyboard-shortcuts.ts`, `components/forge/model.ts`
@@ -1056,7 +1058,7 @@ a11yStatus: "unverified"
 - Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nyc-tron/Button`; `@nyc-tron/Card`; `@nyc-tron/FieldGroup`; `@nyc-tron/IconButton`; `@nyc-tron/List`; `@nyc-tron/SegmentedControl`; `@nyc-tron/Select`; `@nyc-tron/TabBar`; `@nyc-tron/Toolbar`; `@nyc-tron/content/KeyValueList`; `@nyc-tron/feedback/Badge`; `@nyc-tron/feedback/Banner`; `@nyc-tron/feedback/EmptyState`; `@nyc-tron/feedback/ErrorMessage`; `@nyc-tron/files/DropZone`; `@nyc-tron/overlays/AnchoredPopover`; `@nyc-tron/theme/NightScope`
 - Command: `npx shadcn@4.23.0 add @nitro-forge/nyc-tron-host`
 - Installs: none (the CLI adds them when they are absent)
-- Files: `components/forge/nyc-tron-host.tsx`, `components/forge/nyc-tron-options.ts`
+- Files: `components/forge/nyc-tron-host.tsx`, `components/forge/nyc-tron-button.tsx`, `components/forge/nyc-tron-options.ts`
 
 ## Props
 
@@ -1662,7 +1664,7 @@ docs: "handwritten"
 platforms: []
 category: "input"
 tokens: ["--color-accent", "--color-paper", "--color-paper-text", "--color-paper-text-muted", "--color-text-muted", "--font-editorial", "--radius-control", "--radius-md", "--shadow-page", "--spacing-fixed-element", "--spacing-fixed-inset", "--spacing-fixed-page", "--spacing-group", "--spacing-target"]
-registryDependencies: ["@nitro-forge/forge-directions", "@nitro-forge/forge-icon", "@nitro-forge/studio-theme", "@nitro-forge/studio-ui-provider"]
+registryDependencies: ["@nitro-forge/forge-directions", "@nitro-forge/forge-document-stage", "@nitro-forge/forge-icon", "@nitro-forge/studio-theme", "@nitro-forge/studio-ui-provider"]
 a11yStatus: "reviewed-fail"
 ---
 
@@ -1672,17 +1674,21 @@ a11yStatus: "reviewed-fail"
 
 **Prerequisite.** Needs `StudioUIProvider`: install `studio-ui-provider` and `nyc-tron-host` first, and wrap the app once. Every studio component throws without it (install-order.md step 7).
 
-A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic `replaceRange` edit through `apply` on Apply text or `flush()`. An outside edit during a draft raises a conflict and keeps the draft.
+Needs `@nitro-forge/editor-controls` first (step 3). Private workspace package (packages/editor-controls) with no tarball. The editor controls moved there from NYC-Tron UI in #95. Do not take them from @nyc-tron/forge/*.
+
+Needs `@nitro-forge/studio-layout` first (step 3). Private workspace package with no tarball. Distribution waits on the versioning scheme (decision 3).
+
+A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic `replaceRange` edit through `apply` on Apply text or `flush()`. An outside edit during a draft raises a conflict and keeps the draft. In Write mode, the ribbon formats a text selection and the outline jumps to a heading. Preview applies pending edits and displays the document’s paragraph and inline formatting.
 
 ## Install
 
 - Package: `@nitro-forge/quill-text-editor` (registry item)
 - Import: `import { QuillTextEditor, type QuillTextEditorHandle } from '@/components/forge/index';`
 - Peers: `react` >=19, `react-native` >=0.81, `zustand` 5.1.0
-- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-icon`; Quill engine document supplying `apply` and `reload` (engine facade, deferred)
+- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-document-stage`; `@nitro-forge/forge-icon`; `@nitro-forge/editor-controls` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); Quill engine document supplying `apply` and `reload` (engine facade, deferred)
 - Command: `npx shadcn@4.23.0 add @nitro-forge/quill-text-editor`
 - Installs: `zustand@5.1.0` (the CLI adds them when they are absent)
-- Files: `components/forge/text-editor.tsx`, `components/forge/text-diff.ts`
+- Files: `components/forge/text-editor.tsx`, `components/forge/text-diff.ts`, `components/forge/quill-selection.ts`, `components/forge/quill-format-toolbar.tsx`
 
 ## Props
 
@@ -1728,8 +1734,8 @@ None authored; `ForgeIcon` always gets `reducedMotion`.
 
 ## A11y
 
-- TextInput `accessibilityLabel="Essay text"`.
-- Apply button `aria-label="Apply essay text"`; discard button `aria-label="Discard draft and load latest document"`.
+- TextInput `accessibilityLabel="Document text"`.
+- Apply button `aria-label="Apply document text"`; discard button `aria-label="Discard draft and load latest document"`.
 - Button target `scale.size.target`.
 - Android uses the `serif` font; other platforms Georgia.
 - Review status: reviewed-fail, reviewed, failures found in the source read. Nothing was rendered, so no item is verified (decision 34).
@@ -3535,7 +3541,7 @@ Nitro Forge editor controls (audio, timeline, spreadsheet, canvas, color, photo,
 - Package: `@nitro-forge/editor-controls`
 - Import: `import { formatOpacity, moveLayer, stepOpacity, validateLayers, type LayerRow } from '@nitro-forge/editor-controls/layers/layer-model';`
 - Peers: `@expo/ui`, `expo-linear-gradient`, `react`, `react-native`, `react-native-gesture-handler`, `react-native-skia`
-- Requires: `@nyc-tron/ui` from the release pinned in `tooling/nyc-tron.json`, with `patches/@nyc-tron__ui@1.0.0-rc.2.patch` adding 20 export-map entries rc.2 lacks (packages/editor-controls/README.md)
+- Requires: `@nyc-tron/ui` from the v2 integration packages pinned in `tooling/nyc-tron.json`
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
 - Files: `packages/editor-controls` in the repo; nothing is copied by shadcn
@@ -3680,7 +3686,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 `studio-layout` is private, pure TypeScript, no build step (`"exports": {".": "./src/index.ts"}`). Used by `studio-workspace` (`model.ts`, `index.tsx`, `stage.tsx`, `app-manifest.ts`). Add `"@nitro-forge/studio-layout": "workspace:*"`. No tarball exists. Distribution is blocked on the versioning scheme in decision 3.
 
-`editor-controls` holds the editor controls (audio, timeline, spreadsheet, layers, color, photo, motion, office and the rest), moved unchanged from NYC-Tron UI in #95. It is private and has 450 exports, one per file: import `@nitro-forge/editor-controls/<path>`, for example `@nitro-forge/editor-controls/layers/LayerStack`. Add `"@nitro-forge/editor-controls": "workspace:*"`. It needs `@nyc-tron/ui` from step 5 and the rc.2 export patch described in `packages/editor-controls/README.md`. Never import `@nyc-tron/ui/components/forge/*`; `pnpm verify:nyc-tron` fails on it. `prism-editor` needs this step for its layers panel.
+`editor-controls` holds the editor controls (audio, timeline, spreadsheet, layers, color, photo, motion, office and the rest), moved unchanged from NYC-Tron UI in #95. It is private and has 450 exports, one per file: import `@nitro-forge/editor-controls/<path>`, for example `@nitro-forge/editor-controls/layers/LayerStack`. Add `"@nitro-forge/editor-controls": "workspace:*"`. It needs `@nyc-tron/ui` from step 5. Never import `@nyc-tron/ui/components/forge/*`; `pnpm verify:nyc-tron` fails on it. `prism-editor` needs this step for its layers panel.
 
 ### Step 4. `@nitro-forge/icons`
 
@@ -3688,11 +3694,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 ### Step 5. NYC-Tron tarballs
 
-Seven packages pinned in `tooling/nyc-tron.json`, release `v1.0.0-rc.2` of `mikevocalz/NYC-Tron-UI`, commit `0e09d3be8263b3dbb2eab1a78e5dd66b83b68e44`. They are GitHub release assets, not npm packages. The URL pattern is:
-
-```
-https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-<name>-1.0.0-rc.2.tgz
-```
+Seven NYC-Tron v2 packages are pinned in `tooling/nyc-tron.json`. Use the exact tarball URL recorded for each dependency. The pin also identifies the upstream source revision and SHA-256 for each archive.
 
 | Package | Used by |
 |---|---|
@@ -3864,7 +3866,7 @@ import { LayerStack } from '@nitro-forge/editor-controls/layers/LayerStack';
 import { moveLayer, validateLayers } from '@nitro-forge/editor-controls/layers/layer-model';
 ```
 
-Never import `@nyc-tron/ui/components/forge/*`. NYC-Tron `v1.0.0-rc.2` still ships those files, but Forge does not use them. `node tooling/verify-nyc-tron-pin.mjs` fails on any such import and names the file and line. The old path `forge/<path>` is now `@nitro-forge/editor-controls/<path>`, except three precision helpers that NYC-Tron kept: `@nyc-tron/ui/components/shell/precision`, `shell/precision-scrubber-model` and `shell/PrecisionScrubber`. `packages/editor-controls/README.md` has the mapping and the rc.2 export patch.
+Never import `@nyc-tron/ui/components/forge/*`. `node tooling/verify-nyc-tron-pin.mjs` fails on any such import and names the file and line. The old path `forge/<path>` is now `@nitro-forge/editor-controls/<path>`, except three precision helpers that NYC-Tron kept: `@nyc-tron/ui/components/shell/precision`, `shell/precision-scrubber-model` and `shell/PrecisionScrubber`. `packages/editor-controls/README.md` has the mapping and the v2 package exports.
 
 It is a private workspace package with no tarball. A package in this monorepo adds `"@nitro-forge/editor-controls": "workspace:*"`. There is no way to install it outside the repo today.
 

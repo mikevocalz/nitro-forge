@@ -37,7 +37,7 @@
     {
       "kind": "fill",
       "role": "textbox",
-      "name": "Essay text",
+      "name": "Document text",
       "value": "Clear ideas make thoughtful writing easier.",
       "step_id": "fill-essay"
     },
@@ -49,7 +49,7 @@
     {
       "kind": "click",
       "role": "button",
-      "name": "Apply essay text",
+      "name": "Apply document text",
       "step_id": "apply-essay"
     },
     {

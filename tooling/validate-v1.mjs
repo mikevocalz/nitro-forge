@@ -179,11 +179,12 @@ export function validateV1({ version, gates, compatibility, tronPin }, { rootDir
   // Owner decision D3: rc.1 may ship on a Tron prerelease, stable may not, whatever F2's recorded status says.
   const pinBlockers = [];
   if (tronPin !== undefined) {
+    const version = tronPin?.version ?? (typeof tronPin?.tag === "string" && tronPin.tag.startsWith("v") ? tronPin.tag.slice(1) : undefined);
     let channel = null;
-    try { channel = typeof tronPin?.tag === "string" && tronPin.tag.startsWith("v") ? releaseChannel(tronPin.tag.slice(1)) : null; } catch { channel = null; }
-    if (channel === null) errors.push("tooling/nyc-tron.json: tag is missing or malformed");
+    try { channel = typeof version === "string" ? releaseChannel(version) : null; } catch { channel = null; }
+    if (channel === null) errors.push("tooling/nyc-tron.json: version is missing or malformed");
     else if (channel === "prerelease") {
-      pinBlockers.push("F2: Tron pin " + tronPin.tag + " is a prerelease; stable needs the Tron 1.0.0 repin");
+      pinBlockers.push("F2: Tron pin " + (tronPin.tag ?? version) + " is a prerelease; stable needs the Tron 1.0.0 repin");
     }
   }
   const descoped = gateResult.gates.filter(gate => gate.descoped).length;

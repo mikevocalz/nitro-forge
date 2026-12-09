@@ -68,11 +68,8 @@ import `@nyc-tron/ui/components/forge/*`; `node tooling/verify-nyc-tron-pin.mjs`
 fails if anything does.
 
 The editor controls build on NYC-Tron's general primitives (gestures, stores,
-styles, shell inputs) from the pinned release
-[NYC-Tron `v1.0.0-rc.2`](https://github.com/mikevocalz/NYC-Tron-UI/releases/tag/v1.0.0-rc.2)
-(GitHub Release tarballs, not npm). rc.2 lacks 20 of the subpaths they import,
-so `patches/@nyc-tron__ui@1.0.0-rc.2.patch` adds those export-map entries;
-delete it when the pin moves to the next release. Forge packages add Rust and
+styles, shell inputs) from the v2 integration packages pinned in `tooling/nyc-tron.json`.
+Forge packages add Rust and
 native engine behavior and typed adapters. Keep one implementation of each
 control: extend the knob, graph, crop overlay and the other controls in
 `packages/editor-controls` rather than writing new ones in another package, and
@@ -157,5 +154,4 @@ five separately counted window-control additions. Keep all eight required
 platforms unless the owner makes a separate Forge decision. A Tron library
 release does not promote Forge completion, acceptance or platform evidence.
 Measure new acceptance against the exact release in `tooling/nyc-tron.json`.
-The adoption source pin is historical provenance, and the consumer remains on
-rc.2 until the separate release-pin PR is verified. Preserve all dated proof.
+The adoption source pin is historical provenance, and the consumer uses the v2 package revision pinned in `tooling/nyc-tron.json`. Preserve all dated proof.

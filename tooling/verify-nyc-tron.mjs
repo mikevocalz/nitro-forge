@@ -16,8 +16,8 @@ for (const path of manifests) {
   for (const [name, spec] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {
     if (!name.startsWith('@nyc-tron/')) continue;
     assert.ok(pin.packages[name], `${path}: ${name} is not pinned in tooling/nyc-tron.json`);
-    assert.equal(spec, pin.packages[name].url, `${path}: ${name} must use the pinned ${pin.tag} tarball`);
-    assert.ok(pin.packages[name].url.includes(`/download/${pin.tag}/`), `${name} URL is not from ${pin.tag}`);
+    assert.equal(spec, pin.packages[name].url, `${path}: ${name} must use the pinned ${pin.version} tarball`);
+    assert.ok(pin.packages[name].url === new URL(pin.packages[name].file, pin.sha256sumsUrl).href, `${name} URL is not from ${pin.version}`);
     used.add(name);
   }
 }
@@ -28,4 +28,4 @@ for (const [name, { url, sha256 }] of Object.entries(pin.packages)) {
   const digest = createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
   assert.equal(digest, sha256, `${name}: tarball sha256 differs from the pin`);
 }
-console.log(`NYC-Tron ${pin.tag}: ${used.size} packages pinned, used and verified`);
+console.log(`NYC-Tron ${pin.version}: ${used.size} packages pinned, used and verified`);

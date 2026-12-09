@@ -73,7 +73,7 @@ import { LayerStack } from '@nitro-forge/editor-controls/layers/LayerStack';
 import { moveLayer, validateLayers } from '@nitro-forge/editor-controls/layers/layer-model';
 ```
 
-Never import `@nyc-tron/ui/components/forge/*`. NYC-Tron `v1.0.0-rc.2` still ships those files, but Forge does not use them. `node tooling/verify-nyc-tron-pin.mjs` fails on any such import and names the file and line. The old path `forge/<path>` is now `@nitro-forge/editor-controls/<path>`, except three precision helpers that NYC-Tron kept: `@nyc-tron/ui/components/shell/precision`, `shell/precision-scrubber-model` and `shell/PrecisionScrubber`. `packages/editor-controls/README.md` has the mapping and the rc.2 export patch.
+Never import `@nyc-tron/ui/components/forge/*`. `node tooling/verify-nyc-tron-pin.mjs` fails on any such import and names the file and line. The old path `forge/<path>` is now `@nitro-forge/editor-controls/<path>`, except three precision helpers that NYC-Tron kept: `@nyc-tron/ui/components/shell/precision`, `shell/precision-scrubber-model` and `shell/PrecisionScrubber`. `packages/editor-controls/README.md` has the mapping and the v2 package exports.
 
 It is a private workspace package with no tarball. A package in this monorepo adds `"@nitro-forge/editor-controls": "workspace:*"`. There is no way to install it outside the repo today.
 

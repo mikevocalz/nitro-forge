@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
-import { useColorScheme } from 'react-native';
-import { Button } from '@nitro-forge/studio-workspace/ui';
+import { Platform, useColorScheme } from 'react-native';
+import { Banner, Button } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ForgeWorkspace, QuillTextEditor, type QuillTextEditorHandle } from '@nitro-forge/studio-workspace';
@@ -11,6 +11,7 @@ import { useEditorDoc } from '../../src/useDocument';
 import { getEditorConfig } from '../../src/editors';
 import { PersonaDock, usePersonaPlacement, usePersonaSession } from '../../src/persona/persona-placement-host';
 import { playTurretHaptic } from '../../src/persona/turret-haptics-driver';
+import { useQuillFiles } from '../../src/use-quill-files';
 import { brand, surfaces } from '../../src/brand';
 
 export default function EditorScreen() {
@@ -29,7 +30,15 @@ function StudioEditor({ studioId }: { studioId: Studio }) {
   const open = useCallback(config.open, [config]);
   const doc = useEditorDoc(open);
   const textEditor = useRef<QuillTextEditorHandle>(null);
-  const save = async () => { await textEditor.current?.flush(); return doc.save(); };
+  const nativeQuill = studioId === 'quill' && (Platform.OS === 'ios' || Platform.OS === 'android');
+  const { documentTitle, fileBusy, fileError, fileStatus, openFile, writeFile } = useQuillFiles(
+    nativeQuill ? doc.doc?.handle ?? null : null, textEditor, surfaces.documentTitle(config.title), doc.reload,
+  );
+  const save = async () => {
+    if (nativeQuill) return writeFile('nfd');
+    await textEditor.current?.flush();
+    return doc.save();
+  };
   // One persona session per Prism document, shared with the sheet route.
   const personaKey = `persona:${studioId}`;
   const personas = usePersonaSession(personaKey);
@@ -41,14 +50,22 @@ function StudioEditor({ studioId }: { studioId: Studio }) {
   const prism = studioId === 'prism';
   return <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1 }}>
     <Stack.Screen options={{ headerShown: false }} />
-    <ForgeWorkspace studioId={studioId} title={surfaces.workspaceTitle(config.title)} documentTitle={surfaces.documentTitle(config.title)}
+    <ForgeWorkspace studioId={studioId} title={surfaces.workspaceTitle(config.title)} documentTitle={documentTitle}
       headerLeading={<Button title={surfaces.leading.label} aria-label={surfaces.leading.label} onPress={() => surfaces.leading.href === '/' ? router.replace('/') : router.push('/about')} variant="ghost" tone="carolina" size="sm" cornerRadius={forgeRadius.sm} className="rounded-sm" />}
       theme={theme} state={doc.state} rows={doc.state ? config.rows(doc.state) : []}
       actions={config.actions.map(action => ({ id: action.id, title: action.title, run: () => action.run(doc) }))}
+      {...(nativeQuill ? {
+        onOpen: openFile,
+        leadingActions: <>
+          <Button title="Open" aria-label="Open Word or Forge document" onPress={() => { void openFile().catch(() => {}); }} disabled={!doc.doc || fileBusy} variant="ghost" size="sm" cornerRadius={forgeRadius.sm} />
+          <Button title="Export Word" aria-label="Export Word document" onPress={() => { void writeFile('docx').catch(() => {}); }} disabled={!doc.doc || fileBusy} variant="ghost" size="sm" cornerRadius={forgeRadius.sm} />
+        </>,
+      } : {})}
       onUndo={doc.undo} onRedo={doc.redo} onSave={save} onRefresh={doc.reload}
-      busy={!doc.state} error={doc.error}>
-      {studioId === 'quill' ? <QuillTextEditor ref={textEditor} theme={theme} documentTitle={surfaces.documentTitle(config.title)} state={doc.state} apply={doc.apply} reload={doc.reload} /> : studioId === 'prism' ? <PrismEditor state={doc.state} theme={theme} apply={doc.apply} reload={doc.reload} busy={!doc.state} personas={personas.personas} onPersonaEffect={playTurretHaptic} onComposePersona={() => router.push({ pathname: '/persona-composer', params: { session: personaKey } })} {...(openPersonas ? { onOpenPersonas: openPersonas } : {})} /> : undefined}
+      busy={!doc.state || fileBusy} error={fileError || doc.error}>
+      {studioId === 'quill' ? <QuillTextEditor ref={textEditor} theme={theme} documentTitle={documentTitle} state={doc.state} apply={doc.apply} reload={doc.reload} /> : studioId === 'prism' ? <PrismEditor state={doc.state} theme={theme} apply={doc.apply} reload={doc.reload} busy={!doc.state} personas={personas.personas} onPersonaEffect={playTurretHaptic} onComposePersona={() => router.push({ pathname: '/persona-composer', params: { session: personaKey } })} {...(openPersonas ? { onOpenPersonas: openPersonas } : {})} /> : undefined}
     </ForgeWorkspace>
+    {!!fileStatus && <Banner tone="info" title={fileStatus} className="rounded-sm" />}
     {prism && <PersonaDock session={personas} sessionKey={personaKey} placement={placement} />}
   </SafeAreaView>;
 }

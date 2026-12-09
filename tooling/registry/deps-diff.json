@@ -22,7 +22,8 @@
     },
     "quill-text-editor": {
       "addedByImports": [
-        "@nitro-forge/forge-directions"
+        "@nitro-forge/forge-directions",
+        "@nitro-forge/forge-document-stage"
       ],
       "inHandoffOnly": []
     },

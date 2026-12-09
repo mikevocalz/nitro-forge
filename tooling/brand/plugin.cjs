@@ -60,6 +60,15 @@ function withForgeBrand(config, props = {}) {
     },
   };
 
+  // Source builds prebuild before the Rust archive exists. Use the same
+  // platform properties as the packaged Ignition plugin without validating
+  // a release archive here. Rebuilding the suite resets a prior studio pin.
+  if (props.selectNativeEngines) {
+    const { parseEngineList, withEngineProperties } = require('../../packages/ignition/plugin/withForge.cjs');
+    const engines = parseEngineList(brand.engine ?? 'all', brand.file);
+    withEngineProperties(config, engines, config.platforms ?? ['ios', 'android']);
+  }
+
   const { withInfoPlist, withStringsXml, AndroidConfig } = configPlugins(projectRoot);
   // The launcher shows the short name. Apple documents CFBundleName as a short
   // name of up to 15 characters, so it takes the short name too. The full

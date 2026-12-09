@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { isPinnedTronInstance } from '../native/is-pinned-tron-instance.mjs';
 
 const [directory, platform] = process.argv.slice(2);
 assert.ok(directory && ['ios', 'android'].includes(platform));
@@ -23,7 +24,7 @@ for (const name of required) {
   const instances = copies.get(name);
   assert.equal(instances?.size, 1, `Expected one bundled ${name}, found ${instances?.size ?? 0}`);
   const instance = [...instances][0];
-  if (name.startsWith('@nyc-tron/')) assert.ok(instance.includes('+NYC-Tron-UI+releases+download+'), 'Tron source fallback');
+  if (name.startsWith('@nyc-tron/')) assert.ok(isPinnedTronInstance(process.cwd(), name, instance), 'Tron source fallback');
   if (name.startsWith('@nitro-forge/')) assert.ok(instance.includes('@file+'), 'Forge source/registry fallback');
   console.log(`${name}: one ${platform} archive/runtime instance`);
 }

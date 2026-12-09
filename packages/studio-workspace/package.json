@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
+    "./quill-editor": "./src/quill-editor.tsx",
     "./model": "./src/model.ts",
     "./theme": "./src/theme.ts",
     "./keyboard": "./src/keyboard-shortcuts.ts",
@@ -32,7 +33,7 @@
     "@nitro-forge/icons": "workspace:*",
     "react-native-svg": "15.16.0",
     "@nitro-forge/ignition": "workspace:*",
-    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz",
+    "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
     "@nitro-forge/editor-controls": "workspace:*"
   },
   "peerDependencies": {

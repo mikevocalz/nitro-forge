@@ -5,6 +5,8 @@ on:
     paths:
       - 'packages/**/package.json'
       - 'apps/**/package.json'
+      - 'examples/native-cadence/package.json'
+      - 'native/persona/nitro/package.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'tooling/release/**'

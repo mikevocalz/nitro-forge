@@ -120,8 +120,8 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     ui.setState({ operationStatus: progress });
     store.setState({ status: progress, error: null });
     try {
-      await action();
-      const done = doneLabels[label] ?? `Done: ${label}`;
+      const result = await action();
+      const done = label === 'Save' && result === false ? 'Save canceled' : doneLabels[label] ?? `Done: ${label}`;
       ui.setState({ operationStatus: done });
       store.setState({ status: done });
     }

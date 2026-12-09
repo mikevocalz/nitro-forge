@@ -11,7 +11,7 @@ Start here: the provider prerequisite. Every studio component throws without Stu
 - [Agent guide](AGENTS.md): Contracts, commands and contributor rules, plus the agent-native section.
 - [Engine ops](docs/ENGINE_OPS.md): Authoritative op names and payloads per engine. The TS facades and the Rust engines follow it.
 - [Architecture](docs/ARCHITECTURE.md): Engine trait semantics, threading, ownership, undo, envelope format and error codes.
-- [Editor controls](packages/editor-controls/README.md): Where the controls came from, the import mapping from @nyc-tron/ui/components/forge, the rc.2 export patch.
+- [Editor controls](packages/editor-controls/README.md): Where the controls came from, the import mapping from @nyc-tron/ui/components/forge, the v2 package exports.
 - [Not in the registry](registry-excluded.json): 4 deferred adapters, 12 engines and 3 foundations (ignition, studio-layout, editor-controls), each with a reason.
 
 ## Needs StudioUIProvider (8)

@@ -7,7 +7,7 @@ docs: "handwritten"
 platforms: []
 category: "input"
 tokens: ["--color-accent", "--color-paper", "--color-paper-text", "--color-paper-text-muted", "--color-text-muted", "--font-editorial", "--radius-control", "--radius-md", "--shadow-page", "--spacing-fixed-element", "--spacing-fixed-inset", "--spacing-fixed-page", "--spacing-group", "--spacing-target"]
-registryDependencies: ["@nitro-forge/forge-directions", "@nitro-forge/forge-icon", "@nitro-forge/studio-theme", "@nitro-forge/studio-ui-provider"]
+registryDependencies: ["@nitro-forge/forge-directions", "@nitro-forge/forge-document-stage", "@nitro-forge/forge-icon", "@nitro-forge/studio-theme", "@nitro-forge/studio-ui-provider"]
 a11yStatus: "reviewed-fail"
 ---
 
@@ -17,17 +17,21 @@ a11yStatus: "reviewed-fail"
 
 **Prerequisite.** Needs `StudioUIProvider`: install `studio-ui-provider` and `nyc-tron-host` first, and wrap the app once. Every studio component throws without it (install-order.md step 7).
 
-A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic `replaceRange` edit through `apply` on Apply text or `flush()`. An outside edit during a draft raises a conflict and keeps the draft.
+Needs `@nitro-forge/editor-controls` first (step 3). Private workspace package (packages/editor-controls) with no tarball. The editor controls moved there from NYC-Tron UI in #95. Do not take them from @nyc-tron/forge/*.
+
+Needs `@nitro-forge/studio-layout` first (step 3). Private workspace package with no tarball. Distribution waits on the versioning scheme (decision 3).
+
+A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic `replaceRange` edit through `apply` on Apply text or `flush()`. An outside edit during a draft raises a conflict and keeps the draft. In Write mode, the ribbon formats a text selection and the outline jumps to a heading. Preview applies pending edits and displays the document’s paragraph and inline formatting.
 
 ## Install
 
 - Package: `@nitro-forge/quill-text-editor` (registry item)
 - Import: `import { QuillTextEditor, type QuillTextEditorHandle } from '@/components/forge/index';`
 - Peers: `react` >=19, `react-native` >=0.81, `zustand` 5.1.0
-- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-icon`; Quill engine document supplying `apply` and `reload` (engine facade, deferred)
+- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-document-stage`; `@nitro-forge/forge-icon`; `@nitro-forge/editor-controls` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); Quill engine document supplying `apply` and `reload` (engine facade, deferred)
 - Command: `npx shadcn@4.23.0 add @nitro-forge/quill-text-editor`
 - Installs: `zustand@5.1.0` (the CLI adds them when they are absent)
-- Files: `components/forge/text-editor.tsx`, `components/forge/text-diff.ts`
+- Files: `components/forge/text-editor.tsx`, `components/forge/text-diff.ts`, `components/forge/quill-selection.ts`, `components/forge/quill-format-toolbar.tsx`
 
 ## Props
 
@@ -73,8 +77,8 @@ None authored; `ForgeIcon` always gets `reducedMotion`.
 
 ## A11y
 
-- TextInput `accessibilityLabel="Essay text"`.
-- Apply button `aria-label="Apply essay text"`; discard button `aria-label="Discard draft and load latest document"`.
+- TextInput `accessibilityLabel="Document text"`.
+- Apply button `aria-label="Apply document text"`; discard button `aria-label="Discard draft and load latest document"`.
 - Button target `scale.size.target`.
 - Android uses the `serif` font; other platforms Georgia.
 - Review status: reviewed-fail, reviewed, failures found in the source read. Nothing was rendered, so no item is verified (decision 34).

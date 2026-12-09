@@ -120,6 +120,8 @@ test("stable is blocked while the Tron pin is a prerelease, even with every gate
   const pre = validateV1({ version: "1.0.0", gates: allPassed(), compatibility: compat(), tronPin: { tag: "v1.0.0-rc.2" } }, { rootDir: sandbox });
   assert.equal(pre.status, "blocked");
   assert.ok(pre.blockers.some(blocker => blocker.startsWith("F2: Tron pin v1.0.0-rc.2 is a prerelease")));
+  const integration = validateV1({ version: "1.0.0", gates: allPassed(), compatibility: compat(), tronPin: { version: "1.0.0-rc.3" } }, { rootDir: sandbox });
+  assert.equal(integration.status, "blocked");
   const rc = validateV1({ version: "1.0.0-rc.1", gates: allPassed(), compatibility: compat(), tronPin: { tag: "v1.0.0-rc.2" } }, { rootDir: sandbox });
   assert.equal(rc.status, "candidate");
   const stable = validateV1({ version: "1.0.0", gates: allPassed(), compatibility: compat(), tronPin: { tag: "v1.0.0" } }, { rootDir: sandbox });
