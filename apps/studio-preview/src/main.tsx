@@ -13,6 +13,7 @@ import { FORGE_DIRECTION_IDS, isForgeDirection, nycTronTokens, type ForgeDirecti
 import { EngineStudioSurface } from './engine-studio-surfaces';
 import { exportPrismPng } from './prism-png-export';
 import { exportCadenceWav } from './cadence-wav-export';
+import { WordCraftFrame } from '../../../packages/quill/embedding/wordcraft-frame.web';
 import { AppLauncher } from './app-launcher';
 import { Page, Main, Nav, Link, Text as SemanticText } from '@nyc-tron/ui/components/html';
 import { FilePicker } from '@nyc-tron/ui/components/files/FilePicker';
@@ -201,12 +202,23 @@ function PrismComparison() {
     </Page>
   </TokenScope>;
 }
-function currentApp(): Studio | null {
+const manuscriptHash = '#/apps/quill/manuscript';
+type StudioRoute = Studio | 'quill-manuscript';
+
+function currentApp(): StudioRoute | null {
+  if (window.location.hash === manuscriptHash) return import.meta.env.DEV ? 'quill-manuscript' : 'quill';
   const id = window.location.hash.replace(/^#\/apps\//, '');
   return STUDIOS.find(studio => studio === id) ?? null;
 }
 function App() {
-  const store = useMemo(() => createStore(() => ({ route: window.location.hash, app: currentApp(), opened: currentApp() ? [currentApp()!] : [] as Studio[], theme: 'dark' as 'dark' | 'light', density: 'standard' as WorkspaceDensity, hostWidth: 'desktop' as 'desktop' | 'tablet' | 'split' | 'phone' })), []);
+  const store = useMemo(() => {
+    const app = currentApp();
+    return createStore(() => ({
+      route: window.location.hash, app, opened: app ? [app] : [] as StudioRoute[],
+      theme: 'dark' as 'dark' | 'light', density: 'standard' as WorkspaceDensity,
+      hostWidth: 'desktop' as 'desktop' | 'tablet' | 'split' | 'phone',
+    }));
+  }, []);
   const app = useStore(store, s => s.app);
   const route = useStore(store, s => s.route);
   const opened = useStore(store, s => s.opened);
@@ -240,9 +252,14 @@ function App() {
     </Nav>}
     {opened.map(id => <Page key={id} className="workspace-container" data-host-width={hostWidth} hidden={!!lab || app !== id}
       style={{ display: !lab && app === id ? 'flex' : 'none', width: hostWidth === 'desktop' ? '100%' : hostWidth === 'tablet' ? 768 : hostWidth === 'split' ? 724 : 390 }}>
-      <StudioEditor studio={id} theme={theme} density={density} onDensityChange={value=>store.setState({density:value})} headerTrailing={editorControls} />
+      {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
+        leading={<Link className="back-link" href="#/">All apps</Link>}
+        trailing={import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>} />
+        : <StudioEditor studio={id === 'quill-manuscript' ? 'quill' : id} theme={theme} density={density}
+          onDensityChange={value => store.setState({density: value})}
+          headerTrailing={id === 'quill-manuscript' ? <><Link className="back-link" href="#/apps/quill">WordCraft</Link>{editorControls}</> : editorControls} />}
     </Page>)}
-    {!lab && !app && <AppLauncher opened={opened} theme={theme} />}
+    {!lab && !app && <AppLauncher opened={opened.map(id => id === 'quill-manuscript' ? 'quill' : id)} theme={theme} />}
   </Main>;
 }
 

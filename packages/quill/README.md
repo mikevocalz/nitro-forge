@@ -1,6 +1,6 @@
 # @nitro-forge/quill
 
-Embed a word processor in a React Native screen or use its Rust document engine directly. The NYC Tron editor supports text selection, formatting and manuscript preview. An optional offline WordCraft editor provides the upstream office interface in a native WebView. The engine also supports tables, comments, revision tracking and DOCX exchange.
+Embed a word processor in a React Native screen or use its Rust document engine directly. The NYC Tron editor supports text selection, formatting and manuscript preview. The WordCraft kit also includes the full browser editor and an offline native WebView. The engine also supports tables, comments, revision tracking and DOCX exchange.
 
 Quill is a v1 release candidate. For local use, build the kit below. [Release scope](../../docs/release/RELEASE_TRAIN.md) · [Release readiness](../../docs/release/v1-readiness.json)
 
@@ -18,23 +18,53 @@ Copy the complete kit directory to `vendor/quill-kit` inside your app. From the 
 
 For a JavaScript-only kit, run `node tooling/release/pack-quill-kit.mjs --out /tmp/quill-js-kit --js-only`. Use a browser transport that connects the JavaScript editor to a running engine.
 
-## Launch WordCraft in the branded Forge app
+## Embed the full browser editor
 
-The native Quill build opens the offline WordCraft canvas when its resource directory is supplied. The **Forge editor** button opens the native Quill document engine as a separate screen. **Open** sends the selected file directly to WordCraft. **Save copy** writes WordCraft's output bytes to a new file in the folder you choose, including when a file with the same name already exists.
-
-From the repository root, prepare the pinned upstream release once:
+Build a kit with the official archive matching `embedding/wordcraft-release.json`. For example, from the Forge checkout:
 
 ```sh
-mkdir -p artifacts
-curl -fL https://github.com/storytold/wordcraft/releases/download/v0.20.2/wordcraft-web-0.20.2.zip -o artifacts/wordcraft-web-0.20.2.zip
-node packages/quill/embedding/wordcraft-assets.mjs artifacts/wordcraft-web-0.20.2.zip artifacts/wordcraft-offline
-export FORGE_WORDCRAFT_ASSETS="$PWD/artifacts/wordcraft-offline"
-export FORGE_BRAND=quill
+node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip /path/to/wordcraft-web-0.20.2.zip --out /tmp/quill-web-kit
+```
+
+Copy that kit to `vendor/quill-kit` in your web app. From the app root, stage the pinned WASM distribution and its licenses under your public directory. This step only needs Node.js and `unzip`. It uses the archived copy supplied with the kit and can run offline.
+
+```sh
+node vendor/quill-kit/wordcraft-web-assets.cjs public/engines/wordcraft
+```
+
+Any web app can embed the full ribbon using ordinary HTML. Serve the app over HTTP for local testing or HTTPS when deployed, and use a browser with WebGL2 or WebGPU. The application handles file picking, local downloads and document recovery in the browser. Keep the iframe mounted while the user works. If your host lives under a base path, include that prefix in the editor URL.
+
+```html
+<iframe title="WordCraft document editor" src="/engines/wordcraft/index.html"
+  allow="clipboard-read 'self'; clipboard-write 'self'; fullscreen 'self'"
+  style="display:block;width:100%;height:100dvh;border:0"></iframe>
+```
+
+For the responsive Quill shell in a React Native Web or Expo web host, install the kit, configure NYC-Tron and wrap the screen in the existing `StudioUIProvider` as in [the example app](../../apps/example/app/_layout.tsx). The kit exports the same component the web studios use:
+
+```tsx
+import { WordCraftFrame } from '@nitro-forge/quill/wordcraft/web';
+
+export function DocumentScreen() {
+  return <WordCraftFrame src="/engines/wordcraft/index.html" title="Quill" theme="dark" />;
+}
+```
+
+Give the parent a height (for example a full-height flex screen). The responsive shell accesses the editor's commands through its same-origin frame. Serve both from the same origin. Keep the native `@nitro-forge/quill/wordcraft` entry for iOS and Android. A Node build script can also call `prepareWordCraftWeb(destination, archive)` from `@nitro-forge/quill/wordcraft/web-assets`.
+
+## Launch WordCraft in the branded Forge app
+
+The branded Quill app opens the full WordCraft editor on iOS, Android and web. On a narrow native screen, **Ribbon** opens the built-in tabs, including Insert, Layout, References, Mailings and Review. **Forge editor** opens a separate manuscript. **Open** sends the selected file directly to WordCraft. **Save copy** writes WordCraft's output bytes to a new file in the folder you choose.
+
+From the repository root:
+
+```sh
 cd apps/example
+export FORGE_BRAND=quill
 corepack pnpm exec expo prebuild
 ```
 
-Build the resulting native app with the Forge Quill engine archives. Keep both environment variables set when bundling its JavaScript. The ordinary suite, other studio brands and the web preview use their regular editors. When switching brands in a previously generated native project, regenerate from a clean checkout so its old native resources are excluded.
+Native prebuild verifies the pinned upstream archive and embeds its offline page in the application. Keep `FORGE_BRAND=quill` set when bundling JavaScript and build the resulting native project with the Forge Quill engine archives. For an offline build, set `WORDCRAFT_WEB_ZIP` to the local pinned release archive before prebuild. To reuse an already prepared native bundle, set `FORGE_WORDCRAFT_ASSETS` to its directory instead. A missing or invalid release fails the build. When switching brands, regenerate from a clean native project to exclude resources belonging to the previous brand.
 
 ## Embed the NYC Tron editor
 

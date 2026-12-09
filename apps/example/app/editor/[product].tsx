@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
 import { Alert, Platform, useColorScheme } from 'react-native';
 import { Banner, Button } from '@nitro-forge/studio-workspace/ui';
@@ -20,6 +20,7 @@ export default function EditorScreen() {
   const studioId: Studio = STUDIOS.find(id => id === (brand.engine ?? product)) ?? 'prism';
   // Each studio owns its document session. Pending actions from the previous
   // studio retain its unmounted hook and cannot dispatch to the next engine.
+  if (Platform.OS === 'web' && studioId === 'quill') return <Redirect href="/wordcraft" />;
   return <StudioEditor key={studioId} studioId={studioId} />;
 }
 

@@ -8,6 +8,7 @@ on:
       - 'packages/quill/embedding/**'
       - 'packages/quill/tests/wordcraft-offline-browser.mjs'
       - 'tooling/upstream/wordcraft-release.mjs'
+      - 'tooling/upstream/wordcraft-web*'
       - '.github/workflows/wordcraft-embedded-release.yml'
   push:
     branches: [master]
@@ -52,6 +53,7 @@ jobs:
         if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
         run: |
           curl -fLsS --retry 3 "$(node -p 'require("./packages/quill/embedding/wordcraft-release.json").url')" -o "$RUNNER_TEMP/wordcraft.zip"
+          WORDCRAFT_WEB_ZIP="$RUNNER_TEMP/wordcraft.zip" node --test tooling/upstream/wordcraft-web.test.cjs
           node packages/quill/embedding/wordcraft-assets.mjs "$RUNNER_TEMP/wordcraft.zip" "$RUNNER_TEMP/offline"
           node packages/quill/tests/wordcraft-offline-browser.mjs "$RUNNER_TEMP/offline/index.html"
           node --test packages/quill/tests/wordcraft-host.node.mjs tooling/upstream/wordcraft-release.test.mjs

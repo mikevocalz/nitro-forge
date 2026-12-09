@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { wordCraftRibbonTabs } from './wordcraft-ribbon';
+import { Menu, Text, View } from '@nitro-forge/studio-workspace/ui';
+import { workspaceThemes, workspaceScale } from '@nitro-forge/studio-workspace/theme';
+
+// The WordCraft page API dispatches the same commands as the editor ribbon.
+type PageEditor = { execute(id: string, params: Record<string, string>): Promise<unknown> };
+type EditorFrame = HTMLIFrameElement & {
+  readonly contentWindow: {
+    wordcraft?: PageEditor;
+    localStorage: { getItem(key: string): string | null; setItem(key: string, value: string): void };
+  } | null;
+  focus(): void;
+};
+const ribbonTabs = wordCraftRibbonTabs
+  .map(tab => ({ id: tab, title: tab }));
+const documentTools = [
+  { id: 'font', title: 'Font' }, { id: 'paragraph', title: 'Paragraph' },
+  { id: 'insertTable', title: 'Insert table' }, { id: 'pageSetup', title: 'Page setup' },
+  { id: 'crossReference', title: 'Cross-reference' }, { id: 'insertMergeField', title: 'Merge field' },
+  { id: 'find', title: 'Find' }, { id: 'replace', title: 'Replace' },
+  { id: 'wordCount', title: 'Word count' },
+];
+
+/** The same-origin release runs its own file pickers, clipboard and download flows. */
+export function WordCraftFrame({ src, title, theme, leading, trailing, frameRef }: {
+  src: string; title: string; frameRef?: RefObject<HTMLIFrameElement | null>; theme: 'light' | 'dark'; leading?: ReactNode; trailing?: ReactNode;
+}) {
+  const colors = workspaceThemes[theme];
+  const localFrame = useRef<HTMLIFrameElement>(null);
+  const frame = frameRef ?? localFrame;
+  const [compact, setCompact] = useState(false);
+  const [error, setError] = useState('');
+  const [loadCount, setLoadCount] = useState(0);
+  const previousTheme = useRef(theme);
+  useEffect(() => {
+    if (!loadCount) return;
+    const hostChanged = previousTheme.current !== theme;
+    previousTheme.current = theme;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const deadline = Date.now() + 120_000;
+    async function syncAppearance() {
+      const page = (frame.current as EditorFrame | null)?.contentWindow;
+      if (!page?.wordcraft) {
+        if (Date.now() < deadline) timer = setTimeout(() => void syncAppearance(), 250);
+        return;
+      }
+      try {
+        const key = 'nitro-quill.appearance-initialized';
+        const stored = page.localStorage.getItem(key);
+        if (!hostChanged && stored) return;
+        const current = await page.wordcraft.execute('ui.theme', {}) as { theme: string };
+        // Seed a fresh system-default editor once. Later visits keep the user's
+        // WordCraft preference; a change in the host theme still updates the canvas.
+        if (cancelled) return;
+        if (current.theme !== theme && (hostChanged || current.theme === 'system')) {
+          await page.wordcraft.execute('ui.theme', { value: theme });
+        }
+        if (!cancelled) page.localStorage.setItem(key, '1');
+      } catch { /* Restricted storage and unsupported browsers keep their own appearance. */ }
+    }
+    void syncAppearance();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [frame, loadCount, theme]);
+  const pending = useRef(false);
+
+  async function openTool(command: 'ui.tab' | 'ui.dialog', name: string) {
+    if (pending.current) return;
+    pending.current = true;
+    setError('');
+    try {
+      const element = frame.current as EditorFrame | null;
+      const page = element?.contentWindow;
+      if (!page?.wordcraft) throw new Error('WordCraft is still opening. Try again when the editor appears.');
+      if (command === 'ui.dialog') {
+        const result = await page.wordcraft.execute(command, { name }) as { dialog?: string } | null;
+        if (result?.dialog !== name) throw new Error('This tool is unavailable for the current selection.');
+      } else {
+        await page.wordcraft.execute(command, { tab: name });
+      }
+      element?.focus();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      pending.current = false;
+    }
+  }
+
+  const trigger = (label: string) => <View style={{ minHeight: workspaceScale.size.target,
+    justifyContent: 'center', paddingHorizontal: workspaceScale.space.inset, borderRadius: workspaceScale.radius.control,
+    backgroundColor: colors.base }}>
+    <Text style={{ fontSize: workspaceScale.type.label, color: colors.text, fontWeight: '600' }}>{label}</Text>
+  </View>;
+
+  return <View onLayout={event => {
+    const width = event.nativeEvent.layout.width;
+    if (width > 0) setCompact(width < 800);
+  }} style={{ flex: 1, minWidth: 0, minHeight: 0, backgroundColor: colors.deep }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: workspaceScale.space.element,
+      paddingHorizontal: workspaceScale.space.inset, minHeight: workspaceScale.size.target,
+      backgroundColor: colors.raised, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+      {leading}
+      <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text,
+        fontSize: workspaceScale.type.body, fontWeight: '600' }}>{title}</Text>
+      {trailing}
+    </View>
+    {compact && <View style={{ flexDirection: 'row', alignItems: 'center', gap: workspaceScale.space.element,
+      paddingHorizontal: workspaceScale.space.inset, backgroundColor: colors.base }}>
+      <Menu title="Ribbon tabs" triggerLabel="Ribbon tabs" actions={ribbonTabs}
+        onAction={id => { void openTool('ui.tab', id); }}>{trigger('Ribbon tabs')}</Menu>
+      <Menu title="Document tools" triggerLabel="Document tools" actions={documentTools}
+        onAction={id => { void openTool('ui.dialog', id); }}>{trigger('Document tools')}</Menu>
+    </View>}
+    {!!error && <Text accessibilityRole="alert" style={{ color: colors.error, backgroundColor: colors.raised,
+      paddingHorizontal: workspaceScale.space.inset, paddingVertical: workspaceScale.space.stack }}>{error}</Text>}
+    <iframe ref={frame} onLoad={() => setLoadCount(count => count + 1)} title="WordCraft document editor" src={src}
+      allow="clipboard-read 'self'; clipboard-write 'self'; fullscreen 'self'"
+      style={{ flex: 1, display: 'block', width: '100%', minHeight: 0, border: 0, colorScheme: theme }} />
+  </View>;
+}

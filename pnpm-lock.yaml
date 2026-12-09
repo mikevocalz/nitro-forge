@@ -938,6 +938,9 @@ importers:
       '@nitro-forge/ignition':
         specifier: workspace:*
         version: link:../ignition
+      '@nitro-forge/studio-workspace':
+        specifier: workspace:*
+        version: link:../studio-workspace
       '@nyc-tron/ui':
         specifier: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz
         version: https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz(14c8ec8848fb54f5735f1880c30d24cd)

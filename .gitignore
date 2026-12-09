@@ -18,3 +18,7 @@ native/persona/site/shots/
 
 # Recorded simulator and Maestro logs that the release tests read
 !tooling/release/test-fixtures/*.log
+
+# Checksum-verified WordCraft browser assets materialized for each web host.
+/apps/studio-preview/public/engines/wordcraft/
+/apps/example/public/engines/wordcraft/

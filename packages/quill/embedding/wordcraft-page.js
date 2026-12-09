@@ -74,6 +74,11 @@
             }
             break;
           }
+          case 'ribbon':
+            if (typeof command.tab !== 'string' || !command.tab) throw new Error('Expected a ribbon tab name.');
+            await window.wordcraft.execute('ui.tab', { tab: command.tab });
+            emit({ type: 'dispatched', id });
+            break;
           case 'retry':
             if (!pending.has(id)) throw new Error('Unknown pending save.');
             emit(pending.get(id));

@@ -3,6 +3,7 @@ import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { WordCraftSession, type WordCraftEditorHandle, type WordCraftEvents } from './wordcraft-session';
 
+export { isWordCraftRibbonTab, wordCraftRibbonTabs, type WordCraftRibbonTab } from './wordcraft-ribbon';
 export type { WordCraftEditorHandle, WordCraftFile, WordCraftWrite } from './wordcraft-session';
 
 export interface WordCraftEditorProps extends WordCraftEvents {
@@ -36,6 +37,7 @@ export const WordCraftEditor = forwardRef<WordCraftEditorHandle, WordCraftEditor
   useImperativeHandle(ref, () => ({
     open: file => session().open(file),
     requestSave: () => session().requestSave(),
+    selectRibbonTab: tab => session().selectRibbonTab(tab),
     isDirty: () => session().isDirty(),
     retrySave: () => session().retrySave(),
   }), []);

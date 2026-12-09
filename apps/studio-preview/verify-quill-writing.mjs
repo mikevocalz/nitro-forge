@@ -1,14 +1,44 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
+/** Exercise the same first-party browser build on the normal dev and static routes. */
+export async function verifyFullQuill(page, base) {
+  await page.goto(new URL('#/apps/quill', base).href);
+  const frame = page.frameLocator('iframe[title="WordCraft document editor"]');
+  await frame.locator('#wordcraft_canvas').waitFor();
+  const runtime = page.frames().find(candidate => candidate !== page.mainFrame() &&
+    new URL(candidate.url()).pathname.includes('/engines/wordcraft/'));
+  assert.ok(runtime, 'Quill must open its packaged WordCraft editor');
+  assert.equal(new URL(runtime.url()).origin, new URL(base).origin);
+  await runtime.waitForFunction(() => typeof window.wordcraft?.execute === 'function', undefined, { timeout: 90_000 });
+  const doc = await runtime.evaluate(async () => {
+    const editor = window.wordcraft;
+    await editor.execute('file.new', {});
+    await editor.execute('text.insert', { text: 'Meeting notes' });
+    await editor.execute('layout.orientation', { value: 'landscape' });
+    await editor.execute('review.newComment', { text: 'Confirm the agenda' });
+    await editor.execute('review.trackChanges', { value: true });
+    await editor.execute('text.insert', { text: ' (revised)' });
+    await editor.execute('insert.table', { rows: 2, cols: 3 });
+    return editor.docInspect({});
+  });
+  assert.ok(doc.blocks.some(block => block.type === 'table' && block.rows === 2 && block.cols === 3));
+  assert.ok(doc.parts.some(part => part.text === 'Confirm the agenda'));
+  assert.ok(doc.blocks.some(block => block.runs?.some(run => Object.hasOwn(run.props, 'ins'))));
+}
+
 /** Runs against the Vite development server and its Rust nf-cli bridge. */
 export async function verifyQuillWriting(base) {
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
   try {
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, acceptDownloads: true });
       try {
-        await page.goto(`${base}/#/apps/quill`);
+        await verifyFullQuill(page, base);
+        await page.getByRole('link', { name: 'Forge manuscript' }).click();
         const input = page.getByRole('textbox', { name: 'Document text' });
         await input.fill('Section One\nHello 😀 world');
         await page.getByRole('button', { name: 'Apply document text' }).click();

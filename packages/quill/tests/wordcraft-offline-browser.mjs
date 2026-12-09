@@ -45,6 +45,9 @@ try {
     await window.wordcraft.execute('text.insert', { text });
   }, text);
   await until(() => first.evaluate(() => window.receipts.some(e => e.type === 'dirty' && e.dirty)), 'waiting for local edit');
+  await first.evaluate(() => window.NitroQuillWordCraft.send({ type: 'ribbon', tab: 'Review', id: 'select-review' }));
+  assert.ok(await first.evaluate(() => window.receipts.some(e => e.id === 'select-review' && e.type === 'dispatched')));
+  assert.equal(await first.evaluate(async () => (await window.wordcraft.uiInspect({})).ui.tab), 'Review');
   await first.evaluate(() => window.NitroQuillWordCraft.send({ type: 'save', id: 'save-1' }));
   const file = await until(() => first.evaluate(() => window.receipts.find(e => e.type === 'file')), 'exporting DOCX');
   assert.match(file.name, /\.docx$/i);

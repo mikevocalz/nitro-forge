@@ -30,7 +30,7 @@
   "actions": [
     {
       "kind": "goto",
-      "url": "http://127.0.0.1:4173/#/apps/quill",
+      "url": "http://127.0.0.1:4173/#/apps/quill/manuscript",
       "wait_ms": 1600,
       "step_id": "open-quill"
     },

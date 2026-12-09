@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { verifyFullQuill } from './verify-quill-writing.mjs';
 
 // Loads the Studio in Chromium and fails when the shell does not render.
 // `dev` serves through Vite's dependency pre-bundling; `preview` serves the
@@ -33,7 +34,7 @@ try {
   }
 
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  browser = await chromium.launch({ executablePath });
+  browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack ?? String(error)));
@@ -53,6 +54,10 @@ try {
   }
   assert.ok(await page.getByText('Choose where to work').isVisible(), 'launcher hint is visible');
   assert.deepEqual(pageErrors, [], 'no uncaught errors while the shell renders');
+  if (mode === 'preview') {
+    await verifyFullQuill(page, base);
+    assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
+  }
   console.log(`Studio shell rendered in Chromium (${mode})`);
 } finally {
   await browser?.close();

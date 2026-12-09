@@ -151,7 +151,7 @@ jobs:
             lockfileSha256: hash(readFileSync('pnpm-lock.yaml')),
             buildCommand: 'pnpm --filter @nitro-forge/studio-preview build',
             passedRenderCommands: ['pnpm --filter @nitro-forge/studio-preview test:render:build', 'pnpm --filter @nitro-forge/studio-preview test:render'],
-            scope: 'Chromium launcher rendering only. Engine operations require the existing Vite/nf-cli bridge; no native or standalone engine-service acceptance.',
+            scope: 'Chromium launcher rendering and static Quill editing, including tables, comments and tracked changes. Other studios require the Vite/nf-cli bridge.',
             files,
           }, null, 2) + '\n');
           console.log('Retained ' + files.length + ' rendered production files at ' + sourceRevision);

@@ -3,9 +3,9 @@ import { Alert, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
 import { File } from 'expo-file-system';
-import { Banner, Button, Text, View } from '@nitro-forge/studio-workspace/ui';
+import { Banner, Button, Menu, Text, View } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius, workspaceThemes } from '@nitro-forge/studio-workspace/theme';
-import { WordCraftEditor, type WordCraftEditorHandle, type WordCraftWrite } from '../../../packages/quill/embedding/wordcraft';
+import { WordCraftEditor, isWordCraftRibbonTab, wordCraftRibbonTabs, type WordCraftEditorHandle, type WordCraftWrite } from '../../../packages/quill/embedding/wordcraft';
 import { pickOutputDirectory, writeFileCopy } from './native-file-copy';
 import { brand } from './brand';
 import { ForgeIcon } from '@nitro-forge/icons/native';
@@ -93,6 +93,14 @@ export function WordCraftStudio() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
         <Button title="Open" aria-label="Open a document in WordCraft" disabled={!ready || dirty || working || writing}
           size="sm" targetSize={44} variant="ghost" cornerRadius={forgeRadius.sm} onPress={() => { void openFile(); }} />
+        {compact && <Menu title="Ribbon" triggerLabel="Choose a ribbon tab"
+          actions={wordCraftRibbonTabs.map(tab => ({ id: tab, title: tab, disabled: !ready || working || writing }))}
+          onAction={tab => { if (isWordCraftRibbonTab(tab)) void run(handle => handle.selectRibbonTab(tab)); }}>
+          <View style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 10,
+            borderColor: theme.line, borderWidth: 1, borderRadius: forgeRadius.sm }}>
+            <Text style={{ color: theme.text, fontWeight: '600' }}>Ribbon</Text>
+          </View>
+        </Menu>}
         <Button title="Forge editor" aria-label="Open the Forge document editor" size="sm" targetSize={44} variant="ghost" cornerRadius={forgeRadius.sm}
           disabled={working || writing} onPress={() => router.push('/editor/quill')} />
         <Button title={retryWrite ? 'Retry save' : 'Save copy'} disabled={!ready || working || writing}

@@ -134,7 +134,13 @@ const webExtensions = ['.web.mjs', '.mjs', '.web.js', '.js', '.web.ts', '.ts', '
 export default defineConfig({
   // React Native Web Animated uses the RN global alias in lifecycle cleanup.
   define: { global: 'globalThis', 'process.env.NEXT_PUBLIC_BASE_PATH': JSON.stringify('') },
-  plugins: [reactNativeDevFlag(), reanimatedCompiledSubpaths(), nycTronClassName(), tailwindcss(), engineBridge()],
+  plugins: [{
+    name: 'quill-wordcraft-browser-release',
+    buildStart() {
+      const { prepareWordCraftWeb } = hostRequire('../../tooling/upstream/wordcraft-web.cjs');
+      prepareWordCraftWeb(fileURLToPath(new URL('./public/engines/wordcraft', import.meta.url)));
+    },
+  }, reactNativeDevFlag(), reanimatedCompiledSubpaths(), nycTronClassName(), tailwindcss(), engineBridge()],
   // Dependency pre-bundling resolves NYC-Tron's imports too, so it needs the same routing.
   // Listed up front: a late discovery re-optimizes mid-session and mixes dependency versions.
   optimizeDeps: { include: nycTronEntries, rolldownOptions: { resolve: { extensions: webExtensions }, plugins: [reanimatedCompiledSubpaths(), nycTronClassName()] } },

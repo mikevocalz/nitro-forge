@@ -9,11 +9,12 @@ function page() {
   const canvas = new EventTarget();
   const messages = [];
   window.ReactNativeWebView = { postMessage: value => messages.push(JSON.parse(value)) };
-  window.wordcraft = { execute: async () => {} };
+  const commands = [];
+  window.wordcraft = { execute: async (name, params) => { commands.push([name, { ...params }]); } };
   runInNewContext(source, { window, document: { getElementById: () => canvas }, Event, CustomEvent, Uint8Array, btoa, atob });
   const app = (name, detail) => canvas.dispatchEvent(new CustomEvent('wordcraft:' + name, { detail }));
   app('ready', { appVersion: '0.20.2' });
-  return { app, canvas, messages, send: window.NitroQuillWordCraft.send };
+  return { app, canvas, messages, commands, send: window.NitroQuillWordCraft.send };
 }
 
 test('DOCX bytes are retained while a write is unacknowledged, including after upstream marks its own document clean', async () => {
@@ -47,4 +48,14 @@ test('exports keep separate receipts and open sends exactly the supplied documen
   assert.equal(messages.filter(e => e.type === 'dirty').at(-1).dirty, true);
   await send({ type: 'ack', id: files[1].id });
   assert.equal(messages.at(-1).dirty, false);
+});
+
+test('ribbon navigation uses the tab command while preserving an unsaved document', async () => {
+  const { app, commands, messages, send } = page();
+  app('dirty', { dirty: true });
+  await send({ type: 'ribbon', id: 'r1', tab: 'Review' });
+  assert.deepEqual(commands, [['ui.tab', { tab: 'Review' }]]);
+  assert.deepEqual(messages.at(-1), { type: 'dispatched', id: 'r1' });
+  assert.equal(messages.filter(e => e.type === 'dirty').at(-1).dirty, true);
+  assert.equal(messages.filter(e => e.type === 'file').length, 0);
 });
