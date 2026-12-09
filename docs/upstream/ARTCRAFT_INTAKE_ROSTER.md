@@ -1,6 +1,6 @@
 # ArtCraft source intake: observer, reviewer roster and release gates
 
-**Current implementation in this PR:** a Node 24 standard-library watcher, 11 candidate pinned observations, offline tests, and an optional daily GitHub Actions job that proposes source-observation PRs. **No ArtCraft source has been integrated into Rust engines.**
+The daily watcher covers all 16 apps shown on the [Craft launcher](https://craftapp.org/) as of December 9, 2026. The December 8 run read the upstream heads successfully. GitHub then rejected automated PR creation. [Run evidence](https://github.com/mikevocalz/nitro-forge/actions/runs/48172152939) · [Recovered review PR](https://github.com/mikevocalz/nitro-forge/pull/140).
 
 ## Goal and separation
 The same approved ArtCraft fix can eventually reach Moyo, DVNT, NYC-MON, Pa'Casa, Harlem Might and third-party clients through **one NitroForge SDK release**, with individual client update PRs. NitroForge already has seven **first-party** Ignition engines. ArtCraft's various tools are *candidates* to be admitted via targeted adapters, not replacements.
@@ -17,18 +17,17 @@ The same approved ArtCraft fix can eventually reach Moyo, DVNT, NYC-MON, Pa'Casa
 
 ## Daily observer implementation
 - `upstream.candidates.json` lists public GitHub repo, base ref `main`, exact last observed SHA and separate `admittedSha` (currently null), licensing and runtime statuses (unreviewed/not-integrated).
-- `tooling/upstream/watch.mjs` queries **only** fixed `https://api.github.com/repos/storytold/<repo>/git/ref/heads/main` paths. Repo names must pass a strict whitelist-by-structure; response must resolve to a commit SHA.
-- `--validate` checks the catalog offline; `--check` reports live differences and exits 2 without writing; `--write` updates **only lastObservedSha** and writes a compare-link Markdown report, without changing `admittedSha`, `Cargo.toml`, source manifests, npm packages or built binaries.
-- `tooling/upstream/watch.test.mjs` uses `node:test` to verify repo validation, immutable admitted field, no-change idempotence, report generation and bad-SHA rejection.
-- `.github/workflows/artcraft-observer.yml` runs offline tests on PRs. On daily schedule or manual dispatch **only from master**, it queries GitHub, then `peter-evans/create-pull-request` creates/updates a reviewer-facing branch and PR. The bot's action commit is SHA-pinned; it cannot auto-merge.
-- A repository setting may disallow Actions creating pull requests. If it does, the job fails and needs owner-approved GitHub Actions permission changes. Don't silently add PAT secrets or disable branch rules.
-- The watcher does **not** claim it tracks unmerged PRs or release features; all merged commits on `main` become observable via HEAD comparison. The reviewer opens the compare link to identify the relevant actual PRs and behavior.
+- The watcher reads each validated repository's public main ref. On a changed range it paginates the GitHub commit comparison, looks up associated PRs in batches, and lists merged PRs whose merge commits belong to that exact range. Direct pushes remain in the linked comparison. Rewritten history, API failures and pagination limits are identified in the report. A range with an incomplete inventory keeps its previous observed SHA so it can be retried.
+- `--validate` checks the catalog offline. `--check` reports head drift with exit code 2. `--write` writes the observation ledger and review report. The daily Actions job supplies its repository token for PR lookup and uploads both files as an artifact before trying to open or update the review PR. Download the artifact on the run page if repository policy blocks PR creation. The failed job remains visible.
+- The five added launcher sources start at their December 9 observation. They cover CADCraft, LightCraft, TextureCraft, MaterialCraft and SolidCraft. SolidCraft is hosted by Tangency Labs. TextureCraft, MaterialCraft and SolidCraft are watched without assuming they already have corresponding Forge engines.
+- Matching an upstream feature to a native Forge engine requires a tested integration. An embedded upstream build gains merged features when a compatible upstream release containing them is verified, adopted and shipped. Downstream apps receive either change by updating their Forge package.
+- The intake report describes merged work. Unmerged proposals, unrelated PRs and release deployment status are outside its commit comparison.
 
 ## Engineering roster
 
 | ID | Expertise / owner | Required outcome | Evidence | Status |
 | --- | --- | --- | --- | --- |
-| UP-01 | GitHub automation | Source watcher and observed-only PR | Node offline tests + workflow, changed HEAD PR | Offline tests and `--validate` PASS in PR CI; live `--check` PASS locally 2026-11-05; bot PR NOT RUN (schedule runs only from `master`) |
+| UP-01 | GitHub automation | Source watcher and observed-only PR | Node offline tests + workflow, changed HEAD PR | Live head lookup succeeded December 8. Bot PR creation failed on repository policy. PR #140 recovered the review. |
 | UP-02 | Source reviewer | inspect all changed commits/merged PRs, stable SHA, license, NOTICE, transitive crates, codegen | signed-off candidate report | PLANNED |
 | UP-03 | Rust engineer | admit reviewed source by exact SHA only after ABI/feature tests | cargo host/iOS/Android/WASM compile & execution | PLANNED |
 | UP-04 | Engine maintainer | map upstream functionality to Ignition typed ops without breaking existing APIs | op-level regression/negative tests and docs/ENGINE_OPS updates | PLANNED |
@@ -58,4 +57,4 @@ node tooling/upstream/watch.mjs --write
 `--write` intentionally changes candidate observed SHA metadata and creates a summary file only when upstream changed; it is **not** an engine upgrade. The workflow opens an approval PR; it never uses a force-push or silently ships Rust source to app consumers.
 
 ### Current limits
-The reference SHAs are **observations on 2026-11-02**, not accepted engine pins. Online fetching requires GitHub network and optional GITHUB_TOKEN. On 2026-11-05 a local `--check` with a token reached all 11 repositories, reported 11 drifted heads, exited 2 and wrote nothing. The scheduled job has not run, because schedules only fire from `master`, so no bot PR has been created yet. The existing local/CLI Ignition test ledger remains separate from this source-monitoring evidence.
+Older observations are retained in Git history. A newly tracked repository begins at its recorded baseline. Review its prior releases separately when adopting it for the first time.

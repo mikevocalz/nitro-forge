@@ -11,6 +11,8 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname, join } from "node:path";
 
+import { inspectChange } from "./merged-prs.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sourceFile = join(root, "upstream.candidates.json");
 const outputReport = join(root, "reports/upstream/last-observed-update.md");
@@ -26,7 +28,7 @@ export function validateCatalog(catalog) {
   for (const candidate of catalog.candidates) {
     if (candidate === null || typeof candidate !== "object"
       || typeof candidate.name !== "string" || !namePattern.test(candidate.name)
-      || candidate.repository !== "storytold/" + candidate.name
+      || candidate.repository !== (candidate.name === "solidcraft" ? "tangency-labs/solidcraft" : "storytold/" + candidate.name)
       || candidate.baseRef !== "main"
       || typeof candidate.lastObservedSha !== "string"
       || !shaPattern.test(candidate.lastObservedSha)
@@ -56,6 +58,7 @@ export function compareObserved(catalog, observedHeads) {
       changes.push({
         name: entry.name,
         repository: entry.repository,
+        baseRef: entry.baseRef,
         before: entry.lastObservedSha,
         after: head,
         admittedSha: entry.admittedSha,
@@ -75,6 +78,11 @@ export function updateObserved(catalog, changes) {
         : { ...entry },
     ),
   };
+}
+
+function safeTitle(text) {
+  return String(text).replace(/[\r\n\t]/g, " ").replace(/[&<>`*_~#!@|[\]\\]/g,
+    ch => "&#" + ch.charCodeAt(0) + ";");
 }
 
 export function buildReport(changes) {
@@ -97,6 +105,14 @@ export function buildReport(changes) {
       + " | " + (change.admittedSha ? "\`" + change.admittedSha.slice(0, 12) + "\`" : "not admitted") + " |",
     );
   }
+  for (const change of changes) {
+    if (!change.details) continue;
+    const { prs, warnings, total } = change.details;
+    lines.push("", "## " + change.name, "");
+    if (total !== undefined) lines.push(total + " commits in the comparison. " + prs.length + " associated merged PRs identified.", "");
+    for (const pr of prs) lines.push("- [#" + pr.number + "](https://github.com/" + change.repository + "/pull/" + pr.number + ") " + safeTitle(pr.title));
+    for (const warning of warnings) lines.push("- " + warning);
+  }
   lines.push(
     "",
     "Required follow-up: reviewer classifies merged upstream PRs, security,",
@@ -107,33 +123,30 @@ export function buildReport(changes) {
   return lines.join("\n");
 }
 
-async function fetchHead(entry) {
-  // Fixed API origin and validated repo/branch; never fetch an arbitrary URL
-  // out of untrusted source config. No credentials exposed in reports.
-  const url = "https://api.github.com/repos/" + entry.repository
-    + "/git/ref/heads/" + entry.baseRef;
+async function request(path, body) {
   const token = process.env.GITHUB_TOKEN;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "NitroForge-ArtCraft-Observation-Watcher",
-        ...(token ? { Authorization: "Bearer " + token } : {}),
-      },
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error("GitHub API status " + response.status + " for " + entry.repository);
-    const result = await response.json();
-    if (result?.object?.type !== "commit" || !shaPattern.test(result.object.sha)) {
-      throw new Error("Non-commit or malformed HEAD for " + entry.repository);
-    }
-    return [entry.name, result.object.sha];
-  } finally {
-    clearTimeout(timeout);
+  const response = await fetch("https://api.github.com" + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "NitroForge-ArtCraft-Observation-Watcher",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) throw new Error("GitHub API status " + response.status);
+  return response.json();
+}
+
+async function fetchHead(entry) {
+  const result = await request("/repos/" + entry.repository + "/git/ref/heads/" + entry.baseRef);
+  if (result?.object?.type !== "commit" || !shaPattern.test(result.object.sha)) {
+    throw new Error("Non-commit or malformed HEAD for " + entry.repository);
   }
+  return [entry.name, result.object.sha];
 }
 
 async function main() {
@@ -158,7 +171,11 @@ async function main() {
     return;
   }
   if (args[0] === "--write" && changes.length > 0) {
-    const next = updateObserved(catalog, changes);
+    for (const change of changes) {
+      change.details = await inspectChange(change, request, process.env.GITHUB_TOKEN);
+    }
+    const complete = changes.filter(change => change.details.warnings.length === 0);
+    const next = updateObserved(catalog, complete);
     validateCatalog(next);
     await writeFile(sourceFile, JSON.stringify(next, null, 2) + "\n");
     await mkdir(dirname(outputReport), { recursive: true });
