@@ -1,0 +1,24 @@
+name: Assemble verified Quill distribution
+on:
+  push:
+    branches: [build/quill-package-47af29c2]
+    paths: ['quill-transfer/**', '.github/workflows/assemble-quill-archive.yml']
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify the tested ZIP
+        run: |
+          mkdir -p tooling/vendor/quill
+          cat quill-transfer/part-* > tooling/vendor/quill/wordcraft-web.zip
+          echo '47af29c280d67ef88c32a90d436de683b1dd589cc2001f078575bb08e7373b7e  tooling/vendor/quill/wordcraft-web.zip' | sha256sum -c -
+          unzip -tq tooling/vendor/quill/wordcraft-web.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tooling/vendor/quill/wordcraft-web.zip
+          git commit -m "Store the verified Quill archive as a single Git blob"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
