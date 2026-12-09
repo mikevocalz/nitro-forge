@@ -1,0 +1,70 @@
+diff --git a/crates/ui-widgets/src/buttons/face.rs b/crates/ui-widgets/src/buttons/face.rs
+index b1c45d8c1..85739f7ec 100644
+--- a/crates/ui-widgets/src/buttons/face.rs
++++ b/crates/ui-widgets/src/buttons/face.rs
+@@ -357,7 +357,9 @@ pub(super) fn stacked_metrics(cx: &StyleCx<'_>, parts: &VariantParts) -> Metrics
+ /// The corners of a face that is a tile rather than a capsule (an icon face, a stacked face): an explicitly
+ /// full-radius variant keeps its resolved maximal corners; the other variants use the control corners.
+ fn tile_corners(cx: &StyleCx<'_>, parts: &VariantParts) -> egui::CornerRadius {
+-    if cx.variant.resolve(cx.tokens).radius == craft_theme::RadiusStep::Full {
++    if cx.env::<super::ChromeCorners>() == super::ChromeCorners::RoundedSm {
++        egui::CornerRadius::same(4)
++    } else if cx.variant.resolve(cx.tokens).radius == craft_theme::RadiusStep::Full {
+         parts.radius
+     } else {
+         UiTokens::corner(cx.tokens.shape.radius.control)
+@@ -385,7 +387,12 @@ pub(super) fn metrics_of(cx: &StyleCx<'_>, parts: &VariantParts, arrangement: Ar
+ /// The surface of a button from its variant: raised unless flat (ghost, or a custom look with no fill or edge at
+ /// rest), the variant's fill and edge.
+ pub(super) fn surface(cx: &StyleCx<'_>, parts: &VariantParts) -> SurfaceLook {
+-    let mut look = SurfaceLook::new(parts.fill.clone()).radius(parts.radius);
++    let radius = if cx.env::<super::ChromeCorners>() == super::ChromeCorners::RoundedSm {
++        egui::CornerRadius::same(4)
++    } else {
++        parts.radius
++    };
++    let mut look = SurfaceLook::new(parts.fill.clone()).radius(radius);
+     let variant = cx.variant.resolve(cx.tokens);
+     let flat = match cx.variant {
+         Variant::Look { emphasis, .. } => emphasis == Emphasis::Ghost,
+diff --git a/crates/ui-widgets/src/buttons/mod.rs b/crates/ui-widgets/src/buttons/mod.rs
+index 9d074663c..979c23968 100644
+--- a/crates/ui-widgets/src/buttons/mod.rs
++++ b/crates/ui-widgets/src/buttons/mod.rs
+@@ -23,6 +23,17 @@ pub use split_button::{SplitButton, SplitButtonStyle, SplitMenu, SplitMenuEnable
+ pub use toggle_button::{ToggleButton, ToggleButtonOutput, ToggleButtonStyle};
+ pub use words::ButtonWords;
+ 
++/// Corner treatment for an app's scoped window controls.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, EnvValue, MemoProps)]
++#[env(style)]
++pub enum ChromeCorners {
++    /// Follow the selected widget variant and theme.
++    #[default]
++    Themed,
++    /// Four logical pixels, retaining the state fills, frames and hit areas.
++    RoundedSm,
++}
++
+ /// How much of a ribbon group's content is shown. A group sets it for its content through `Overrides::values`, and
+ /// styles and measurements keyed on the env follow a change.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, EnvValue, MemoProps)]
+diff --git a/crates/ui-widgets/src/choice/switch.rs b/crates/ui-widgets/src/choice/switch.rs
+index 98464a6f5..2db40a606 100644
+--- a/crates/ui-widgets/src/choice/switch.rs
++++ b/crates/ui-widgets/src/choice/switch.rs
+@@ -59,8 +59,12 @@ impl Component for Switch<'_> {
+     fn style(cx: &StyleCx<'_>, _: SwitchStyleKey) -> SwitchStyle {
+         let control = cx.control();
+         let colors = &cx.tokens.color;
+-        let radius = CornerRadius::same((control.icon / 2.0).round() as u8);
+-        let thumb = SurfaceStyle { radius: CornerRadius::same(u8::MAX), ..cx.surface(SurfaceKind::Knob) };
++        let compact_corners = cx.env::<crate::buttons::ChromeCorners>() == crate::buttons::ChromeCorners::RoundedSm;
++        let radius = CornerRadius::same(if compact_corners { 4 } else { (control.icon / 2.0).round() as u8 });
++        // A tiny AutoSave thumb still needs a straight edge below an eight-point side.
++        let thumb_side = control.icon - 2.0 * cx.tokens.space.gap.tight;
++        let thumb_radius = if compact_corners { (thumb_side / 4.0).floor().min(4.0) as u8 } else { u8::MAX };
++        let thumb = SurfaceStyle { radius: CornerRadius::same(thumb_radius), ..cx.surface(SurfaceKind::Knob) };
+         SwitchStyle {
+             metrics: Metrics::new().min_size(Vec2::new(0.0, control.height)),
+             focus: cx.focus_look(),

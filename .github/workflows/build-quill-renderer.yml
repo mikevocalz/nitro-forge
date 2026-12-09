@@ -1,0 +1,43 @@
+name: Package the Quill renderer
+on:
+  push:
+    branches: [build/quill-renderer-0.20.2]
+    paths: ['tooling/upstream/wordcraft/**', '.github/workflows/build-quill-renderer.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      CARGO_BUILD_JOBS: 3
+      RAYON_NUM_THREADS: 1
+      BINARYEN_CORES: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare tools
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+          cd "$RUNNER_TEMP"
+          asset=trunk-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/trunk-rs/trunk/releases/download/v0.21.14/$asset" -o "$asset"
+          echo "f2b4680cd239693a646a2795e4633c625328d7b2a044fbe749fa3a2fe9e7036b  $asset" | sha256sum -c -
+          tar -xzf "$asset" -C "$HOME/.cargo/bin" trunk
+          if [ -z "$(swapon --noheadings --show=NAME)" ]; then
+            sudo fallocate -l 8G /swapfile-quill
+            sudo chmod 600 /swapfile-quill
+            sudo mkswap /swapfile-quill
+            sudo swapon /swapfile-quill
+          fi
+      - name: Build verified distribution
+        run: |
+          bash tooling/upstream/wordcraft/build-quill-web.sh tooling/vendor/quill/wordcraft-web.zip
+          node tooling/upstream/wordcraft/stamp-build.mjs --write
+          node tooling/upstream/wordcraft/stamp-build.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tooling/vendor/quill/wordcraft-web.zip packages/quill/embedding/wordcraft-build.json
+          git commit -m "Package the source-built Quill renderer"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

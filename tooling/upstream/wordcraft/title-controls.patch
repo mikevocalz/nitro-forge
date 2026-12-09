@@ -1,0 +1,66 @@
+diff --git a/crates/ui-egui/src/chrome/title_bar.rs b/crates/ui-egui/src/chrome/title_bar.rs
+index 34636ad..e5fe158 100644
+--- a/crates/ui-egui/src/chrome/title_bar.rs
++++ b/crates/ui-egui/src/chrome/title_bar.rs
+@@ -10,7 +10,7 @@ use craft::theme::variant::Tone;
+ use craft::theme::{ControlSize, CustomVariant, Emphasis, RadiusStep, Tokens, Variant, VariantLook};
+ use craft::ui::buttons::button::ButtonStyleKey;
+ use craft::ui::buttons::icon_button::IconButtonStyleKey;
+-use craft::ui::buttons::{Button, IconButton};
++use craft::ui::buttons::{Button, ChromeCorners, IconButton};
+ use craft::ui::choice::Switch;
+ use craft::ui::contract::{AfterInk, Bind, BodyCx, Props as _, Show as _, ShowCollection as _, ShowContainer as _, TooltipSpec, Trigger};
+ use craft::ui::display::{Divider, Text};
+@@ -115,6 +115,7 @@ fn autosave(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
+         ui,
+         |o| {
+             o.values.set(ink);
++            o.values.set(ChromeCorners::RoundedSm);
+         },
+         |ui| Switch::new(Bind::given(on)).label(tl!("AutoSave").to_string()).size(ControlSize::Sm).tooltip(TooltipSpec::new(tip)).show(ui),
+     );
+@@ -278,21 +279,29 @@ fn trailing(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
+     let mut rects = vec![super::search::show(app, ui, step >= 2)];
+     if app.ui.show_discord {
+         let tip = TooltipSpec::new(tl!("Join the ArtCraft community on Discord").to_string());
+-        let clicked = if step >= 1 {
+-            let out = IconButton::new(IconId::new("discordPill"))
+-                .label(tl!("Discord").to_string())
+-                .variant(Variant::Custom(DISCORD_ICON))
+-                .glyphs(GlyphRole::Tool)
+-                .tooltip(tip)
+-                .show(ui);
+-            rects.push(out.response.rect);
+-            out.response.clicked()
+-        } else {
+-            let out =
+-                Button::new(tl!("Discord").to_string()).icon(IconId::new("discordPill")).variant(Variant::Custom(DISCORD_PILL)).tooltip(tip).show(ui);
+-            rects.push(out.response.rect);
+-            out.clicked()
+-        };
++        let clicked = with_env(
++            ui,
++            |o| {
++                o.values.set(ChromeCorners::RoundedSm);
++            },
++            |ui| {
++                if step >= 1 {
++                    let out = IconButton::new(IconId::new("discordPill"))
++                        .label(tl!("Discord").to_string())
++                        .variant(Variant::Custom(DISCORD_ICON))
++                        .glyphs(GlyphRole::Tool)
++                        .tooltip(tip)
++                        .show(ui);
++                    rects.push(out.response.rect);
++                    out.response.clicked()
++                } else {
++                    let out =
++                        Button::new(tl!("Discord").to_string()).icon(IconId::new("discordPill")).variant(Variant::Custom(DISCORD_PILL)).tooltip(tip).show(ui);
++                    rects.push(out.response.rect);
++                    out.clicked()
++                }
++            },
++        );
+         if clicked {
+             let _ = app.run("ui.discord", json!({}));
+         }
