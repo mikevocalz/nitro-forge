@@ -69,6 +69,22 @@ const textFiles = (dir, maxBytes = 2_000_000) => {
   return out;
 };
 
+// A brand rename keeps the Rust engine selector. Exclude only its exact verified
+// value in the two native build properties. Display names still go through the scan.
+function checkNativeFile(file) {
+  const path = relative(app, file).split('\\').join('/');
+  let source = readFileSync(file, 'utf8');
+  if (brand.engine && path === 'ios/Podfile.properties.json') {
+    const fields = JSON.parse(source);
+    if (fields['nitroForge.engines'] === brand.engine) delete fields['nitroForge.engines'];
+    source = JSON.stringify(fields);
+  }
+  if (brand.engine && path === 'android/gradle.properties') {
+    source = source.split(/\r?\n/).filter(line => line !== 'nitroForge.engines=' + brand.engine).join('\n');
+  }
+  noOldName(source + '\n' + path, path);
+}
+
 try {
   console.log(`Rebrand ${args.manifest}: "${args.from}" -> "${args.to}"`);
   console.log(`  productName "${brand.productName}", shortName "${brand.shortName}", ${brand.ios.bundleIdentifier} / ${brand.android.package}`);
@@ -125,14 +141,14 @@ try {
     const pbx = readFileSync(join(app, 'ios', project, 'project.pbxproj'), 'utf8');
     const ids = [...pbx.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g)].map(m => m[1]);
     check(ids.length > 0 && ids.every(id => id === brand.ios.bundleIdentifier), `iOS bundle identifier is ${[...new Set(ids)].join(', ')}`);
-    for (const file of textFiles(join(app, 'ios'))) noOldName(readFileSync(file, 'utf8') + '\n' + relative(app, file), `ios/${relative(join(app, 'ios'), file)}`);
+    for (const file of textFiles(join(app, 'ios'))) checkNativeFile(file);
   }
   if (platforms.includes('android')) {
     const strings = readFileSync(join(app, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     check(strings.includes(`<string name="app_name">${brand.shortName}</string>`), `Android launcher label (app_name) is "${brand.shortName}"`);
     const gradle = readFileSync(join(app, 'android/app/build.gradle'), 'utf8');
     check(gradle.includes(`applicationId '${brand.android.package}'`) || gradle.includes(`applicationId "${brand.android.package}"`), `Android applicationId is ${brand.android.package}`);
-    for (const file of textFiles(join(app, 'android'))) noOldName(readFileSync(file, 'utf8') + '\n' + relative(app, file), `android/${relative(join(app, 'android'), file)}`);
+    for (const file of textFiles(join(app, 'android'))) checkNativeFile(file);
   }
 
   // 5. Web build: the page title and the embedded app config.
