@@ -86,6 +86,23 @@ const stageColour = {
   stageCellText: '#263b2b',
 } as const;
 
+/**
+ * Edge of floating chrome over a document (Quill iPad layout, 2026-12-09). It
+ * must reach 3:1 (WCAG 1.4.11) against the page and the desk around it, in
+ * Forge's own surfaces and in the pinned WordCraft canvas sampled in a browser
+ * on 2026-12-09: light page #FFFFFF, light desk #E6E6E6 and gutter #D5D5D5;
+ * dark desk #141414, page #FFFFFF or #333333 in dark page mode.
+ * `controlBorder` misses the light WordCraft desk (2.51:1 on #D5D5D5).
+ * `theme-contrast.test.ts` checks every pair listed here.
+ */
+export const floatEdgeBackdrops = {
+  light: ['#FFFFFF', '#FFFEFC', '#E6E6E6', '#D5D5D5', '#F4F5F8', '#E7EAF1'],
+  dark: ['#FFFFFF', '#FFFEFC', '#333333', '#141414', '#1C1E25', '#15171D', '#262932'],
+} as const;
+const floatingChromeColour = {
+  floatEdge: { dark: '#8A8D99', light: '#6E7280' },
+} as const;
+
 const fixedColour = {
   scrim: '#000000',
   iconOnActive: '#FFFFFF',
@@ -197,6 +214,30 @@ export const tokens = {
     monoPlain: standardScale.font.mono,
   },
   z: { layerRow: 10, chrome: 20, fillBar: 25, toast: 35, panel: 60, overlay: 70 },
+  /**
+   * Floating chrome over a document canvas (Quill iPad layout, 2026-12-09):
+   * FloatingGroup, ToolGroup, ContextBar and DetachedPanel in editor-controls.
+   * Spacing roles reuse the standard scale; the two panel extents are new.
+   * Radius is not here: groups use `forgeRadius.md`, their controls `forgeRadius.sm`.
+   */
+  chrome: {
+    /** Gap between floating chrome and the canvas edge it sits against. */
+    canvasInset: standardScale.space.inset,
+    /** Padding inside a floating group, around its controls. */
+    groupPadding: standardScale.space.stack,
+    /** Gap between controls inside a floating group. */
+    groupGap: standardScale.space.stack,
+    /** Gap between stacked floating groups or panels. */
+    stackGap: standardScale.space.element,
+    /** Width and height of the notch that points a contextual bar at its selection. */
+    notch: standardScale.space.element,
+    /** Gap between the selection and the notch tip. */
+    anchorGap: standardScale.space.stack,
+    /** Default width of a detached panel; it narrows to fit the canvas. */
+    panelWidth: 288,
+    /** Tallest a detached panel grows before its body scrolls. */
+    panelMaxHeight: 560,
+  },
   opacity: { disabled: 0.52, scrim: 0.45, feedbackCommitPeak: forgeFeedbackMotion.commit.peakOpacity },
   hit: { target: forgeHitTarget('pointer'), targetTouch: forgeHitTarget('touch') },
   size: { iconXs: 12, iconSm: 16, iconToolbar: 20, iconDefault: 24, iconTouch: 28, iconFeature: 32, iconHero: 48 },
@@ -213,6 +254,7 @@ export const tokens = {
   swatch: { violet: '#6950D1', teal: '#249184', amber: '#E39B4C', rose: '#E26D92' },
   color: {
     ...forgeRoles,
+    ...floatingChromeColour,
     ...iconColour,
     ...fixedColour,
     ...stageColour,
@@ -238,7 +280,7 @@ export type Tokens = typeof tokens;
 
 /** Value-preserving rule: the CSS unit a numeric token carries, by group. Strings are emitted as written. */
 const unitByGroup: Readonly<Record<string, string>> = {
-  spacing: 'px', text: 'px', leading: 'px', tracking: 'px', borderWidth: 'px', size: 'px', hit: 'px',
+  spacing: 'px', text: 'px', leading: 'px', tracking: 'px', borderWidth: 'px', size: 'px', hit: 'px', chrome: 'px',
   duration: 'ms', angle: 'deg',
 };
 

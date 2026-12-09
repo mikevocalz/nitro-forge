@@ -443,6 +443,36 @@
       "react-native": "./src/midi/StepSequencer.tsx",
       "default": "./src/midi/StepSequencer.tsx"
     },
+    "./chrome/chrome-model": {
+      "types": "./dist/chrome/chrome-model.d.ts",
+      "react-native": "./src/chrome/chrome-model.ts",
+      "default": "./src/chrome/chrome-model.ts"
+    },
+    "./chrome/chrome-motion": {
+      "types": "./dist/chrome/chrome-motion.d.ts",
+      "react-native": "./src/chrome/chrome-motion.ts",
+      "default": "./src/chrome/chrome-motion.ts"
+    },
+    "./chrome/FloatingGroup": {
+      "types": "./dist/chrome/FloatingGroup.d.ts",
+      "react-native": "./src/chrome/FloatingGroup.tsx",
+      "default": "./src/chrome/FloatingGroup.tsx"
+    },
+    "./chrome/ToolGroup": {
+      "types": "./dist/chrome/ToolGroup.d.ts",
+      "react-native": "./src/chrome/ToolGroup.tsx",
+      "default": "./src/chrome/ToolGroup.tsx"
+    },
+    "./chrome/ContextBar": {
+      "types": "./dist/chrome/ContextBar.d.ts",
+      "react-native": "./src/chrome/ContextBar.tsx",
+      "default": "./src/chrome/ContextBar.tsx"
+    },
+    "./chrome/DetachedPanel": {
+      "types": "./dist/chrome/DetachedPanel.d.ts",
+      "react-native": "./src/chrome/DetachedPanel.tsx",
+      "default": "./src/chrome/DetachedPanel.tsx"
+    },
     "./office/ReadAloudTransport": {
       "types": "./dist/office/ReadAloudTransport.d.ts",
       "react-native": "./src/office/ReadAloudTransport.tsx",

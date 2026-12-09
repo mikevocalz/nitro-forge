@@ -115,6 +115,14 @@
   --z-toast: 35;
   --z-panel: 60;
   --z-overlay: 70;
+  --chrome-canvas-inset: 12px;
+  --chrome-group-padding: 4px;
+  --chrome-group-gap: 4px;
+  --chrome-stack-gap: 8px;
+  --chrome-notch: 8px;
+  --chrome-anchor-gap: 4px;
+  --chrome-panel-width: 288px;
+  --chrome-panel-max-height: 560px;
   --opacity-disabled: 0.52;
   --opacity-scrim: 0.45;
   --opacity-feedback-commit-peak: 0.9;
@@ -232,6 +240,7 @@
   --shadow-instrument-atelier-dial: 0 10px 22px #00000066;
   --color-surface-base: #1C1E25;
   --color-primary-tint: #38304F;
+  --color-float-edge: #8A8D99;
   --color-icon: #F8FAFC;
   --color-icon-surface: #11131B;
   --color-stage-heading: #EEF0E9;
@@ -333,6 +342,7 @@
   --shadow-instrument-atelier-dial: 0 10px 22px #1B1D2133;
   --color-surface-base: #F4F5F8;
   --color-primary-tint: #EEE9FF;
+  --color-float-edge: #6E7280;
   --color-icon: #18202D;
   --color-icon-surface: #FFFFFF;
   --color-stage-heading: #202923;
@@ -434,6 +444,7 @@
   --shadow-instrument-atelier-dial: 0 10px 22px #00000066;
   --color-surface-base: #1C1E25;
   --color-primary-tint: #38304F;
+  --color-float-edge: #8A8D99;
   --color-icon: #F8FAFC;
   --color-icon-surface: #11131B;
   --color-stage-heading: #EEF0E9;

@@ -45,6 +45,12 @@ export const tokens = {
   fontWeight: { regular: '400', medium: '500', semibold: '600', bold: '700' },
   opacity: { disabled: 0.52, scrim: 0.45 },
   size: { iconXs: 12, iconSm: 16, iconToolbar: 20, iconDefault: 24, iconTouch: 28, iconFeature: 32, iconHero: 48 },
+  /** Floating chrome over a document canvas (`chrome/`): FloatingGroup, ToolGroup, ContextBar, DetachedPanel. */
+  chrome: { canvasInset: 12, groupPadding: 4, groupGap: 4, stackGap: 8, notch: 8, anchorGap: 4, panelWidth: 288, panelMaxHeight: 560 },
+  /** Workspace layers floating chrome sits on: tool groups at `chrome`, detached panels at `panel`. */
+  z: { chrome: 20, panel: 60 },
+  /** `forgeMotionProfile` durations at full motion; Reduce Motion makes them 0. */
+  duration: { popover: 150, panelDock: 190 },
 } as const;
 
 /** Roles with no workspace token. Named by role; values chosen as described in the doc. */

@@ -1,0 +1,984 @@
+{
+ "recordedAt": "2026-12-09T16:28:58.589Z",
+ "source": "https://nitro-quill-studio-preview.vercel.app/wordcraft",
+ "config": {
+  "freshProfile": "schema_version = 1\ntab = \"Home\"\nbackstage = true\nbackstagePage = \"home\"\nribbonCollapsed = false\nquickAccessToolbar = true\nrecent = []\nrecentSymbols = []\ndateTimeFormat = \"\"\ndateTimeLanguage = \"\"\ndateTimeUpdate = false\nrecentColors = []\ntheme = \"light\"\nuiScale = \"auto\"\nanimations = \"system\"\nnavTab = \"headings\"\nnavPane = false\nstylesPaneDock = \"right\"\nshowDiscord = true\nauthor = \"WordCraft User\"\nlanguage = \"auto\"\nreadAloudRate = 1.0\nreadAloudSkipCitations = true\nkeytipsEnabled = true\ndarkPage = false\ncheckSpelling = true\ncaretAnimation = true\ncaptionLabels = []\nlastCaptionLabel = \"\"\ninkPens = []\ninitials = \"\"\noptionsPane = \"general\"\nrecentCount = 12\nminiToolbar = true\nalignmentGuides = true\nstartScreen = true\nprintBackgrounds = false\nupdateFieldsBeforePrint = false\ndictionary = []\ndisplayServer = \"auto\"\nstatusCount = \"words\"\nfontDownloadNotice = true\nscrollSpeed = \"normal\"\ntouchpadScrollSpeed = \"normal\"\n\n[fontPicker]\nfavorites = []\nrecent = []\nrecent_limit = 10\npreview = \"medium\"\nnames_in_english = false\nsamples_on_white = false\n\n[panePlaces]\n\n[editing]\ncountNotes = true\npaperColor = \"document\"\ntextSmoothing = \"system\"\nprintMarkup = false\ndetectLanguage = true\ntypingReplacesSelection = true\ninsertKeyOvertype = false\novertype = false\nmarkGrammar = true\ncheckSpelling = true\nreadPageColor = \"none\"\nignoreUppercase = true\nignoreNumbers = true\nignoreInternet = true\n\n[editing.markup]\ncomments = true\nink = true\ninsertionsDeletions = true\nformatting = true\nballoons = \"commentsAndFormatting\"\ncommentDisplay = \"margin\"\ninsertMark = \"underline\"\ndeleteMark = \"strikethrough\"\nchangedLines = \"outside\"\ntrackFormatting = true\nmoveFromMark = \"doubleStrikethrough\"\nmoveFromColor = [26, 127, 55]\nmoveToMark = \"doubleUnderline\"\nmoveToColor = [26, 127, 55]\n\n[editing.marks]\ntabs = false\nspaces = false\nparagraphs = false\nhidden = false\n\n[editing.autocorrect]\nenabled = true\nreplaceText = true\ntwoInitialCaps = true\ncapSentences = true\ncapCells = true\ncapDays = true\ncapsLock = true\nsmartQuotes = true\nfractions = true\nordinals = true\nboldItalic = false\ndashes = true\nlinks = true\nbullets = true\nnumbering = true\nborderLines = true\ntabIndent = false\nheadingStyles = false\ndoubleSpacePeriod = false\nentries = []\nremoved = []\nexceptions = []\nexceptionsRemoved = []\ninitialCapsExceptions = []\nautoAddFirstLetter = true\nautoAddInitialCaps = true\n\n[keyboard]\n\n[ribbon]\n\n[integrations]\nallowAgentControl = true\ncontrolPort = 0\nreadRoot = \"\"\nwriteRoot = \"\"\nwhenAppClosed = \"launch\"\n",
+  "partialSeed": {
+   "seed": "schema_version = 1\nribbonCollapsed = true\nquickAccessToolbar = false\nshowDiscord = false\n",
+   "written": "schema_version = 1\nribbonCollapsed = true\nquickAccessToolbar = false\nshowDiscord = false\ntab = \"Home\"\nbackstage = true\nbackstagePage = \"home\"\nrecent = []\nrecentSymbols = []\ndateTimeFormat = \"\"\ndateTimeLanguage = \"\"\ndateTimeUpdate = false\nrecentColors = []\ntheme = \"light\"\nuiScale = \"auto\"\nanimations = \"system\"\nnavTab = \"headings\"\nnavPane = false\nstylesPaneDock = \"right\"\nauthor = \"WordCraft User\"\nlanguage = \"auto\"\nreadAloudRate = 1.0\nreadAloudSkipCitations = true\nkeytipsEnabled = true\ndarkPage = false\ncheckSpelling = true\ncaretAnimation = true\ncaptionLabels = []\nlastCaptionLabel = \"\"\ninkPens = []\ninitials = \"\"\noptionsPane = \"general\"\nrecentCount = 12\nminiToolbar = true\nalignmentGuides = true\nstartScreen = true\nprintBackgrounds = false\nupdateFieldsBeforePrint = false\ndictionary = []\ndisplayServer = \"auto\"\nstatusCount = \"words\"\nfontDownloadNotice = true\nscrollSpeed = \"normal\"\ntouchpadScrollSpeed = \"normal\"\n\n[fontPicker]\nfavorites = []\nrecent = []\nrecent_limit = 10\npreview = \"medium\"\nnames_in_english = false\nsamples_on_white = false\n\n[panePlaces]\n\n[editing]\ncountNotes = true\npaperColor = \"document\"\ntextSmoothing = \"system\"\nprintMarkup = false\ndetectLanguage = true\ntypingReplacesSelection = true\ninsertKeyOvertype = false\novertype = false\nmarkGrammar = true\ncheckSpelling = true\nreadPageColor = \"none\"\nignoreUppercase = true\nignoreNumbers = true\nignoreInternet = true\n\n[editing.markup]\ncomments = true\nink = true\ninsertionsDeletions = true\nformatting = true\nballoons = \"commentsAndFormatting\"\ncommentDisplay = \"margin\"\ninsertMark = \"underline\"\ndeleteMark = \"strikethrough\"\nchangedLines = \"outside\"\ntrackFormatting = true\nmoveFromMark = \"doubleStrikethrough\"\nmoveFromColor = [26, 127, 55]\nmoveToMark = \"doubleUnderline\"\nmoveToColor = [26, 127, 55]\n\n[editing.marks]\ntabs = false\nspaces = false\nparagraphs = false\nhidden = false\n\n[editing.autocorrect]\nenabled = true\nreplaceText = true\ntwoInitialCaps = true\ncapSentences = true\ncapCells = true\ncapDays = true\ncapsLock = true\nsmartQuotes = true\nfractions = true\nordinals = true\nboldItalic = false\ndashes = true\nlinks = true\nbullets = true\nnumbering = true\nborderLines = true\ntabIndent = false\nheadingStyles = false\ndoubleSpacePeriod = false\nentries = []\nremoved = []\nexceptions = []\nexceptionsRemoved = []\ninitialCapsExceptions = []\nautoAddFirstLetter = true\nautoAddInitialCaps = true\n\n[keyboard]\n\n[ribbon]\n\n[integrations]\nallowAgentControl = true\ncontrolPort = 0\nreadRoot = \"\"\nwriteRoot = \"\"\nwhenAppClosed = \"launch\"\n",
+   "ui": {
+    "ribbonCollapsed": true,
+    "quickAccessToolbar": false,
+    "showDiscord": false
+   }
+  }
+ },
+ "selection": {
+  "startScreen": {
+   "uiInspect": {
+    "canvasRect": null,
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": true
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": null,
+    "title": "Document1",
+    "dirty": false,
+    "focused": false
+   },
+   "documentSelection": {
+    "error": "No document is open. Create a document or open one first."
+   },
+   "paragraph": null,
+   "reviewChanges": {
+    "error": "No document is open. Create a document or open one first."
+   },
+   "drawMode": {
+    "error": "No document is open. Create a document or open one first."
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  },
+  "textCaret": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1366,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 504.05596923828125,
+     "y": 288
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 16,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 16,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "text": ""
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "runs": [
+       {
+        "len": 16
+       }
+      ],
+      "text": "Alpha beta gamma"
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": []
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  },
+  "textRange": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1366,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 504.05596923828125,
+     "y": 288
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 11,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 16,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "text": "gamma"
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "runs": [
+       {
+        "len": 16
+       }
+      ],
+      "text": "Alpha beta gamma"
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": []
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  },
+  "commentRange": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1076,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 305.39202880859375,
+     "y": 288
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 9,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 13,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "text": "beta"
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "objects": [
+       {
+        "id": 0,
+        "type": "commentStart"
+       },
+       {
+        "id": 0,
+        "type": "commentEnd"
+       }
+      ],
+      "runs": [
+       {
+        "len": 22
+       }
+      ],
+      "text": "Alpha \ufffcbeta\ufffc gamma"
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": []
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  },
+  "textRangeOutsideComment": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1076,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 272.4320068359375,
+     "y": 288
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 0,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 5,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "text": "Alpha"
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "objects": [
+       {
+        "id": 0,
+        "type": "commentStart"
+       },
+       {
+        "id": 0,
+        "type": "commentEnd"
+       }
+      ],
+      "runs": [
+       {
+        "len": 22
+       }
+      ],
+      "text": "Alpha \ufffcbeta\ufffc gamma"
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": []
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  },
+  "trackedInsertion": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1076,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 336.864013671875,
+     "y": 288
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 17,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 20,
+     "path": [
+      0
+     ],
+     "story": "body"
+    },
+    "text": "new"
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "objects": [
+       {
+        "id": 0,
+        "type": "commentStart"
+       },
+       {
+        "id": 0,
+        "type": "commentEnd"
+       }
+      ],
+      "runs": [
+       {
+        "len": 17
+       },
+       {
+        "len": 4,
+        "props": {
+         "ins": 0
+        }
+       },
+       {
+        "len": 5
+       }
+      ],
+      "text": "Alpha \ufffcbeta\ufffc new gamma"
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": [
+     {
+      "author": "WordCraft User",
+      "date": "2026-12-09T16:29:15Z",
+      "end": {
+       "off": 21,
+       "path": [
+        0
+       ],
+       "story": "body"
+      },
+      "kind": "insert",
+      "start": {
+       "off": 17,
+       "path": [
+        0
+       ],
+       "story": "body"
+      },
+      "text": "new "
+     }
+    ]
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  },
+  "tableCell": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1076,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 241.5333251953125,
+     "y": 288.6666564941406
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 0,
+     "path": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 0,
+     "path": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "story": "body"
+    },
+    "text": ""
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "runs": [],
+      "text": ""
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": [
+     {
+      "author": "WordCraft User",
+      "date": "2026-12-09T16:29:15Z",
+      "end": {
+       "off": 21,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "kind": "insert",
+      "start": {
+       "off": 17,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "text": "new "
+     }
+    ]
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": true
+     }
+    ]
+   }
+  },
+  "penMode": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1076,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 241.5333251953125,
+     "y": 288.6666564941406
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 0,
+     "path": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 0,
+     "path": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "story": "body"
+    },
+    "text": ""
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "runs": [],
+      "text": ""
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": [
+     {
+      "author": "WordCraft User",
+      "date": "2026-12-09T16:29:15Z",
+      "end": {
+       "off": 21,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "kind": "insert",
+      "start": {
+       "off": 17,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "text": "new "
+     }
+    ]
+   },
+   "drawMode": {
+    "ok": {
+     "pen": "pen"
+    }
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": true
+     }
+    ]
+   }
+  },
+  "inkObject": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1076,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": false
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 234,
+     "y": 332.4320068359375
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": true
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 0,
+     "path": [
+      1
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 3,
+     "path": [
+      1
+     ],
+     "story": "body"
+    },
+    "text": ""
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "objects": [
+       {
+        "fill": null,
+        "float": {
+         "dist": 0,
+         "distBottom": 0,
+         "distTop": 0,
+         "effect": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "hRel": "column",
+         "vRel": "paragraph",
+         "wrap": "inFrontOfText",
+         "x": 27.25,
+         "y": -6.074005126953125
+        },
+        "freeform": {
+         "alpha": 1,
+         "h": 61.5,
+         "ink": "pen",
+         "order": 1,
+         "paths": [
+          {
+           "closed": false,
+           "pts": [
+            [
+             0.75,
+             0.75
+            ],
+            [
+             50.75,
+             20.75
+            ],
+            [
+             100.75,
+             60.75
+            ]
+           ]
+          }
+         ],
+         "w": 101.5
+        },
+        "h": 61.5,
+        "kind": "freeform",
+        "story": null,
+        "stroke": [
+         0,
+         0,
+         0
+        ],
+        "stroke_width": 1.5,
+        "type": "shape",
+        "w": 101.5
+       },
+       {
+        "id": 0,
+        "type": "commentStart"
+       },
+       {
+        "id": 0,
+        "type": "commentEnd"
+       }
+      ],
+      "runs": [
+       {
+        "len": 20
+       },
+       {
+        "len": 4,
+        "props": {
+         "ins": 0
+        }
+       },
+       {
+        "len": 5
+       }
+      ],
+      "text": "\ufffcAlpha \ufffcbeta\ufffc new gamma"
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": [
+     {
+      "author": "WordCraft User",
+      "date": "2026-12-09T16:29:15Z",
+      "end": {
+       "off": 24,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "kind": "insert",
+      "start": {
+       "off": 20,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "text": "new "
+     }
+    ]
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  },
+  "backstage": {
+   "uiInspect": {
+    "canvasRect": [
+     0,
+     158.03125,
+     1076,
+     797.96875
+    ],
+    "window": [
+     1366,
+     980
+    ],
+    "ui": {
+     "backstage": true
+    },
+    "dialogs": [],
+    "status": null,
+    "caret": {
+     "h": 21.215999603271484,
+     "x": 234,
+     "y": 332.4320068359375
+    },
+    "title": "Document1",
+    "dirty": true,
+    "focused": false
+   },
+   "documentSelection": {
+    "anchor": {
+     "off": 0,
+     "path": [
+      1
+     ],
+     "story": "body"
+    },
+    "focus": {
+     "off": 3,
+     "path": [
+      1
+     ],
+     "story": "body"
+    },
+    "text": ""
+   },
+   "paragraph": {
+    "ok": {
+     "paragraph": {
+      "objects": [
+       {
+        "fill": null,
+        "float": {
+         "dist": 0,
+         "distBottom": 0,
+         "distTop": 0,
+         "effect": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "hRel": "column",
+         "vRel": "paragraph",
+         "wrap": "inFrontOfText",
+         "x": 27.25,
+         "y": -6.074005126953125
+        },
+        "freeform": {
+         "alpha": 1,
+         "h": 61.5,
+         "ink": "pen",
+         "order": 1,
+         "paths": [
+          {
+           "closed": false,
+           "pts": [
+            [
+             0.75,
+             0.75
+            ],
+            [
+             50.75,
+             20.75
+            ],
+            [
+             100.75,
+             60.75
+            ]
+           ]
+          }
+         ],
+         "w": 101.5
+        },
+        "h": 61.5,
+        "kind": "freeform",
+        "story": null,
+        "stroke": [
+         0,
+         0,
+         0
+        ],
+        "stroke_width": 1.5,
+        "type": "shape",
+        "w": 101.5
+       },
+       {
+        "id": 0,
+        "type": "commentStart"
+       },
+       {
+        "id": 0,
+        "type": "commentEnd"
+       }
+      ],
+      "runs": [
+       {
+        "len": 20
+       },
+       {
+        "len": 4,
+        "props": {
+         "ins": 0
+        }
+       },
+       {
+        "len": 5
+       }
+      ],
+      "text": "\ufffcAlpha \ufffcbeta\ufffc new gamma"
+     }
+    }
+   },
+   "reviewChanges": {
+    "ok": [
+     {
+      "author": "WordCraft User",
+      "date": "2026-12-09T16:29:15Z",
+      "end": {
+       "off": 24,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "kind": "insert",
+      "start": {
+       "off": 20,
+       "path": [
+        1
+       ],
+       "story": "body"
+      },
+      "text": "new "
+     }
+    ]
+   },
+   "drawMode": {
+    "ok": "select"
+   },
+   "commands": {
+    "ok": [
+     {
+      "id": "table.insertRowBelow",
+      "enabled": false
+     }
+    ]
+   }
+  }
+ }
+}
