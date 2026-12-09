@@ -1,6 +1,6 @@
 # Typecheck and node unit/render tests for @nitro-forge/editor-controls: the
 # editor controls moved from NYC-Tron UI, checked against the installed NYC-Tron
-# release (tooling/nyc-tron.json plus patches/@nyc-tron__ui@1.0.0-rc.2.patch).
+# v2 integration packages (tooling/nyc-tron.json).
 # The render tests drive the real components on mocked React Native hosts; they
 # do not prove native rendering, gesture arbitration or screen-reader output.
 # Rendered web acceptance runs in editor-controls-browser.yml.

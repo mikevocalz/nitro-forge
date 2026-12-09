@@ -5,7 +5,7 @@
     "newArchEnabled": true,
     "ios": { "supportsTablet": true },
     "plugins": [
-      ["../../tooling/brand/plugin.cjs", { "brands": "./brands", "default": "suite" }],
+      ["../../tooling/brand/plugin.cjs", { "brands": "./brands", "default": "suite", "selectNativeEngines": true, "allowWordCraft": true }],
       "expo-router",
       ["expo-build-properties", { "android": { "minSdkVersion": 29 } }]
     ],

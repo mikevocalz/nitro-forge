@@ -3,7 +3,7 @@ const { createRequire } = require('node:module');
 const HOST_NATIVE_MODULES = [
   'react', 'react-native', 'expo', 'expo-image', 'react-native-gesture-handler',
   'react-native-nitro-modules', 'react-native-skia', 'react-native-webgpu',
-  'react-native-reanimated', 'react-native-worklets', 'react-native-svg',
+  'react-native-webview', 'react-native-reanimated', 'react-native-worklets', 'react-native-svg',
   'react-native-safe-area-context', 'react-native-screens', '@expo/ui',
   'uniwind', '@expo/html-elements', 'react-native-pulsar', 'expo-drag-drop-content-view',
 ];

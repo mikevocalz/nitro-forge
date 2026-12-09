@@ -15,7 +15,7 @@
 //! `replaceText` rewrites cell paragraphs) plus `text`/`layout` cell
 //! coverage through the `table_text` serialization. Table styling,
 //! nested tables, in-cell `changeCase`/`applyStyle` (both are `Pos`
-//! anchored and cannot address cells), and DOCX table import/export
+//! anchored and cannot address cells), and merged DOCX table import/export
 //! remain deferred (see docs/ENGINE_OPS.md).
 //!
 //! Merge model (slice C): `Table.merges` is a registry of rectangular
@@ -1425,10 +1425,20 @@ mod tests {
     }
 
     #[test]
-    fn export_docx_rejects_tables() {
+    fn docx_rectangular_table_round_trip_and_merged_export_guard() {
         let mut e = fixture();
-        let er = err(&mut e, "exportDocx", json!({}));
-        assert_eq!(er.code, ErrorCode::Validation);
+        apply(&mut e, "setCellText", json!({"block":2,"row":1,"col":0,"text":"A & B\n東京"}));
+        let before = e.blocks.clone();
+        let docx = apply(&mut e, "exportDocx", json!({}));
+        let mut imported = engine();
+        apply(&mut imported, "importDocx", json!({"bytes_b64":docx.data["bytes_b64"]}));
+        assert_eq!(imported.blocks, before);
+        assert!(imported.undo().unwrap());
+        assert_eq!(imported.blocks, engine().blocks);
+        apply(&mut e, "mergeTableCells", json!({"block":2,"from":{"row":0,"col":0},"to":{"row":1,"col":0}}));
+        let snapshot = e.snapshot().unwrap();
+        assert!(e.apply(cmd("exportDocx", json!({}))).is_err());
+        assert_eq!(e.snapshot().unwrap(), snapshot);
     }
 
     // -- undo/redo ------------------------------------------------------------

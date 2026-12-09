@@ -191,7 +191,7 @@ const configs: Record<string, EditorConfig> = {
         run: async (d) => {
           const s: any = d.state;
           const len = (s?.blocks?.[0]?.inlines ?? []).reduce(
-            (n: number, x: any) => n + String(x.text).length, 0,
+            (n: number, x: any) => n + Array.from(String(x.text)).length, 0,
           );
           if (len > 0)
             await d.apply("applyStyle", {

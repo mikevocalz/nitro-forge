@@ -35,7 +35,8 @@
         "apps/example/app/index.tsx",
         "apps/example/app/persona-capture.tsx",
         "apps/example/app/persona-composer.tsx",
-        "apps/example/app/personas.tsx"
+        "apps/example/app/personas.tsx",
+        "apps/example/app/wordcraft.tsx"
       ]
     },
     {
@@ -66,14 +67,14 @@
       ]
     }
   ],
-  "reachableFiles": 218,
+  "reachableFiles": 231,
   "v1": {
     "platforms": [
       "ios",
       "android",
       "web"
     ],
-    "rowCount": 58,
+    "rowCount": 60,
     "rows": [
       {
         "id": "A-12",
@@ -747,6 +748,34 @@
         ]
       },
       {
+        "id": "H-03",
+        "name": "RichTextRibbon",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/src/quill-format-toolbar.tsx:30",
+            "kind": "render",
+            "binding": "RichTextRibbon",
+            "module": "@nitro-forge/editor-controls/document/RichTextRibbon",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "H-15",
+        "name": "NavigationOutline",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/src/text-editor.tsx:205",
+            "kind": "render",
+            "binding": "NavigationOutline",
+            "module": "@nitro-forge/editor-controls/document/NavigationOutline",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
         "id": "I-01",
         "name": "VirtualSpreadsheetGrid",
         "basis": "derived: renders or calls",
@@ -1101,6 +1130,16 @@
       ]
     },
     {
+      "module": "@nitro-forge/editor-controls/document/ribbon-model",
+      "names": [
+        "ribbonStateFor"
+      ],
+      "uses": [
+        "packages/studio-workspace/src/quill-format-toolbar.tsx:30",
+        "packages/studio-workspace/src/quill-format-toolbar.tsx:35"
+      ]
+    },
+    {
       "module": "@nitro-forge/editor-controls/inputs/InstrumentKnob",
       "names": [
         "InstrumentKnob"
@@ -1261,7 +1300,7 @@
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:542",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:554",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:562",
-        "packages/studio-workspace/src/nyc-tron-host.tsx:46"
+        "packages/studio-workspace/src/nyc-tron-button.tsx:8"
       ]
     },
     {
@@ -1270,7 +1309,7 @@
         "Card"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:53"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:45"
       ]
     },
     {
@@ -1279,7 +1318,7 @@
         "KeyValueList"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1298,7 +1337,7 @@
         "Badge"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1307,7 +1346,7 @@
         "Banner"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1316,7 +1355,7 @@
         "EmptyState"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1325,7 +1364,7 @@
         "ErrorMessage"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1334,7 +1373,7 @@
         "FieldGroup"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1343,7 +1382,7 @@
         "DropZone"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1396,13 +1435,13 @@
         "apps/studio-preview/src/app-launcher.tsx:29",
         "apps/studio-preview/src/app-launcher.tsx:33",
         "apps/studio-preview/src/main.tsx:87",
-        "apps/studio-preview/src/main.tsx:141",
-        "apps/studio-preview/src/main.tsx:197",
-        "apps/studio-preview/src/main.tsx:225",
-        "apps/studio-preview/src/main.tsx:234",
-        "apps/studio-preview/src/main.tsx:236",
+        "apps/studio-preview/src/main.tsx:142",
+        "apps/studio-preview/src/main.tsx:198",
+        "apps/studio-preview/src/main.tsx:226",
+        "apps/studio-preview/src/main.tsx:235",
         "apps/studio-preview/src/main.tsx:237",
-        "apps/studio-preview/src/main.tsx:240"
+        "apps/studio-preview/src/main.tsx:238",
+        "apps/studio-preview/src/main.tsx:241"
       ]
     },
     {
@@ -1411,7 +1450,7 @@
         "IconButton"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1421,7 +1460,7 @@
         "ListItem"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1432,7 +1471,7 @@
       "uses": [
         "examples/native-cadence/App.tsx:196",
         "examples/native-cadence/App.tsx:291",
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1459,7 +1498,7 @@
         "TabBar"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1468,8 +1507,8 @@
         "NightScope"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:54",
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:46",
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1478,7 +1517,7 @@
         "Toolbar"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     }
   ],
@@ -1493,7 +1532,7 @@
       "pico"
     ],
     "platformsApplyTo": "every ledger row, including the v1 rows above",
-    "rowCount": 288,
+    "rowCount": 286,
     "rows": [
       "A-01",
       "A-02",
@@ -1662,7 +1701,6 @@
       "G-15",
       "H-01",
       "H-02",
-      "H-03",
       "H-04",
       "H-05",
       "H-06",
@@ -1674,7 +1712,6 @@
       "H-12",
       "H-13",
       "H-14",
-      "H-15",
       "H-16",
       "H-17",
       "H-18",

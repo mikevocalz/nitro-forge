@@ -1,11 +1,14 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useEffect, useMemo, type ComponentRef, useImperativeHandle, useRef } from 'react';
 import { Platform } from 'react-native';
-import { Button, Banner, ScrollView, Text, TextInput, View } from './ui';
+import { Button, Banner, ScrollView, Text, TextInput, SegmentedControl, View } from './ui';
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { workspaceThemes, resolveWorkspaceScale, type WorkspaceDensity } from './theme';
 import { ForgeIcon } from '@nitro-forge/icons/native';
-import { plainText, textEdit } from './text-diff';
+import { NavigationOutline } from '@nitro-forge/editor-controls/document/NavigationOutline';
+import { manuscriptHeadings, plainText, textEdit } from './text-diff';
+import { QuillManuscript } from './stage';
+import { QuillFormatToolbar } from './quill-format-toolbar';
 import { tokens } from './tokens';
 
 export interface QuillTextEditorHandle {
@@ -21,22 +24,44 @@ export interface QuillTextEditorProps {
   reload: () => Promise<void>;
   documentTitle?: string;
 }
-type Draft = { width: number; base: string; text: string; busy: boolean; conflict: boolean; error: string | null; status: string };
+const editorModes = [{ value: 'write', label: 'Write' }, { value: 'preview', label: 'Preview' }];
+type InputRange = { start: number; end: number };
+interface Draft {
+  mode: 'write' | 'preview';
+  selection: InputRange | null;
+  jump: InputRange | null;
+  outlineOpen: boolean;
+  working: boolean;
+  width: number;
+  base: string;
+  text: string;
+  busy: boolean;
+  conflict: boolean;
+  error: string | null;
+  status: string;
+}
 const errorMessage = (e: unknown) => e instanceof Error ? e.message : String(e);
 
-/** A local essay draft; only Apply text (or a host flush) writes to Quill. */
+/** A local document draft; only Apply text (or a host flush) writes to Quill. */
 export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditorProps>(function QuillTextEditor(props, ref) {
   const scale = resolveWorkspaceScale(props.density);
   const controlClass = 'rounded-sm' + (props.density === 'comfortable' ? ' min-h-12 min-w-12' : '');
   const storeRef = useRef<StoreApi<Draft> | null>(null);
   if (!storeRef.current) {
     const initial = plainText(props.state);
-    storeRef.current = createStore<Draft>(() => ({ width: tokens.spacing.off800, base: initial, text: initial, busy: false, conflict: false, error: null, status: 'Write your essay here.' }));
+    storeRef.current = createStore<Draft>(() => ({ mode: 'write', selection: null, jump: null, outlineOpen: false, working: false, width: tokens.spacing.off800, base: initial, text: initial, busy: false, conflict: false, error: null, status: 'Write your document here.' }));
   }
   const store = storeRef.current;
   const width = useStore(store, s => s.width);
   const text = useStore(store, s => s.text);
-  const busy = useStore(store, s => s.busy);
+  const mode = useStore(store, s => s.mode);
+  const selection = useStore(store, s => s.selection);
+  const jump = useStore(store, s => s.jump);
+  const outlineOpen = useStore(store, s => s.outlineOpen);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const headings = useMemo(() => manuscriptHeadings(props.state), [props.state]);
+  useEffect(() => { if (jump) input.current?.focus(); }, [jump]);
+  const busy = useStore(store, s => s.busy || s.working);
   const conflict = useStore(store, s => s.conflict);
   const error = useStore(store, s => s.error);
   const status = useStore(store, s => s.status);
@@ -45,6 +70,7 @@ export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditor
   current.current = props;
   const baseline = useRef(JSON.stringify(props.state));
   const pending = useRef<Promise<void> | null>(null);
+  const operation = useRef<Promise<void> | null>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
@@ -110,7 +136,42 @@ export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditor
     pending.current = work().finally(() => { pending.current = null; });
     return pending.current;
   };
-  useImperativeHandle(ref, () => ({ flush, isDirty: () => store.getState().text !== store.getState().base }));
+  // File saves and exports must include a formatting action already in flight.
+  useImperativeHandle(ref, () => ({ flush: async () => { await operation.current; await flush(); }, isDirty: () => store.getState().text !== store.getState().base }));
+
+  const afterDraft = (work: () => Promise<void>) => {
+    if (operation.current || store.getState().busy || store.getState().conflict) return;
+    store.setState({ working: true, error: null });
+    operation.current = Promise.resolve().then(async () => {
+      await flush();
+      if (mounted.current) await work();
+    }).finally(() => {
+      operation.current = null;
+      if (mounted.current) store.setState({ working: false });
+    });
+    void operation.current.catch(e => { if (mounted.current) store.setState({ error: errorMessage(e) }); });
+  };
+
+  const formatSelection = (format: (state: unknown) => { op: string; payload: unknown }) => afterDraft(async () => {
+    const api = current.current;
+    const result = await api.apply('describe') as { data: unknown };
+    if (!mounted.current) return;
+    if (JSON.stringify(result.data) !== baseline.current) {
+      await api.reload();
+      throw new Error('The document changed. Select the text again to format it.');
+    }
+    const command = format(result.data);
+    await api.apply(command.op, command.payload);
+    await api.reload();
+  });
+
+  const changeMode = (next: string) => {
+    if (busy || next === mode) return;
+    if (next === 'write') store.setState({ mode: 'write', selection: null });
+    if (next === 'preview' && props.state) afterDraft(async () => {
+      store.setState({ mode: 'preview', selection: null, jump: null, outlineOpen: false });
+    });
+  };
 
   const loadLatest = async () => {
     store.setState({ busy: true });
@@ -135,23 +196,42 @@ export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditor
   return <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
     onLayout={event => { const next = event.nativeEvent.layout.width; if (next > 0 && next !== store.getState().width) store.setState({ width: next }); }}
     contentContainerStyle={{ paddingHorizontal: compact ? tokens.spacing.off16 : tokens.spacing.off40, paddingTop: compact ? tokens.spacing.off18 : tokens.spacing.fixedCanvas, paddingBottom: tokens.spacing.off48, gap: scale.space.group }}>
+    <View style={{ width: '100%', maxWidth: tokens.spacing.off792, alignSelf: 'center', gap: scale.space.element }}>
+      <SegmentedControl aria-label="Document view" value={mode} options={editorModes} onChange={changeMode} />
+      {mode === 'write' && headings.length > 0 && <Button title={outlineOpen ? 'Hide outline' : 'Document outline'}
+        selected={outlineOpen} disabled={busy || conflict} variant="ghost" size="sm" cornerRadius={scale.radius.control}
+        onPress={() => { if (outlineOpen) store.setState({ outlineOpen: false });
+          else afterDraft(async () => { store.setState({ outlineOpen: true }); }); }} />}
+      {outlineOpen && mode === 'write' && <NavigationOutline headings={headings} disabled={busy || dirty || conflict}
+        style={{ maxHeight: tokens.spacing.off360 }}
+        {...(selection ? { caretBlock: text.slice(0, selection.start).split('\n').length - 1 } : {})}
+        onJumpToHeading={heading => {
+          const target = headings.find(item => item.block === heading.block);
+          if (!target) return;
+          const range = { start: target.start, end: target.end };
+          store.setState({ outlineOpen: false, selection: range, jump: range });
+        }} />}
+      {mode === 'write' && <QuillFormatToolbar state={props.state} selection={selection} text={text} disabled={busy || conflict || !props.state} onFormat={formatSelection} />}
+    </View>
     <View style={{ width: '100%', maxWidth: tokens.spacing.off792, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.fixedInset }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.fixedElement }}>
         <ForgeIcon name="file" size={14} color={colors.muted} reducedMotion />
         <Text style={{ color: colors.muted, fontSize: tokens.text.off11 }}>{wordCount} {wordCount === 1 ? 'word' : 'words'}{dirty ? ' · Draft changes' : ' · Up to date'}</Text>
       </View>
-      <Button aria-label="Apply essay text" title={busy ? 'Applying…' : 'Apply text'} disabled={busy || !dirty || conflict} loading={busy}
+      {mode === 'write' && <Button aria-label="Apply document text" title={busy ? 'Applying…' : 'Apply text'} disabled={busy || !dirty || conflict} loading={busy}
         onPress={() => { void flush().catch(() => {}); }} variant={dirty ? 'primary' : 'ghost'} tone="carolina" size="sm" cornerRadius={scale.radius.control} targetSize={scale.size.target} className={controlClass}
-        icon={<ForgeIcon name="check" size={tokens.size.iconSm} color={colors.accent} reducedMotion />} />
+        icon={<ForgeIcon name="check" size={tokens.size.iconSm} color={colors.accent} reducedMotion />} />}
     </View>
     <View style={{ width: '100%', maxWidth: tokens.spacing.off792, alignSelf: 'center', minHeight: tokens.spacing.off760, backgroundColor: colors.paper,
       borderRadius: scale.radius.paper, paddingHorizontal: compact ? tokens.spacing.off24 : tokens.spacing.fixedPage, paddingTop: compact ? 36 : 56, paddingBottom: tokens.spacing.fixedPage,
       boxShadow: tokens.shadow.page }}>
-      <TextInput accessibilityLabel="Essay text" multiline editable={!busy && !!props.state} value={text}
-        onChangeText={value => store.setState({ text: value, error: null, status: 'Draft changes · Apply text to update your document.' })}
+      {mode === 'preview' ? <QuillManuscript state={props.state} /> : <TextInput ref={input} accessibilityLabel="Document text"
+        {...(jump ? { selection: jump } : {})}
+        onSelectionChange={event => store.setState({ selection: event.nativeEvent.selection, jump: null })} multiline editable={!busy && !!props.state} value={text}
+        onChangeText={value => store.setState({ text: value, jump: null, outlineOpen: false, error: null, status: 'Draft changes · Apply text to update your document.' })}
         placeholder="Begin writing…" placeholderTextColor={colors.paperMuted} textAlignVertical="top"
         style={{ minHeight: tokens.spacing.off480, padding: 0, backgroundColor: 'transparent', color: colors.paperInk, fontFamily: manuscriptFont,
-          fontSize: compact ? 17 : 19, lineHeight: compact ? 29 : 34, borderWidth: 0 }} />
+          fontSize: compact ? 17 : 19, lineHeight: compact ? 29 : 34, borderWidth: 0 }} />}
     </View>
     {(error || conflict || dirty) && <View style={{ maxWidth: tokens.spacing.off792, width: '100%', alignSelf: 'center' }}><Banner tone={error || conflict ? 'danger' : 'info'} title={error ?? (conflict ? 'Your draft conflicts with the latest document.' : status)} live={error || conflict ? 'alert' : 'status'} className="rounded-sm" /></View>}
     {conflict && <Button title="Discard draft and load latest document" aria-label="Discard draft and load latest document" disabled={busy} onPress={() => { void loadLatest(); }} variant="ghost" tone="carolina" size="sm" cornerRadius={scale.radius.control} targetSize={scale.size.target} className={controlClass} />}

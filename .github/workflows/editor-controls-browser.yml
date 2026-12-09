@@ -33,8 +33,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      # NYC-Tron UI comes from the release tarball pinned in tooling/nyc-tron.json,
-      # with patches/@nyc-tron__ui@1.0.0-rc.2.patch applied; the fixtures bundle it
+      # The fixtures bundle the NYC-Tron v2 UI pinned in tooling/nyc-tron.json
       # from packages/editor-controls/node_modules with the gesture handler and Skia.
       - name: Install the Forge workspace
         working-directory: .

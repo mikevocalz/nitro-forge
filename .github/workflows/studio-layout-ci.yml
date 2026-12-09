@@ -167,8 +167,8 @@ jobs:
         run: |
           pnpm --filter @nitro-forge/studio-preview test
           pnpm --filter @nitro-forge/studio-preview test:engine
-      - name: Seven-engine browser bridge round trips
-        run: pnpm --filter @nitro-forge/studio-preview test:integration
+      - name: Seven-engine bridge and Quill writing round trips
+        run: pnpm --filter @nitro-forge/studio-preview test:integration --quill-browser
       - name: Upload the rendered production bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

@@ -16,15 +16,30 @@ on:
       - 'tooling/nyc-tron.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/forge-clean-consumer.yml'
+  workflow_call:
+    inputs:
+      engines:
+        description: Native engine selection and output
+        type: string
+        default: all
   workflow_dispatch:
+    inputs:
+      engines:
+        description: Native engine selection and output
+        type: choice
+        options:
+          - all
+          - quill
+        default: all
 permissions:
   contents: read
 concurrency:
-  group: forge-clean-consumer-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: forge-clean-consumer-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.engines || 'all' }}
   cancel-in-progress: true
 env:
   CI: '1'
   EXPO_NO_TELEMETRY: '1'
+  NF_ENGINES: ${{ inputs.engines || 'all' }}
 jobs:
   source:
     runs-on: ubuntu-latest
@@ -118,7 +133,39 @@ jobs:
           path: ${{ runner.temp }}/candidate
           retention-days: 14
           if-no-files-found: error
+      - name: Pack standalone Quill kit with the pinned offline WordCraft distribution
+        if: inputs.engines == 'quill'
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=$(node --input-type=module -e 'import { WORDCRAFT_RELEASE } from "./packages/quill/embedding/wordcraft-assets.mjs"; console.log(WORDCRAFT_RELEASE.url)')
+          curl --fail --location --retry 3 "$upstream" --output "$RUNNER_TEMP/wordcraft.zip"
+          node tooling/release/pack-quill-kit.mjs --ignition "$RUNNER_TEMP"/candidate/nitro-forge-ignition-*.tgz --wordcraft-zip "$RUNNER_TEMP/wordcraft.zip" --out "$RUNNER_TEMP/quill-kit"
+      - name: Install Quill in an external app and prepare the offline WordCraft editor
+        if: inputs.engines == 'quill'
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir quill-consumer
+          cd quill-consumer
+          npm init -y
+          cp -R ../quill-kit vendor-kit
+          node vendor-kit/install.mjs --wordcraft
+          node --input-type=module -e 'import {QuillDocument} from "@nitro-forge/quill"; if (!QuillDocument.open) throw Error("Missing Quill document API"); for (const e of ["editor","wordcraft","wordcraft/plugin"]) console.log(import.meta.resolve("@nitro-forge/quill/"+e));'
+          test -s vendor-kit/offline/index.html
+      - name: Verify the bundled WordCraft editor offline
+        if: inputs.engines == 'quill'
+        run: |
+          corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
+          node packages/quill/tests/wordcraft-offline-browser.mjs "$RUNNER_TEMP/quill-consumer/vendor-kit/offline/index.html"
+      - uses: actions/upload-artifact@v4
+        if: inputs.engines == 'quill'
+        with:
+          name: forge-quill-standalone-kit
+          path: ${{ runner.temp }}/quill-kit
+          retention-days: 14
+          if-no-files-found: error
   bundle:
+    if: inputs.engines != 'quill'
     needs: archives
     runs-on: ubuntu-latest
     timeout-minutes: 30

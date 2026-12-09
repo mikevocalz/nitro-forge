@@ -41,7 +41,7 @@ const message = (error: unknown) => error instanceof Error ? error.message : Str
 /** Opens a document and keeps a serializable view of its latest engine state. */
 export function useEditorDoc(
   open: (host: EngineHost) => Promise<{ handle: DocumentHandle }>,
-): EditorDoc {
+): EditorDoc & { doc: { handle: DocumentHandle } | null } {
   const storeRef = useRef<StoreApi<EditorState> | null>(null);
   if (!storeRef.current) {
     storeRef.current = createStore<EditorState>(() => ({ ready: false, state: null, error: null }));

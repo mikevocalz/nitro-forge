@@ -303,7 +303,7 @@ Source files (`packages/studio-workspace/src`): `text-editor.tsx`, `text-diff.ts
 
 #### Purpose
 
-A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic `replaceRange` edit through `apply` on Apply text or `flush()`. An outside edit during a draft raises a conflict and keeps the draft.
+A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic `replaceRange` edit through `apply` on Apply text or `flush()`. An outside edit during a draft raises a conflict and keeps the draft. In Write mode, the ribbon formats a text selection and the outline jumps to a heading. Preview applies pending edits and displays the document’s paragraph and inline formatting.
 
 #### Install
 
@@ -357,8 +357,8 @@ None authored; `ForgeIcon` always gets `reducedMotion`.
 
 #### A11y
 
-- TextInput `accessibilityLabel="Essay text"`.
-- Apply button `aria-label="Apply essay text"`; discard button `aria-label="Discard draft and load latest document"`.
+- TextInput `accessibilityLabel="Document text"`.
+- Apply button `aria-label="Apply document text"`; discard button `aria-label="Discard draft and load latest document"`.
 - Button target `scale.size.target`.
 - Android uses the `serif` font; other platforms Georgia.
 - Platforms in source: android

@@ -25,7 +25,7 @@ Nitro Forge editor controls (audio, timeline, spreadsheet, canvas, color, photo,
 - Package: `@nitro-forge/editor-controls`
 - Import: `import { formatOpacity, moveLayer, stepOpacity, validateLayers, type LayerRow } from '@nitro-forge/editor-controls/layers/layer-model';`
 - Peers: `@expo/ui`, `expo-linear-gradient`, `react`, `react-native`, `react-native-gesture-handler`, `react-native-skia`
-- Requires: `@nyc-tron/ui` from the release pinned in `tooling/nyc-tron.json`, with `patches/@nyc-tron__ui@1.0.0-rc.2.patch` adding 20 export-map entries rc.2 lacks (packages/editor-controls/README.md)
+- Requires: `@nyc-tron/ui` from the v2 integration packages pinned in `tooling/nyc-tron.json`
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
 - Files: `packages/editor-controls` in the repo; nothing is copied by shadcn

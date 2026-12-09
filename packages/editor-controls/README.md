@@ -41,30 +41,9 @@ Inside `src/`, NYC-Tron primitives are imported as
 `@nyc-tron/ui/components/<path>` and the package's own files by relative
 paths with `.ts`/`.tsx` extensions.
 
-## The rc.2 export bridge
+## NYC-Tron v2 exports
 
-NYC-Tron `v1.0.0-rc.2` still contains the old `forge/` files, but its export
-map lacks 20 subpaths that the controls import: the seven relocated helpers
-(`components/feedback/announce`, `components/forms/toggle-a11y`,
-`components/forms/SettingSwitch`, `components/gestures/canvas-gesture-relations`
-and the three `components/shell/precision*` files) and 13 general primitives
-(`components/gestures/*`, `components/local-store`, `components/useLocalStore`,
-`components/shell/useOwnedAction`, `components/styles`).
-
-`patches/@nyc-tron__ui@1.0.0-rc.2.patch`, applied through
-`patchedDependencies` in `pnpm-workspace.yaml` and
-`examples/native-cadence/pnpm-workspace.yaml`, adds those 20 entries. Each
-points at a `dist/` file that rc.2 already ships, the same module that rc.2's
-own shell loads, so the app holds one copy. The patch changes only
-`package.json` and only adds export entries. `tooling/verify-nyc-tron-pin.mjs`
-checks this: the patch must be for the pinned version, its file must exist and
-match the lockfile hash, it may add only whole export-map entries pointing
-into `dist/`, and each target must exist in the installed release.
-
-Delete the patch, both `patchedDependencies` entries and this section when
-`tooling/nyc-tron.json` moves to the next NYC-Tron release, which exports
-these subpaths itself. Then run `pnpm install` in the root and in
-`examples/native-cadence`.
+The pinned v2 integration packages export all gesture, form, feedback and shell helpers used here. Install the exact archives in `tooling/nyc-tron.json`.
 
 ## Types and compiler flags
 

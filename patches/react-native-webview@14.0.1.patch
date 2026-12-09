@@ -1,0 +1,72 @@
+diff --git a/Package.swift b/Package.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..9063b26ec9a577e3ba1e17f776e07762c5b7454e
+--- /dev/null
++++ b/Package.swift
+@@ -0,0 +1,41 @@
++// swift-tools-version: 6.0
++import PackageDescription
++
++// React Native stages this package below build/generated/autolinking/libs.
++let package = Package(
++    name: "ReactNativeWebView",
++    platforms: [.iOS("16.4")],
++    products: [.library(name: "ReactNativeWebView", targets: ["ReactNativeWebView"])],
++    dependencies: [
++        .package(name: "ReactNative", path: "../../../../xcframeworks"),
++        .package(name: "React-GeneratedCode", path: "../../../ios"),
++    ],
++    targets: [
++        .target(
++            name: "ReactNativeWebView",
++            dependencies: [
++                .product(name: "ReactHeaders", package: "ReactNative"),
++                .product(name: "ReactNativeHeaders", package: "ReactNative"),
++                .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"),
++                .product(name: "ReactAppHeaders", package: "React-GeneratedCode"),
++            ],
++            path: ".",
++            sources: ["apple"],
++            publicHeadersPath: "apple",
++            cSettings: [
++                .define("RCT_NEW_ARCH_ENABLED", to: "1"),
++                .headerSearchPath("."),
++                .unsafeFlags(["-include", "react-native-spm-prefix.h"]),
++            ],
++            cxxSettings: [
++                .define("RCT_NEW_ARCH_ENABLED", to: "1"),
++                .define("DEBUG", .when(configuration: .debug)),
++                .define("NDEBUG", .when(configuration: .release)),
++                .headerSearchPath("."),
++                .unsafeFlags(["-include", "react-native-spm-prefix.h"]),
++            ],
++            linkerSettings: [.linkedFramework("WebKit"), .linkedFramework("UIKit"), .linkedFramework("Foundation")]
++        ),
++    ],
++    cxxLanguageStandard: .cxx20
++)
+diff --git a/package.json b/package.json
+index 9e28315dd2cbcfce52737161a3995b7b86a7c417..f75ad09d3cf304b495988af45581bc132b3de8bc 100644
+--- a/package.json
++++ b/package.json
+@@ -12,7 +12,10 @@
+     "type": "git",
+     "url": "https://github.com/react-native-webview/react-native-webview.git"
+   },
++  "swiftpmConfig": { "name": "ReactNativeWebView" },
+   "files": [
++    "Package.swift",
++    "react-native-spm-prefix.h",
+     "android/src",
+     "android/build.gradle",
+     "android/gradle.properties",
+diff --git a/react-native-spm-prefix.h b/react-native-spm-prefix.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..858b5e4ff2dd9218e4f58f843f1d7c1e264137bd
+--- /dev/null
++++ b/react-native-spm-prefix.h
+@@ -0,0 +1,4 @@
++#ifdef __OBJC__
++#import <Foundation/Foundation.h>
++#import <UIKit/UIKit.h>
++#endif

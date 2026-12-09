@@ -176,6 +176,22 @@ Opening an engine this build left out fails with code `unsupported`, recoverable
 
 The selection reaches the native builds in one direction: the Expo config plugin option `engines` writes `nitroForge.engines` to `android/gradle.properties` and `ios/Podfile.properties.json` at prebuild. `scripts/build-android.sh` and `scripts/build-apple.sh` read `NF_ENGINES`, else that property under `NF_APP_ROOT`, else build all engines (`scripts/resolve-engines.cjs`). They record the list in `native/android/<abi>/engines.txt` and `native/ForgeRust.engines.txt`. On Android, `android/forge-engines.cmake` fails configure when the app needs an engine the archive does not link. iOS links a prebuilt XCFramework through SwiftPM, so there is no build-time check there; the plugin checks `engines` in the packaged `native/assets.json` when the archive records one. The podspec is discovery only and reads nothing.
 
+For a source build of the branded Word app, run Expo prebuild in
+`apps/example` with `FORGE_BRAND=quill`. The brand writes the Quill selection
+to both native projects. Run the following from the repository root on each
+platform’s build machine, then build the corresponding Expo native target.
+
+```sh
+NF_APP_ROOT="$PWD/apps/example" bash packages/ignition/scripts/build-apple.sh
+NF_APP_ROOT="$PWD/apps/example" bash packages/ignition/scripts/build-android.sh
+```
+
+For a separate Expo app, set the Ignition plugin entry to
+`["@nitro-forge/ignition", {"engines":["quill"]}]` and consume a matching
+native Ignition archive. Build that archive from source with `NF_ENGINES=quill`
+on both build scripts. A shared prebuilt archive containing all engines will
+still ship their binaries. The engine selection applies to the Rust archive.
+
 ## Native memory reporting
 
 `ForgeMediaCache` and `ForgeDocument` override Nitro's `HybridObject::getExternalMemorySize()` (a protected `noexcept` virtual in the pinned nightly) so Hermes sees their native bytes as GC pressure. Both read an atomic that the object's own queue refreshes after each operation, so the JS thread never waits on the cache or the Rust document.

@@ -33,12 +33,12 @@
 <div class="cols">
 <article class="sheet">
 <h1>Quill Text Editor</h1>
-<p class="lead">Writing surface: draft applied as one edit, conflict on outside change. Needs StudioUIProvider and a Quill document with apply and reload.</p><div class="strip" role="note"><strong>Prerequisite</strong><p>Needs StudioUIProvider. Install <code>studio-ui-provider</code> and <code>nyc-tron-host</code> first, then follow <a href="../install.html#step-7">install step 7</a>.</p></div>
+<p class="lead">Writing surface: draft applied as one edit, conflict on outside change. Needs StudioUIProvider and a Quill document with apply and reload.</p><div class="strip" role="note"><strong>Prerequisite</strong><p>Needs StudioUIProvider. Install <code>studio-ui-provider</code> and <code>nyc-tron-host</code> first, then follow <a href="../install.html#step-7">install step 7</a>.</p><p>Needs <code>@nitro-forge/editor-controls</code> first (<a href="../install.html#step-3">step 3</a>). shadcn cannot install it.</p><p>Needs <code>@nitro-forge/studio-layout</code> first (<a href="../install.html#step-3">step 3</a>). shadcn cannot install it.</p></div>
 <div class="block"><header><span>Install command</span><button type="button" class="btn" hidden data-copy="cmd-quill-text-editor" hidden>Copy</button></header><pre id="cmd-quill-text-editor">npx shadcn@4.23.0 add @nitro-forge/quill-text-editor</pre></div>
 <button type="button" class="btn copypage" id="copypage" hidden>Copy page</button><h2 id="purpose">Purpose</h2>
-<p>A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic <code>replaceRange</code> edit through <code>apply</code> on Apply text or <code>flush()</code>. An outside edit during a draft raises a conflict and keeps the draft.</p>
+<p>A writing surface for Quill documents, supplied through the stage slot. It keeps a local draft in a Zustand store and writes one atomic <code>replaceRange</code> edit through <code>apply</code> on Apply text or <code>flush()</code>. An outside edit during a draft raises a conflict and keeps the draft. In Write mode, the ribbon formats a text selection and the outline jumps to a heading. Preview applies pending edits and displays the document’s paragraph and inline formatting.</p>
 <h2 id="install">Install</h2>
-<ul><li>Package: <code>@nitro-forge/quill-text-editor</code> (registry item)</li><li>Import: <code>import { QuillTextEditor, type QuillTextEditorHandle } from '@/components/forge/index';</code></li><li>Peers: <code>react</code> &gt;=19, <code>react-native</code> &gt;=0.81, <code>zustand</code> 5.1.0</li><li>Requires: <code>@nitro-forge/studio-ui-provider</code>; <code>@nitro-forge/studio-theme</code>; <code>@nitro-forge/forge-directions</code>; <code>@nitro-forge/forge-icon</code>; Quill engine document supplying <code>apply</code> and <code>reload</code> (engine facade, deferred)</li><li>Command: <code>npx shadcn@4.23.0 add @nitro-forge/quill-text-editor</code></li><li>Installs: <code>zustand@5.1.0</code> (the CLI adds them when they are absent)</li><li>Files: <code>components/forge/text-editor.tsx</code>, <code>components/forge/text-diff.ts</code></li></ul>
+<ul><li>Package: <code>@nitro-forge/quill-text-editor</code> (registry item)</li><li>Import: <code>import { QuillTextEditor, type QuillTextEditorHandle } from '@/components/forge/index';</code></li><li>Peers: <code>react</code> &gt;=19, <code>react-native</code> &gt;=0.81, <code>zustand</code> 5.1.0</li><li>Requires: <code>@nitro-forge/studio-ui-provider</code>; <code>@nitro-forge/studio-theme</code>; <code>@nitro-forge/forge-directions</code>; <code>@nitro-forge/forge-document-stage</code>; <code>@nitro-forge/forge-icon</code>; <code>@nitro-forge/editor-controls</code> (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); <code>@nitro-forge/studio-layout</code> (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); Quill engine document supplying <code>apply</code> and <code>reload</code> (engine facade, deferred)</li><li>Command: <code>npx shadcn@4.23.0 add @nitro-forge/quill-text-editor</code></li><li>Installs: <code>zustand@5.1.0</code> (the CLI adds them when they are absent)</li><li>Files: <code>components/forge/text-editor.tsx</code>, <code>components/forge/text-diff.ts</code>, <code>components/forge/quill-selection.ts</code>, <code>components/forge/quill-format-toolbar.tsx</code></li></ul>
 <h2 id="props">Props</h2>
 <p>Extends: Ref handle <code>QuillTextEditorHandle</code>: <code>flush(): Promise&lt;void&gt;</code>, <code>isDirty(): boolean</code>.</p>
 <table><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Required</th><th scope="col">Description</th></tr></thead><tbody><tr><td data-l="Name">state</td><td data-l="Type"><code>unknown</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description">Quill <code>describe</code> data.</td></tr><tr><td data-l="Name">apply</td><td data-l="Type"><code>(op: string, payload?: unknown) =&gt; Promise&lt;unknown&gt;</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description">Engine command port.</td></tr><tr><td data-l="Name">reload</td><td data-l="Type"><code>() =&gt; Promise&lt;void&gt;</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description">Refresh host state after a write.</td></tr><tr><td data-l="Name">theme</td><td data-l="Type"><code>&quot;dark&quot; | &quot;light&quot;</code></td><td data-l="Default"><code>&quot;dark&quot;</code></td><td data-l="Required">no</td><td data-l="Description">Selects <code>workspaceThemes</code>.</td></tr><tr><td data-l="Name">density</td><td data-l="Type"><code>WorkspaceDensity</code></td><td data-l="Default"><code>&quot;standard&quot;</code></td><td data-l="Required">no</td><td data-l="Description">Chrome only; never manuscript type or page geometry.</td></tr><tr><td data-l="Name">documentTitle</td><td data-l="Type"><code>string</code></td><td data-l="Default">none</td><td data-l="Required">no</td><td data-l="Description">Declared in the interface; the file does not read it.</td></tr></tbody></table>
@@ -52,7 +52,7 @@
 <h3 id="motion">Motion</h3>
 <p>None authored; <code>ForgeIcon</code> always gets <code>reducedMotion</code>.</p>
 <h2 id="a11y">A11y</h2>
-<ul><li>TextInput <code>accessibilityLabel=&quot;Essay text&quot;</code>.</li><li>Apply button <code>aria-label=&quot;Apply essay text&quot;</code>; discard button <code>aria-label=&quot;Discard draft and load latest document&quot;</code>.</li><li>Button target <code>scale.size.target</code>.</li><li>Android uses the <code>serif</code> font; other platforms Georgia.</li><li>Review status: reviewed-fail, reviewed, failures found in the source read. Nothing was rendered, so no item is verified (decision 34).</li><li>Failing: N02 1.4.3: placeholder paperMuted #797F8D on #FFFEFC 3.98:1 in both schemes (text-editor.tsx:151)</li><li>Failing: N01 1.4.3: word count muted on stage mat 4.01:1 in light (text-editor.tsx:140)</li></ul>
+<ul><li>TextInput <code>accessibilityLabel=&quot;Document text&quot;</code>.</li><li>Apply button <code>aria-label=&quot;Apply document text&quot;</code>; discard button <code>aria-label=&quot;Discard draft and load latest document&quot;</code>.</li><li>Button target <code>scale.size.target</code>.</li><li>Android uses the <code>serif</code> font; other platforms Georgia.</li><li>Review status: reviewed-fail, reviewed, failures found in the source read. Nothing was rendered, so no item is verified (decision 34).</li><li>Failing: N02 1.4.3: placeholder paperMuted #797F8D on #FFFEFC 3.98:1 in both schemes (text-editor.tsx:151)</li><li>Failing: N01 1.4.3: word count muted on stage mat 4.01:1 in light (text-editor.tsx:140)</li></ul>
 <h2 id="example">Example</h2>
 <pre><code>import { useRef } from 'react';
 import { QuillTextEditor, type QuillTextEditorHandle } from '@/components/forge/index';
@@ -73,12 +73,12 @@ npx shadcn@4.23.0 add @nitro-forge/quill-text-editor</pre></div>
 <aside class="facts" aria-label="Facts"><h2>Facts</h2><dl>
 <dt>Needs StudioUIProvider</dt><dd>yes</dd>
 <dt>Needs ignition</dt><dd>no</dd>
-<dt>Needs studio-layout</dt><dd>no</dd>
+<dt>Needs studio-layout</dt><dd>yes, step 3</dd>
 <dt>Accessibility</dt><dd>reviewed-fail: source read, failures found</dd>
 <dt>Peers</dt><dd><code>react</code> &gt;=19, <code>react-native</code> &gt;=0.81, <code>zustand</code> 5.1.0</dd>
 <dt>Installs</dt><dd><code>zustand@5.1.0</code></dd>
-<dt>Source files</dt><dd class="mono">studio-workspace/src/text-editor.tsx<br>studio-workspace/src/text-diff.ts</dd>
-<dt>Generated from</dt><dd class="mono">fd7a8cd0</dd>
+<dt>Source files</dt><dd class="mono">studio-workspace/src/text-editor.tsx<br>studio-workspace/src/text-diff.ts<br>studio-workspace/src/quill-selection.ts<br>studio-workspace/src/quill-format-toolbar.tsx</dd>
+<dt>Generated from</dt><dd class="mono">818683dc</dd>
 </dl></aside>
 </div>
 </main>
@@ -86,7 +86,7 @@ npx shadcn@4.23.0 add @nitro-forge/quill-text-editor</pre></div>
 <footer class="status" role="contentinfo">
 <span>Registry: r/ built, 18 items, ref <code>master</code> (moving branch)</span>
 <span>Packages 0.1.0, no tag or tarball cut, npm not-used, distribution status NOT RUN</span>
-<span>Generated from inputs <code>fd7a8cd0</code></span>
+<span>Generated from inputs <code>818683dc</code></span>
 <span><a href="../../../llms.txt">llms.txt</a> <a href="../../../AGENTS.md">AGENTS.md</a></span>
 </footer>
 <script src="../site.js"></script>

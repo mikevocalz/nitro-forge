@@ -16,19 +16,32 @@ export const NITRO_V1_NAMES = [
   "react-native-nitro-modules", "nitro-core", "nitrogen",
 ];
 
+// These entry points run or generate Forge's v1 bindings. Keep them on v1 even
+// if someone removes a dependency or switches an entire manifest to 0.x.
+const requiredV1 = {
+  "apps/example/package.json": ["nitro-core", "react-native-nitro-modules"],
+  "examples/native-cadence/package.json": ["react-native-nitro-modules"],
+  "native/persona/nitro/package.json": ["nitro-core", "nitrogen"],
+  "packages/ignition/package.json": NITRO_V1_NAMES,
+};
+
 export function assertCoherentNitroV1(manifests, baseline) {
   assert.match(baseline, /^1\.0\.0-alpha\.nightly\.\d+\.g[0-9a-f]+$/,
     "Pin an exact published v1 nightly build, not a moving dist-tag");
   for (const { path, pkg } of manifests) {
+    const required = requiredV1[path] ?? [];
     const declared = [];
     for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
       for (const name of NITRO_V1_NAMES) {
         const version = pkg[section]?.[name];
         // Any specifier that can resolve to v1 (exact, ^1, ~1, >=1, v1, npm:...@1)
         // must be the exact baseline; a range would float to a newer nightly.
-        if (typeof version === "string" && /(^|[\s@^~=<>v])1\./.test(version))
+        if (typeof version === "string" && (required.includes(name) || /(^|[\s@^~=<>v])1\./.test(version)))
           declared.push({ name, version, section });
       }
+    }
+    for (const name of required) {
+      assert.ok(declared.some(pin => pin.name === name), `${path} must declare ${name}`);
     }
     for (const pin of declared) {
       assert.equal(pin.version, baseline,
@@ -52,7 +65,11 @@ export function newestV1Release(releases) {
 }
 
 async function localManifests() {
-  const files = [join(root, "package.json")];
+  const files = [
+    join(root, "package.json"),
+    join(root, "examples/native-cadence/package.json"),
+    join(root, "native/persona/nitro/package.json"),
+  ];
   const { readdir } = await import("node:fs/promises");
   for (const parent of ["apps", "packages"]) {
     for (const item of await readdir(join(root, parent), { withFileTypes: true })) {
