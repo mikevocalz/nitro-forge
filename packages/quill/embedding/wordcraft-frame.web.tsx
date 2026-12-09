@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { WordCraftInspector } from './wordcraft-inspector.web';
 import { wordCraftRibbonTabs } from './wordcraft-ribbon';
-import { Menu, Text, View } from '@nitro-forge/studio-workspace/ui';
+import { Button, Menu, Text, View } from '@nitro-forge/studio-workspace/ui';
 import { workspaceThemes, workspaceScale } from '@nitro-forge/studio-workspace/theme';
 
 // The WordCraft page API dispatches the same commands as the editor ribbon.
@@ -23,13 +24,13 @@ const documentTools = [
 ];
 
 /** The same-origin release runs its own file pickers, clipboard and download flows. */
-export function WordCraftFrame({ src, title, theme, leading, trailing, frameRef }: {
-  src: string; title: string; frameRef?: RefObject<HTMLIFrameElement | null>; theme: 'light' | 'dark'; leading?: ReactNode; trailing?: ReactNode;
+export function WordCraftFrame({ src, title, theme, leading, trailing }: {
+  src: string; title: string; theme: 'light' | 'dark'; leading?: ReactNode; trailing?: ReactNode;
 }) {
   const colors = workspaceThemes[theme];
-  const localFrame = useRef<HTMLIFrameElement>(null);
-  const frame = frameRef ?? localFrame;
+  const frame = useRef<HTMLIFrameElement>(null);
   const [compact, setCompact] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [error, setError] = useState('');
   const [loadCount, setLoadCount] = useState(0);
   const previousTheme = useRef(theme);
@@ -103,6 +104,9 @@ export function WordCraftFrame({ src, title, theme, leading, trailing, frameRef 
       {leading}
       <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text,
         fontSize: workspaceScale.type.body, fontWeight: '600' }}>{title}</Text>
+      {!compact && <Button title="Inspector" aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+        selected={inspectorOpen} size="sm" variant="ghost" cornerRadius={workspaceScale.radius.control}
+        onPress={() => setInspectorOpen(open => !open)} />}
       {trailing}
     </View>
     {compact && <View style={{ flexDirection: 'row', alignItems: 'center', gap: workspaceScale.space.element,
@@ -114,8 +118,11 @@ export function WordCraftFrame({ src, title, theme, leading, trailing, frameRef 
     </View>}
     {!!error && <Text accessibilityRole="alert" style={{ color: colors.error, backgroundColor: colors.raised,
       paddingHorizontal: workspaceScale.space.inset, paddingVertical: workspaceScale.space.stack }}>{error}</Text>}
+    <View style={{ flex: 1, minHeight: 0, minWidth: 0, flexDirection: 'row' }}>
     <iframe ref={frame} onLoad={() => setLoadCount(count => count + 1)} title="WordCraft document editor" src={src}
       allow="clipboard-read 'self'; clipboard-write 'self'; fullscreen 'self'"
-      style={{ flex: 1, display: 'block', width: '100%', minHeight: 0, border: 0, colorScheme: theme }} />
+      style={{ flex: 1, display: 'block', width: '100%', minWidth: 0, minHeight: 0, border: 0, colorScheme: theme }} />
+      {!compact && inspectorOpen && <WordCraftInspector key={src} frame={frame} colors={colors} />}
+    </View>
   </View>;
 }

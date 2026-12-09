@@ -79,7 +79,7 @@ function withForgeBrand(config, props = {}) {
     const assets = process.env.FORGE_WORDCRAFT_ASSETS;
     config = withWordCraft(config, assets ? { assets } : {
       async prepareAssets(destination) {
-        const { resolveWordCraftArchive } = require('../upstream/wordcraft-web.cjs');
+        const { resolveWordCraftArchive } = require('../../packages/quill/embedding/wordcraft-web-assets.cjs');
         const { prepareWordCraft } = await import('../../packages/quill/embedding/wordcraft-assets.mjs');
         prepareWordCraft(resolveWordCraftArchive(), destination);
       },

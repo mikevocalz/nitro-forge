@@ -13,6 +13,26 @@ function sha256(file) {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
+function resolveWordCraftArchive(zip = process.env.WORDCRAFT_WEB_ZIP) {
+  let archive = zip;
+  if (!archive) {
+    const cache = path.join(os.tmpdir(), 'nitro-forge-wordcraft', pin.sha256 + '.zip');
+    if (!fs.existsSync(cache) || sha256(cache) !== pin.sha256) {
+      fs.mkdirSync(path.dirname(cache), {recursive: true});
+      const download = fs.mkdtempSync(path.join(path.dirname(cache), 'download-'));
+      try {
+        const file = path.join(download, 'release.zip');
+        execFileSync('curl', ['--fail', '--location', '--silent', '--show-error', '--retry', '2', '--max-time', '180', pin.url, '--output', file], {stdio: 'inherit'});
+        assert.equal(sha256(file), pin.sha256, 'Unexpected WordCraft download checksum');
+        fs.renameSync(file, cache);
+      } finally { fs.rmSync(download, {recursive: true, force: true}); }
+    }
+    archive = cache;
+  }
+  assert.equal(sha256(archive), pin.sha256, 'Unexpected WordCraft archive checksum');
+  return path.resolve(archive);
+}
+
 function prepareWordCraftWeb(destination, zip = process.env.WORDCRAFT_WEB_ZIP) {
   const root = path.resolve(destination);
   const version = 'v' + pin.version + '-' + pin.sha256.slice(0, 12);
@@ -26,22 +46,7 @@ function prepareWordCraftWeb(destination, zip = process.env.WORDCRAFT_WEB_ZIP) {
   fs.mkdirSync(root, {recursive: true});
   const temp = fs.mkdtempSync(path.join(root, '.prepare-'));
   try {
-    let archive = zip;
-    if (!archive) {
-      const cache = path.join(os.tmpdir(), 'nitro-forge-wordcraft', pin.sha256 + '.zip');
-      if (!fs.existsSync(cache) || sha256(cache) !== pin.sha256) {
-        fs.mkdirSync(path.dirname(cache), {recursive: true});
-        const download = fs.mkdtempSync(path.join(path.dirname(cache), 'download-'));
-        try {
-          const file = path.join(download, 'release.zip');
-          execFileSync('curl', ['--fail', '--location', '--silent', '--show-error', '--retry', '2', '--max-time', '180', pin.url, '--output', file], {stdio: 'inherit'});
-          assert.equal(sha256(file), pin.sha256, 'Unexpected WordCraft download checksum');
-          fs.renameSync(file, cache);
-        } finally { fs.rmSync(download, {recursive: true, force: true}); }
-      }
-      archive = cache;
-    }
-    assert.equal(sha256(archive), pin.sha256, 'Unexpected WordCraft archive checksum');
+    const archive = resolveWordCraftArchive(zip);
     execFileSync('unzip', ['-q', path.resolve(archive), '-d', temp]);
     const unpacked = path.join(temp, 'wordcraft-web-' + pin.version);
     const html = fs.readFileSync(path.join(unpacked, 'index.html'), 'utf8');
@@ -57,7 +62,7 @@ function prepareWordCraftWeb(destination, zip = process.env.WORDCRAFT_WEB_ZIP) {
   } finally { fs.rmSync(temp, {recursive: true, force: true}); }
 }
 
-module.exports = { prepareWordCraftWeb };
+module.exports = { prepareWordCraftWeb, resolveWordCraftArchive };
 if (require.main === module) {
   const [destination, archive, ...extra] = process.argv.slice(2);
   assert.ok(destination && !extra.length, 'Usage: node wordcraft-web-assets.cjs <public/engines/wordcraft> [official-release.zip]');

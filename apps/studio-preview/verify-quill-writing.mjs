@@ -11,6 +11,21 @@ export async function verifyFullQuill(page, base) {
   assert.ok(runtime, 'Quill must open its packaged WordCraft editor');
   assert.equal(new URL(runtime.url()).origin, new URL(base).origin);
   await runtime.waitForFunction(() => typeof window.wordcraft?.execute === 'function', undefined, { timeout: 90_000 });
+  if (page.viewportSize()?.width < 800) {
+    await page.getByRole('button', { name: 'Ribbon tabs' }).click();
+    await page.getByRole('menuitem', { name: 'Review', exact: true }).click();
+    await runtime.waitForFunction(async () => {
+      const { ui } = await window.wordcraft.uiInspect({});
+      return ui.tab === 'Review' && !ui.backstage;
+    });
+    await runtime.evaluate(() => window.wordcraft.execute('file.new', {}));
+    await page.getByRole('button', { name: 'Document tools' }).click();
+    await page.getByRole('menuitem', { name: 'Insert table' }).click();
+    await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).dialogs.length > 0);
+    await frame.locator('#wordcraft_canvas').press('Enter');
+    await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
+      .some(block => block.type === 'table' && block.rows === 2 && block.cols === 5));
+  }
   const doc = await runtime.evaluate(async () => {
     const editor = window.wordcraft;
     await editor.execute('file.new', {});

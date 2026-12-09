@@ -49,4 +49,3 @@ async function installWordCraftResources(source, destination, prepareAssets) {
     rmSync(staging, { recursive: true, force: true });
   }
 }
-module.exports.installWordCraftResources = installWordCraftResources;
