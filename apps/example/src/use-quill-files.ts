@@ -79,5 +79,6 @@ export function useQuillFiles(
     if (name && format === 'nfd') savedRevision.current = snapshotRevision;
     if (name) return `Saved ${name}`;
   });
-  return { documentTitle, fileBusy, fileError, fileStatus, openFile, writeFile };
+  const hasUnsavedChanges = () => !!textEditor.current?.isDirty() || revision.current !== savedRevision.current;
+  return { documentTitle, fileBusy, fileError, fileStatus, openFile, writeFile, hasUnsavedChanges };
 }

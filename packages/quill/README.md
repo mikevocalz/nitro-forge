@@ -1,6 +1,6 @@
 # @nitro-forge/quill
 
-Embed a word processor in a React Native screen or use its Rust document engine directly. The editor supports text selection, formatting and manuscript preview. The engine also supports tables, comments, revision tracking and DOCX exchange.
+Embed a word processor in a React Native screen or use its Rust document engine directly. The NYC Tron editor supports text selection, formatting and manuscript preview. An optional offline WordCraft editor provides the upstream office interface in a native WebView. The engine also supports tables, comments, revision tracking and DOCX exchange.
 
 Quill is a v1 release candidate. For local use, build the kit below. [Release scope](../../docs/release/RELEASE_TRAIN.md) · [Release readiness](../../docs/release/v1-readiness.json)
 
@@ -14,11 +14,29 @@ node tooling/release/pack-quill-kit.mjs \
   --ignition /path/to/verified-quill-only-ignition.tgz
 ```
 
-Follow `INSTALL.md` in the output directory to install the matching local archives and peer dependencies in your app. The kit uses the NYC Tron v2 artifacts identified by the [Forge UI pin](../../tooling/nyc-tron.json). The native host uses `react-native-nitro-modules` and `nitro-core` at the same version, `1.0.0-alpha.nightly.138.g43e09c161101`. Rebuild the native application after installing Ignition. An Expo project needs a development build with Ignition linked.
+Copy the complete kit directory to `vendor/quill-kit` inside your app. From the app root run `node vendor/quill-kit/install.mjs`. Follow the included `INSTALL.md` to configure Metro and the supplied Uniwind stylesheet. The kit uses the NYC Tron v2 artifacts identified by the [Forge UI pin](../../tooling/nyc-tron.json). The native host uses `react-native-nitro-modules` and `nitro-core` at the same version, `1.0.0-alpha.nightly.138.g43e09c161101`. Rebuild the native application after installing Ignition. An Expo project needs a development build with Ignition linked.
 
 For a JavaScript-only kit, run `node tooling/release/pack-quill-kit.mjs --out /tmp/quill-js-kit --js-only`. Use a browser transport that connects the JavaScript editor to a running engine.
 
-## Embed the editor
+## Launch WordCraft in the branded Forge app
+
+The native Quill build opens the offline WordCraft canvas when its resource directory is supplied. The **Forge editor** button opens the native Quill document engine as a separate screen. **Open** sends the selected file directly to WordCraft. **Save copy** writes WordCraft's output bytes to a new file in the folder you choose, including when a file with the same name already exists.
+
+From the repository root, prepare the pinned upstream release once:
+
+```sh
+mkdir -p artifacts
+curl -fL https://github.com/storytold/wordcraft/releases/download/v0.20.2/wordcraft-web-0.20.2.zip -o artifacts/wordcraft-web-0.20.2.zip
+node packages/quill/embedding/wordcraft-assets.mjs artifacts/wordcraft-web-0.20.2.zip artifacts/wordcraft-offline
+export FORGE_WORDCRAFT_ASSETS="$PWD/artifacts/wordcraft-offline"
+export FORGE_BRAND=quill
+cd apps/example
+corepack pnpm exec expo prebuild
+```
+
+Build the resulting native app with the Forge Quill engine archives. Keep both environment variables set when bundling its JavaScript. The ordinary suite, other studio brands and the web preview use their regular editors. When switching brands in a previously generated native project, regenerate from a clean checkout so its old native resources are excluded.
+
+## Embed the NYC Tron editor
 
 The host opens and owns a `QuillDocument`. Pass it into the editor and flush pending text and formatting edits before an external save, export or undo. The editor observes changes from the document handle and supplies its own NYC Tron controls. A host with its own Studio UI bindings can pass the optional `components` prop.
 
@@ -54,6 +72,44 @@ export function WritingScreen({ doc, writeWordFile, onError }: Props) {
 ```
 
 `writeWordFile` sends the bytes to the host’s file destination. `doc.save()` returns an editable Forge snapshot. Close the document when the host finishes using it. See the document lifecycle below and the [native file integration](../../apps/example/src/quill-native-files.ts).
+
+## Embed the offline WordCraft editor
+
+The optional mobile component hosts the original WordCraft v0.20.2 WASM application. WordCraft owns the open office document and emits the original saved or exported file bytes. This path preserves WordCraft’s own format handling, ribbon and rendering. The separate NYC Tron editor above operates on `QuillDocument`. [Upstream release and notices](https://github.com/storytold/wordcraft/releases/tag/v0.20.2)
+
+1. Download `wordcraft-web-0.20.2.zip` from the upstream release. Add `--wordcraft-zip /path/to/wordcraft-web-0.20.2.zip` to the kit build command. To use WordCraft by itself, pass `--js-only` in place of the native Ignition archive. The packer checks the pinned release digest.
+2. Copy the kit into your app, then run `node vendor/quill-kit/install.mjs --wordcraft` from the app root. This installs `react-native-webview@14.0.1` and prepares `vendor/quill-kit/offline` with the editor and its notices. The installed app reads its packaged files offline.
+3. In an Expo app, add the following plugin entry to `expo.plugins`, run prebuild and rebuild the native app.
+
+```json
+["@nitro-forge/quill/wordcraft/plugin", { "assets": "./vendor/quill-kit/offline" }]
+```
+
+For a bare React Native app, copy the offline directory into `android/app/src/main/assets/ForgeWordCraft`. On iOS, copy it as `ForgeWordCraft.bundle` and add that bundle to the app target’s **Copy Bundle Resources** phase. Keep the complete directory including its licenses. Rebuild both targets after changing the assets.
+
+```tsx
+import { useRef } from "react";
+import {
+  WordCraftEditor, type WordCraftEditorHandle,
+  type WordCraftFile, type WordCraftWrite,
+} from "@nitro-forge/quill/wordcraft";
+
+type OfficeProps = {
+  initialFile: WordCraftFile;
+  persist: (output: WordCraftWrite) => Promise<void>;
+  setUnsaved: (unsaved: boolean) => void;
+  report: (error: Error) => void;
+};
+
+export function OfficeScreen({ initialFile, persist, setUnsaved, report }: OfficeProps) {
+  const editor = useRef<WordCraftEditorHandle>(null);
+  return <WordCraftEditor ref={editor}
+    onReady={() => { void editor.current?.open(initialFile).catch(report); }}
+    onWriteFile={persist} onDirtyChange={setUnsaved} onError={report} />;
+}
+```
+
+Open a file with its original filename and bytes. `open()` resolves when WordCraft queues those bytes for intake. Use the editor’s File menu to save or export. A host toolbar can call `requestSave()`, which resolves when the editor dispatches Save. The host must resolve `onWriteFile` only after it has stored the output. `saveAs: true` establishes a new document filename. With `saveAs: false`, save to the opened file when names match and treat other filenames as export copies. Present write failures through `onError` and call `retrySave()` when storage is available again. Keep the editor mounted while `isDirty()` returns true or `onDirtyChange` reports pending changes.
 
 ## Use the headless API
 
@@ -100,18 +156,18 @@ The [example test](tests/readme-example.e2e.test.ts) runs the same operations ag
 | `@nitro-forge/quill/transfer` | DOCX import and export formats for the file import/export sheet. |
 | `@nitro-forge/quill/editor` | `QuillEditor`, its props and its ref type. React Native applications can mount it without the Forge studio shell. |
 
-The root, office-cluster and transfer entry points remain headless.
+The root, office-cluster and transfer entry points remain headless. Kits built with the WordCraft archive also export `@nitro-forge/quill/wordcraft` and its Expo asset plugin.
 
 ## WordCraft comparison
 
-The comparison uses WordCraft v0.17.0’s documented workflows. The iPad project distributes its own wrapper and Home Screen app. The native acceptance checks below require a physical device. [WordCraft feature tour](https://github.com/storytold/wordcraft/blob/v0.17.0/README.md#what-works-today) · [Craft launcher](https://craftapp.org/) · [iPad releases](https://github.com/Milanista86/craft-ipad-apps/releases)
+This matrix compares the NYC Tron Quill editor and Rust SDK with the WordCraft v0.17.0 workflows linked by the Craft launcher. The optional v0.20.2 WebView above embeds WordCraft itself. The iPad project distributes its own wrapper and Home Screen app. The native acceptance checks below require a physical device. [WordCraft feature tour](https://github.com/storytold/wordcraft/blob/v0.17.0/README.md#what-works-today) · [Craft launcher](https://craftapp.org/) · [iPad releases](https://github.com/Milanista86/craft-ipad-apps/releases)
 
 | Workflow | Quill today | Gap to the reference |
 | --- | --- | --- |
-| Write and format | Edit text, count words, select across paragraphs, toggle bold, italic, underline or strike, and inspect the formatted preview. The outline can jump to existing headings. [Editor](../studio-workspace/src/text-editor.tsx) | In-place rich editing, a visible font and styles gallery, and a find/replace panel. The engine already supports named styles and text search. |
-| Open and save | The native example opens DOCX and NFD, saves editable NFD copies and exports DOCX to a chosen folder. The web preview supports downloads. [Native host](../../apps/example/src/use-quill-files.ts) · [Transfer test](tests/transfer.e2e.test.ts) | Verify the picker and files on physical iPad and Android. Quill’s DOCX writer rejects table, TOC and bibliography blocks. DOCX import omits Word comments, revisions, notes and section settings. Keep NFD for an editable source. |
+| Write and format | Edit text, count words, select across paragraphs, toggle bold, italic, underline or strike, and inspect the formatted preview. The paragraph selector applies headings, quotes and lists. The outline jumps to headings. [Editor](../studio-workspace/src/text-editor.tsx) | In-place rich editing, a visible font and styles gallery, and a find/replace panel. The engine already supports named styles and text search. |
+| Open and save | The native example opens DOCX and NFD, saves editable NFD copies and exports DOCX to a chosen folder. The web preview supports downloads. [Native host](../../apps/example/src/use-quill-files.ts) · [Transfer test](tests/transfer.e2e.test.ts) | Verify the picker and files on physical iPad and Android. Quill exchanges rectangular unmerged text tables, including multiple paragraphs per cell and supported inline formatting. Merged tables, TOC and bibliography fields still reject on export. Table appearance and column widths are not retained. DOCX import omits Word comments, revisions, notes and section settings. Keep NFD for an editable source. |
 | Page layout and navigation | The engine paginates with section settings and renders pages to RGBA. The editor shows a flowing manuscript preview. [Section rendering tests](tests/render-page-sections.e2e.test.ts) | Connect print-layout pages, rulers, zoom and print/PDF export to the writing surface. |
-| Tables, lists and objects | The SDK can edit table cells, merge cells and configure lists. [Engine integration tests](tests/e2e.test.ts) · [List tests](tests/list-markers.test.ts) | Provide in-document table and list controls, picture placement and text wrapping. |
+| Tables, lists and objects | The SDK can edit table cells, merge cells and configure lists. [Engine integration tests](tests/e2e.test.ts) · [List tests](tests/list-markers.test.ts) | Provide in-document table editing, multilevel list settings, picture placement and text wrapping. |
 | Review, references and mailings | SDK commands support comments, revision acceptance/rejection, footnotes, citations and merge records. [Review and reference tests](tests/e2e.test.ts) · [Merge tests](tests/mail-merge.test.ts) | Expose review and reference panes and a mail merge workflow in the editor. |
 | Start a document and exchange files | The Quill app opens an untitled document. Its transfer formats are NFD and DOCX. [Formats](src/transfer.ts) | Add recent documents, templates and the broader file formats users can open in WordCraft, including ODT and RTF. |
 
@@ -129,6 +185,12 @@ node --experimental-strip-types --test packages/studio-workspace/src/quill-selec
 ```
 
 The Rust and TypeScript suites exercise the engine, adapters and file-model behavior. The [native Quill brand](../../apps/example/brands/quill.json) selects the standalone app with `FORGE_BRAND=quill`. Its on-device save/open check should include writing a draft, exporting DOCX, reopening the file and comparing the text and supported styles.
+
+## Upstream updates
+
+Forge's ArtCraft observer tracks changes on WordCraft's main branch. The separate [embedded release workflow](../../.github/workflows/wordcraft-embedded-release.yml) checks the official stable web distribution daily. A new release must pass a pinned-archive check and an offline DOCX save/reopen in a fresh browser session before the workflow produces the update kit and proposes a change to [the shipped version](embedding/wordcraft-release.json). If GitHub blocks automatic PR creation, the run retains the verified pin and kit for review.
+
+Apps adopt the tested kit by updating their bundled resources and rebuilding. Native Quill uses its own Rust document model. An upstream WordCraft feature reaches that engine through a separate implementation and compatibility tests.
 
 ## Reference
 

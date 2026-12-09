@@ -95,78 +95,84 @@ fn build_document_with_numbering(
 }
 
 fn write_paragraph(s: &mut String, b: &Block, numbering: Option<(u64, u8)>) {
-        s.push_str("<w:p>");
-        if pstyle(b.kind).is_some() || numbering.is_some() {
-            s.push_str("<w:pPr>");
-        }
-        if let Some(st) = pstyle(b.kind) {
-            s.push_str("<w:pStyle w:val=\"");
-            s.push_str(st);
-            s.push_str("\"/>");
-        }
-        if let Some((id, level)) = numbering {
-            s.push_str(&format!(
-                "<w:numPr><w:ilvl w:val=\"{level}\"/><w:numId w:val=\"{id}\"/></w:numPr>"
+    s.push_str("<w:p>");
+    if pstyle(b.kind).is_some() || numbering.is_some() {
+        s.push_str("<w:pPr>");
+    }
+    if let Some(st) = pstyle(b.kind) {
+        s.push_str("<w:pStyle w:val=\"");
+        s.push_str(st);
+        s.push_str("\"/>");
+    }
+    if let Some((id, level)) = numbering {
+        s.push_str(&format!(
+            "<w:numPr><w:ilvl w:val=\"{level}\"/><w:numId w:val=\"{id}\"/></w:numPr>"
+        ));
+    }
+    if pstyle(b.kind).is_some() || numbering.is_some() {
+        s.push_str("</w:pPr>");
+    }
+    for inl in &b.inlines {
+        s.push_str("<w:r>");
+        let mut pr = String::new();
+        if let Some(highlight) = &inl.style.highlight {
+            pr.push_str(&format!(
+                "<w:shd w:val=\"clear\" w:fill=\"{}\"/>",
+                &highlight[1..]
             ));
         }
-        if pstyle(b.kind).is_some() || numbering.is_some() {
-            s.push_str("</w:pPr>");
+        if let Some(size) = inl.style.font_size {
+            let half_points = (size * 2.0) as u32;
+            pr.push_str(&format!(
+                "<w:sz w:val=\"{half_points}\"/><w:szCs w:val=\"{half_points}\"/>"
+            ));
         }
-        for inl in &b.inlines {
-            s.push_str("<w:r>");
-            let mut pr = String::new();
-            if let Some(highlight) = &inl.style.highlight {
-                pr.push_str(&format!(
-                    "<w:shd w:val=\"clear\" w:fill=\"{}\"/>",
-                    &highlight[1..]
-                ));
-            }
-            if let Some(size) = inl.style.font_size {
-                let half_points = (size * 2.0) as u32;
-                pr.push_str(&format!(
-                    "<w:sz w:val=\"{half_points}\"/><w:szCs w:val=\"{half_points}\"/>"
-                ));
-            }
-            if let Some(family) = &inl.style.font_family {
-                let value = esc(family);
-                pr.push_str(&format!(
-                    "<w:rFonts w:ascii=\"{value}\" w:hAnsi=\"{value}\"/>"
-                ));
-            }
-            if inl.style.bold {
-                pr.push_str("<w:b/>");
-            }
-            if inl.style.italic {
-                pr.push_str("<w:i/>");
-            }
-            if inl.style.underline {
-                pr.push_str(r#"<w:u w:val="single"/>"#);
-            }
-            if inl.style.strike {
-                pr.push_str("<w:strike/>");
-            }
-            if let Some(c) = &inl.style.color {
-                pr.push_str("<w:color w:val=\"");
-                pr.push_str(c.trim_start_matches('#'));
-                pr.push_str("\"/>");
-            }
-            if !pr.is_empty() {
-                s.push_str("<w:rPr>");
-                s.push_str(&pr);
-                s.push_str("</w:rPr>");
-            }
-            s.push_str(r#"<w:t xml:space="preserve">"#);
-            s.push_str(&esc(&inl.text));
-            s.push_str("</w:t></w:r>");
+        if let Some(family) = &inl.style.font_family {
+            let value = esc(family);
+            pr.push_str(&format!(
+                "<w:rFonts w:ascii=\"{value}\" w:hAnsi=\"{value}\"/>"
+            ));
         }
-        s.push_str("</w:p>");
+        if inl.style.bold {
+            pr.push_str("<w:b/>");
+        }
+        if inl.style.italic {
+            pr.push_str("<w:i/>");
+        }
+        if inl.style.underline {
+            pr.push_str(r#"<w:u w:val="single"/>"#);
+        }
+        if inl.style.strike {
+            pr.push_str("<w:strike/>");
+        }
+        if let Some(c) = &inl.style.color {
+            pr.push_str("<w:color w:val=\"");
+            pr.push_str(c.trim_start_matches('#'));
+            pr.push_str("\"/>");
+        }
+        if !pr.is_empty() {
+            s.push_str("<w:rPr>");
+            s.push_str(&pr);
+            s.push_str("</w:rPr>");
+        }
+        s.push_str(r#"<w:t xml:space="preserve">"#);
+        s.push_str(&esc(&inl.text));
+        s.push_str("</w:t></w:r>");
+    }
+    s.push_str("</w:p>");
 }
 
 /// Serialize `blocks` to a minimal valid .docx (ZIP bytes).
 pub fn export_docx(blocks: &[Block]) -> Result<Vec<u8>, EngineError> {
     crate::tables::validate_tables(blocks)?;
-    if blocks.iter().filter_map(|b| b.table.as_ref()).any(|t| !t.merges.is_empty()) {
-        return Err(EngineError::unsupported("DOCX merged tables are unsupported"));
+    if blocks
+        .iter()
+        .filter_map(|b| b.table.as_ref())
+        .any(|t| !t.merges.is_empty())
+    {
+        return Err(EngineError::unsupported(
+            "DOCX merged tables are unsupported",
+        ));
     }
     for inline in crate::all_blocks(blocks).flat_map(|block| &block.inlines) {
         if let Some(value) = &inline.style.highlight {
@@ -338,60 +344,131 @@ struct TableReader {
     depth: usize,
     table: tables::Table,
     row_cells: usize,
+    in_row: bool,
     in_cell: bool,
     grid_cols: usize,
+    in_grid: bool,
+    saw_grid: bool,
 }
 
 impl TableReader {
     fn new() -> Self {
         Self {
             depth: 0,
-            table: tables::Table { rows: 0, cols: 0, cells: Vec::new(), merges: Vec::new() },
+            table: tables::Table {
+                rows: 0,
+                cols: 0,
+                cells: Vec::new(),
+                merges: Vec::new(),
+            },
             row_cells: 0,
+            in_row: false,
             in_cell: false,
             grid_cols: 0,
+            in_grid: false,
+            saw_grid: false,
         }
     }
 
     // Depth is relative to the open w:tbl; its direct children are at zero.
     fn start(&mut self, name: &[u8], e: &BytesStart<'_>, empty: bool) -> Result<(), EngineError> {
         match name {
-            b"tbl" | b"hMerge" | b"vMerge" => return Err(EngineError::unsupported("nested or merged DOCX table")),
-            b"gridSpan" if attr_val(e, b"val").as_deref() != Some("1") => return Err(EngineError::unsupported("DOCX table column spans are unsupported")),
-            b"gridBefore" | b"gridAfter" if attr_val(e, b"val").as_deref() != Some("0") => return Err(EngineError::unsupported("DOCX table rows must cover the complete grid")),
+            b"tbl" | b"hMerge" | b"vMerge" => {
+                return Err(EngineError::unsupported("nested or merged DOCX table"))
+            }
+            b"gridSpan" if attr_val(e, b"val").as_deref() != Some("1") => {
+                return Err(EngineError::unsupported(
+                    "DOCX table column spans are unsupported",
+                ))
+            }
+            b"gridBefore" | b"gridAfter" if attr_val(e, b"val").as_deref() != Some("0") => {
+                return Err(EngineError::unsupported(
+                    "DOCX table rows must cover the complete grid",
+                ))
+            }
+            b"tblGrid" => {
+                if self.depth != 0 || self.saw_grid || self.table.rows != 0 {
+                    return Err(EngineError::validation("invalid DOCX table grid"));
+                }
+                self.saw_grid = true;
+                self.in_grid = !empty;
+            }
             b"gridCol" => {
+                if !self.in_grid || self.depth != 1 {
+                    return Err(EngineError::validation(
+                        "grid column outside DOCX table grid",
+                    ));
+                }
                 self.grid_cols += 1;
-                if self.grid_cols > tables::TABLE_COLS_MAX { return Err(EngineError::validation("DOCX table exceeds column limit")); }
+                if self.grid_cols > tables::TABLE_COLS_MAX {
+                    return Err(EngineError::validation("DOCX table exceeds column limit"));
+                }
             }
             b"tr" => {
-                if self.depth != 0 || empty || self.table.rows == tables::TABLE_ROWS_MAX { return Err(EngineError::validation("invalid DOCX table row")); }
+                if self.depth != 0 || empty || self.table.rows == tables::TABLE_ROWS_MAX {
+                    return Err(EngineError::validation("invalid DOCX table row"));
+                }
+                self.in_row = true;
                 self.row_cells = 0;
                 self.table.rows += 1;
             }
             b"tc" => {
-                if self.depth != 1 || self.table.rows == 0 || empty || self.row_cells == tables::TABLE_COLS_MAX { return Err(EngineError::validation("invalid DOCX table cell")); }
+                if self.depth != 1
+                    || !self.in_row
+                    || empty
+                    || self.row_cells == tables::TABLE_COLS_MAX
+                {
+                    return Err(EngineError::validation("invalid DOCX table cell"));
+                }
                 self.row_cells += 1;
                 self.in_cell = true;
-                self.table.cells.push(tables::TableCell { blocks: Vec::new() });
+                self.table
+                    .cells
+                    .push(tables::TableCell { blocks: Vec::new() });
             }
-            b"p" if !self.in_cell || self.depth != 2 => return Err(EngineError::unsupported("DOCX cell paragraphs must be direct children")),
-            b"numPr" | b"drawing" | b"pict" | b"object" | b"fldSimple" | b"fldChar" | b"sdt" | b"altChunk" | b"ins" | b"del" | b"br" | b"tab" | b"cr" | b"sym" | b"hyperlink" | b"txbxContent" => return Err(EngineError::unsupported("unsupported content in DOCX table cell")),
+            b"p" if !self.in_cell || self.depth != 2 => {
+                return Err(EngineError::unsupported(
+                    "DOCX cell paragraphs must be direct children",
+                ))
+            }
+            b"numPr" | b"drawing" | b"pict" | b"object" | b"fldSimple" | b"fldChar" | b"sdt"
+            | b"altChunk" | b"ins" | b"del" | b"br" | b"tab" | b"cr" | b"sym" | b"hyperlink"
+            | b"txbxContent" => {
+                return Err(EngineError::unsupported(
+                    "unsupported content in DOCX table cell",
+                ))
+            }
             _ => {}
         }
-        if !empty { self.depth += 1; }
+        if !empty {
+            self.depth += 1;
+        }
         Ok(())
     }
 
     fn end(&mut self, name: &[u8]) -> Result<(), EngineError> {
         self.depth -= 1;
         match name {
+            b"tblGrid" => self.in_grid = false,
             b"tc" => {
-                if self.table.cells.last().is_none_or(|cell| cell.blocks.is_empty()) { return Err(EngineError::validation("empty DOCX cell needs a paragraph")); }
+                if self
+                    .table
+                    .cells
+                    .last()
+                    .is_none_or(|cell| cell.blocks.is_empty())
+                {
+                    return Err(EngineError::validation("empty DOCX cell needs a paragraph"));
+                }
                 self.in_cell = false;
             }
             b"tr" => {
-                if self.row_cells == 0 || (self.table.cols != 0 && self.row_cells != self.table.cols) { return Err(EngineError::unsupported("DOCX table must be rectangular")); }
+                if self.row_cells == 0
+                    || (self.table.cols != 0 && self.row_cells != self.table.cols)
+                {
+                    return Err(EngineError::unsupported("DOCX table must be rectangular"));
+                }
                 self.table.cols = self.row_cells;
+                self.in_row = false;
             }
             _ => {}
         }
@@ -399,11 +476,26 @@ impl TableReader {
     }
 }
 
-fn push_paragraph(blocks: &mut Vec<Block>, table: &mut Option<TableReader>, paragraph: Block, cell_count: &mut usize) -> Result<(), EngineError> {
+fn push_paragraph(
+    blocks: &mut Vec<Block>,
+    table: &mut Option<TableReader>,
+    paragraph: Block,
+    cell_count: &mut usize,
+) -> Result<(), EngineError> {
     if let Some(reader) = table {
-        let cell = reader.table.cells.last_mut().filter(|_| reader.in_cell).ok_or_else(|| EngineError::validation("paragraph outside DOCX table cell"))?;
-        if paragraph.kind != BlockKind::Para || cell.blocks.len() == tables::CELL_BLOCKS_MAX || *cell_count == tables::CELL_BLOCKS_TOTAL_MAX {
-            return Err(EngineError::validation("unsupported cell paragraph or cell paragraph limit exceeded"));
+        let cell = reader
+            .table
+            .cells
+            .last_mut()
+            .filter(|_| reader.in_cell)
+            .ok_or_else(|| EngineError::validation("paragraph outside DOCX table cell"))?;
+        if paragraph.kind != BlockKind::Para
+            || cell.blocks.len() == tables::CELL_BLOCKS_MAX
+            || *cell_count == tables::CELL_BLOCKS_TOTAL_MAX
+        {
+            return Err(EngineError::validation(
+                "unsupported cell paragraph or cell paragraph limit exceeded",
+            ));
         }
         cell.blocks.push(paragraph);
         *cell_count += 1;
@@ -497,8 +589,12 @@ fn parse_document_with_numbering(
                 let name = local_name(q.as_ref());
                 if name == b"tbl" {
                     let finished = table.take().unwrap();
-                    if finished.table.rows == 0 || (finished.grid_cols != 0 && finished.grid_cols != finished.table.cols) {
-                        return Err(EngineError::validation("DOCX table grid disagrees with its rows"));
+                    if finished.table.rows == 0
+                        || (finished.saw_grid && finished.grid_cols != finished.table.cols)
+                    {
+                        return Err(EngineError::validation(
+                            "DOCX table grid disagrees with its rows",
+                        ));
                     }
                     let mut block = Block::empty(BlockKind::Table);
                     block.table = Some(finished.table);
@@ -507,7 +603,9 @@ fn parse_document_with_numbering(
                 }
                 table.as_mut().unwrap().end(name)?;
             }
-            Ok(Event::Eof) if table.is_some() => return Err(EngineError::serialization("unterminated DOCX table")),
+            Ok(Event::Eof) if table.is_some() => {
+                return Err(EngineError::serialization("unterminated DOCX table"))
+            }
             _ => {}
         }
         if let Ok(Event::Start(e) | Event::Empty(e)) = &event {
@@ -644,16 +742,21 @@ fn parse_document_with_numbering(
             Ok(Event::Empty(e)) => match local_name(e.name().as_ref()) {
                 b"p" => {
                     // self-contained empty paragraph
-                    push_paragraph(&mut blocks, &mut table, Block {
-                        kind: BlockKind::Para,
-                        list: None,
-                        style_id: None,
-                        table: None,
-                        toc: None,
-                        bibliography: None,
-                        format: None,
-                        inlines: Vec::new(),
-                    }, &mut cell_count)?;
+                    push_paragraph(
+                        &mut blocks,
+                        &mut table,
+                        Block {
+                            kind: BlockKind::Para,
+                            list: None,
+                            style_id: None,
+                            table: None,
+                            toc: None,
+                            bibliography: None,
+                            format: None,
+                            inlines: Vec::new(),
+                        },
+                        &mut cell_count,
+                    )?;
                 }
                 b"numPr" if in_p && !in_r => {
                     return Err(EngineError::unsupported(
@@ -776,16 +879,21 @@ fn parse_document_with_numbering(
                         } else {
                             None
                         };
-                        push_paragraph(&mut blocks, &mut table, Block {
-                            kind,
-                            list,
-                            style_id: None,
-                            table: None,
-                            toc: None,
-                            bibliography: None,
-                            format: None,
-                            inlines: normalize_inlines(std::mem::take(&mut inlines)),
-                        }, &mut cell_count)?;
+                        push_paragraph(
+                            &mut blocks,
+                            &mut table,
+                            Block {
+                                kind,
+                                list,
+                                style_id: None,
+                                table: None,
+                                toc: None,
+                                bibliography: None,
+                                format: None,
+                                inlines: normalize_inlines(std::mem::take(&mut inlines)),
+                            },
+                            &mut cell_count,
+                        )?;
                     }
                     _ => {}
                 }
@@ -902,6 +1010,50 @@ pub fn import_docx(bytes: &[u8]) -> Result<Vec<Block>, EngineError> {
 }
 
 #[cfg(test)]
+mod table_tests {
+    use super::*;
+
+    #[test]
+    fn preserves_external_cell_paragraphs_runs_grid_and_block_order() {
+        let xml = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+          <w:p/><w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr>
+          <w:tblGrid><w:gridCol w:w="4300"/><w:gridCol w:w="2800"/></w:tblGrid>
+          <w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4300"/></w:tcPr>
+          <w:p><w:r><w:rPr><w:i/></w:rPr><w:t>Budget &amp; tax</w:t></w:r></w:p><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl>
+          <w:p><w:r><w:t>After</w:t></w:r></w:p></w:body></w:document>"#;
+        let blocks = parse_document(xml).unwrap();
+        assert_eq!(blocks.len(), 3);
+        let table = blocks[1].table.as_ref().unwrap();
+        assert_eq!((table.rows, table.cols), (1, 2));
+        assert_eq!(table.cells[0].blocks.len(), 2);
+        let run = &table.cells[0].blocks[0].inlines[0];
+        assert_eq!(run.text, "Budget & tax");
+        assert!(run.style.italic);
+        assert_eq!(blocks[2].inlines[0].text, "After");
+        assert_eq!(import_docx(&export_docx(&blocks).unwrap()).unwrap(), blocks);
+    }
+
+    #[test]
+    fn unsupported_table_shapes_and_cell_content_fail_closed() {
+        for content in [
+            "<w:tr><w:tc><w:p/><w:tbl/></w:tc></w:tr>",
+            "<w:tr><w:tc><w:tcPr><w:vMerge/></w:tcPr><w:p/></w:tc></w:tr>",
+            "<w:tr><w:tc><w:tcPr><w:gridSpan w:val=\"2\"/></w:tcPr><w:p/></w:tc></w:tr>",
+            "<w:tr><w:trPr><w:gridBefore w:val=\"1\"/></w:trPr><w:tc><w:p/></w:tc></w:tr>",
+            "<w:tr><w:tc><w:p/></w:tc></w:tr><w:tr><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr>",
+            "<w:tr><w:tc/></w:tr>",
+            "<w:tblGrid><w:gridCol/><w:gridCol/></w:tblGrid><w:tr><w:tc><w:p/></w:tc></w:tr>",
+            "<w:tr><w:tc><w:p><w:r><w:drawing/></w:r></w:p></w:tc></w:tr>",
+        ] {
+            assert!(
+                parse_document(&format!("<w:tbl>{content}</w:tbl>")).is_err(),
+                "{content}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
 mod font_size_tests {
     use super::*;
 
@@ -981,7 +1133,10 @@ mod reference_tests {
         let xml = "<w:document xmlns:w=\"urn:test\"><w:body><w:p><w:r><w:rPr><w:rFonts w:ascii=\"A&amp;B\"/></w:rPr><w:t>R&amp;D &lt;3&gt; &#x263A;&#65;</w:t></w:r></w:p></w:body></w:document>";
         let blocks = parse_document(xml).unwrap();
         assert_eq!(blocks[0].inlines[0].text, "R&D <3> \u{263A}A");
-        assert_eq!(blocks[0].inlines[0].style.font_family.as_deref(), Some("A&B"));
+        assert_eq!(
+            blocks[0].inlines[0].style.font_family.as_deref(),
+            Some("A&B")
+        );
     }
 
     #[test]

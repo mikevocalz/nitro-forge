@@ -69,6 +69,11 @@ function withForgeBrand(config, props = {}) {
     withEngineProperties(config, engines, config.platforms ?? ['ios', 'android']);
   }
 
+  if (props.allowWordCraft && brand.engine === 'quill' && process.env.FORGE_WORDCRAFT_ASSETS) {
+    const withWordCraft = require('../../packages/quill/embedding/wordcraft-plugin.cjs');
+    config = withWordCraft(config, { assets: process.env.FORGE_WORDCRAFT_ASSETS });
+  }
+
   const { withInfoPlist, withStringsXml, AndroidConfig } = configPlugins(projectRoot);
   // The launcher shows the short name. Apple documents CFBundleName as a short
   // name of up to 15 characters, so it takes the short name too. The full

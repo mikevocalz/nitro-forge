@@ -3595,12 +3595,7 @@ impl QuillEngine {
         cmd: &Command,
         ctx: Option<&TaskContext>,
     ) -> Result<CommandResult, EngineError> {
-        if self.blocks.iter().any(|b| {
-            matches!(
-                b.kind,
-                BlockKind::Toc | BlockKind::Bibliography
-            )
-        }) {
+        if self.blocks.iter().any(|b| matches!(b.kind, BlockKind::Toc | BlockKind::Bibliography)) {
             return Err(EngineError::validation(
                 "DOCX export does not support field blocks yet",
             ));

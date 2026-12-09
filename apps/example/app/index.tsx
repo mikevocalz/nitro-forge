@@ -6,7 +6,7 @@ import { ForgeIcon } from '@nitro-forge/icons/native';
 import { workspaceThemes, workspaceScale as scale } from '@nitro-forge/studio-workspace/theme';
 import { APP_MANIFESTS } from '@nitro-forge/studio-workspace/apps';
 import type { Studio } from '@nitro-forge/studio-layout';
-import { brand, surfaces } from '../src/brand';
+import { brand, surfaces, wordCraftBundled } from '../src/brand';
 
 const APPS = (Object.keys(APP_MANIFESTS) as Studio[]).map(id => ({
   id, name: id[0]!.toUpperCase() + id.slice(1), ...APP_MANIFESTS[id],
@@ -14,6 +14,7 @@ const APPS = (Object.keys(APP_MANIFESTS) as Studio[]).map(id => ({
 
 export default function Home() {
   // A single-studio build opens its studio directly; only the suite lists apps.
+  if (wordCraftBundled) return <Redirect href="/wordcraft" />;
   if (brand.engine) return <Redirect href={`/editor/${brand.engine}`} />;
   return <Suite />;
 }

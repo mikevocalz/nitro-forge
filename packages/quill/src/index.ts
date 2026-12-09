@@ -1258,7 +1258,7 @@ export class QuillDocument {
   /**
    * Insert a `rows`x`cols` table (each cell starts with one empty
    * paragraph) as a single block at `index` (0..=block count). Cell
-   * styling and DOCX table interop are deferred.
+   * styling is deferred. Unmerged rectangular tables round-trip through DOCX.
    */
   insertTable(index: number, rows: number, cols: number) {
     return this.call<{ ok: boolean; block_index: number }>(OPS.insertTable, {

@@ -1,0 +1,92 @@
+name: Embedded WordCraft release
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packages/quill/embedding/**'
+      - 'packages/quill/tests/wordcraft-offline-browser.mjs'
+      - 'tooling/upstream/wordcraft-release.mjs'
+      - '.github/workflows/wordcraft-embedded-release.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'packages/quill/embedding/**'
+      - 'tooling/release/*quill-kit.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: wordcraft-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.pin.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: pin
+        name: Check the official stable release on scheduled runs
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            node tooling/upstream/wordcraft-release.mjs --write
+            if ! git diff --quiet -- packages/quill/embedding/wordcraft-release.json; then
+              echo changed=true >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Install dependencies
+        if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
+        run: |
+          corepack enable
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
+      - name: Verify the pinned archive and round-trip a document offline
+        if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
+        run: |
+          curl -fLsS --retry 3 "$(node -p 'require("./packages/quill/embedding/wordcraft-release.json").url')" -o "$RUNNER_TEMP/wordcraft.zip"
+          node packages/quill/embedding/wordcraft-assets.mjs "$RUNNER_TEMP/wordcraft.zip" "$RUNNER_TEMP/offline"
+          node packages/quill/tests/wordcraft-offline-browser.mjs "$RUNNER_TEMP/offline/index.html"
+          node --test packages/quill/tests/wordcraft-host.node.mjs tooling/upstream/wordcraft-release.test.mjs
+          node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip "$RUNNER_TEMP/wordcraft.zip" --out "$RUNNER_TEMP/quill-kit"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
+        with:
+          name: quill-offline-wordcraft-kit
+          path: ${{ runner.temp }}/quill-kit
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: steps.pin.outputs.changed == 'true'
+        with:
+          name: verified-wordcraft-release
+          path: packages/quill/embedding/wordcraft-release.json
+  propose:
+    if: needs.verify.outputs.changed == 'true' && github.ref == 'refs/heads/master'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-wordcraft-release
+          path: packages/quill/embedding
+      - uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676
+        with:
+          branch: bot/embedded-wordcraft-release
+          base: master
+          commit-message: Update verified offline WordCraft distribution
+          title: Update Quill to the verified upstream WordCraft release
+          body: The official release archive passed the offline DOCX save/reopen check. The installable WordCraft kit is attached to the workflow run.
+          add-paths: packages/quill/embedding/wordcraft-release.json
+      - if: failure()
+        run: echo "[Open the tested release update](https://github.com/$GITHUB_REPOSITORY/compare/master...bot/embedded-wordcraft-release?expand=1). The verified pin and kit are in this run's artifacts." >> "$GITHUB_STEP_SUMMARY"

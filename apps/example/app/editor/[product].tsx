@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { Alert, Platform, useColorScheme } from 'react-native';
 import { Banner, Button } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { getEditorConfig } from '../../src/editors';
 import { PersonaDock, usePersonaPlacement, usePersonaSession } from '../../src/persona/persona-placement-host';
 import { playTurretHaptic } from '../../src/persona/turret-haptics-driver';
 import { useQuillFiles } from '../../src/use-quill-files';
-import { brand, surfaces } from '../../src/brand';
+import { brand, surfaces, wordCraftBundled } from '../../src/brand';
 
 export default function EditorScreen() {
   const { product } = useLocalSearchParams<{ product: string }>();
@@ -31,7 +31,7 @@ function StudioEditor({ studioId }: { studioId: Studio }) {
   const doc = useEditorDoc(open);
   const textEditor = useRef<QuillTextEditorHandle>(null);
   const nativeQuill = studioId === 'quill' && (Platform.OS === 'ios' || Platform.OS === 'android');
-  const { documentTitle, fileBusy, fileError, fileStatus, openFile, writeFile } = useQuillFiles(
+  const { documentTitle, fileBusy, fileError, fileStatus, openFile, writeFile, hasUnsavedChanges } = useQuillFiles(
     nativeQuill ? doc.doc?.handle ?? null : null, textEditor, surfaces.documentTitle(config.title), doc.reload,
   );
   const save = async () => {
@@ -57,7 +57,14 @@ function StudioEditor({ studioId }: { studioId: Studio }) {
       {...(nativeQuill ? {
         onOpen: openFile,
         leadingActions: <>
-          <Button title="Open" aria-label="Open Word or Forge document" onPress={() => { void openFile().catch(() => {}); }} disabled={!doc.doc || fileBusy} variant="ghost" size="sm" cornerRadius={forgeRadius.sm} />
+          {wordCraftBundled && <Button title="WordCraft" aria-label="Return to WordCraft" disabled={fileBusy} variant="ghost" size="sm" cornerRadius={forgeRadius.sm} onPress={() => {
+            const leave = () => router.dismissTo('/wordcraft');
+            if (!hasUnsavedChanges()) return leave();
+            Alert.alert('Leave this document?', 'Your current document has unsaved changes.', [
+              { text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: leave },
+            ]);
+          }} />}
+          <Button title="Open" aria-label="Open a DOCX or NFD document" onPress={() => { void openFile().catch(() => {}); }} disabled={!doc.doc || fileBusy} variant="ghost" size="sm" cornerRadius={forgeRadius.sm} />
           <Button title="Export Word" aria-label="Export Word document" onPress={() => { void writeFile('docx').catch(() => {}); }} disabled={!doc.doc || fileBusy} variant="ghost" size="sm" cornerRadius={forgeRadius.sm} />
         </>,
       } : {})}

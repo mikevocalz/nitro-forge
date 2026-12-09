@@ -2,10 +2,11 @@
 // React Native app. The normal headless release remains independent of Studio UI.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import forgePlugin from '../../packages/ignition/plugin/withForge.cjs';
 import { checkExports, hash, inside, json } from './archive-files.mjs';
 import { readWorkspaceManifests } from './pack-tarballs.mjs';
 import { tarballFileName } from './tarball-deps.mjs';
@@ -13,10 +14,10 @@ import { unpackArchive } from './unpack-archive.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const { values } = parseArgs({ options: {
-  out: { type: 'string' }, ignition: { type: 'string' }, 'js-only': { type: 'boolean' },
+  out: { type: 'string' }, ignition: { type: 'string' }, 'wordcraft-zip': { type: 'string' }, 'js-only': { type: 'boolean' },
 } });
 assert.ok(values.out && Boolean(values.ignition) !== Boolean(values['js-only']),
-  'Usage: node tooling/release/pack-quill-kit.mjs --out <new directory> (--ignition <Quill-only native archive> | --js-only)');
+  'Usage: node tooling/release/pack-quill-kit.mjs --out <new directory> (--ignition <Quill-only native archive> | --js-only) [--wordcraft-zip <official WordCraft release.zip>]');
 const destination = resolve(values.out);
 assert.ok(!existsSync(destination), 'Choose a new output directory');
 mkdirSync(dirname(destination), { recursive: true });
@@ -38,6 +39,7 @@ try {
     assert.equal(pkg.name, manifests.ignition.name);
     version = pkg.version;
     checkExports(native, pkg);
+    forgePlugin.validateAssets(native, ['quill']);
     const assets = json(join(native, 'native/assets.json'));
     assert.deepEqual(assets.engines, ['quill'], 'Supply an Ignition archive built with NF_ENGINES=quill');
     assert.equal(assets.nitroVersion, nitro);
@@ -76,6 +78,12 @@ try {
       pkg.exports['./editor'] = './embedding/editor.tsx';
       pkg.peerDependencies['@nitro-forge/studio-workspace'] = version;
       pkg.peerDependenciesMeta = { ...pkg.peerDependenciesMeta, '@nitro-forge/studio-workspace': { optional: true } };
+      if (values['wordcraft-zip']) {
+        pkg.exports['./wordcraft'] = './embedding/wordcraft.tsx';
+        pkg.exports['./wordcraft/plugin'] = './embedding/wordcraft-plugin.cjs';
+        pkg.peerDependencies['react-native-webview'] = '14.0.1';
+        pkg.peerDependenciesMeta['react-native-webview'] = { optional: true };
+      }
     }
     for (const extra of ['README.md', 'THIRD_PARTY_NOTICES.md', 'licenses']) {
       if (existsSync(join(source, extra))) ship.add(extra);
@@ -84,6 +92,16 @@ try {
       if (file === 'LICENSE') continue;
       cpSync(inside(source, file), inside(staged, file), { recursive: true,
         filter: path => !/\.test\.[cm]?[jt]sx?$/.test(path) });
+    }
+    if (component === 'ignition') {
+      // This branch is the JS-only kit. Native projects embedding the optional
+      // WordCraft WebView must not autolink a Rust archive that isn't shipped.
+      writeFileSync(join(staged, 'react-native.config.cjs'),
+        'module.exports = { dependency: { platforms: { ios: null, android: null } } };\n');
+      for (const nativeOnly of ['Package.swift', 'NitroForgeV1.podspec', 'android']) {
+        rmSync(join(staged, nativeOnly), { recursive: true, force: true });
+      }
+      delete pkg.swiftpmConfig;
     }
     cpSync(existsSync(join(source, 'LICENSE')) ? join(source, 'LICENSE') : join(root, 'LICENSE'), join(staged, 'LICENSE'));
     delete pkg.devDependencies;
@@ -95,13 +113,32 @@ try {
     execFileSync('tar', ['-czf', join(archives, archive), '-C', dirname(staged), 'package']);
     kit.archives[pkg.name] = { file: archive, sha256: hash(join(archives, archive)) };
   }
-  for (const name of ['react', 'react-native', 'react-native-nitro-modules', 'nitro-core', 'react-native-gesture-handler', 'react-native-svg', 'zustand']) {
+  for (const name of ['react', 'react-native', 'react-native-nitro-modules', 'nitro-core', 'react-native-gesture-handler', 'react-native-svg', 'zustand', 'uniwind', 'tailwindcss']) {
     kit.runtime[name] = app.dependencies[name];
   }
   for (const name of ['@nyc-tron/core', '@nyc-tron/ui']) kit.runtime[name] = pin.packages[name].url;
+  if (values['wordcraft-zip']) {
+    const { WORDCRAFT_RELEASE } = await import('../../packages/quill/embedding/wordcraft-assets.mjs');
+    const zip = resolve(values['wordcraft-zip']);
+    assert.equal(hash(zip), WORDCRAFT_RELEASE.sha256, 'Expected the pinned upstream WordCraft archive');
+    const file = new URL(WORDCRAFT_RELEASE.url).pathname.split('/').pop();
+    cpSync(zip, join(archives, file));
+    kit.wordcraft = { file, sha256: WORDCRAFT_RELEASE.sha256, webview: '14.0.1' };
+  }
   writeFileSync(join(archives, 'kit.json'), JSON.stringify(kit, null, 2) + '\n');
+  // Copy this stylesheet to the consuming app root. The @source paths are
+  // relative to that root, independent of Forge's producer workspace.
+  writeFileSync(join(archives, 'quill.css'), [
+    "@import 'tailwindcss';", "@import 'uniwind';",
+    "@import './node_modules/@nitro-forge/studio-workspace/src/theme.native.css';",
+    "@source './node_modules/@nitro-forge/studio-workspace/src';",
+    "@source './node_modules/@nitro-forge/editor-controls/src';",
+    "@source './node_modules/@nitro-forge/icons/src';",
+    "@source './node_modules/@nyc-tron/ui/dist/components';", '',
+  ].join('\n'));
+  cpSync(join(root, 'packages/quill/README.md'), join(archives, 'QUILL.md'));
   cpSync(join(root, 'tooling/release/install-quill-kit.mjs'), join(archives, 'install.mjs'));
-  writeFileSync(join(archives, 'INSTALL.md'), `# Embedding Quill\n\nCopy this entire directory into your app (for example, vendor/quill-kit). From the app root run \`node vendor/quill-kit/install.mjs\`. The installer verifies the files and uses npm to record relative tarball dependencies. Review the exact React Native and Nitro versions in kit.json before installing.\n\nImport the document API from \`@nitro-forge/quill\` and the React Native editor from \`@nitro-forge/quill/editor\`.\n\n${kit.mode === 'js-only' ? 'This JS-only kit has no native engine binaries. Use a supplied EngineHost or produce the native kit before opening documents through native Ignition.' : 'The included native Ignition archive was built for Quill alone. Rebuild the native application after installation.'}\n`);
+  writeFileSync(join(archives, 'INSTALL.md'), `# Embedding Quill\n\nCopy this entire directory into your app (for example, vendor/quill-kit). From the app root run \`node vendor/quill-kit/install.mjs\`. The installer verifies the files and uses npm to record relative tarball dependencies. Review the exact React Native and Nitro versions in kit.json before installing.\n\nCopy quill.css to your app root (or merge its imports and @source paths into your existing Uniwind stylesheet). Configure withUniwindConfig in Metro with that CSS entry, then import the CSS in the app entry.\n\nImport the document API from \`@nitro-forge/quill\` and the React Native editor from \`@nitro-forge/quill/editor\`.\n\n${kit.mode === 'js-only' ? 'This JS-only kit has no native engine binaries. Use a supplied EngineHost or produce the native kit before opening documents through native Ignition.' : 'The included native Ignition archive was built for Quill alone. Set nitroForge.engines=quill in android/gradle.properties (Expo apps can set the engines plugin option to ["quill"]). Rebuild the native application after installation.'}\n\n${kit.wordcraft ? 'For the optional WordCraft WebView editor, run the installer with --wordcraft and follow the native resource steps in QUILL.md.' : ''}\n`);
   renameSync(archives, destination);
   console.log(`Created ${kit.mode} Quill kit at ${destination}`);
 } finally {

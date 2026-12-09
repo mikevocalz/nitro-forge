@@ -1,5 +1,4 @@
 import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
 import type { DocumentHandle } from '@nitro-forge/ignition';
 import { Select } from '@nyc-tron/ui/components/Select';
 import { SegmentedControl } from '@nyc-tron/ui/components/SegmentedControl';
@@ -12,17 +11,15 @@ export type QuillEditorHandle = QuillTextEditorHandle;
 export interface QuillEditorProps extends Pick<QuillTextEditorProps, 'theme' | 'density' | 'documentTitle'> {
   /** Owned by the embedding app. Replacing the document starts a fresh draft. */
   document: { readonly handle: DocumentHandle };
-  components?: QuillUIComponents;
+  components: QuillUIComponents;
 }
 
-const nativeComponents: QuillUIComponents = {
-  View, Text, Select, Button, Banner: TronBanner, SegmentedControl,
-  ScrollView: ScrollView as unknown as QuillUIComponents['ScrollView'],
-  TextInput: TextInput as unknown as QuillUIComponents['TextInput'],
-};
+export function createQuillEditorUI(parts: Pick<QuillUIComponents, 'View' | 'Text' | 'ScrollView' | 'TextInput'>): QuillUIComponents {
+  return { ...parts, Select, Button, Banner: TronBanner, SegmentedControl };
+}
 
 const EditorSession = forwardRef<QuillEditorHandle, QuillEditorProps>(function EditorSession(
-  { document: { handle }, components = nativeComponents, ...appearance }, ref,
+  { document: { handle }, components, ...appearance }, ref,
 ) {
   const [snapshot, setSnapshot] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);

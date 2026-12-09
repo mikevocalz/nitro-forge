@@ -8,7 +8,8 @@ export function quillImportType(bytes: Uint8Array): 'docx' | 'nfd' {
 /** A save creates a fresh copy, even when the selected directory contains the source document. */
 export function nextCopyName(filename: string, occupied: readonly string[]) {
   const names = new Set(occupied.map(name => name.toLowerCase()));
-  const dot = filename.lastIndexOf('.');
+  const lastDot = filename.lastIndexOf('.');
+  const dot = lastDot > 0 ? lastDot : filename.length;
   let candidate = filename;
   for (let copy = 2; names.has(candidate.toLowerCase()); copy++) {
     candidate = `${filename.slice(0, dot)} (${copy})${filename.slice(dot)}`;

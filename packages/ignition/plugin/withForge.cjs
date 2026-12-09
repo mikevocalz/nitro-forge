@@ -270,3 +270,4 @@ module.exports.ENGINES = ENGINES;
 module.exports.ENGINES_PROPERTY = ENGINES_PROPERTY;
 module.exports.parseEngineList = parseEngineList;
 module.exports.withEngineProperties = withEngineProperties;
+module.exports.validateAssets = validateAssets;
