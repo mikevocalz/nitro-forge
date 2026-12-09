@@ -50,6 +50,8 @@ export function DocumentScreen() {
 }
 ```
 
+The default layout shows WordCraft’s File screen, full ribbon, rulers, docked panes and status bar. On narrow screens, the host also offers Ribbon tabs and Document tools menus. Choose `layout="floating"` at mount time for the canvas-focused editor. Switching layouts remounts the editor, so make that choice before opening a document.
+
 Give the parent a height (for example a full-height flex screen). The responsive shell accesses the editor's commands through its same-origin frame. Serve both from the same origin. Keep the native `@nitro-forge/quill/wordcraft` entry for iOS and Android. A Node build script can also call `prepareWordCraftWeb(destination, archive)` from `@nitro-forge/quill/wordcraft/web-assets`.
 
 ## Launch WordCraft in the branded Forge app

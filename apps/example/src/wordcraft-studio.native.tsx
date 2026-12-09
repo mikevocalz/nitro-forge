@@ -104,7 +104,7 @@ export function WordCraftStudio() {
         <Button title="Open" aria-label="Open a document in WordCraft" disabled={!ready || dirty || working || writing}
           size="sm" targetSize={44} variant="ghost" cornerRadius={forgeRadius.sm} onPress={() => { void openFile(); }} />
         <Button title="Forge editor" aria-label="Open the Forge document editor" size="sm" targetSize={44} variant="ghost" cornerRadius={forgeRadius.sm}
-          disabled={working || writing} onPress={() => router.push('/editor/quill')} />
+          disabled={working || writing} onPress={() => router.push({ pathname: '/editor/[product]', params: { product: 'quill', mode: 'manuscript' } })} />
         <Button title={retryWrite ? 'Retry save' : 'Save copy'} disabled={!ready || working || writing}
           size="sm" targetSize={44} variant={dirty || retryWrite ? 'primary' : 'outline'} cornerRadius={forgeRadius.sm} onPress={() => {
             if (retryWrite) editor.current?.retrySave();

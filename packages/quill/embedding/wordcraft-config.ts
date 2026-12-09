@@ -129,3 +129,28 @@ export function seedWordCraftStorage(
     return false;
   }
 }
+
+const CHROME_MIGRATION_KEY = 'nitro-quill.wordcraft-chrome-v1';
+const FLOATING_SHELL_SETTINGS = { ...WORDCRAFT_HOST_SETTINGS, miniToolbar: false } as const;
+const WORDCRAFT_CHROME_DEFAULTS = {
+  ribbonCollapsed: false, quickAccessToolbar: true, showDiscord: true, miniToolbar: true,
+} as const;
+
+/**
+ * The former floating host persisted all four settings together without a
+ * version marker. Repair that combination once, before WordCraft reads its
+ * config. Other profiles and subsequent user changes keep their own settings.
+ */
+export function restoreWordCraftChrome(storage: ConfigStorage | null | undefined): void {
+  if (!storage) return;
+  try {
+    if (storage.getItem(CHROME_MIGRATION_KEY) === '1') return;
+    const current = storage.getItem(WORDCRAFT_CONFIG_KEY);
+    if (current && seedWordCraftConfig(current, FLOATING_SHELL_SETTINGS) === current) {
+      storage.setItem(WORDCRAFT_CONFIG_KEY, seedWordCraftConfig(current, WORDCRAFT_CHROME_DEFAULTS));
+    }
+    storage.setItem(CHROME_MIGRATION_KEY, '1');
+  } catch {
+    // WordCraft can still launch with storage disabled.
+  }
+}
