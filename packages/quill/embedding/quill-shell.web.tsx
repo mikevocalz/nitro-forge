@@ -33,6 +33,7 @@ import { QuillChrome, useLiveRead, useQuillChrome, type QuillChromeContext } fro
 import { ChangeBarContent, CommentBarContent, InkBarContent, TableBarContent, TextBarContent, useCommand } from './quill-context-bar.web';
 import { OutlinePanel, PagePanel, ReviewPanel, StylesPanel, TypePanel } from './quill-panels.web';
 import { StartScreen } from './quill-start.web';
+import { CommandDeck, deckCss } from './quill-command-deck.web';
 
 /**
  * WordCraft's rulers at 100% UI scale, measured in a browser on 2026-12-09:
@@ -137,9 +138,11 @@ export function QuillShell({ src, title, theme, leading }: { src: string; title:
   const canvasDocuments = useMemo(() => [(frame.current as unknown as { contentDocument?: ChromeEventDocument | null } | null)?.contentDocument ?? null], [frame, loads]);
 
   return <QuillChrome value={context}>
-    <style>{chromeCss}</style>
+    <style>{chromeCss + deckCss}</style>
     <div className="qf" data-reduce-motion={reduceMotion ? 'true' : 'false'}
-      style={{ ...chromeVars(palette, theme), flex: 1, display: 'flex', minHeight: 0, minWidth: 0, position: 'relative', background: palette.desk, colorScheme: theme }}>
+      style={{ ...chromeVars(palette, theme), flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, position: 'relative', background: palette.desk, colorScheme: theme }}>
+      {/* WordCraft's command flow sits in its own band above the canvas, so it never covers a ruler or the page. */}
+      {canvas.ready && canvas.documentOpen && !canvas.backstage && <CommandDeck documentGroup={<DocumentGroup />} trailing={null} />}
       <DetachedPanelLayer stack={stack} canvasDocuments={canvasDocuments} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
         <WordCraftCanvasFrame src={src} title={title} theme={theme} onLoad={() => setLoads(count => count + 1)}>
           {(clip, toHost) => <Overlay clip={clip} toHost={toHost} leading={leading} />}
@@ -160,7 +163,8 @@ export function QuillShell({ src, title, theme, leading }: { src: string; title:
 function Overlay({ clip, toHost, leading }: { clip: FrameClip; toHost: (rect: FrameRect) => FrameRect; leading?: ReactNode }) {
   const canvas = useWordCraftCanvas();
   const { palette } = useQuillChrome();
-  if (canvas.backstage) return <StartScreen leading={leading} />;
+  // A WordCraft dialog opened from the File view (Save as, Options) shows over the document browser.
+  if (canvas.backstage && !canvas.dialogs.length) return <StartScreen leading={leading} />;
   if (!canvas.ready) return <div className="qf" aria-live="polite" style={{ position: 'absolute', inset: 0, zIndex: 40, background: palette.desk,
     display: 'flex', alignItems: 'center', justifyContent: 'center', color: palette.muted, fontSize: 14 }}>Opening Quill…</div>;
   // A dialog, or no document: WordCraft is shown whole and Forge's chrome steps aside.
@@ -189,7 +193,8 @@ function Chrome({ layout, caret }: { layout: Layout; caret: FrameRect | null }) 
   };
   const top = RULER + INSET;
   const right = SCROLLBAR + INSET;
-  const railTop = top + GROUP + GAP;
+  // The document card moved into the command deck, so the panel rail starts at the top.
+  const railTop = top;
   const panelRight = right + GROUP + GAP;
   const narrow = layout.width < 1000;
   const panelWidth = Math.min(288, layout.width - panelRight - RULER - INSET - GROUP - GAP);
@@ -213,9 +218,6 @@ function Chrome({ layout, caret }: { layout: Layout; caret: FrameRect | null }) 
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: layout.width, height: layout.height }}>
     <View pointerEvents="box-none" onLayout={measure('tools')} style={{ position: 'absolute', left: RULER + INSET, top, gap: GAP }}>
       <ToolColumn />
-    </View>
-    <View pointerEvents="box-none" onLayout={measure('document')} style={{ position: 'absolute', right, top }}>
-      <DocumentGroup />
     </View>
     <View pointerEvents="box-none" onLayout={measure('rail')} style={{ position: 'absolute', right, top: railTop }}>
       <FloatingGroup label="Panels" role="toolbar" direction="column" enterFrom="right" stack={stack} regionKey="panel-rail"
@@ -376,7 +378,7 @@ function DocumentGroup() {
   });
   const name = canvas.title ?? 'Untitled';
   const state = canvas.dirty ? 'Unsaved changes' : info?.path ? 'Saved' : 'Not saved yet';
-  return <View style={{ position: 'relative', alignItems: 'flex-end' }}>
+  return <View style={{ position: 'relative', alignItems: 'flex-start' }}>
     <FloatingGroup label="Document" role="toolbar" direction="row" enterFrom="top" stack={stack} regionKey="document" style={groupSurface(palette)}>
       <ChromeButton label="Documents" icon="docs" onPress={() => { void run('ui.tab', { tab: 'File' }); }} />
       <div className="qf-title" aria-live="polite">
@@ -386,7 +388,7 @@ function DocumentGroup() {
       <span className="qf-sep" aria-hidden="true" />
       <ChromeButton label="Export" icon="export" expanded={exporting} onPress={() => setExporting(value => !value)} />
     </FloatingGroup>
-    {exporting && <div className="qf-bar-rise" style={{ position: 'absolute', right: 0, top: GROUP + GAP }}>
+    {exporting && <div className="qf-bar-rise" style={{ position: 'absolute', left: 0, top: GROUP + GAP, zIndex: 95 }}>
       <FloatingGroup label="Export" role="group" direction="column" enterFrom="top" stack={stack} regionKey="export-menu"
         style={{ ...groupSurface(palette), alignItems: 'stretch' }}>
         <div role="menu" aria-label="Export" style={{ display: 'flex', flexDirection: 'column', minWidth: 230 }}>

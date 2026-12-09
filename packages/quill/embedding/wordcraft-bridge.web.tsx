@@ -184,7 +184,10 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         backstage ? null : settle(() => editor.execute('document.selection', {}) as Promise<WordCraftSelection>),
         backstage ? null : settle(() => editor.execute('review.changes', {}) as Promise<WordCraftChange[]>),
         backstage ? null : settle(() => editor.execute('view.state', {})),
-        Promise.all(probeIds.map(async probe => [probe, await settle(() => editor.commands({ search: probe }))] as const)),
+        // The command deck watches a whole tab at once; past a handful of ids one full listing is cheaper than a search each.
+        probeIds.length > 6
+          ? settle(() => editor.commands({} as { search: string })).then(list => probeIds.map(probe => [probe, list] as const))
+          : Promise.all(probeIds.map(async probe => [probe, await settle(() => editor.commands({ search: probe }))] as const)),
         wantsHistory && !backstage ? settle(() => editor.docInspect({})) : null,
       ]);
       if (id !== revision) return;
@@ -269,6 +272,15 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         const name = record(params)?.name;
         if (id === 'ui.dialog' && typeof name === 'string' && record(result)?.dialog === name) {
           hostDialog = { name, since: Date.now(), sawUnfocused: false };
+        } else if (!hostDialog && state.canvas.documentOpen && !state.canvas.backstage) {
+          // Many commands run with no value open WordCraft's own dialog (Paragraph, Margins, Symbol...),
+          // which `uiInspect().dialogs` does not list. Clicking host chrome leaves WordCraft focused
+          // (checked 2026-12-09), so losing focus right after a command means a dialog is up.
+          await new Promise(resolve => setTimeout(resolve, 80));
+          const after = record(await settle(() => editor.uiInspect({})));
+          if (after?.focused === false && after.ui && record(after.ui)?.backstage !== true) {
+            hostDialog = { name: id, since: Date.now(), sawUnfocused: true };
+          }
         }
         return result;
       } finally {
