@@ -14,6 +14,11 @@ export async function verifyQuillWriting(base) {
         await page.getByRole('button', { name: 'Apply document text' }).click();
         await page.getByText(/Up to date/).first().waitFor();
 
+        const format = page.getByRole('button', { name: 'Formatting tools' });
+        if (await format.isVisible()) {
+          assert.equal(await page.getByRole('combobox', { name: 'Paragraph style' }).count(), 0);
+          await format.click();
+        }
         await input.focus();
         await input.press('Control+Home');
         await input.press('Shift+End');

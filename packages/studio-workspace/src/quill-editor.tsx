@@ -46,7 +46,7 @@ const EditorSession = forwardRef<QuillEditorHandle, QuillEditorProps>(function E
   }, [handle, reload]);
   return <QuillUIProvider value={components}>
     {error && <Banner tone="danger" title={error} live="alert" />}
-    <QuillTextEditor {...appearance} ref={ref} state={snapshot} apply={apply} reload={reload} />
+    <QuillTextEditor showDocumentTitle {...appearance} ref={ref} state={snapshot} apply={apply} reload={reload} />
   </QuillUIProvider>;
 });
 

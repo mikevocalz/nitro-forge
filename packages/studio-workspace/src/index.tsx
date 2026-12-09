@@ -89,10 +89,12 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
   // them on one row grows too: at 200 % a 390 pt phone gives the host
   // controls their own row instead of clipping Save.
   const textScale = useStudioTextScale();
-  const separateHostControls = canvasStudio && outerWidth < 380 * textScale && !!props.headerTrailing;
+  const documentStudio = props.studioId === 'quill';
+  const narrowDocumentHeader = documentStudio && outerWidth < 480 * textScale;
+  const separateHostControls = !!props.headerTrailing && (narrowDocumentHeader || (canvasStudio && outerWidth < 380 * textScale));
   // A short landscape host keeps its existing toolbar height. Host menus stay
   // outside the horizontal scroller so their platform popup can open normally.
-  const packHostControls = separateHostControls && outerHeight < 500;
+  const packHostControls = separateHostControls && (narrowDocumentHeader || outerHeight < 500);
 
   useEffect(() => {
     let active = true;
