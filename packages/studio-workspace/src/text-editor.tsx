@@ -23,6 +23,8 @@ export interface QuillTextEditorProps {
   apply: (op: string, payload?: unknown) => Promise<unknown>;
   reload: () => Promise<void>;
   documentTitle?: string;
+  /** Show the title when the host does not already provide a document bar. */
+  showDocumentTitle?: boolean;
 }
 const editorModes = [{ value: 'write', label: 'Write' }, { value: 'preview', label: 'Preview' }];
 type InputRange = { start: number; end: number };
@@ -31,6 +33,7 @@ interface Draft {
   selection: InputRange | null;
   jump: InputRange | null;
   outlineOpen: boolean;
+  formatOpen: boolean;
   working: boolean;
   width: number;
   base: string;
@@ -49,7 +52,7 @@ export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditor
   const storeRef = useRef<StoreApi<Draft> | null>(null);
   if (!storeRef.current) {
     const initial = plainText(props.state);
-    storeRef.current = createStore<Draft>(() => ({ mode: 'write', selection: null, jump: null, outlineOpen: false, working: false, width: tokens.spacing.off800, base: initial, text: initial, busy: false, conflict: false, error: null, status: 'Write your document here.' }));
+    storeRef.current = createStore<Draft>(() => ({ mode: 'write', selection: null, jump: null, outlineOpen: false, formatOpen: false, working: false, width: 0, base: initial, text: initial, busy: false, conflict: false, error: null, status: 'Write your document here.' }));
   }
   const store = storeRef.current;
   const width = useStore(store, s => s.width);
@@ -57,6 +60,7 @@ export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditor
   const mode = useStore(store, s => s.mode);
   const selection = useStore(store, s => s.selection);
   const jump = useStore(store, s => s.jump);
+  const formatOpen = useStore(store, s => s.formatOpen);
   const outlineOpen = useStore(store, s => s.outlineOpen);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const headings = useMemo(() => manuscriptHeadings(props.state), [props.state]);
@@ -192,48 +196,93 @@ export const QuillTextEditor = forwardRef<QuillTextEditorHandle, QuillTextEditor
   const manuscriptFont = Platform.OS === 'android' ? 'serif' : scale.font.serif;
   const colors = workspaceThemes[props.theme ?? 'dark'];
   const wordCount = text.trim() ? text.trim().split(/\s+/u).length : 0;
-  const compact = width < 600;
-  return <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
-    onLayout={event => { const next = event.nativeEvent.layout.width; if (next > 0 && next !== store.getState().width) store.setState({ width: next }); }}
-    contentContainerStyle={{ paddingHorizontal: compact ? tokens.spacing.off16 : tokens.spacing.off40, paddingTop: compact ? tokens.spacing.off18 : tokens.spacing.fixedCanvas, paddingBottom: tokens.spacing.off48, gap: scale.space.group }}>
-    <View style={{ width: '100%', maxWidth: tokens.spacing.off792, alignSelf: 'center', gap: scale.space.element }}>
-      <SegmentedControl aria-label="Document view" value={mode} options={editorModes} onChange={changeMode} />
-      {mode === 'write' && headings.length > 0 && <Button title={outlineOpen ? 'Hide outline' : 'Document outline'}
-        selected={outlineOpen} disabled={busy || conflict} variant="ghost" size="sm" cornerRadius={scale.radius.control}
-        onPress={() => { if (outlineOpen) store.setState({ outlineOpen: false });
-          else afterDraft(async () => { store.setState({ outlineOpen: true }); }); }} />}
-      {outlineOpen && mode === 'write' && <NavigationOutline headings={headings} disabled={busy || dirty || conflict}
-        style={{ maxHeight: tokens.spacing.off360 }}
-        {...(selection ? { caretBlock: text.slice(0, selection.start).split('\n').length - 1 } : {})}
-        onJumpToHeading={heading => {
-          const target = headings.find(item => item.block === heading.block);
-          if (!target) return;
-          const range = { start: target.start, end: target.end };
-          store.setState({ outlineOpen: false, selection: range, jump: range });
-        }} />}
-      {mode === 'write' && <QuillFormatToolbar state={props.state} selection={selection} text={text} disabled={busy || conflict || !props.state} onFormat={formatSelection} />}
+  const compact = width < tokens.spacing.off600;
+  const docked = width >= tokens.spacing.off800;
+  const showFormat = mode === 'write' && (docked || formatOpen);
+  const showOutline = mode === 'write' && headings.length > 0 && outlineOpen;
+  const edge = { borderColor: colors.line, borderWidth: tokens.borderWidth.hairline };
+  const formatPanel = showFormat && <QuillFormatToolbar state={props.state} selection={selection} text={text}
+    colors={colors} disabled={busy || conflict || !props.state} onFormat={formatSelection} />;
+  const outlinePanel = showOutline && <NavigationOutline headings={headings} disabled={busy || dirty || conflict}
+    style={{ maxHeight: compact ? tokens.spacing.off132 : tokens.spacing.off360 }}
+    {...(selection ? { caretBlock: text.slice(0, selection.start).split('\n').length - 1 } : {})}
+    onJumpToHeading={heading => {
+      const target = headings.find(item => item.block === heading.block);
+      if (!target) return;
+      const range = { start: target.start, end: target.end };
+      store.setState({ outlineOpen: false, selection: range, jump: range });
+    }} />;
+
+  return <View style={{ flex: 1, minWidth: 0, minHeight: 0, backgroundColor: colors.deep }}
+    onLayout={event => {
+      const next = event.nativeEvent.layout.width;
+      if (next > 0 && next !== store.getState().width) store.setState({ width: next });
+    }}>
+    <View style={{ backgroundColor: colors.raised, borderBottomColor: colors.line, borderBottomWidth: tokens.borderWidth.hairline,
+      flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: scale.space.inset, paddingVertical: scale.space.stack, gap: scale.space.stack }}>
+      {props.showDocumentTitle && <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.space.element,
+        flexBasis: compact ? '100%' : 'auto', minWidth: 0, flexShrink: 1 }}>
+        <ForgeIcon name="document-text" size={tokens.size.iconSm} color={colors.accent} reducedMotion />
+        <Text accessibilityRole="header" numberOfLines={1} style={{ color: colors.text, flexShrink: 1,
+          fontSize: scale.type.body, fontWeight: tokens.fontWeight.semibold }}>{props.documentTitle || 'Untitled document'}</Text>
+      </View>}
+      <SegmentedControl aria-label="Document view" value={mode} options={editorModes} onChange={changeMode}
+        className="rounded-sm" segmentClassName="rounded-sm min-h-11" />
+      {mode === 'write' && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: scale.space.stack }}>
+        {!docked && <Button title="Format" aria-label="Formatting tools" selected={formatOpen} size="sm"
+          variant={formatOpen ? 'outline' : 'ghost'} cornerRadius={scale.radius.control} targetSize={scale.size.target}
+          onPress={() => store.setState({ formatOpen: !formatOpen, outlineOpen: false })} />}
+        {headings.length > 0 && <Button title="Outline" aria-label="Document outline" selected={outlineOpen}
+          disabled={busy || conflict} variant={outlineOpen ? 'outline' : 'ghost'} size="sm" cornerRadius={scale.radius.control}
+          targetSize={scale.size.target} onPress={() => {
+            if (outlineOpen) store.setState({ outlineOpen: false });
+            else afterDraft(async () => { store.setState({ outlineOpen: true, formatOpen: false }); });
+          }} />}
+      </View>}
     </View>
-    <View style={{ width: '100%', maxWidth: tokens.spacing.off792, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.fixedInset }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.fixedElement }}>
-        <ForgeIcon name="file" size={14} color={colors.muted} reducedMotion />
-        <Text style={{ color: colors.muted, fontSize: tokens.text.off11 }}>{wordCount} {wordCount === 1 ? 'word' : 'words'}{dirty ? ' · Draft changes' : ' · Up to date'}</Text>
-      </View>
-      {mode === 'write' && <Button aria-label="Apply document text" title={busy ? 'Applying…' : 'Apply text'} disabled={busy || !dirty || conflict} loading={busy}
-        onPress={() => { void flush().catch(() => {}); }} variant={dirty ? 'primary' : 'ghost'} tone="carolina" size="sm" cornerRadius={scale.radius.control} targetSize={scale.size.target} className={controlClass}
-        icon={<ForgeIcon name="check" size={tokens.size.iconSm} color={colors.accent} reducedMotion />} />}
+    {!docked && (showFormat || showOutline) && <ScrollView keyboardShouldPersistTaps="handled"
+      style={{ flexGrow: 0, maxHeight: '40%', backgroundColor: colors.raised, borderBottomColor: colors.line,
+        borderBottomWidth: tokens.borderWidth.hairline }} contentContainerStyle={{ padding: scale.space.inset }}>
+      {formatPanel}{outlinePanel}
+    </ScrollView>}
+    {(error || conflict) && <Banner tone="danger" title={error ?? 'Your draft conflicts with the latest document.'}
+      live="alert" className="rounded-sm" />}
+    {conflict && <Button title="Discard draft and load latest document" aria-label="Discard draft and load latest document"
+      disabled={busy} onPress={() => { void loadLatest(); }} variant="ghost" size="sm"
+      cornerRadius={scale.radius.control} targetSize={scale.size.target} className={controlClass} />}
+    <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
+      <ScrollView style={{ flex: 1, minWidth: 0 }} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: compact ? scale.space.element : scale.space.canvas,
+          paddingTop: compact ? scale.space.inset : scale.space.canvas, paddingBottom: scale.space.canvas }}>
+        <View style={{ width: '100%', maxWidth: tokens.spacing.off792, alignSelf: 'center', minHeight: compact ? tokens.spacing.off520 : tokens.spacing.off760,
+          backgroundColor: colors.paper, borderRadius: scale.radius.control, paddingHorizontal: compact ? tokens.spacing.off24 : tokens.spacing.fixedPage,
+          paddingTop: compact ? tokens.spacing.fixedCanvas : tokens.spacing.fixedPage, paddingBottom: tokens.spacing.fixedPage, boxShadow: tokens.shadow.page }}>
+          {mode === 'preview' ? <QuillManuscript state={props.state} /> : <TextInput ref={input} accessibilityLabel="Document text"
+            {...(jump ? { selection: jump } : {})}
+            onSelectionChange={event => store.setState({ selection: event.nativeEvent.selection, jump: null })} multiline editable={!busy && !!props.state} value={text}
+            onChangeText={value => store.setState({ text: value, jump: null, outlineOpen: false, error: null, status: 'Draft changes' })}
+            placeholder="Begin writing…" placeholderTextColor={colors.paperMuted} textAlignVertical="top"
+            style={{ minHeight: tokens.spacing.off480, padding: 0, backgroundColor: 'transparent', color: colors.paperInk, fontFamily: manuscriptFont,
+              fontSize: compact ? 17 : 19, lineHeight: compact ? 29 : 34, borderWidth: 0 }} />}
+        </View>
+      </ScrollView>
+      {docked && mode === 'write' && <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0,
+        width: '28%', maxWidth: tokens.spacing.off360, backgroundColor: colors.base, borderLeftWidth: edge.borderWidth, borderLeftColor: edge.borderColor }}
+        contentContainerStyle={{ gap: scale.space.group, padding: scale.space.group }}>
+        {formatPanel}{outlinePanel}
+      </ScrollView>}
     </View>
-    <View style={{ width: '100%', maxWidth: tokens.spacing.off792, alignSelf: 'center', minHeight: tokens.spacing.off760, backgroundColor: colors.paper,
-      borderRadius: scale.radius.paper, paddingHorizontal: compact ? tokens.spacing.off24 : tokens.spacing.fixedPage, paddingTop: compact ? 36 : 56, paddingBottom: tokens.spacing.fixedPage,
-      boxShadow: tokens.shadow.page }}>
-      {mode === 'preview' ? <QuillManuscript state={props.state} /> : <TextInput ref={input} accessibilityLabel="Document text"
-        {...(jump ? { selection: jump } : {})}
-        onSelectionChange={event => store.setState({ selection: event.nativeEvent.selection, jump: null })} multiline editable={!busy && !!props.state} value={text}
-        onChangeText={value => store.setState({ text: value, jump: null, outlineOpen: false, error: null, status: 'Draft changes · Apply text to update your document.' })}
-        placeholder="Begin writing…" placeholderTextColor={colors.paperMuted} textAlignVertical="top"
-        style={{ minHeight: tokens.spacing.off480, padding: 0, backgroundColor: 'transparent', color: colors.paperInk, fontFamily: manuscriptFont,
-          fontSize: compact ? 17 : 19, lineHeight: compact ? 29 : 34, borderWidth: 0 }} />}
+    <View style={{ backgroundColor: colors.raised, borderTopColor: colors.line, borderTopWidth: edge.borderWidth,
+      flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: scale.space.inset,
+      gap: scale.space.stack, minHeight: scale.size.target }}>
+      <Text accessibilityLiveRegion="polite" style={{ color: dirty ? colors.accent : colors.muted, fontSize: scale.type.label }}>
+        {wordCount} {wordCount === 1 ? 'word' : 'words'} · {dirty ? status : props.state ? 'Up to date' : 'Opening…'}
+      </Text>
+      {mode === 'write' && <Button aria-label="Apply document text" title={busy ? 'Applying…' : 'Apply text'}
+        disabled={busy || !dirty || conflict} loading={busy} onPress={() => { void flush().catch(() => {}); }}
+        variant={dirty ? 'primary' : 'ghost'} tone="carolina" size="sm" cornerRadius={scale.radius.control}
+        targetSize={scale.size.target} className={controlClass} />}
     </View>
-    {(error || conflict || dirty) && <View style={{ maxWidth: tokens.spacing.off792, width: '100%', alignSelf: 'center' }}><Banner tone={error || conflict ? 'danger' : 'info'} title={error ?? (conflict ? 'Your draft conflicts with the latest document.' : status)} live={error || conflict ? 'alert' : 'status'} className="rounded-sm" /></View>}
-    {conflict && <Button title="Discard draft and load latest document" aria-label="Discard draft and load latest document" disabled={busy} onPress={() => { void loadLatest(); }} variant="ghost" tone="carolina" size="sm" cornerRadius={scale.radius.control} targetSize={scale.size.target} className={controlClass} />}
-  </ScrollView>;
+  </View>;
 });

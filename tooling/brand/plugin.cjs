@@ -69,9 +69,21 @@ function withForgeBrand(config, props = {}) {
     withEngineProperties(config, engines, config.platforms ?? ['ios', 'android']);
   }
 
-  if (props.allowWordCraft && brand.engine === 'quill' && process.env.FORGE_WORDCRAFT_ASSETS) {
+  if (props.allowWordCraft && (!brand.engine || brand.engine === 'quill')) {
+    const { expoServesWeb, prepareWordCraftWeb } = require('../upstream/wordcraft-web.cjs');
+    if (expoServesWeb(process.argv.slice(2))) prepareWordCraftWeb(path.join(projectRoot, 'public/engines/wordcraft'));
+  }
+
+  if (props.allowWordCraft && brand.engine === 'quill') {
     const withWordCraft = require('../../packages/quill/embedding/wordcraft-plugin.cjs');
-    config = withWordCraft(config, { assets: process.env.FORGE_WORDCRAFT_ASSETS });
+    const assets = process.env.FORGE_WORDCRAFT_ASSETS;
+    config = withWordCraft(config, assets ? { assets } : {
+      async prepareAssets(destination) {
+        const { resolveWordCraftArchive } = require('../../packages/quill/embedding/wordcraft-web-assets.cjs');
+        const { prepareWordCraft } = await import('../../packages/quill/embedding/wordcraft-assets.mjs');
+        prepareWordCraft(resolveWordCraftArchive(), destination);
+      },
+    });
   }
 
   const { withInfoPlist, withStringsXml, AndroidConfig } = configPlugins(projectRoot);

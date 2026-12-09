@@ -44,7 +44,40 @@
   function reportError(id, e) {
     emit({ type: 'error', ...(id ? { id } : {}), message: e instanceof Error ? e.message : String(e) });
   }
+  // WordCraft exposes tab selection via uiInspect but has no tab-change event.
+  // Only sample when the native host is displaying a picker. Contextual tabs
+  // and direct canvas selections can change without a document mutation.
+  let watchingRibbon = false;
+  let readingRibbon = false;
+  let ribbonTimer;
+  let lastTab;
+  async function readRibbon() {
+    if (!watchingRibbon || !ready || document.hidden || readingRibbon) return;
+    readingRibbon = true;
+    try {
+      const { ui } = await window.wordcraft.uiInspect({});
+      const tab = ui.backstage ? 'File' : ui.tab;
+      if (watchingRibbon && typeof tab === 'string' && tab !== lastTab) {
+        lastTab = tab;
+        emit({ type: 'ribbonState', tab });
+      }
+    } catch { /* Startup and renderer restarts may briefly make inspection unavailable. */ }
+    finally { readingRibbon = false; }
+  }
+  function refreshRibbon() {
+    if (ribbonTimer !== undefined) clearInterval(ribbonTimer);
+    ribbonTimer = undefined;
+    if (watchingRibbon && ready && !document.hidden) {
+      void readRibbon();
+      ribbonTimer = setInterval(readRibbon, 1000);
+    }
+  }
   window.NitroQuillWordCraft = {
+    watchRibbon(enabled) {
+      watchingRibbon = enabled === true;
+      lastTab = undefined;
+      refreshRibbon();
+    },
     async send(command) {
       const id = command?.id;
       try {
@@ -74,6 +107,19 @@
             }
             break;
           }
+          case 'ribbon':
+            if (typeof command.tab !== 'string' || !command.tab) throw new Error('Expected a ribbon tab name.');
+            await window.wordcraft.execute('ui.tab', { tab: command.tab });
+            void readRibbon();
+            emit({ type: 'dispatched', id });
+            break;
+          case 'tool': {
+            if (typeof command.tool !== 'string' || !command.tool) throw new Error('Expected a document tool name.');
+            const result = await window.wordcraft.execute('ui.dialog', { name: command.tool });
+            if (result?.dialog !== command.tool) throw new Error('This tool is unavailable for the current selection.');
+            emit({ type: 'dispatched', id });
+            break;
+          }
           case 'retry':
             if (!pending.has(id)) throw new Error('Unknown pending save.');
             emit(pending.get(id));
@@ -88,8 +134,10 @@
       } catch (e) { reportError(id, e); }
     },
   };
+  document.addEventListener('visibilitychange', refreshRibbon);
   canvas.addEventListener('wordcraft:ready', event => {
     ready = true;
+    refreshRibbon();
     emit({ type: 'ready', appVersion: event.detail.appVersion });
   });
   canvas.addEventListener('wordcraft:failed', event => reportError(undefined, event.detail.error));

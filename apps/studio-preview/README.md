@@ -29,16 +29,16 @@ typecheck` checks the harness and its shared workspace imports.
 loopback server on port 4185, runs that check and shuts the server down. Build
 `nf-cli` first. `STUDIO_PREVIEW_URL` overrides the existing-server test URL.
 
-The development bridge binds only to loopback and rejects cross-origin requests.
-It is a local QA harness, not a production server or native-runtime substitute.
-`vite build` validates browser bundling but requires this dev bridge for engine
-operations; static hosting does not provide the Rust process.
+Quill opens the full WordCraft processor at `#/apps/quill`. Its browser engine runs
+entirely in the static build. On phones the Quill toolbar exposes all 13 ribbon
+tabs and document dialogs. On desktop, Inspector reads the current selection and
+opens typography and page setup controls. File operations belong to WordCraft.
 
-Quill supplies an essay text area, Apply text, DOCX/NFD opening and Word export.
-Save flushes the pending essay draft before creating its NFD snapshot. Word import
-uses the real engine; the current DOCX subset remains the engine contract described
-in ENGINE_OPS.md. The shared native example also supports the essay surface; native
-file-picker integration remains a host responsibility.
+In development, **Forge manuscript** opens a separate document at
+`#/apps/quill/manuscript`. It uses the Forge Rust engine for editing, NFD
+snapshots and its supported DOCX subset. That surface and the other Forge
+studios need the loopback Vite bridge and `nf-cli`. The static Quill route
+does not need either. See the browser distribution section below for builds.
 
 The current visual pass uses the authored shared icon package, semantic RN theme
 tokens and Tailwind v4 compilation. Workspace settings are in the menu; app entry
@@ -73,3 +73,25 @@ The SDK58/latest candidate is blocked for Expo/Metro exports and fresh-package
 release-age checks. See `../../docs/native/SDK58_METRO_UPGRADE.md`. The preview
 aliases canonical Skia imports and CanvasKit to the same host3.9.1 installation;
 SVG assets use the existing React Native Web asset registry.
+
+### Quill browser distribution
+
+The Quill web editor uses the browser build named in
+`packages/quill/embedding/wordcraft-build.json`. Vite development and builds
+stage its static assets at `public/engines/wordcraft/index.html`. The Expo suite and
+Quill builds also stage them for `expo start` and `expo export --platform web`.
+The browser release handles its own Open, Save, and Export commands. Its files
+and bundled font licenses are served from the same origin. Users need WebGPU
+or WebGL2 to initialize its document canvas.
+
+The repository includes the verified Quill archive. Preparation requires Node and unzip. To supply another copy of the same archive, set
+`WORDCRAFT_WEB_ZIP` to the local pinned archive. To prepare a static directory
+directly, run:
+
+```sh
+node tooling/upstream/wordcraft-web.cjs /path/to/public/engines/wordcraft /path/to/wordcraft-web.zip
+```
+
+Serve `.wasm` as `application/wasm` over HTTPS or localhost. Revalidate
+`engines/wordcraft/index.html` on deployment. The versioned directory next to it can
+be cached indefinitely.

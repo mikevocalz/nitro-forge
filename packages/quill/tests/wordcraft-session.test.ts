@@ -60,3 +60,29 @@ it('rejects a pending command on teardown and refuses path-bearing file names', 
   session.close();
   await expect(pending).rejects.toThrow('closed');
 });
+
+it('accepts only supported ribbon tabs and preserves the current draft during navigation', async () => {
+  const { session, sent, receive } = fixture();
+  receive({ type: 'dirty', dirty: true });
+  // JavaScript consumers can pass values outside the TypeScript union.
+  // @ts-expect-error unknown destination
+  await expect(session.selectRibbonTab('file.close')).rejects.toThrow('Unknown');
+  expect(sent).toEqual([]);
+  const switching = session.selectRibbonTab('References');
+  expect(sent[0]).toMatchObject({ type: 'ribbon', tab: 'References' });
+  await expect(session.selectRibbonTab('View')).rejects.toThrow('progress');
+  receive({ type: 'dispatched', id: sent[0]!.id });
+  await switching;
+  expect(session.isDirty()).toBe(true);
+});
+
+it('dispatches a known tool, rejects unsupported tools and propagates unavailable selections', async () => {
+  const { session, sent, receive } = fixture();
+  // @ts-expect-error JavaScript callers can supply undeclared commands.
+  await expect(session.openDocumentTool('file.close')).rejects.toThrow('Unknown');
+  expect(sent).toEqual([]);
+  const opening = session.openDocumentTool('insertTable');
+  expect(sent[0]).toMatchObject({ type: 'tool', tool: 'insertTable' });
+  receive({ type: 'error', id: sent[0]!.id, message: 'Unavailable for the current selection' });
+  await expect(opening).rejects.toThrow('Unavailable');
+});

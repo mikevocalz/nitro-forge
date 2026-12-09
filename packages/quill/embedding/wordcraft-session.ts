@@ -1,3 +1,4 @@
+import { isWordCraftDocumentTool, isWordCraftRibbonTab, type WordCraftDocumentTool, type WordCraftRibbonTab } from './wordcraft-ribbon';
 import { base64ToBytes, bytesToBase64 } from '@nitro-forge/ignition';
 
 export interface WordCraftFile {
@@ -15,6 +16,8 @@ export interface WordCraftEditorHandle {
   open(file: WordCraftFile): Promise<void>;
   /** Resolves when the Save command is dispatched. Persistence goes through onWriteFile. */
   requestSave(): Promise<void>;
+  openDocumentTool(tool: WordCraftDocumentTool): Promise<void>;
+  selectRibbonTab(tab: WordCraftRibbonTab): Promise<void>;
   retrySave(): void;
   isDirty(): boolean;
 }
@@ -23,6 +26,8 @@ export interface WordCraftEvents {
   onWriteFile: (file: WordCraftWrite) => Promise<void>;
   onError: (error: Error) => void;
   onReady?: (appVersion: string) => void;
+  /** Includes contextual and custom tabs selected directly in the canvas. */
+  onRibbonTabChange?: (tab: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -69,7 +74,7 @@ export class WordCraftSession implements WordCraftEditorHandle {
     this.events().onDirtyChange?.(dirty);
   }
 
-  private request(type: 'open' | 'save', fields: Record<string, unknown>) {
+  private request(type: 'open' | 'save' | 'ribbon' | 'tool', fields: Record<string, unknown>) {
     if (!this.ready || this.closed) return Promise.reject(new Error('WordCraft is not ready.'));
     if (this.requests.size) return Promise.reject(new Error('A WordCraft command is still in progress.'));
     const id = `native-${++this.sequence}`;
@@ -93,6 +98,16 @@ export class WordCraftSession implements WordCraftEditorHandle {
   }
 
   requestSave = () => this.request('save', {});
+
+  async openDocumentTool(tool: WordCraftDocumentTool) {
+    if (!isWordCraftDocumentTool(tool)) throw new Error('Unknown WordCraft document tool.');
+    await this.request('tool', { tool });
+  }
+
+  async selectRibbonTab(tab: WordCraftRibbonTab) {
+    if (!isWordCraftRibbonTab(tab)) throw new Error('Unknown WordCraft ribbon tab.');
+    await this.request('ribbon', { tab });
+  }
 
   retrySave = () => {
     this.failed = false;
@@ -137,6 +152,9 @@ export class WordCraftSession implements WordCraftEditorHandle {
             this.events().onReady?.(String(data.appVersion ?? ''));
             void this.drain();
           }
+          break;
+        case 'ribbonState':
+          if (typeof data.tab === 'string' && data.tab.length > 0 && data.tab.length <= 128) this.events().onRibbonTabChange?.(data.tab);
           break;
         case 'dirty':
           if (typeof data.dirty !== 'boolean') throw new Error('Invalid WordCraft dirty state.');

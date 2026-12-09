@@ -224,20 +224,6 @@
     {
       "file": "packages/studio-workspace/src/text-editor.tsx",
       "kind": "number",
-      "property": "paddingTop",
-      "value": "36",
-      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
-    },
-    {
-      "file": "packages/studio-workspace/src/text-editor.tsx",
-      "kind": "number",
-      "property": "paddingTop",
-      "value": "56",
-      "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
-    },
-    {
-      "file": "packages/studio-workspace/src/text-editor.tsx",
-      "kind": "number",
       "property": "fontSize",
       "value": "17",
       "reason": "No existing token has this value in this role. tokens.map.json has no row for it. Minting an off-scale token is a design call (decision 13), so the literal stays."
@@ -441,13 +427,6 @@
       "property": "size",
       "value": "17",
       "reason": "ForgeIcon size 17: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
-    },
-    {
-      "file": "packages/studio-workspace/src/text-editor.tsx",
-      "kind": "prop",
-      "property": "size",
-      "value": "14",
-      "reason": "ForgeIcon size 14: no icon size token has this value (tokens.size holds 12, 16, 20, 24, 28, 32, 48). Minting an off-scale icon size token is a design call (decision 13)."
     },
     {
       "file": "packages/editor-controls/src/inputs/InstrumentKnob.tsx",

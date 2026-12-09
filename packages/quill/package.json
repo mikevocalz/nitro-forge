@@ -50,7 +50,8 @@
     "typescript": "7.0.2",
     "vitest": "5.1.0",
     "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
-    "@nitro-forge/editor-controls": "workspace:*"
+    "@nitro-forge/editor-controls": "workspace:*",
+    "@nitro-forge/studio-workspace": "workspace:*"
   },
   "files": [
     "lib",

@@ -17,7 +17,7 @@ const { values } = parseArgs({ options: {
   out: { type: 'string' }, ignition: { type: 'string' }, 'wordcraft-zip': { type: 'string' }, 'js-only': { type: 'boolean' },
 } });
 assert.ok(values.out && Boolean(values.ignition) !== Boolean(values['js-only']),
-  'Usage: node tooling/release/pack-quill-kit.mjs --out <new directory> (--ignition <Quill-only native archive> | --js-only) [--wordcraft-zip <official WordCraft release.zip>]');
+  'Usage: node tooling/release/pack-quill-kit.mjs --out <new directory> (--ignition <Quill-only native archive> | --js-only) [--wordcraft-zip <Quill WordCraft archive.zip>]');
 const destination = resolve(values.out);
 assert.ok(!existsSync(destination), 'Choose a new output directory');
 mkdirSync(dirname(destination), { recursive: true });
@@ -80,6 +80,8 @@ try {
       pkg.peerDependenciesMeta = { ...pkg.peerDependenciesMeta, '@nitro-forge/studio-workspace': { optional: true } };
       if (values['wordcraft-zip']) {
         pkg.exports['./wordcraft'] = './embedding/wordcraft.tsx';
+        pkg.exports['./wordcraft/web'] = './embedding/wordcraft-frame.web.tsx';
+        pkg.exports['./wordcraft/web-assets'] = './embedding/wordcraft-web-assets.cjs';
         pkg.exports['./wordcraft/plugin'] = './embedding/wordcraft-plugin.cjs';
         pkg.peerDependencies['react-native-webview'] = app.dependencies['react-native-webview'];
         pkg.peerDependenciesMeta['react-native-webview'] = { optional: true };
@@ -120,9 +122,12 @@ try {
   if (values['wordcraft-zip']) {
     const { WORDCRAFT_RELEASE } = await import('../../packages/quill/embedding/wordcraft-assets.mjs');
     const zip = resolve(values['wordcraft-zip']);
-    assert.equal(hash(zip), WORDCRAFT_RELEASE.sha256, 'Expected the pinned upstream WordCraft archive');
-    const file = new URL(WORDCRAFT_RELEASE.url).pathname.split('/').pop();
+    assert.equal(hash(zip), WORDCRAFT_RELEASE.sha256, 'Expected the pinned Quill WordCraft archive');
+    const file = WORDCRAFT_RELEASE.file;
     cpSync(zip, join(archives, file));
+    for (const resource of ['wordcraft-web-assets.cjs', 'wordcraft-build.json']) {
+      cpSync(join(root, 'packages/quill/embedding', resource), join(archives, resource));
+    }
     const webview = join(root, 'apps/example/node_modules/react-native-webview');
     const [packed] = JSON.parse(execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', archives], {
       cwd: webview, encoding: 'utf8',
@@ -149,7 +154,7 @@ try {
   ].join('\n'));
   cpSync(join(root, 'packages/quill/README.md'), join(archives, 'QUILL.md'));
   cpSync(join(root, 'tooling/release/install-quill-kit.mjs'), join(archives, 'install.mjs'));
-  writeFileSync(join(archives, 'INSTALL.md'), `# Embedding Quill\n\nCopy this entire directory into your app (for example, vendor/quill-kit). From the app root run \`node vendor/quill-kit/install.mjs\`. The installer supports npm projects, verifies each archive and records relative tarball dependencies. Install your app’s existing dependencies first. Its installed React and React Native versions must match kit.json. Existing compatible dependency declarations are preserved. Review the exact React Native and Nitro versions in kit.json before installing.\n\nCopy quill.css to your app root (or merge its imports and @source paths into your existing Uniwind stylesheet). Configure withUniwindConfig in Metro with that CSS entry, then import the CSS in the app entry.\n\nImport the document API from \`@nitro-forge/quill\` and the React Native editor from \`@nitro-forge/quill/editor\`.\n\n${kit.mode === 'js-only' ? 'This JS-only kit has no native engine binaries. Use a supplied EngineHost or produce the native kit before opening documents through native Ignition.' : 'The included native Ignition archive was built for Quill alone. Set nitroForge.engines=quill in android/gradle.properties (Expo apps can set the engines plugin option to ["quill"]). Rebuild the native application after installation.'}\n\n${kit.wordcraft ? 'For the optional WordCraft WebView editor, run the installer with --wordcraft and follow the native resource steps in QUILL.md.' : ''}\n`);
+  writeFileSync(join(archives, 'INSTALL.md'), `# Embedding Quill\n\nCopy this entire directory into your app (for example, vendor/quill-kit). From the app root run \`node vendor/quill-kit/install.mjs\`. The installer supports npm projects, verifies each archive and records relative tarball dependencies. Install your app’s existing dependencies first. Its installed React and React Native versions must match kit.json. Existing compatible dependency declarations are preserved. Review the exact React Native and Nitro versions in kit.json before installing.\n\nCopy quill.css to your app root (or merge its imports and @source paths into your existing Uniwind stylesheet). Configure withUniwindConfig in Metro with that CSS entry, then import the CSS in the app entry.\n\nImport the document API from \`@nitro-forge/quill\` and the React Native editor from \`@nitro-forge/quill/editor\`.\n\n${kit.mode === 'js-only' ? 'This JS-only kit has no native engine binaries. Use a supplied EngineHost or produce the native kit before opening documents through native Ignition.' : 'The included native Ignition archive was built for Quill alone. Set nitroForge.engines=quill in android/gradle.properties (Expo apps can set the engines plugin option to ["quill"]). Rebuild the native application after installation.'}\n\n${kit.wordcraft ? 'For a web app, stage the bundled browser editor with \`node vendor/quill-kit/wordcraft-web-assets.cjs public/engines/wordcraft\` and see QUILL.md for the iframe and Quill frame examples. For the native WebView editor, run the installer with --wordcraft and follow the native resource steps in QUILL.md.' : ''}\n`);
   renameSync(archives, destination);
   console.log(`Created ${kit.mode} Quill kit at ${destination}`);
 } finally {

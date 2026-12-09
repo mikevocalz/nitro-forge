@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Alert, Platform, useColorScheme } from 'react-native';
 import { Banner, Button } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
@@ -12,6 +12,7 @@ import { getEditorConfig } from '../../src/editors';
 import { PersonaDock, usePersonaPlacement, usePersonaSession } from '../../src/persona/persona-placement-host';
 import { playTurretHaptic } from '../../src/persona/turret-haptics-driver';
 import { useQuillFiles } from '../../src/use-quill-files';
+import { openWebQuill } from '../../src/wordcraft-web-location';
 import { brand, surfaces, wordCraftBundled } from '../../src/brand';
 
 export default function EditorScreen() {
@@ -20,7 +21,15 @@ export default function EditorScreen() {
   const studioId: Studio = STUDIOS.find(id => id === (brand.engine ?? product)) ?? 'prism';
   // Each studio owns its document session. Pending actions from the previous
   // studio retain its unmounted hook and cannot dispatch to the next engine.
+  if (Platform.OS === 'web' && studioId === 'quill') return <OpenWebQuill />;
   return <StudioEditor key={studioId} studioId={studioId} />;
+}
+
+// Open the browser editor as its own document. Navigating back to the suite then
+// runs WordCraft's unsaved-change and pending-save guards inside the iframe.
+function OpenWebQuill() {
+  useEffect(openWebQuill, []);
+  return null;
 }
 
 function StudioEditor({ studioId }: { studioId: Studio }) {
