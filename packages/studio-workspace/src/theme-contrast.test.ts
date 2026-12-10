@@ -79,3 +79,12 @@ test('the studio preview focus ring reads the theme focus token', () => {
   for (const [, selector, body] of rings)
     if (!/Highlight/.test(body!)) assert.match(body!, /outline(-color)?:[^;]*var\(--color-focus\)/, selector!.trim());
 });
+
+test('floating chrome edge reaches 3:1 on every page and desk it floats over', async () => {
+  const { tokens, floatEdgeBackdrops } = await import('./tokens.ts');
+  for (const scheme of schemes)
+    for (const backdrop of floatEdgeBackdrops[scheme]) {
+      const edge = tokens.color.floatEdge[scheme];
+      assert.ok(ratio(edge, backdrop) >= NON_TEXT, `${scheme} floatEdge ${edge} on ${backdrop}: ${ratio(edge, backdrop).toFixed(2)}:1`);
+    }
+});

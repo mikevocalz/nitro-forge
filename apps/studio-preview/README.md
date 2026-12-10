@@ -29,10 +29,11 @@ typecheck` checks the harness and its shared workspace imports.
 loopback server on port 4185, runs that check and shuts the server down. Build
 `nf-cli` first. `STUDIO_PREVIEW_URL` overrides the existing-server test URL.
 
-Quill opens the full WordCraft processor at `#/apps/quill`. Its browser engine runs
-entirely in the static build. On phones the Quill toolbar exposes all 13 ribbon
-tabs and document dialogs. On desktop, Inspector reads the current selection and
-opens typography and page setup controls. File operations belong to WordCraft.
+Quill opens its document library at `#/apps/quill`. Create a document, start
+from a template or open a local file. The editor's formatting bar and tools
+dock act on the current document. Text reflows to the phone width. Open
+**All WordCraft tools** to use the full processor, then **Return to Quill**
+to continue editing the same draft. The browser engine runs in the static build.
 
 In development, **Forge manuscript** opens a separate document at
 `#/apps/quill/manuscript`. It uses the Forge Rust engine for editing, NFD

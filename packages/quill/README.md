@@ -50,6 +50,8 @@ export function DocumentScreen() {
 }
 ```
 
+The web workspace opens in Quill’s document library. Create a blank document, choose a template or open a file from your device. While editing, **All WordCraft tools** opens the complete processor on the same document. Use **Return to Quill** to return. An embedding app can request `layout="full"` at mount time to open directly in WordCraft. Changing the layout prop remounts the editor.
+
 Give the parent a height (for example a full-height flex screen). The responsive shell accesses the editor's commands through its same-origin frame. Serve both from the same origin. Keep the native `@nitro-forge/quill/wordcraft` entry for iOS and Android. A Node build script can also call `prepareWordCraftWeb(destination, archive)` from `@nitro-forge/quill/wordcraft/web-assets`.
 
 ## Launch WordCraft in the branded Forge app

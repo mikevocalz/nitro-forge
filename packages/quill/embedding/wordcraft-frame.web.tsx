@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { WordCraftBridgeProvider } from './wordcraft-bridge.web';
+import { QuillShell } from './quill-shell.web';
+import { restoreWordCraftChrome, type ConfigStorage } from './wordcraft-config';
 import { focusWordCraftCanvas } from './wordcraft-focus.web';
 import { WordCraftInspector } from './wordcraft-inspector.web';
 import { wordCraftDocumentTools, wordCraftRibbonTabs } from './wordcraft-ribbon';
@@ -17,10 +20,29 @@ const ribbonTabs = wordCraftRibbonTabs
   .map(tab => ({ id: tab, title: tab }));
 
 
-/** The same-origin release runs its own file pickers, clipboard and download flows. */
-export function WordCraftFrame({ src, title, theme, leading, trailing }: {
-  src: string; title: string; theme: 'light' | 'dark'; leading?: ReactNode; trailing?: ReactNode;
-}) {
+interface WordCraftFrameProps {
+  src: string;
+  title: string;
+  theme: 'light' | 'dark';
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  /** Select before opening a document. Changing layout remounts the editor. */
+  layout?: 'quill' | 'full' | 'floating';
+}
+
+/** The branded workspace keeps the full processor mounted behind Quill's controls. */
+export function WordCraftFrame({ layout = 'quill', ...props }: WordCraftFrameProps) {
+  const [prepared, setPrepared] = useState(false);
+  useEffect(() => {
+    try { restoreWordCraftChrome((globalThis as { localStorage?: ConfigStorage }).localStorage); } catch { /* Storage may be disabled. */ }
+    setPrepared(true);
+  }, []);
+  if (!prepared) return null;
+  if (layout === 'full') return <FullWordCraftFrame {...props} />;
+  return <WordCraftBridgeProvider seed={false}><QuillShell {...props} /></WordCraftBridgeProvider>;
+}
+
+function FullWordCraftFrame({ src, title, theme, leading, trailing }: WordCraftFrameProps) {
   const colors = workspaceThemes[theme];
   const frame = useRef<HTMLIFrameElement>(null);
   const [compact, setCompact] = useState(false);

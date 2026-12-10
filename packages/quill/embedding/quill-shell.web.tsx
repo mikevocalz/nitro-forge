@@ -1,0 +1,305 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
+import { createPanelStack } from '@nitro-forge/editor-controls/chrome/chrome-model';
+import { useReduceMotion } from '@nitro-forge/editor-controls/chrome/chrome-motion';
+import { FloatingGroup } from '@nitro-forge/editor-controls/chrome/FloatingGroup';
+import { DetachedPanel, DetachedPanelLayer, type ChromeEventDocument } from '@nitro-forge/editor-controls/chrome/DetachedPanel';
+import { useSelectionContext, useWordCraftBridge, useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web';
+import { WordCraftCanvasFrame } from './wordcraft-canvas.web';
+import { focusWordCraftCanvas } from './wordcraft-focus.web';
+import { chromeCss, chromePalette, chromeVars, ChromeButton, clearInput, clickElement, frameWindow, groupSurface, Icon, inputFile, type ChromeTheme, type IconName } from './quill-chrome.web';
+import { QuillChrome, useLiveRead, useQuillChrome, type QuillChromeContext } from './quill-live.web';
+import { ChangeBarContent, CommentBarContent, InkBarContent, TableBarContent, TextBarContent, useCommand } from './quill-context-bar.web';
+import { OutlinePanel, PagePanel, ReviewPanel, StylesPanel, TypePanel } from './quill-panels.web';
+import { QuillMark, StartScreen } from './quill-start.web';
+import { QuillStartupNotice } from './quill-startup.web';
+import { CommandDeck, deckCss } from './quill-command-deck.web';
+import { quillExportTargets } from './quill-file-export';
+import { editorCss } from './quill-editor-style.web';
+
+/** Keeps WordCraft's appearance in step with the host theme (light or dark). */
+function useWordCraftTheme(theme: ChromeTheme, loads: number) {
+  const frame = useWordCraftFrameRef();
+  const previous = useRef(theme);
+  useEffect(() => {
+    if (!loads) return;
+    const hostChanged = previous.current !== theme;
+    previous.current = theme;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const deadline = Date.now() + 120_000;
+    async function sync() {
+      const page = frameWindow(frame.current);
+      if (!page?.wordcraft) {
+        if (Date.now() < deadline) timer = setTimeout(() => void sync(), 250);
+        return;
+      }
+      try {
+        const key = 'nitro-quill.appearance-initialized';
+        if (!hostChanged && page.localStorage.getItem(key)) return;
+        const current = await page.wordcraft.execute('ui.theme', {}) as { theme: string };
+        // Seed a fresh system-default editor once; later visits keep the user's WordCraft choice.
+        if (cancelled) return;
+        if (current.theme !== theme && (hostChanged || current.theme === 'system')) await page.wordcraft.execute('ui.theme', { value: theme });
+        if (!cancelled) page.localStorage.setItem(key, '1');
+      } catch { /* Restricted storage keeps WordCraft's own appearance. */ }
+    }
+    void sync();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [frame, loads, theme]);
+}
+
+
+type ShellProps = { src: string; title: string; theme: ChromeTheme; leading?: ReactNode; trailing?: ReactNode };
+
+/** One persistent rendering surface for Quill and the complete WordCraft tools. */
+export function QuillShell({ src, title, theme, leading, trailing }: ShellProps) {
+  const bridge = useWordCraftBridge();
+  const frame = useWordCraftFrameRef();
+  const canvas = useWordCraftCanvas();
+  const reduceMotion = useReduceMotion();
+  const palette = chromePalette(theme);
+  const stack = useMemo(() => createPanelStack(), []);
+  const [revision, setRevision] = useState(0);
+  const [alert, setAlert] = useState('');
+  const [loads, setLoads] = useState(0);
+  const [wholeWorkspace, setWholeWorkspace] = useState(false);
+  const run = useCallback(async (id: string, params: object = {}) => {
+    try {
+      const result = await bridge.run(id, params);
+      return result ?? true;
+    } catch (cause) {
+      setAlert(cause instanceof Error ? cause.message : String(cause));
+      return undefined;
+    } finally {
+      setRevision(value => value + 1);
+    }
+  }, [bridge]);
+  const focusCanvas = useCallback(() => focusWordCraftCanvas(frame.current), [frame]);
+  const context = useMemo<QuillChromeContext>(() => ({ palette, theme, stack, run, report: setAlert, revision, focusCanvas }),
+    [theme, stack, run, revision, focusCanvas]);
+  useWordCraftTheme(theme, loads);
+  usePhonePage(canvas.documentOpen && !canvas.backstage && !wholeWorkspace, canvas.window?.width, run);
+  const editing = canvas.ready && canvas.documentOpen && !canvas.backstage && !canvas.dialogs.length;
+  useEffect(() => { if (!editing || wholeWorkspace) stack.getState().dismissAll('host'); }, [editing, wholeWorkspace, stack]);
+  useEffect(() => {
+    if (!alert) return;
+    const timer = setTimeout(() => setAlert(''), 7000);
+    return () => clearTimeout(timer);
+  }, [alert]);
+  const canvasDocuments = useMemo(() => [(frame.current as unknown as { contentDocument?: ChromeEventDocument | null } | null)?.contentDocument ?? null], [frame, loads]);
+  const showAll = () => { stack.getState().dismissAll('host'); setWholeWorkspace(true); };
+  return <QuillChrome value={context}>
+    <style>{chromeCss + deckCss + editorCss}</style>
+    <div className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
+      style={{ ...chromeVars(palette, theme), colorScheme: theme }}>
+      {wholeWorkspace
+        ? <div className="qe-native-bar"><ChromeButton label="Return to Quill" icon="chevronLeft" className="qf-text" onPress={() => setWholeWorkspace(false)}>
+            <span>Return to Quill</span></ChromeButton><span>WordCraft tools</span></div>
+        : editing && <EditorHeader onOpenAllTools={showAll} />}
+      <DetachedPanelLayer stack={stack} canvasDocuments={canvasDocuments} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+        <WordCraftCanvasFrame src={src} title={title} theme={theme} wholeWorkspace={wholeWorkspace} onLoad={() => setLoads(count => count + 1)}>
+          {() => wholeWorkspace ? null : (!canvas.ready || (canvas.backstage && !canvas.dialogs.length))
+            ? <StartScreen leading={leading} trailing={trailing} onOpenAllTools={showAll}
+                startupNotice={canvas.ready ? undefined : <QuillStartupNotice />} />
+            : editing ? <PanelSurface /> : null}
+        </WordCraftCanvasFrame>
+      </DetachedPanelLayer>
+      {editing && !wholeWorkspace && <PanelDock />}
+      {!!alert && <div role="alert" className="qe-alert"><span>{alert}</span>
+        <ChromeButton label="Dismiss message" icon="close" onPress={() => setAlert('')} /></div>}
+    </div>
+  </QuillChrome>;
+}
+
+/** The browser view reflows type to a phone's width without changing document formatting. */
+function usePhonePage(editing: boolean, width: number | undefined, run: QuillChromeContext['run']) {
+  const frame = useWordCraftFrameRef();
+  const seen = useRef(new Set<number>());
+  useEffect(() => {
+    if (!editing || !width || width >= 600) return;
+    let current = true;
+    const editor = (frame.current as unknown as { contentWindow?: { wordcraft?: { uiInspect(params: object): Promise<{document: number}> } } } | null)?.contentWindow?.wordcraft;
+    void editor?.uiInspect({}).then(async ({ document }) => {
+      if (!current || seen.current.has(document)) return;
+      seen.current.add(document);
+      await run('view.webLayout');
+    }).catch(() => {});
+    return () => { current = false; };
+  }, [editing, width, run, frame]);
+}
+
+function usePanels() {
+  const { stack } = useQuillChrome();
+  const open = useSyncExternalStore(stack.subscribe, () => stack.getState().open, () => stack.getState().open);
+  const selected = open.at(-1);
+  const toggle = (id: string) => {
+    stack.getState().dismissAll('host');
+    if (selected !== id) stack.getState().show(id);
+  };
+  return { stack, selected, toggle };
+}
+
+function EditorHeader({ onOpenAllTools }: { onOpenAllTools(): void }) {
+  const { run, stack } = useQuillChrome();
+  const { selected, toggle } = usePanels();
+  const canvas = useWordCraftCanvas();
+  const undo = useCommand('edit.undo');
+  const redo = useCommand('edit.redo');
+  const hasPath = useLiveRead(async editor => {
+    const info = await editor.uiInspect({}) as { document?: number; documents?: { id: number; path?: string }[] };
+    return !!info.documents?.find(doc => doc.id === info.document)?.path;
+  });
+  return <>
+    <header className="qe-header">
+      <ChromeButton label="Documents" className="qe-brand" onPress={() => { void run('ui.tab', { tab: 'File' }); }}>
+        <QuillMark size={30} /><span>Quill</span></ChromeButton>
+      <div className="qe-document"><strong>{canvas.title || 'Untitled'}</strong>
+        <span>{canvas.dirty ? 'Unsaved changes' : hasPath ? 'Saved' : 'Not saved yet'}</span></div>
+      <div className="qe-history" role="group" aria-label="History">
+        <ChromeButton label="Undo" icon="undo" disabled={!undo.enabled} onPress={() => { void undo.run({}); }} />
+        <ChromeButton label="Redo" icon="redo" disabled={!redo.enabled} onPress={() => { void redo.run({}); }} />
+      </div>
+      <div className="qe-header-actions">
+        <ChromeButton label="All WordCraft tools" icon="options" className="qe-all" onPress={onOpenAllTools}><span>All WordCraft tools</span></ChromeButton>
+        <FloatingGroup role="group" label="Export options" stack={stack} regionKey="export-opener" style={{ padding: 0, borderWidth: 0, backgroundColor: 'transparent', boxShadow: 'none' }}>
+          <ChromeButton label="Export" icon="export" className="qe-export" expanded={selected === 'export'} onPress={() => toggle('export')}><span>Export</span></ChromeButton>
+        </FloatingGroup>
+      </div>
+    </header>
+    <div className="qe-format" role="toolbar" aria-label="Formatting"><FormatActions /></div>
+  </>;
+}
+
+function FormatActions() {
+  const { stack } = useQuillChrome();
+  const context = useSelectionContext();
+  const showStyles = () => { stack.getState().dismissAll('host'); stack.getState().show('styles'); };
+  if (context === 'table') return <TableBarContent />;
+  if (context === 'trackedChange') return <ChangeBarContent />;
+  if (context === 'comment') return <CommentBarContent />;
+  if (context === 'ink') return <InkTools />;
+  return <TextBarContent onOpenStyles={showStyles} />;
+}
+
+function InkTools() {
+  const mode = useLiveRead(async editor => {
+    const { draw } = await editor.execute('view.state', {}) as { draw?: { mode?: string | Record<string, unknown> } };
+    if (typeof draw?.mode === 'string') return draw.mode;
+    const [tool, variant] = Object.entries(draw?.mode ?? {})[0] ?? [];
+    return typeof variant === 'string' ? variant : tool ?? '';
+  });
+  return <InkBarContent mode={mode ?? ''} />;
+}
+
+const panels: readonly { id: string; label: string; icon: IconName; body: () => ReactNode }[] = [
+  { id: 'type', label: 'Type', icon: 'type', body: () => <TypePanel /> },
+  { id: 'styles', label: 'Styles', icon: 'styles', body: () => <StylesPanel /> },
+  { id: 'insert', label: 'Insert', icon: 'insert', body: () => <InsertPanel /> },
+  { id: 'review', label: 'Review', icon: 'review', body: () => <ReviewPanel /> },
+  { id: 'page', label: 'Page', icon: 'page', body: () => <PageTools /> },
+  { id: 'commands', label: 'Commands', icon: 'docs', body: () => <CommandDeck /> },
+];
+
+function PanelDock() {
+  const { stack, selected, toggle } = usePanels();
+  const stats = useLiveRead(async editor => {
+    const doc = await editor.docInspect({}) as { pages?: number; words?: number };
+    return { pages: doc.pages, words: doc.words };
+  });
+  return <footer className="qe-footer">
+    <span className="qe-page-count">{stats?.pages !== undefined && `${stats.pages} ${stats.pages === 1 ? 'page' : 'pages'}`}</span>
+    <FloatingGroup label="Document tools" role="toolbar" stack={stack} regionKey="editor-dock" direction="row"
+      style={{ padding: 0, gap: 0, boxShadow: 'none', backgroundColor: 'transparent', borderWidth: 0 }}>
+      {panels.map(panel => <ChromeButton key={panel.id} label={panel.label} icon={panel.icon} className="qe-dock-button"
+        expanded={selected === panel.id} onPress={() => toggle(panel.id)}><span>{panel.label}</span></ChromeButton>)}
+    </FloatingGroup>
+    <span className="qe-word-count">{stats?.words !== undefined && `${stats.words.toLocaleString()} ${stats.words === 1 ? 'word' : 'words'}`}</span>
+  </footer>;
+}
+
+function PanelSurface() {
+  const { stack, selected } = usePanels();
+  const { palette } = useQuillChrome();
+  const canvas = useWordCraftCanvas();
+  const active = panels.find(panel => panel.id === selected);
+  if (!selected || (!active && selected !== 'export')) return null;
+  const width = Math.min(active?.id === 'commands' ? 490 : 350, (canvas.window?.width ?? 390) - 16);
+  const height = Math.max(140, (canvas.canvasRect?.height ?? 450) - 16);
+  return <div className="qe-panel" data-panel={selected}>
+    <DetachedPanel key={selected} stack={stack} id={selected} label={active?.label ?? 'Export'} width={width} maxHeight={height}
+      style={{ ...groupSurface(palette, 'panel'), backgroundColor: palette.surface, borderRadius: forgeRadius.sm }}>
+      <div className="qe-panel-close"><ChromeButton label="Close panel" icon="close" onPress={() => stack.getState().dismissAll('host')} /></div>
+      {active ? active.body() : <ExportPanel />}
+    </DetachedPanel></div>;
+}
+
+function PageTools() {
+  const { run } = useQuillChrome();
+  return <><div className="qf-row">
+    <ChromeButton label="Reflow text to screen" icon="fitWidth" className="qf-text" onPress={() => { void run('view.webLayout'); }}>Reflow</ChromeButton>
+    <ChromeButton label="Print layout" icon="page" className="qf-text" onPress={() => { void run('view.printLayout'); }}>Print layout</ChromeButton>
+  </div><PagePanel /><details className="qe-details"><summary>Document outline</summary><OutlinePanel /></details></>;
+}
+
+function InsertPanel() {
+  const { run, stack, focusCanvas } = useQuillChrome();
+  return <>
+    <ChromeButton label="Insert table" icon="table" className="qf-list-btn" onPress={() => {
+      stack.getState().dismissAll('host');
+      void run('ui.dialog', { name: 'insertTable' }).then(result => { if (result !== undefined) focusCanvas(); });
+    }}>Table</ChromeButton>
+    <InsertMenu onDone={() => stack.getState().dismissAll('host')} />
+  </>;
+}
+
+function ExportPanel() {
+  const { stack } = useQuillChrome();
+  const canvas = useWordCraftCanvas();
+  const targets = quillExportTargets(canvas.title);
+  const save = useCommand(targets.docx.command);
+  const pdf = useCommand(targets.pdf.command);
+  return <div className="qe-export-options">
+    <ChromeButton label="Word document (.docx)" icon="file" className="qf-list-btn" disabled={!save.enabled}
+      onPress={() => { stack.getState().dismissAll('host'); void save.run(targets.docx.params); }}>Word document (.docx)</ChromeButton>
+    <ChromeButton label="PDF" icon="export" className="qf-list-btn" disabled={!pdf.enabled}
+      onPress={() => { stack.getState().dismissAll('host'); void pdf.run(targets.pdf.params); }}>PDF</ChromeButton>
+  </div>;
+}
+
+function InsertMenu({ onDone }: { onDone: () => void }) {
+  const { report } = useQuillChrome();
+  const items: { id: string; label: string; icon: IconName; params?: object }[] = [
+    { id: 'insert.pageBreak', label: 'Page break', icon: 'pageBreak' },
+    { id: 'insert.horizontalLine', label: 'Horizontal line', icon: 'rule' },
+    { id: 'insert.dateTime', label: 'Today’s date', icon: 'date' },
+    { id: 'insert.textBox', label: 'Text box', icon: 'textBox' },
+  ];
+  const picture = useCommand('insert.picture');
+  const picker = useRef<HTMLInputElement>(null);
+  return <div role="menu" aria-label="Insert" style={{ display: 'flex', flexDirection: 'column', minWidth: 200 }}>
+    {items.map(item => <InsertItem key={item.id} {...item} onDone={onDone} />)}
+    <button type="button" role="menuitem" className="qf-btn qf-list-btn" style={{ borderRadius: forgeRadius.sm }} disabled={!picture.enabled}
+      onClick={() => clickElement(picker.current)}><Icon name="picture" /><span>Picture</span></button>
+    <input ref={picker} type="file" accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp" hidden onChange={async event => {
+      const file = inputFile(event.currentTarget);
+      clearInput(event.currentTarget);
+      if (!file) return;
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = '';
+        for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+        const result = await picture.run({ path: file.name, data: btoa(binary), alt: file.name.replace(/\.[^.]+$/, '') });
+        if (result !== undefined) onDone();
+      } catch (cause) { report(`${file.name} could not be read. ${cause instanceof Error ? cause.message : ''}`.trim()); }
+    }} />
+  </div>;
+}
+
+function InsertItem({ id, label, icon, params, onDone }: { id: string; label: string; icon: IconName; params?: object; onDone: () => void }) {
+  const command = useCommand(id);
+  return <button type="button" role="menuitem" className="qf-btn qf-list-btn" style={{ borderRadius: forgeRadius.sm }} disabled={!command.enabled}
+    onClick={() => { void command.run(params ?? {}).then(result => { if (result !== undefined) onDone(); }); }}>
+    <Icon name={icon} /><span>{label}</span>
+  </button>;
+}

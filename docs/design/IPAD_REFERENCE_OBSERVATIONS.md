@@ -6,11 +6,18 @@ The review uses touch-first workflow and native/platform truth as criteria. Name
 
 ## Evidence limits
 
-- Inspected the first downloaded image for all 16 exact app matches; additional images are identified below. The separate Creative Cloud entry remains unresolved.
-- These are small gallery previews, mostly marketing composites. An image’s outer orientation is not proof of the app viewport’s orientation. A tablet frame is not proof of an 11in or 13in device.
-- The current listing version does not prove the screenshot’s build version. Neither image pixels nor supported-device metadata establishes the display used for capture.
-- No gestures, menu behavior, accessibility, performance, persistence, processing result or physical Pencil capability was exercised.
-- The requested landscape/portrait × 11in/13in matrix remains incomplete. No iPhone image was substituted for an iPad reference. Mobbin/Dribbble and App Store review research remain separate work.
+- 2026-11-07 round: inspected the first downloaded image for all 16 exact app matches, at 360 px preview size; additional images are identified below.
+- 2026-12-09 round (Quill lane S1+S2): downloaded every image in the App Store iPad gallery, at source resolution, for Affinity, Procreate, Procreate Dreams, Sketchbook, Concepts, Inkpad, Inkpad Libre, Mockup, Microsoft Word and all 21 Adobe apps with an iPad gallery: 219 images. Each was read and described; the per-app teardown is in `docs/design/quill/TEARDOWN.md` and the hashes are in `reference-index.json` under `quillCapture20261209`. Logic Pro, Excel, PowerPoint and Figma were not re-captured in this round.
+- The Adobe list comes from Adobe's App Store developer page, iPad view (https://apps.apple.com/us/developer/adobe-inc/id331646274?see-all=i-pad-apps), cross-checked against the App Store lookup API. Creative Cloud is not on that page.
+- These are gallery images, almost all marketing composites with device frames and headlines. Some enlarge panels or place them outside the frame (Concepts, Mockup, Adobe Express). An image's outer orientation is not proof of the app viewport's orientation.
+- Almost every image is 2048x2732 or 2064x2752 (or the landscape form). That is the App Store 13-inch iPad upload slot. It proves the slot, not the capture device. No 11-inch gallery exists, so the 11-inch rows of the capture matrix cannot be filled from galleries.
+- The current listing version does not prove the screenshot's build version. No gallery states one.
+- No gestures, menu behavior, accessibility, performance, persistence, processing result or physical Pencil capability was exercised. Pencil hover, squeeze, double-tap and barrel roll, auto-hiding chrome and panel open and close motion cannot be read from a still; where the teardown states them, it cites a maker handbook.
+- Images that are not iPad screens, though they sit in an iPad gallery: Mockup slot 10 (Mac and iPhone builds), Microsoft Word slot 7 (Mac, iPhone and iPad together), Adobe Summit EMEA 2019 slots 1 to 3 (iPhone screens upscaled into the iPad slot). None of them is used for an iPad claim. Adobe Scan slot 9 shows Acrobat chrome.
+- Adobe entries on the developer page with no iPad gallery, so no iPad reference exists: Adobe Firefly: AI Generator, Lightroom Photo Editor & Video, Adobe Life, Adobe Analytics dashboards, Adobe Advertising Cloud, Adobe 2027 Kickoff, Ultimate Success (iPhone only), plus the Mac-only and Vision Pro-only listings.
+- The landscape/portrait by 11in/13in matrix remains incomplete. No iPhone image was substituted for an iPad reference.
+- Mobbin: NOT RUN in the 2026-12-09 round. The Mobbin MCP refused with a paid-plan error; see `docs/design/quill/MOBBIN.md`.
+- Handbook pages that could not be fetched: https://www.affinity.studio/ipad-app and https://help.affinity.studio/. No Affinity v3 iPad help page was found; v3 detail comes from press, the App Store listing and one reviewer video.
 - The public `reference-index.json` identifies the reference set and its gaps. Source asset URLs and hashes are indexed publicly for provenance; downloaded image files remain outside the repository in the private local capture directory.
 
 ## Affinity by Canva
@@ -75,9 +82,11 @@ The first image shows a two-column feed with creator items across the top; the s
 
 ## Microsoft Word
 
-Source: [Microsoft Word iPad listing](https://apps.apple.com/us/app/microsoft-word/id586447913?uo=4). Inspected gallery image(s): 1, 2.
+Feature coverage only. Word for iPad is not a source for Quill's layout or chrome.
 
-The first image presents an angled document, while the second exposes a document page below a compact command ribbon. Tab-like command categories and formatting controls occupy two restrained rows above the prose. Adopt the separation between command categories and the current formatting group. Adapt it to Quill’s real text selection and document operations. Reject copying the promotional paper composition or inferring Dynamic Type, keyboard focus and ribbon collapse behavior from the still image.
+Source: [Microsoft Word iPad listing](https://apps.apple.com/us/app/microsoft-word/id586447913). Inspected gallery images: 1 to 7 (2026-12-09). Slot 7 combines Mac, iPhone and iPad; slot 1 is an angled render.
+
+Features visible in the gallery: threaded comments with mentions and replies (slot 6), co-author presence (slots 5 and 6), Review commands including Track Changes (slot 6), tables with table styles and row, column, merge and shading commands (slot 4), character formatting, highlight and lists (slots 2 and 5), spelling suggestions (slot 3), ink with pens and highlighter (slot 5), columns and headers (slot 2). Microsoft's iOS feature table adds: footnotes can be added (endnotes cannot), a table of contents can be opened but not added or updated, existing styles can be applied but not customized, and inking is available on tablets ([what's new in Word on mobile platforms](https://support.microsoft.com/en-us/word/what-s-new-in-word-on-mobile-platforms)). Quill should cover the same list through WordCraft commands. Reject inferring Dynamic Type, keyboard focus or any behavior from the stills.
 
 ## Microsoft Excel
 
@@ -109,9 +118,77 @@ Source: [Mockup - UI/UX Design iPad listing](https://apps.apple.com/us/app/mocku
 
 The first image includes an element browser beside a sketched device design, with a small command strip above. The second is a collection of feature examples, including device-frame choices and grid/guide imagery. Adopt searchable reusable elements and an explicit distinction between the authored frame and the app window. Adapt frame presets to document objects. Reject treating the shown device-frame list as authority to change the native application’s established window size or orientation.
 
+## Concepts
+
+Source: [Concepts iPad listing](https://apps.apple.com/us/app/concepts/id560586497) (TopHatch, listing 6.38). Inspected gallery images: 1 to 10 (2026-12-09).
+
+Small floating capsules sit along the top edge: gallery, document title, a grid/layers/shapes capsule, a zoom and rotation readout, and import, export and settings. Brushes live in a floating left rail or a radial tool wheel; the manual says the wheel becomes a bar when dragged to a screen edge ([workspace manual](https://concepts.app/en/manual/workspace)). When a shape is selected the readout switches to width and height and the shape shows its dimensions (slot 7). Precision (grid, snap, measure, guide) opens from the status bar without a title bar (slot 7). Library, Brushes and Export open as rounded cards with a close button and tabs, several drawn outside the device frame for marketing (slots 4, 5, 10). Adopt a readout that changes meaning with the selection and a single restore button for the hidden interface. Adapt the Precision panel's one-checkbox-per-aid model to guides in a document. Reject the in-card tabs and close buttons, and reject measuring panel size from slots where the card sits outside the device.
+
+## Inkpad - Graphic Design
+
+Source: [Inkpad iPad listing](https://apps.apple.com/app/id1057007769) (Envoza, listing 3.6.0). Inspected gallery images: 1 to 10 (2026-12-09).
+
+Translucent pills float over a full-bleed canvas: Gallery top left, title and zoom top centre, settings and share top right, a narrow tool rail on the left, Edit, Arrange and Path bottom left, undo and redo bottom centre, style, fill and Layers bottom right. Every panel is a popover anchored to the pill that opened it, with no close box: Snapping (slot 2), Arrange (slot 3), Layers (slot 6), Font (slot 7), Fill (slot 8). Export is a separate full-screen mode (slot 10). Adopt corner pills that leave the canvas whole, and popovers anchored to their pill without a close box. How they dismiss cannot be seen in a still. Adapt the Font popover's size and alignment controls to Quill's real paragraph and character commands. Reject treating the 10-image gallery as proof of how pills behave in portrait or with a keyboard attached.
+
+## Inkpad Libre
+
+Source: [Inkpad Libre iPad listing](https://apps.apple.com/app/id1522113334) (Benjamin Burton, listing 2.1, last updated 2020). Original source: [sprang/Inkpad](https://github.com/sprang/Inkpad). Inspected gallery images: 1 to 6 (2026-12-09).
+
+These are plain screen captures without captions. Docked top and bottom bars run edge to edge with a tool palette inset on the left; Layers, Fill and Swatches open as white popovers anchored to bottom-bar buttons (slots 1, 4, 6). Slot 3 is the iOS document browser. Adopt nothing beyond what the Envoza build already shows. Reject the docked bars, which the newer build dropped.
+
+## Adobe Express: Create Anything
+
+Source: [Adobe Express iPad listing](https://apps.apple.com/us/app/adobe-express-create-anything/id1051937863) (listing 31.3.0). Inspected gallery images: 1 to 10 (2026-12-09).
+
+A dark top bar runs the full width and a labelled icon rail docks to the left edge. A properties panel docks between the rail and the canvas, about a fifth of the width, with a title, back arrow and close button; its content follows the selection. The Text panel (slot 2) lists font search, weight, size stepper, bold, italic, underline, alignment, lists, colour and layout presets. Adopt the Text panel's control list as a coverage checklist. Reject the docked panel with a title and close button, and the full-width top bar.
+
+## Acrobat Reader: PDF Editor
+
+Source: [Acrobat Reader iPad listing](https://apps.apple.com/us/app/acrobat-reader-pdf-editor/id469337564) (listing 26.11.00). Inspected gallery images: 1 to 10 (2026-12-09), portrait composites.
+
+A thin top bar holds home, undo, redo, reflow view, read aloud, search and share. A floating tool rail inset from the left edge holds select, comment, highlight, draw, text and sign; choosing the highlighter adds a colour swatch and eraser to the rail (slot 9). Comment pins and highlights sit on the page (slots 2, 9). Edit mode shows a full-width formatting strip with a font picker (slot 10). Adopt a tool rail that grows the active tool's options in place, and comments pinned to the page. Reject the full-width formatting strip.
+
+## Photoshop Express Photo Editor
+
+Source: [Photoshop Express iPad listing](https://apps.apple.com/us/app/photoshop-express-photo-editor/id331975235) (listing 26.47.1). Inspected gallery images: 1 to 9 (2026-12-09), portrait.
+
+A labelled tab bar docks along the bottom; sub-tabs, preset strips and sliders stack above it as a tool is chosen. Selected stickers show corner handles (slot 6). Reject the bottom tab bar as a tool selector for a document editor.
+
+## Adobe Scan: PDF & Doc Scanner
+
+Source: [Adobe Scan iPad listing](https://apps.apple.com/us/app/adobe-scan-pdf-doc-scanner/id1199564834) (listing 26.11.09). Inspected gallery images: 1 to 10 (2026-12-09). Slots 1 and 2 are text only; slot 9 shows Acrobat chrome.
+
+A centred bottom row of ten labelled tools; each opens a focused screen with its own title bar and a check mark to commit. Slot 6 shows a formatting strip attached above the software keyboard. Adopt a focused tool screen with a single commit. Reject ten labelled tools in a row.
+
+## Adobe Capture: Illustrator, Ps
+
+Source: [Adobe Capture iPad listing](https://apps.apple.com/us/app/adobe-capture-illustrator-ps/id1040200189) (listing 9.1.3, updated 2023). Inspected gallery images: 1 to 10 (2026-12-09).
+
+Thin dark columns dock to both edges with a vertical text list of capture modes; edit screens use a tab row and a slider inspector with numeric readouts. The device frame is an older home-button iPad, so the chrome may predate the current build. Reject the text mode list as main navigation.
+
+## Adobe XD
+
+Source: [Adobe XD iPad listing](https://apps.apple.com/us/app/adobe-xd/id1146597773) (listing 50.3, updated 2024). Inspected gallery images: 1 to 4 (2026-12-09).
+
+A viewer with a bottom tab bar and a single centred column of documents; prototypes show no chrome. Older home-button iPad frame. Adopt a single centred document column for a list. Reject the tab bar.
+
+## Other Adobe iPad apps
+
+These carry no editing tools and add little to a document editor's chrome. Inspected on 2026-12-09; details are in `docs/design/quill/TEARDOWN.md`.
+
+- [Adobe Digital Editions](https://apps.apple.com/us/app/adobe-digital-editions/id952977781) (4.5.11.2, 4 images): top bar and a bottom reading bar with a position slider; no typography controls.
+- [Adobe Connect](https://apps.apple.com/us/app/adobe-connect/id1533425942) (4.6, 10 images): meeting app with a title bar, pod tabs and a bottom meeting bar.
+- [Adobe Acrobat Sign](https://apps.apple.com/us/app/adobe-acrobat-sign/id481082197) (3.33.7, 5 images): split view for sending, modal sheet for signing; slot 5 is a system widget.
+- [Adobe Account Access](https://apps.apple.com/us/app/adobe-account-access/id1514571935) (2.4, 4 images): single-purpose sign-in screens.
+- [Adobe Learning Manager](https://apps.apple.com/us/app/adobe-learning-manager/id1029822614) (4.2.8, 5 images): top bar and an overlay drawer.
+- [Adobe Presenter](https://apps.apple.com/us/app/adobe-presenter/id517955602) (1.2.2, 2015, 5 images at 1024x768 and 2048x1536): playback viewer with a floating playbar.
+- [DPS Learn](https://apps.apple.com/us/app/dps-learn/id436199090) (v32.6, 2 images): older iOS nav bar, tab bar and cover grid.
+- [Adobe Scout](https://apps.apple.com/us/app/adobe-scout/id562450748) (1.0.5, 2 images): grouped settings table.
+- [Adobe Summit EMEA 2019](https://apps.apple.com/us/app/adobe-summit-emea-2019/id1100803049) (4.0.3, 3 images): iPhone screens upscaled into the iPad slot. Not an iPad reference.
+
 ## Creative Cloud
 
-The initial Apple US iPad search returned other Adobe products without an exact Creative Cloud match. This does not establish removal, lack of iPad support or regional availability. Locate the maker’s current product guidance or a direct listing before using it as a suite-hub reference. Do not substitute Adobe Express without recording a deliberate change of reference.
+Creative Cloud does not appear on Adobe's App Store developer page on 2026-12-09, in either the iPad view or the full list of 33 entries. This does not prove it was removed in every region. Do not substitute Adobe Express for it without recording a deliberate change of reference.
 
 ## Consequences for the first Forge design round
 

@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Alert, Platform, useColorScheme } from 'react-native';
 import { Banner, Button } from '@nitro-forge/studio-workspace/ui';
@@ -16,12 +16,13 @@ import { openWebQuill } from '../../src/wordcraft-web-location';
 import { brand, surfaces, wordCraftBundled } from '../../src/brand';
 
 export default function EditorScreen() {
-  const { product } = useLocalSearchParams<{ product: string }>();
+  const { product, mode } = useLocalSearchParams<{ product: string; mode?: string }>();
   // A single-studio build only ever opens its own studio.
   const studioId: Studio = STUDIOS.find(id => id === (brand.engine ?? product)) ?? 'prism';
   // Each studio owns its document session. Pending actions from the previous
   // studio retain its unmounted hook and cannot dispatch to the next engine.
   if (Platform.OS === 'web' && studioId === 'quill') return <OpenWebQuill />;
+  if (studioId === 'quill' && wordCraftBundled && mode !== 'manuscript') return <Redirect href="/wordcraft" />;
   return <StudioEditor key={studioId} studioId={studioId} />;
 }
 

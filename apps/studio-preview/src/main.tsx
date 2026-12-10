@@ -254,7 +254,7 @@ function App() {
       style={{ display: !lab && app === id ? 'flex' : 'none', width: hostWidth === 'desktop' ? '100%' : hostWidth === 'tablet' ? 768 : hostWidth === 'split' ? 724 : 390 }}>
       {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
         leading={<Link className="back-link" href="#/">All apps</Link>}
-        trailing={import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>} />
+        trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
         : <StudioEditor studio={id === 'quill-manuscript' ? 'quill' : id} theme={theme} density={density}
           onDensityChange={value => store.setState({density: value})}
           headerTrailing={id === 'quill-manuscript' ? <><Link className="back-link" href="#/apps/quill">WordCraft</Link>{editorControls}</> : editorControls} />}
