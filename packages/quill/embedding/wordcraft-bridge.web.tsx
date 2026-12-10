@@ -119,7 +119,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
     canvas: INITIAL_CANVAS, commands: {}, history: null, selectionContext: 'none', error: null,
   });
   const watched = new Map<string, number>();
-  let hostDialog: { name: string; since: number; sawUnfocused: boolean } | null = null;
+  let hostDialog: { name: string; since: number; sawUnfocused: boolean; inferred: boolean } | null = null;
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
@@ -168,6 +168,10 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       const inspect = record(await editor.uiInspect({}));
       if (id !== revision) return;
       const ui = record(inspect?.ui);
+      const backstage = ui?.backstage === true;
+      // File and the browser save picker both take focus away from the document.
+      // An inferred document dialog cannot describe a newly opened File view.
+      if (backstage && hostDialog?.inferred) hostDialog = null;
       if (hostDialog) {
         const step = nextHostDialog(hostDialog.name, inspect, hostDialog.sawUnfocused);
         const expired = !step.sawUnfocused && Date.now() - hostDialog.since > DIALOG_FOCUS_GRACE_MS;
@@ -175,13 +179,12 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       }
       const reported = Array.isArray(inspect?.dialogs) ? inspect.dialogs.map(entry => typeof entry === 'string' ? entry : JSON.stringify(entry)) : [];
       const dialogs = hostDialog ? [...reported, hostDialog.name] : reported;
-      const backstage = ui?.backstage === true;
       const statusRecord = record(inspect?.status);
       const watchedIds = [...watched.keys()].filter(key => !HISTORY_IDS.has(key));
       const probeIds = [...new Set([...watchedIds, TABLE_PROBE])];
       const wantsHistory = [...watched.keys()].some(key => HISTORY_IDS.has(key));
       const [selection, changes, view, found, history] = await Promise.all([
-        backstage ? null : settle(() => editor.execute('document.selection', {}) as Promise<WordCraftSelection>),
+        settle(() => editor.execute('document.selection', {}) as Promise<WordCraftSelection>),
         backstage ? null : settle(() => editor.execute('review.changes', {}) as Promise<WordCraftChange[]>),
         backstage ? null : settle(() => editor.execute('view.state', {})),
         // The command deck watches a whole tab at once; past a handful of ids one full listing is cheaper than a search each.
@@ -192,7 +195,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       ]);
       if (id !== revision) return;
       const anchorPath = selection?.anchor?.path;
-      const paragraph = anchorPath
+      const paragraph = !backstage && anchorPath
         ? record(await settle(() => editor.execute('document.paragraph', { path: anchorPath })))?.paragraph as WordCraftParagraph | undefined
         : undefined;
       if (id !== revision) return;
@@ -271,15 +274,15 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         const result = await editor.execute(id, params);
         const name = record(params)?.name;
         if (id === 'ui.dialog' && typeof name === 'string' && record(result)?.dialog === name) {
-          hostDialog = { name, since: Date.now(), sawUnfocused: false };
-        } else if (!hostDialog && state.canvas.documentOpen && !state.canvas.backstage) {
+          hostDialog = { name, since: Date.now(), sawUnfocused: false, inferred: false };
+        } else if (!hostDialog && !id.startsWith('file.') && id !== 'ui.tab' && !Object.keys(params).length && state.canvas.documentOpen && !state.canvas.backstage) {
           // Many commands run with no value open WordCraft's own dialog (Paragraph, Margins, Symbol...),
           // which `uiInspect().dialogs` does not list. Clicking host chrome leaves WordCraft focused
           // (checked 2026-12-09), so losing focus right after a command means a dialog is up.
           await new Promise(resolve => setTimeout(resolve, 80));
           const after = record(await settle(() => editor.uiInspect({})));
           if (after?.focused === false && after.ui && record(after.ui)?.backstage !== true) {
-            hostDialog = { name: id, since: Date.now(), sawUnfocused: true };
+            hostDialog = { name: id, since: Date.now(), sawUnfocused: true, inferred: true };
           }
         }
         return result;

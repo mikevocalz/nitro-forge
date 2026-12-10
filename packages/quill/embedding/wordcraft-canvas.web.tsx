@@ -18,6 +18,8 @@ export interface WordCraftCanvasFrameProps {
   title: string;
   /** Host colour scheme, passed to the iframe's `color-scheme`. */
   theme: 'light' | 'dark';
+  /** Display WordCraft's entire workspace in the same running iframe. */
+  wholeWorkspace?: boolean;
   /** Called with the current clip so overlays can convert iframe rectangles (caret, pages) to host coordinates. */
   children?: (clip: FrameClip, toHost: (rect: FrameRect) => FrameRect) => ReactNode;
   /** Called when the iframe loads. */
@@ -31,12 +33,16 @@ export interface WordCraftCanvasFrameProps {
  * WordCraft is asked again for its canvas. `children` render above the
  * iframe, in container coordinates, for floating chrome.
  */
-export function WordCraftCanvasFrame({ src, title, theme, children, onLoad }: WordCraftCanvasFrameProps) {
+export function WordCraftCanvasFrame({ src, title, theme, children, onLoad, wholeWorkspace = false }: WordCraftCanvasFrameProps) {
   const frame = useWordCraftFrameRef();
   const bridge = useWordCraftBridge();
   const canvas = useWordCraftCanvas();
   const [size, setSize] = useState<FrameSize>({ width: 0, height: 0 });
-  const clip = frameClip(size, canvas.canvasRect, canvas.window, shouldShowWholeFrame(canvas));
+  const measured = frameClip(size, canvas.canvasRect, canvas.window, wholeWorkspace || shouldShowWholeFrame(canvas));
+  // Horizontal space belongs to the whole editor: upstream navigation, styles and
+  // review panes stay visible alongside its page when a command opens one.
+  const clip = { ...measured, insets: { ...measured.insets, left: 0, right: 0 },
+    frame: { ...measured.frame, x: 0, width: size.width } };
   return <View
     onLayout={event => {
       const { width, height } = event.nativeEvent.layout;

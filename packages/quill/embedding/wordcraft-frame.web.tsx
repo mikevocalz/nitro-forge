@@ -27,23 +27,22 @@ interface WordCraftFrameProps {
   leading?: ReactNode;
   trailing?: ReactNode;
   /** Select before opening a document. Changing layout remounts the editor. */
-  layout?: 'full' | 'floating';
+  layout?: 'quill' | 'full' | 'floating';
 }
 
-/** Full WordCraft is the default across the standalone kit, studio and Expo web. */
-export function WordCraftFrame({ layout = 'full', ...props }: WordCraftFrameProps) {
-  if (layout === 'floating') {
-    return <WordCraftBridgeProvider seed={false}><QuillShell {...props} /></WordCraftBridgeProvider>;
-  }
-  return <FullWordCraftFrame {...props} />;
-}
-
-function FullWordCraftFrame({ src, title, theme, leading, trailing }: WordCraftFrameProps) {
+/** The branded workspace keeps the full processor mounted behind Quill's controls. */
+export function WordCraftFrame({ layout = 'quill', ...props }: WordCraftFrameProps) {
   const [prepared, setPrepared] = useState(false);
   useEffect(() => {
     try { restoreWordCraftChrome((globalThis as { localStorage?: ConfigStorage }).localStorage); } catch { /* Storage may be disabled. */ }
     setPrepared(true);
   }, []);
+  if (!prepared) return null;
+  if (layout === 'full') return <FullWordCraftFrame {...props} />;
+  return <WordCraftBridgeProvider seed={false}><QuillShell {...props} /></WordCraftBridgeProvider>;
+}
+
+function FullWordCraftFrame({ src, title, theme, leading, trailing }: WordCraftFrameProps) {
   const colors = workspaceThemes[theme];
   const frame = useRef<HTMLIFrameElement>(null);
   const [compact, setCompact] = useState(false);
@@ -136,9 +135,9 @@ function FullWordCraftFrame({ src, title, theme, leading, trailing }: WordCraftF
     {!!error && <Text accessibilityRole="alert" style={{ color: colors.error, backgroundColor: colors.raised,
       paddingHorizontal: workspaceScale.space.inset, paddingVertical: workspaceScale.space.stack }}>{error}</Text>}
     <View style={{ flex: 1, minHeight: 0, minWidth: 0, flexDirection: 'row' }}>
-    {prepared && <iframe ref={frame} onLoad={() => setLoadCount(count => count + 1)} title="WordCraft document editor" src={src}
+    <iframe ref={frame} onLoad={() => setLoadCount(count => count + 1)} title="WordCraft document editor" src={src}
       allow="clipboard-read 'self'; clipboard-write 'self'; fullscreen 'self'"
-      style={{ flex: 1, display: 'block', width: '100%', minWidth: 0, minHeight: 0, border: 0, colorScheme: theme }} />}
+      style={{ flex: 1, display: 'block', width: '100%', minWidth: 0, minHeight: 0, border: 0, colorScheme: theme }} />
       {!compact && inspectorOpen && <WordCraftInspector key={src} frame={frame} colors={colors} />}
     </View>
   </View>;

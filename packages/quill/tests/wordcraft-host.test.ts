@@ -257,6 +257,14 @@ describe('bridge, against a replayed page API', () => {
     unwatch();
   });
 
+  it('keeps the open document available when entering its File view', async () => {
+    const { frame } = fakeFrame('textCaret', { uiInspect: async () => recorded.selection.startScreen!.uiInspect });
+    const bridge = createWordCraftBridge(() => frame, { debounceMs: 0, pollMs: 60_000 });
+    await settle(bridge);
+    expect(bridge.store.get().canvas).toMatchObject({ documentOpen: true, backstage: true });
+    expect(bridge.store.get().selectionContext).toBe('none');
+  });
+
   it('reports none and no document on the start screen', async () => {
     const { frame } = fakeFrame('startScreen');
     const bridge = createWordCraftBridge(() => frame, { debounceMs: 0, pollMs: 60_000 });

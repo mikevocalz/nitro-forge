@@ -1,32 +1,11 @@
-/**
- * Quill's command deck: WordCraft's tab-by-tab command flow, rebuilt as two
- * floating Forge groups above the page.
- *
- * - The top group holds the document (documents browser, title, save state),
- *   WordCraft's tabs in their own order, a control that folds the deck to
- *   its tabs, and export.
- * - The group below holds the open tab's command groups, each named under its
- *   commands. A group's remaining commands, WordCraft's drop-down menus
- *   included, open from its More button.
- *
- * Tabs, groups, order and labels come from WordCraft's `commands({})` listing
- * (see `quill-commands.ts`). Every control runs that command and is disabled
- * while WordCraft reports it unavailable. Table Design and Table Layout join
- * the tabs while the selection is in a table, and the deck opens on Table
- * Layout when it arrives, as Word does.
- *
- * The deck sits in a band above WordCraft's canvas, so it never covers either
- * ruler or the page.
- */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
 import { useSelectionContext } from './wordcraft-bridge.web';
-import { ChromeButton, groupSurface, Icon } from './quill-chrome.web';
+import { ChromeButton, groupSurface, Icon, inputValue } from './quill-chrome.web';
 import { useLiveRead, useQuillChrome } from './quill-live.web';
 import { buildDeck, type DeckCommand, type DeckGroup, type ListedCommand } from './quill-commands';
 
 const TAB_KEY = 'nitro-quill.deck-tab';
-const FOLDED_KEY = 'nitro-quill.deck-folded';
 
 function stored(key: string): string | null {
   try { return (globalThis as unknown as { localStorage?: { getItem(key: string): string | null } }).localStorage?.getItem(key) ?? null; } catch { return null; }
@@ -51,16 +30,14 @@ function useDismiss(open: boolean, close: () => void, root: { current: unknown }
   }, [open]);
 }
 
-/** The deck. `documentGroup` is the document card (documents, title, save state); `trailing` sits at the far right (export). */
-export function CommandDeck({ documentGroup, trailing }: { documentGroup: ReactNode; trailing: ReactNode }) {
-  const { palette } = useQuillChrome();
+/** A browsable command directory for the current document and selection. */
+export function CommandDeck() {
   const inTable = useSelectionContext() === 'table';
   const listing = useLiveRead(async editor => await editor.commands({} as { search: string }) as unknown as ListedCommand[]);
   const shape = listing ? `${listing.length}:${inTable}` : '';
   const tabs = useMemo(() => listing ? buildDeck(listing, { inTable }) : [], [shape]);
   const enabled = useMemo(() => new Map((listing ?? []).map(entry => [entry.id, entry.enabled])), [listing]);
   const [active, setActive] = useState(() => stored(TAB_KEY) ?? 'Home');
-  const [folded, setFolded] = useState(() => stored(FOLDED_KEY) === '1');
   // Word opens Table Layout when the caret enters a table and returns to Home when it leaves.
   const previousInTable = useRef(inTable);
   useEffect(() => {
@@ -70,30 +47,15 @@ export function CommandDeck({ documentGroup, trailing }: { documentGroup: ReactN
       else if (active === 'Table Layout' || active === 'Table Design') setActive('Home');
     }
   }, [inTable]);
-  const choose = (id: string) => { setActive(id); store(TAB_KEY, id); if (folded) { setFolded(false); store(FOLDED_KEY, '0'); } };
   const tab = tabs.find(entry => entry.id === active) ?? tabs[0];
-
-  return <div className="qf qf-deck" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px 8px', background: palette.desk, flex: 'none', minWidth: 0, position: 'relative', zIndex: 70 }}>
-    <div className="qf-deck-row" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-      <div style={{ flex: 'none' }}>{documentGroup}</div>
-      <div role="tablist" aria-label="Command tabs" className="qf-deck-tabs" style={{ ...groupSurface(palette), borderStyle: 'solid', borderRadius: forgeRadius.md, padding: 4 }}>
-        {tabs.map(entry => <button key={entry.id} type="button" role="tab" aria-selected={entry.id === tab?.id} aria-controls="qf-deck-panel"
-          className={'qf-btn qf-tab' + (entry.contextual ? ' qf-tab-context' : '')} style={{ borderRadius: forgeRadius.sm }}
-          onClick={() => choose(entry.id)}>{entry.label}</button>)}
-        {!tabs.length && <span className="qf-note" style={{ padding: '0 10px' }}>Loading commands…</span>}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', flex: 'none' }}>
-        <div style={{ ...groupSurface(palette), borderStyle: 'solid', borderRadius: forgeRadius.md, padding: 4, display: 'flex' }}>
-          <ChromeButton label={folded ? 'Show commands' : 'Hide commands'} icon="chevron" pressed={!folded}
-            onPress={() => { const next = !folded; setFolded(next); store(FOLDED_KEY, next ? '1' : '0'); }} />
-        </div>
-        {trailing}
-      </div>
-    </div>
-    {!folded && tab && <div id="qf-deck-panel" role="tabpanel" aria-label={`${tab.label} commands`} className="qf-deck-panel qf-bar-rise" key={tab.id}
-      style={{ ...groupSurface(palette), borderStyle: 'solid', borderRadius: forgeRadius.md }}>
+  if (!tab) return <p className="qf-note" role="status">Loading commands…</p>;
+  return <div className="qe-command-directory">
+    <label className="qe-category">Category<select value={tab.id} onChange={event => {
+      const value = inputValue(event.currentTarget); setActive(value); store(TAB_KEY, value);
+    }}>{tabs.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label>
+    <div className="qe-command-groups" key={tab.id}>
       {tab.groups.map((group, index) => <GroupView key={group.label + index} group={group} enabled={enabled} last={index === tab.groups.length - 1} />)}
-    </div>}
+    </div>
   </div>;
 }
 

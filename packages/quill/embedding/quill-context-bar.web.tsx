@@ -35,6 +35,7 @@ type Mode = { kind: 'tools' } | { kind: 'color' } | { kind: 'link' } | { kind: '
 
 /** Bar contents for a text range or caret. */
 export function TextBarContent({ onOpenStyles }: { onOpenStyles: () => void }) {
+  const { focusCanvas } = useQuillChrome();
   const bold = useCommand('format.bold');
   const italic = useCommand('format.italic');
   const underline = useCommand('format.underline');
@@ -70,11 +71,11 @@ export function TextBarContent({ onOpenStyles }: { onOpenStyles: () => void }) {
       <span>{format?.styleName ?? 'Style'}</span><Icon name="chevron" />
     </button>
     <span className="qf-sep" aria-hidden="true" />
-    <ChromeButton label="Bold" disabled={!bold.enabled} pressed={!!format?.bold} onPress={() => { void bold.run({}); }}>
+    <ChromeButton label="Bold" disabled={!bold.enabled} pressed={!!format?.bold} onPress={() => { void bold.run({}).then(focusCanvas); }}>
       <span className="qf-glyph" aria-hidden="true">B</span></ChromeButton>
-    <ChromeButton label="Italic" disabled={!italic.enabled} pressed={!!format?.italic} onPress={() => { void italic.run({}); }}>
+    <ChromeButton label="Italic" disabled={!italic.enabled} pressed={!!format?.italic} onPress={() => { void italic.run({}).then(focusCanvas); }}>
       <span className="qf-glyph qf-glyph-i" aria-hidden="true">I</span></ChromeButton>
-    <ChromeButton label="Underline" disabled={!underline.enabled} pressed={!!format?.underline} onPress={() => { void underline.run({}); }}>
+    <ChromeButton label="Underline" disabled={!underline.enabled} pressed={!!format?.underline} onPress={() => { void underline.run({}).then(focusCanvas); }}>
       <span className="qf-glyph qf-glyph-u" aria-hidden="true">U</span></ChromeButton>
     <ChromeButton label="Text colour" icon="textColor" disabled={!color.enabled} expanded={false} onPress={() => setMode({ kind: 'color' })}>
       <span className="qf-color-bar" aria-hidden="true"

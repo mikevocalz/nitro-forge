@@ -50,7 +50,7 @@ export function DocumentScreen() {
 }
 ```
 
-The default layout shows WordCraft’s File screen, full ribbon, rulers, docked panes and status bar. On narrow screens, the host also offers Ribbon tabs and Document tools menus. Choose `layout="floating"` at mount time for the canvas-focused editor. Switching layouts remounts the editor, so make that choice before opening a document.
+The web workspace opens in Quill’s document library. Create a blank document, choose a template or open a file from your device. While editing, **All WordCraft tools** opens the complete processor on the same document. Use **Return to Quill** to return. An embedding app can request `layout="full"` at mount time to open directly in WordCraft. Changing the layout prop remounts the editor.
 
 Give the parent a height (for example a full-height flex screen). The responsive shell accesses the editor's commands through its same-origin frame. Serve both from the same origin. Keep the native `@nitro-forge/quill/wordcraft` entry for iOS and Android. A Node build script can also call `prepareWordCraftWeb(destination, archive)` from `@nitro-forge/quill/wordcraft/web-assets`.
 

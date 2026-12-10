@@ -1,79 +1,51 @@
-/**
- * Quill's File view. It covers WordCraft's own File view whenever WordCraft
- * reports it (`uiInspect().ui.backstage`) and keeps WordCraft's order: Home,
- * New, Open, Info, Recover, Save, Save as, Print, Export, Close and Options.
- * Every action runs a WordCraft command:
- * - a template: `file.new {template}` with WordCraft's bundled `blank`,
- *   `sample` (the studio handbook), `letter` and `resume`, then
- *   `ui.tab {tab: "Home"}` to leave the File view;
- * - Open: the browser's file picker, then `file.open {path, data}`; a recent
- *   file: `file.open {path}` from `uiInspect().ui.recent`;
- * - Info, Recover and Options read `file.info`, `file.recover` and
- *   `file.options`; Options writes back with `file.options` and the same keys;
- * - Save, Save as, Close: `file.save`, `file.saveAs`, `file.close`; Export:
- *   `file.save` (Word) or `file.exportPdf {path}`;
- * - Print: `file.print`, which draws WordCraft's own print page; Quill steps
- *   aside and leaves a way back.
- * Page thumbnails are WordCraft's own renders of each template, cut from its
- * start screen with `screenshot({region})`. Where that capture fails the page
- * shows the template's name set on a blank page instead of a picture.
- */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+/** Quill's document library and the File operations backed by the embedded editor. */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
-import { useWordCraftCanvas } from './wordcraft-bridge.web';
-import { ChromeButton, clearInput, clickElement, controlRadius, groupSurface, Icon, inputFile, inputValue, type IconName } from './quill-chrome.web';
-import { useEditorApi, useLiveRead, useQuillChrome } from './quill-live.web';
+import { Menu } from '@nitro-forge/studio-workspace/ui';
+import { useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web';
+import { ChromeButton, clearInput, clickElement, groupSurface, Icon, type IconName, inputFile, inputValue } from './quill-chrome.web';
+import { useLiveRead, useQuillChrome } from './quill-live.web';
+import { quillExportTargets } from './quill-file-export';
+import { libraryCss } from './quill-library-style.web';
 
-const templates = [
-  { id: 'blank', label: 'Blank', detail: 'An empty page' },
-  { id: 'sample', label: 'Studio handbook', detail: 'Headings, a list and a table' },
-  { id: 'letter', label: 'Letter', detail: 'Sender, date and a short letter' },
-  { id: 'resume', label: 'Résumé', detail: 'Experience, education and skills' },
-] as const;
-
-/**
- * Where WordCraft 0.20.2 draws each template's page on its start screen, in
- * points: a 200 pt navigation column, cards on a 152 pt pitch from x 262,
- * rows 226 pt apart from y 89, each page 128 by 166 pt. Measured in a browser
- * on 2026-12-09 at 1376 and 834 pt wide.
- */
-function thumbnailRegion(index: number, windowWidth: number): [number, number, number, number] {
-  const columns = Math.max(1, Math.floor((windowWidth - 286) / 152));
-  const x = 262 + (index % columns) * 152;
-  const y = 89 + Math.floor(index / columns) * 226;
-  return [x, y, x + 128, y + 166];
+/** The Quill launcher glyph from tooling/brand/icon-family.mjs: three set lines and a caret. */
+export function QuillMark({ size = 36 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" style={{ flexShrink: 0 }}>
+    <rect width="32" height="32" rx="4" fill="#1C1F25" />
+    <g fill="#4F77E8"><rect x="7" y="9" width="18" height="3" rx=".6" />
+      <rect x="7" y="14.5" width="18" height="3" rx=".6" /><rect x="7" y="20" width="10" height="3" rx=".6" /></g>
+    <rect x="19" y="19" width="2" height="5" rx=".4" fill="#E6E8EC" />
+  </svg>;
 }
 
-type Shot = { base64?: string; mime?: string };
+const templates = [
+  { id: 'sample', label: 'Studio handbook', detail: 'Headings, lists and a table' },
+  { id: 'letter', label: 'Letter', detail: 'Personal correspondence' },
+  { id: 'resume', label: 'Résumé', detail: 'Experience and education' },
+  { id: 'report', label: 'Report', detail: 'Findings and recommendations' },
+] as const;
+type TemplateId = typeof templates[number]['id'];
 
-/** Captures WordCraft's template thumbnails while its start screen is drawn behind this one. */
-function useTemplateThumbnails(active: boolean, windowWidth: number | null, theme: string): Record<string, string> {
-  const editor = useEditorApi();
-  const [thumbs, setThumbs] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (!active || !windowWidth) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
-    // WordCraft paints its start screen, and repaints it after a theme change, a few frames after it reports it.
-    const capture = async (attempt: number) => {
-      const api = editor();
-      const next: Record<string, string> = {};
-      if (api?.screenshot) {
-        for (const [index, template] of templates.entries()) {
-          try {
-            const shot = await api.screenshot({ region: thumbnailRegion(index, windowWidth) }) as Shot;
-            if (shot.base64) next[template.id] = `data:${shot.mime ?? 'image/png'};base64,${shot.base64}`;
-          } catch { /* Keep the typeset page for this template. */ }
-        }
-      }
-      if (cancelled) return;
-      if (Object.keys(next).length === templates.length || attempt >= 4) setThumbs(next);
-      else timer = setTimeout(() => void capture(attempt + 1), 700);
-    };
-    timer = setTimeout(() => void capture(0), 600);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [active, windowWidth, theme]);
-  return thumbs;
+/** Typographic cover specimens. The names and section titles come from each bundled template. */
+function TemplateCover({ id }: { id: TemplateId }) {
+  return <span className={`ql-cover ql-cover-${id}`} aria-hidden="true">
+    {id === 'sample' && <span className="ql-sheet ql-handbook">
+      <small>Spring edition</small><strong>The Open<br />Studio<br /><em>Handbook</em></strong>
+      <i className="ql-rule" /><small>Why share a studio?</small>
+    </span>}
+    {id === 'letter' && <span className="ql-sheet ql-letter">
+      <strong>Your Name</strong><i className="ql-rule" /><small>Recipient Name<br />Street Address</small>
+      <em>Dear Recipient,</em><i className="ql-lines" /><small>Sincerely,</small>
+    </span>}
+    {id === 'resume' && <span className="ql-sheet ql-resume">
+      <strong>Alex<br />Rivera</strong><small>Illustrator</small><i className="ql-rule" />
+      <b>Experience</b><i className="ql-lines" /><b>Education</b>
+    </span>}
+    {id === 'report' && <span className="ql-sheet ql-report">
+      <small>Summary</small><i className="ql-rule" /><strong>Report<br /><em>Title</em></strong>
+      <b>Findings</b><i className="ql-lines" />
+    </span>}
+  </span>;
 }
 
 type Recent = { path: string; name: string };
@@ -94,172 +66,128 @@ function toBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
-const pageRatio = 11 / 8.5;
-
-/** A page as it would print: the template's own render, or its name set on an empty page. */
-function PageThumb({ src, label, width }: { src: string | undefined; label: string; width: number }) {
-  const { palette } = useQuillChrome();
-  const style: CSSProperties = {
-    width, height: Math.round(width * pageRatio), background: palette.paper, overflow: 'hidden',
-    boxShadow: '0 0 0 1px #1B1D211F, 0 1px 2px #1B1D2124, 0 10px 24px -8px #1B1D2147',
-    display: 'block', transition: 'transform 180ms cubic-bezier(0.16,1,0.3,1), box-shadow 180ms ease-out',
-  };
-  if (src) return <img src={src} alt="" width={width} height={Math.round(width * pageRatio)} style={{ ...style, objectFit: 'cover', outline: '1px solid #0000001a', outlineOffset: -1 }} />;
-  return <span style={{ ...style, padding: width * 0.12, color: palette.paperInk }} aria-hidden="true">
-    <span style={{ fontSize: Math.max(11, width * 0.085), fontWeight: 600, display: 'block' }}>{label}</span>
-  </span>;
-}
-
-type PageId = 'home' | 'new' | 'open' | 'info' | 'recover' | 'export' | 'options';
-type NavItem = { id: string; label: string; icon: IconName; page?: PageId; command?: string; needsDocument?: boolean };
-
-/** WordCraft's File view, in its order. Pages render here; commands run straight away. */
-const nav: readonly NavItem[] = [
-  { id: 'home', label: 'Home', icon: 'home', page: 'home' },
-  { id: 'new', label: 'New', icon: 'plus', page: 'new' },
-  { id: 'open', label: 'Open', icon: 'folder', page: 'open' },
-  { id: 'info', label: 'Info', icon: 'info', page: 'info', needsDocument: true },
-  { id: 'recover', label: 'Recover', icon: 'recover', page: 'recover' },
-  { id: 'save', label: 'Save', icon: 'save', command: 'file.save', needsDocument: true },
-  { id: 'saveAs', label: 'Save as', icon: 'saveAs', command: 'file.saveAs', needsDocument: true },
-  { id: 'print', label: 'Print', icon: 'print', command: 'file.print', needsDocument: true },
-  { id: 'export', label: 'Export', icon: 'export', page: 'export', needsDocument: true },
-  { id: 'close', label: 'Close', icon: 'close', command: 'file.close', needsDocument: true },
-  { id: 'options', label: 'Options', icon: 'options', page: 'options' },
+type PageId = 'home' | 'info' | 'recover' | 'export' | 'options';
+type FileAction = { id: string; title: string; command?: string; page?: PageId; document?: boolean };
+const fileActions: FileAction[] = [
+  { id: 'info', title: 'Document information', page: 'info', document: true },
+  { id: 'save', title: 'Save', command: 'file.save', document: true },
+  { id: 'saveAs', title: 'Save as', command: 'file.saveAs', document: true },
+  { id: 'print', title: 'Print', command: 'file.print', document: true },
+  { id: 'export', title: 'Export', page: 'export', document: true },
+  { id: 'close', title: 'Close document', command: 'file.close', document: true },
+  { id: 'recover', title: 'Recover documents', page: 'recover' },
+  { id: 'options', title: 'Options', page: 'options' },
 ];
 
-function greeting(now = new Date()): string {
-  const hour = now.getHours();
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-}
-
-/** The File view. Covers WordCraft's own File view; Print hands over to WordCraft's print page. */
-export function StartScreen({ leading }: { leading?: ReactNode }) {
-  const { palette, theme, run, report } = useQuillChrome();
+export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }: {
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  startupNotice?: ReactNode;
+  onOpenAllTools?: () => void;
+}) {
+  const { theme, run, report } = useQuillChrome();
   const canvas = useWordCraftCanvas();
   const [page, setPage] = useState<PageId>('home');
   const [printing, setPrinting] = useState(false);
-  const thumbs = useTemplateThumbnails(canvas.backstage && canvas.ready && !printing, canvas.window?.width ?? null, theme);
-  const recent = useLiveRead(async editor => readRecent(((await editor.uiInspect({})) as { ui?: { recent?: unknown } }).ui?.recent));
+  const frame = useWordCraftFrameRef();
+  useEffect(() => {
+    const element = frame.current as unknown as { inert: boolean } | null;
+    if (!element || printing) return;
+    const wasInert = element.inert;
+    element.inert = true;
+    return () => { element.inert = wasInert; };
+  }, [frame, printing]);
+  const recent = useLiveRead(async editor => readRecent(((await editor.uiInspect({})) as { ui?: { recent?: unknown } }).ui?.recent), canvas.ready);
   const picker = useRef<HTMLInputElement>(null);
-  const [width, setWidth] = useState(1024);
+  const opening = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const wide = width >= 900;
-  const thumbWidth = width >= 1200 ? 160 : width >= 760 ? 136 : 120;
-  const hasDocument = canvas.documentOpen;
-
-  const start = async (label: string, open: () => Promise<unknown>) => {
-    if (busy) return;
+  const disabled = !canvas.ready || !!busy;
+  async function openDocument(label: string, open: () => Promise<unknown>) {
+    if (!canvas.ready || opening.current) return;
+    opening.current = true;
     setBusy(label);
     try {
       const result = await open();
       if (result !== undefined) await run('ui.tab', { tab: 'Home' });
-    } finally { setBusy(null); }
-  };
-  const openFile = async (file: Blob & { name: string }) => {
-    try {
-      const data = toBase64(await file.arrayBuffer());
-      await start(file.name, () => run('file.open', { path: file.name, data }));
     } catch (cause) {
-      report(`${file.name} could not be read. ${cause instanceof Error ? cause.message : ''}`.trim());
-    }
-  };
-  const choose = (item: NavItem) => {
-    if (item.page) { setPage(item.page); return; }
-    if (!item.command) return;
-    if (item.id === 'print') setPrinting(true);
-    void run(item.command, {}).then(result => { if (result === undefined && item.id === 'print') setPrinting(false); });
-  };
-
-  // Print is WordCraft's own page; Quill steps aside and offers the way back.
+      report(cause instanceof Error ? cause.message : `Could not open ${label}.`);
+    } finally { opening.current = false; setBusy(null); }
+  }
+  function chooseAction(id: string) {
+    if (id === 'complete') { onOpenAllTools?.(); return; }
+    const action = fileActions.find(item => item.id === id);
+    if (!action || !canvas.ready || (action.document && !canvas.documentOpen)) return;
+    if (action.page) { setPage(action.page); return; }
+    if (!action.command) return;
+    if (id === 'print') setPrinting(true);
+    void run(action.command).then(result => { if (id === 'print' && result === undefined) setPrinting(false); });
+  }
+  const actions = fileActions.map(action => ({ id: action.id, title: action.title, disabled: disabled || (!!action.document && !canvas.documentOpen) }));
+  if (onOpenAllTools) actions.push({ id: 'complete', title: 'All WordCraft tools', disabled });
   if (printing) return <div className="qf" style={{ position: 'absolute', left: 16, bottom: 16, zIndex: 40 }}>
-    <ChromeButton label="Back to File" icon="back" className="qf-text" onPress={() => { setPrinting(false); setPage('home'); }}
-      title="Leave printing and return to File"><span>Back to File</span></ChromeButton>
+    <ChromeButton label="Back to File" icon="back" className="qf-text" onPress={() => { setPrinting(false); setPage('home'); }}>
+      <span>Back to File</span></ChromeButton>
   </div>;
-
-  const templatesRow = <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: width >= 760 ? 28 : 18 }}>
-    {templates.map(template => <li key={template.id}>
-      <button type="button" className="qf-start-card" disabled={!canvas.ready || !!busy}
-        aria-label={`New ${template.label} document. ${template.detail}`}
-        onClick={() => { void start(template.label, () => run('file.new', { template: template.id })); }}
-        style={{ appearance: 'none', border: 0, background: 'transparent', padding: 0, margin: 0, cursor: 'pointer', color: palette.text,
-          display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, font: 'inherit', textAlign: 'left', borderRadius: forgeRadius.sm }}>
-        <PageThumb src={thumbs[template.id]} label={template.label} width={thumbWidth} />
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 2, width: thumbWidth }}>
-          <span style={{ fontSize: 14, fontWeight: 600 }}>{busy === template.label ? 'Opening…' : template.label}</span>
-          <span style={{ fontSize: 12, color: palette.muted, lineHeight: 1.35 }}>{template.detail}</span>
-        </span>
-      </button>
-    </li>)}
-  </ul>;
-
-  const recentList = recent && recent.length
-    ? <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, maxWidth: 640 }}>
-      {recent.map(item => <li key={item.path}>
-        <button type="button" className="qf-btn qf-list-btn" style={controlRadius} disabled={!!busy} aria-label={`Open ${item.name}`}
-          onClick={() => { void start(item.name, () => run('file.open', { path: item.path })); }}>
-          <Icon name="file" /><span style={{ fontSize: 14 }}>{item.name}</span>
-        </button>
-      </li>)}
-    </ul>
-    : <p className="qf-note" style={{ maxWidth: 420, margin: 0, fontSize: 13 }}>
-      Files you open appear here. Choose Open to bring in a Word, OpenDocument, RTF or Markdown file from this device.
-    </p>;
-
-  const openButton = <ChromeButton label="Open a file from this device" icon="folder" className="qf-text qf-primary"
-    onPress={() => clickElement(picker.current)} disabled={!!busy}
-    title="Open a Word, OpenDocument, RTF, Markdown or text file"><span>Browse this device</span></ChromeButton>;
-
-  const heading = (text: string) => <h1 style={{ margin: '0 0 28px', fontSize: 28, lineHeight: 1.15, fontWeight: 650, letterSpacing: '-0.02em', color: palette.text }}>{text}</h1>;
-  const subheading = (text: string, top = 40) => <h2 style={{ margin: `${top}px 0 14px`, fontSize: 15, fontWeight: 600, color: palette.text }}>{text}</h2>;
-
-  return <section aria-label="File" className="qf" ref={node => {
-    if (node) { const next = (node as unknown as { clientWidth: number }).clientWidth; if (next && next !== width) setWidth(next); }
-  }} style={{ position: 'absolute', inset: 0, zIndex: 40, background: palette.desk, display: 'flex', flexDirection: wide ? 'row' : 'column', minHeight: 0 }}>
-    <nav aria-label="File" style={{ flex: 'none', padding: wide ? '20px 0 20px 20px' : '12px 12px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {hasDocument && <ChromeButton label="Back to document" icon="back" onPress={() => { void run('ui.tab', { tab: 'Home' }); }} />}
-        {leading}
+  const newDocument = (id: string, title: string) => void openDocument(title, () => run('file.new', { template: id }));
+  return <section aria-label="Document library" className="ql" data-theme={theme}>
+    <style>{libraryCss}</style>
+    <header className="ql-header"><div className="ql-wrap ql-mast">
+      <div className="ql-lockup"><QuillMark /><span>Quill</span></div>
+      <div className="ql-utilities">
+        {leading}{trailing}
+        <Menu title="File actions" triggerLabel="File actions" actions={actions} onAction={chooseAction}>
+          <span className="ql-menu-trigger"><span aria-hidden="true">•••</span></span>
+        </Menu>
       </div>
-      <div role="list" style={{ ...groupSurface(palette), borderStyle: 'solid', borderRadius: forgeRadius.md, padding: 4,
-        display: 'flex', flexDirection: wide ? 'column' : 'row', overflowX: wide ? 'visible' : 'auto', width: wide ? 208 : 'auto', gap: 2 }}>
-        {nav.map((item, index) => <div role="listitem" key={item.id} style={{ display: 'contents' }}>
-          {wide && (index === 5 || index === 10) && <span className="qf-sep-h" aria-hidden="true" />}
-          <button type="button" className="qf-btn qf-list-btn" aria-current={item.page === page ? 'true' : undefined}
-            style={{ borderRadius: forgeRadius.sm, ...(wide ? {} : { width: 'auto', flex: 'none' }) }}
-            disabled={(item.needsDocument && !hasDocument) || !!busy} onClick={() => choose(item)}>
-            <Icon name={item.icon} /><span style={{ fontSize: 14, fontWeight: item.page === page ? 600 : 500 }}>{item.label}</span>
-          </button>
-        </div>)}
-      </div>
-    </nav>
-    <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: wide ? '44px 52px 56px' : '24px 20px 40px' }}>
-      {page === 'home' && <>
-        {heading(greeting())}
-        {subheading('New', 0)}
-        {templatesRow}
-        {subheading('Recent', 44)}
-        {recentList}
-      </>}
-      {page === 'new' && <>{heading('New')}{templatesRow}</>}
-      {page === 'open' && <>
-        {heading('Open')}
-        {openButton}
-        {subheading('Recent', 36)}
-        {recentList}
-      </>}
-      {page === 'info' && <InfoPage />}
-      {page === 'recover' && <RecoverPage />}
-      {page === 'export' && <ExportPage />}
-      {page === 'options' && <OptionsPage />}
+    </div></header>
+    <main className="ql-main ql-wrap">
+      {startupNotice}
+      {page === 'home' ? <>
+        {canvas.documentOpen && <ChromeButton label="Back to document" icon="back" className="qf-text" onPress={() => void run('ui.tab', { tab: 'Home' })}>
+          <span>Back to document</span></ChromeButton>}
+        <div className="ql-title-row"><h1>Documents</h1>
+          <div className="ql-actions">
+            <ChromeButton label="New blank document" className="ql-button ql-primary" icon="plus" disabled={disabled}
+              onPress={() => newDocument('blank', 'Blank document')}><span>{busy === 'Blank document' ? 'Opening…' : 'New document'}</span></ChromeButton>
+            <ChromeButton label="Open a file from this device" className="ql-button ql-secondary" icon="folder" disabled={disabled}
+              onPress={() => clickElement(picker.current)}><span>Open file</span></ChromeButton>
+          </div>
+        </div>
+        <section className="ql-block" aria-labelledby="ql-templates"><h2 id="ql-templates">Templates</h2>
+          <ul className="ql-templates">{templates.map(template => <li key={template.id}>
+            <button type="button" className="ql-template" disabled={disabled} aria-label={`New ${template.label} document`}
+              onClick={() => newDocument(template.id, template.label)}>
+              <TemplateCover id={template.id} />
+              <span className="ql-card-name">{busy === template.label ? 'Opening…' : template.label}</span>
+              <span className="ql-card-detail">{template.detail}</span>
+            </button>
+          </li>)}</ul>
+        </section>
+        {canvas.ready && <section className="ql-block ql-recent" aria-labelledby="ql-recent"><h2 id="ql-recent">Recent documents</h2>
+          {recent?.length ? <ul className="ql-recent-list">{recent.map(item => <li key={item.path}>
+            <button type="button" disabled={disabled} aria-label={`Open ${item.name}`}
+              onClick={() => void openDocument(item.name, () => run('file.open', { path: item.path }))}>
+              <Icon name="file" size={20} /><span>{item.name}</span>
+            </button></li>)}</ul>
+          : <div className="ql-empty"><Icon name="file" size={24} />
+            <span>{recent ? 'No recent documents' : 'Loading recent documents…'}</span></div>}
+        </section>}
+      </> : <section className="ql-file-page">
+        <ChromeButton label="Back to documents" icon="back" className="qf-text" onPress={() => setPage('home')}><span>Documents</span></ChromeButton>
+        {page === 'info' && <InfoPage />}
+        {page === 'recover' && <RecoverPage />}
+        {page === 'export' && <ExportPage />}
+        {page === 'options' && <OptionsPage />}
+      </section>}
       <input ref={picker} type="file" hidden accept=".docx,.docm,.dotx,.doc,.odt,.rtf,.md,.markdown,.txt,.html,.htm"
-        onChange={event => { const file = inputFile(event.currentTarget); clearInput(event.currentTarget); if (file) void openFile(file); }} />
-    </div>
+        onChange={event => {
+          const file = inputFile(event.currentTarget);
+          clearInput(event.currentTarget);
+          if (file) void openDocument(file.name, async () => run('file.open', { path: file.name, data: toBase64(await file.arrayBuffer()) }));
+        }} />
+    </main>
   </section>;
 }
-
-const pageTitle = (palette: { text: string }, text: string) =>
-  <h1 style={{ margin: '0 0 28px', fontSize: 28, lineHeight: 1.15, fontWeight: 650, letterSpacing: '-0.02em', color: palette.text }}>{text}</h1>;
 
 /** Facts from `file.info`: pages, words, paragraphs, comments and the document's properties. */
 function InfoPage() {
@@ -276,7 +204,7 @@ function InfoPage() {
     ['Author', props.creator || '–'], ['Last modified by', props.lastModifiedBy || '–'], ['Created', props.created || '–'], ['Modified', props.modified || '–'],
   ];
   return <>
-    {pageTitle(palette, canvas.title ?? 'Info')}
+    <h1>{canvas.title ?? 'Info'}</h1>
     <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 32, rowGap: 12, maxWidth: 560, fontSize: 14 }}>
       {rows.map(([label, value]) => <div key={label} style={{ display: 'contents' }}>
         <dt style={{ color: palette.muted }}>{label}</dt>
@@ -288,11 +216,10 @@ function InfoPage() {
 
 /** Documents WordCraft can recover after an unexpected close (`file.recover`). */
 function RecoverPage() {
-  const { palette } = useQuillChrome();
   const state = useLiveRead(editor => editor.execute('file.recover', {}) as Promise<{ documents?: { name?: string; path?: string; title?: string }[]; error?: string | null }>);
   const documents = state?.documents ?? [];
   return <>
-    {pageTitle(palette, 'Recover')}
+    <h1>Recover</h1>
     {documents.length
       ? <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, maxWidth: 640 }}>
         {documents.map((entry, index) => <li key={index} className="qf-row" style={{ fontSize: 14 }}><Icon name="file" />{entry.title ?? entry.name ?? entry.path ?? 'Unsaved document'}</li>)}
@@ -307,13 +234,13 @@ function RecoverPage() {
 function ExportPage() {
   const { palette, run } = useQuillChrome();
   const canvas = useWordCraftCanvas();
-  const name = (canvas.title ?? 'Untitled').replace(/[\\/:*?"<>|]/g, '');
+  const targets = quillExportTargets(canvas.title);
   const options: { id: string; label: string; detail: string; icon: IconName; params: object }[] = [
-    { id: 'file.save', label: 'Word document', detail: `${name}.docx, for Word, Pages and Google Docs`, icon: 'file', params: {} },
-    { id: 'file.exportPdf', label: 'PDF', detail: `${name}.pdf, laid out exactly as printed`, icon: 'export', params: { path: `${name}.pdf` } },
+    { id: targets.docx.command, label: 'Word document', detail: `${targets.docx.path}, for Word, Pages and Google Docs`, icon: 'file', params: targets.docx.params },
+    { id: targets.pdf.command, label: 'PDF', detail: `${targets.pdf.path}, laid out exactly as printed`, icon: 'export', params: targets.pdf.params },
   ];
   return <>
-    {pageTitle(palette, 'Export')}
+    <h1>Export</h1>
     <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 8 }}>
       {options.map(option => <li key={option.id}>
         <button type="button" className="qf-btn qf-list-btn" style={{ ...groupSurface(palette), borderStyle: 'solid', borderRadius: forgeRadius.md, padding: '12px 14px', alignItems: 'center' }}
@@ -344,7 +271,7 @@ function OptionsPage() {
     ['typingReplacesSelection', 'Typing replaces selected text'],
   ];
   return <>
-    {pageTitle(palette, 'Options')}
+    <h1>Options</h1>
     <form style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 520 }} onSubmit={event => {
       event.preventDefault();
       if (author !== null) set({ author: author.trim() });
