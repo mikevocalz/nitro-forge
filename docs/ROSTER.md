@@ -2963,3 +2963,10 @@ Holds and the remaining ignores: `docs/release/RELEASE_TRAIN.md`, "Held" and
 
 Not run: `pnpm -r test` (the Tally and Quill vitest suites through nf-cli),
 `pnpm -r typecheck`, the `nf-wasm-probe` round trip, native builds.
+
+## Folio, Cadence and Splice web checks, 2026-12-13
+
+- Frozen pnpm install, editor-controls declarations, example and studio-preview TypeScript checks, and Vite production build passed locally.
+- 18 tests passed across the Cadence MIDI importer and the upstream queue, watcher, proposal and command suites. Scanned eight counterpart histories. See [source ranges and gaps](upstream/PRODUCTION_STUDIOS.md).
+- Chromium exercised PDF navigation, rotation and reopening, audio playback, mix recovery and WAV export, video playback, splitting, undo and PNG export. Each editor was resized to a 390 px viewport. The Splice test seeks inside the clip before splitting.
+- No native device, signed package, release or deployment verification for this change.

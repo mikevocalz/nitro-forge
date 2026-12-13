@@ -44,8 +44,8 @@ export async function verifyProduction(browser, base) {
           assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'true');
         } else {
           // Start from a known interior frame, independent of playback speed.
-          await page.getByLabel('Playhead').press('Home');
-          await page.getByLabel('Playhead').press('ArrowRight');
+          await page.getByRole('slider', { name: 'Playhead', exact: true }).press('Home');
+          await page.getByRole('slider', { name: 'Playhead', exact: true }).press('ArrowRight');
           await click('Split at playhead');
           await button('Go to shot 4').waitFor();
           await click('Undo');
