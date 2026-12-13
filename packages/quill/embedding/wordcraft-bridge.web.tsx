@@ -39,6 +39,9 @@ export type WordCraftFrameElement = {
 
 /** What {@linkcode useWordCraftCanvas} returns. Rectangles are in iframe pixels. */
 export interface WordCraftCanvasState {
+  readonly tab: string | null;
+  readonly navigation: boolean;
+  readonly theme: 'light' | 'dark' | null;
   readonly documents: readonly { id: number; title: string; path: string | null; active: boolean; dirty: boolean }[];
   /** Height of the continuous paper in web layout, in iframe pixels. */
   readonly paperHeight: number | null;
@@ -68,6 +71,8 @@ export interface WordCraftCanvasState {
 
 /** Bridge store state. */
 export interface WordCraftBridgeState {
+  /** A ribbon click or shortcut can change formatting without moving the caret. */
+  readonly inputRevision: number;
   readonly canvas: WordCraftCanvasState;
   /** Enabled state of each watched command id, from `commands({search})` (exact id match). */
   readonly commands: Readonly<Record<string, boolean>>;
@@ -96,7 +101,7 @@ export interface WordCraftBridge {
 }
 
 const INITIAL_CANVAS: WordCraftCanvasState = {
-  documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, backstage: false, dialogs: [],
+  tab: null, navigation: false, theme: null, documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, backstage: false, dialogs: [],
   status: null, caret: null, title: null, dirty: false, focused: false,
 };
 const TABLE_PROBE = 'table.insertRowBelow';
@@ -122,7 +127,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
   const debounceMs = options.debounceMs ?? 120;
   const pollMs = options.pollMs ?? 1500;
   const store = createLocalStore<WordCraftBridgeState>({
-    canvas: INITIAL_CANVAS, commands: {}, history: null, selectionContext: 'none', error: null,
+    inputRevision: 0, canvas: INITIAL_CANVAS, commands: {}, history: null, selectionContext: 'none', error: null,
   });
   const watched = new Map<string, number>();
   let hostDialog: { name: string; since: number; sawUnfocused: boolean; inferred: boolean } | null = null;
@@ -141,8 +146,13 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
   let revisions: { document: unknown; changes: WordCraftChange[] } | undefined;
   let editVersion = 0;
   const invalidateChanges = () => { revisions = undefined; editVersion++; };
-  const onEvent = (event?: { type: string }) => {
-    if (event?.type === 'input' || event?.type === 'keyup') invalidateChanges();
+  let inputRevision = 0;
+  const onEvent = (event?: { type: string; clientY?: number }) => {
+    if (event && event.type !== 'resize') inputRevision++;
+    // Never rescan review ranges on ordinary canvas or scrollbar presses.
+    const ribbon = event?.type === 'pointerup' && typeof event.clientY === 'number'
+      && event.clientY < (store.get().canvas.canvasRect?.y ?? 0);
+    if (ribbon || event?.type === 'input' || event?.type === 'keyup') invalidateChanges();
     schedule();
   };
 
@@ -171,6 +181,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
 
   async function read() {
     const id = ++revision;
+    const inputAtStart = inputRevision;
     const frame = getFrame();
     observe(frame);
     const editor = frame?.contentWindow?.wordcraft;
@@ -225,6 +236,9 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       const documentOpen = !!selection;
       const historyRecord = record(history);
       const canvas: WordCraftCanvasState = {
+        tab: typeof ui?.tab === 'string' ? ui.tab : null,
+        navigation: record(inspect?.view)?.navPane === true,
+        theme: ui?.theme === 'light' || ui?.theme === 'dark' ? ui.theme : null,
         documents: Array.isArray(inspect?.documents) ? inspect.documents.flatMap(entry => {
           const doc = record(entry);
           if (!doc || typeof doc.id !== 'number' || typeof doc.title !== 'string') return [];
@@ -250,6 +264,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         focused: inspect?.focused === true,
       };
       publish({
+        inputRevision: inputAtStart,
         canvas,
         commands,
         history: historyRecord ? { canUndo: historyRecord.canUndo === true, canRedo: historyRecord.canRedo === true } : null,

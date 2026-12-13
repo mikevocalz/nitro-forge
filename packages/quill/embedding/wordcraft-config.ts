@@ -146,7 +146,10 @@ export function restoreWordCraftChrome(storage: ConfigStorage | null | undefined
   try {
     if (storage.getItem(CHROME_MIGRATION_KEY) === '1') return;
     const current = storage.getItem(WORDCRAFT_CONFIG_KEY);
-    if (current && seedWordCraftConfig(current, FLOATING_SHELL_SETTINGS) === current) {
+    if (!current?.trim()) {
+      // A new Quill profile retains AutoSave, search and the entire ribbon.
+      storage.setItem(WORDCRAFT_CONFIG_KEY, seedWordCraftConfig(null, { ribbonCollapsed: false, quickAccessToolbar: true, showDiscord: false }));
+    } else if (seedWordCraftConfig(current, FLOATING_SHELL_SETTINGS) === current) {
       storage.setItem(WORDCRAFT_CONFIG_KEY, seedWordCraftConfig(current, WORDCRAFT_CHROME_DEFAULTS));
     }
     storage.setItem(CHROME_MIGRATION_KEY, '1');

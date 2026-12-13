@@ -7,6 +7,7 @@ output actually exists; anything not executed is marked NOT RUN.
 
 | Check | Result | Command |
 |---|---|---|
+| Quill desktop web (2026-12-13) | Chromium opened all 13 ribbon tabs by pointer at 1728 × 1050. The 1280 px regression covered compact mode, draft retention, inspector focus, Ctrl+B, DOCX and PDF. [Home](ux/evidence/quill-2026-12-13-home.png), [outline](ux/evidence/quill-2026-12-13-outline.png), [Insert](ux/evidence/quill-2026-12-13-insert.png), [light](ux/evidence/quill-2026-12-13-light.png). The template reports three missing fonts in this environment. Individual commands and other browser engines remain partially or wholly untested. | Studio preview production build, `verifyFullQuill` in `apps/studio-preview/verify-quill-writing.mjs` and a separate browser pass over each ribbon tab |
 | Quill web host (2026-12-12) | Chromium at 390, 834 and 1280 px passed open, switch drafts, format, export DOCX/PDF, reopen, insert table and drop file. Simulated touch, browser downloads and a test file picker. [Phone](ux/evidence/quill-2026-12-12-phone.png), [library](ux/evidence/quill-2026-12-12-documents.png), [tablet](ux/evidence/quill-2026-12-12-tablet.png). Physical iOS, Safari and crash recovery unverified. | `pnpm --filter @nitro-forge/studio-preview build` then `verifyFullQuill` from `apps/studio-preview/verify-quill-writing.mjs` against the local build |
 | ignition-core contract tests | 5 pass | `cargo test -p ignition-core` |
 | prism-engine unit tests | 170 pass | `cargo test -p prism-engine` |

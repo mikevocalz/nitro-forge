@@ -22,11 +22,12 @@ test('restores the exact legacy settings before boot while retaining document, t
   assert.equal(storage.getItem(WORDCRAFT_CONFIG_KEY), seedWordCraftConfig(initial, defaults));
 });
 
-test('leaves an existing customized or fresh profile alone and honors later choices', () => {
+test('starts with the complete ribbon and preserves later customizations', () => {
+  const fresh = seedWordCraftConfig(null, { ribbonCollapsed: false, quickAccessToolbar: true, showDiscord: false });
   for (const initial of [null, seedWordCraftConfig(null, { ...legacy, quickAccessToolbar: true })]) {
     const storage = profile(initial);
     restoreWordCraftChrome(storage);
-    assert.equal(storage.getItem(WORDCRAFT_CONFIG_KEY), initial);
+    assert.equal(storage.getItem(WORDCRAFT_CONFIG_KEY), initial ?? fresh);
     const customized = seedWordCraftConfig(initial, legacy);
     storage.setItem(WORDCRAFT_CONFIG_KEY, customized);
     restoreWordCraftChrome(storage);

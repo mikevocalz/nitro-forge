@@ -49,7 +49,10 @@ function PanelAction({ label, icon, onPress, disabled }: { label: string; icon: 
 }
 
 export function TypePanel() {
-  const { run } = useQuillChrome();
+  const { run, focusCanvas } = useQuillChrome();
+  const apply = (action: Promise<unknown>) => {
+    void action.then(result => { if (result !== undefined) focusCanvas(); });
+  };
   const size = useCommand('format.size');
   const bold = useCommand('format.bold');
   const lineSpacing = useCommand('para.lineSpacing');
@@ -76,26 +79,26 @@ export function TypePanel() {
     </div>
     <div className="qf-seg" style={controlRadius} role="group" aria-label="Weight">
       <ChromeButton label="Regular" pressed={format ? !format.bold : undefined} disabled={!bold.enabled}
-        onPress={() => { void bold.run({ value: false }); }}><span>Regular</span></ChromeButton>
+        onPress={() => { apply(bold.run({ value: false })); }}><span>Regular</span></ChromeButton>
       <ChromeButton label="Bold" pressed={format ? !!format.bold : undefined} disabled={!bold.enabled}
-        onPress={() => { void bold.run({ value: true }); }}><span style={{ fontWeight: 700 }}>Bold</span></ChromeButton>
+        onPress={() => { apply(bold.run({ value: true })); }}><span style={{ fontWeight: 700 }}>Bold</span></ChromeButton>
     </div>
     <Stepper label="Size" value={fontSize === null ? 'Mixed' : `${round(fontSize, 0.5)} pt`} disabled={!size.enabled || fontSize === null}
       canDecrease={fontSize !== null && stepThrough(sizeLadder, fontSize, -1) !== null}
       canIncrease={fontSize !== null && stepThrough(sizeLadder, fontSize, 1) !== null}
-      onStep={direction => { const next = fontSize === null ? null : stepThrough(sizeLadder, fontSize, direction); if (next !== null) void size.run({ size: next }); }} />
+      onStep={direction => { const next = fontSize === null ? null : stepThrough(sizeLadder, fontSize, direction); if (next !== null) apply(size.run({ size: next })); }} />
     <Stepper label="Line spacing" value={multiple === null ? (paragraph?.lineSpacing ? `${round(paragraph.lineSpacing.value, 0.5)} pt` : '–') : String(round(multiple))}
       disabled={!lineSpacing.enabled}
       canDecrease={multiple === null || stepThrough(spacingLadder, multiple, -1) !== null}
       canIncrease={multiple === null || stepThrough(spacingLadder, multiple, 1) !== null}
-      onStep={direction => { const next = stepThrough(spacingLadder, multiple ?? 1, direction) ?? 1; void lineSpacing.run({ value: next }); }} />
+      onStep={direction => { const next = stepThrough(spacingLadder, multiple ?? 1, direction) ?? 1; apply(lineSpacing.run({ value: next })); }} />
     <div className="qf-sep-h" aria-hidden="true" />
     <Stepper label="Space before" value={`${round(before, 0.5)} pt`} disabled={!spacing.enabled} canDecrease={before > 0}
-      onStep={direction => { void spacing.run({ before: Math.max(0, before + direction * 6) }); }} />
+      onStep={direction => { apply(spacing.run({ before: Math.max(0, before + direction * 6) })); }} />
     <Stepper label="Space after" value={`${round(after, 0.5)} pt`} disabled={!spacing.enabled} canDecrease={after > 0}
-      onStep={direction => { void spacing.run({ after: Math.max(0, after + direction * 6) }); }} />
+      onStep={direction => { apply(spacing.run({ after: Math.max(0, after + direction * 6) })); }} />
     <Stepper label="First-line indent" value={`${round(firstLine / 72, 0.01)} in`} disabled={!indents.enabled}
-      onStep={direction => { void indents.run({ firstLine: round(firstLine + direction * 18, 0.5) }); }} />
+      onStep={direction => { apply(indents.run({ firstLine: round(firstLine + direction * 18, 0.5) })); }} />
   </>;
 }
 

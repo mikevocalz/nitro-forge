@@ -50,7 +50,9 @@ export function DocumentScreen() {
 }
 ```
 
-The web workspace opens in Quill’s document library. Create a blank document, choose a template or open a file from your device. While editing, **All WordCraft tools** opens the complete processor on the same document. Use **Return to Quill** to return. An embedding app can request `layout="full"` at mount time to open directly in WordCraft. Changing the layout prop remounts the editor.
+The web workspace opens in Quill’s document library. Create a blank document, choose a template or open a file from your device. At 1024 CSS pixels and wider, the document opens with WordCraft’s ribbon, quick access toolbar and status bar. Use **File** for WordCraft’s file commands or the **Quill** mark to return to the document library. The left rail opens the outline, Find and Replace, and the inspector. At 1360 pixels and wider, the inspector opens automatically. Style samples show the type hierarchy. The page shows the document’s actual formatting.
+
+**Compact** switches to the smaller toolbar used on narrow screens. **Ribbon** brings back the desktop layout. Both keep the same open document. In compact mode, **All WordCraft tools** opens the complete processor and **Return to Quill** brings back the compact workspace. An embedding app can request `layout="full"` at mount time to open directly in WordCraft. Changing the layout prop remounts the editor.
 
 Give the parent a height (for example a full-height flex screen). The responsive shell accesses the editor's commands through its same-origin frame. Serve both from the same origin. Keep the native `@nitro-forge/quill/wordcraft` entry for iOS and Android. A Node build script can also call `prepareWordCraftWeb(destination, archive)` from `@nitro-forge/quill/wordcraft/web-assets`.
 
