@@ -6,7 +6,7 @@
       "name": "photocraft",
       "repository": "storytold/photocraft",
       "baseRef": "main",
-      "lastObservedSha": "5d9c57e60db966382abda2638d0ccbb7489d8ee7",
+      "lastObservedSha": "f58d30c04719237d61e2cfd0c93938de957e1221",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -15,7 +15,7 @@
       "name": "wordcraft",
       "repository": "storytold/wordcraft",
       "baseRef": "main",
-      "lastObservedSha": "242e850aaad6bf38e1cd2be4122cc7cb9e5a15a8",
+      "lastObservedSha": "7374341f4754ab27e21ed29d8810944c40e3990b",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -24,7 +24,7 @@
       "name": "gridcraft",
       "repository": "storytold/gridcraft",
       "baseRef": "main",
-      "lastObservedSha": "488f9982ebf05be9bfe581489d0edc6e3918eec7",
+      "lastObservedSha": "607466faeaf4303b6c1f81481f7290665e64154d",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -33,7 +33,7 @@
       "name": "deckcraft",
       "repository": "storytold/deckcraft",
       "baseRef": "main",
-      "lastObservedSha": "0d45a64db23baa0a4c8f9f7ac14c59c91b40fec9",
+      "lastObservedSha": "720c81d951b5e74f4c3d547334a27fc89d952405",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -42,7 +42,7 @@
       "name": "pdfcraft",
       "repository": "storytold/pdfcraft",
       "baseRef": "main",
-      "lastObservedSha": "1303684851f45b0d798d34bfed78a90880516ef5",
+      "lastObservedSha": "8d72729cffdcdcb632da41a5f84075551330ca3a",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -51,7 +51,7 @@
       "name": "filmcraft",
       "repository": "storytold/filmcraft",
       "baseRef": "main",
-      "lastObservedSha": "68919ed87aa6a097a4d21414ec7c438883f5fe22",
+      "lastObservedSha": "5b8983827427a778a56ee91a7d132a62d4cf7262",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -60,7 +60,7 @@
       "name": "soundcraft",
       "repository": "storytold/soundcraft",
       "baseRef": "main",
-      "lastObservedSha": "8444edf075eae24ad37b128675c939fd5d370a60",
+      "lastObservedSha": "6e3848225d3b61f6ffe892042f491aebc6be5719",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -69,7 +69,7 @@
       "name": "vectorcraft",
       "repository": "storytold/vectorcraft",
       "baseRef": "main",
-      "lastObservedSha": "4ee0ef231aa31f50192f0072554fa390957532bf",
+      "lastObservedSha": "f5b4031b711aa8a8002e54b9b47294f59187f3b5",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -78,7 +78,7 @@
       "name": "designcraft",
       "repository": "storytold/designcraft",
       "baseRef": "main",
-      "lastObservedSha": "cc3c70d4be5092262b61c43b607e26b4a0b82fc6",
+      "lastObservedSha": "7fa387ae1b9eedba5841b2a0c772d0ec443930d9",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -87,7 +87,7 @@
       "name": "effectcraft",
       "repository": "storytold/effectcraft",
       "baseRef": "main",
-      "lastObservedSha": "9d7baea5cce3ddb4a1a33a0f1f6c3de439eddae3",
+      "lastObservedSha": "f57b7a20a1de82cc5533a3659912494ef4b96747",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -96,7 +96,7 @@
       "name": "figcraft",
       "repository": "storytold/figcraft",
       "baseRef": "main",
-      "lastObservedSha": "e65ce42000ea2bd3c31d14f6c7e47d14bc6ab164",
+      "lastObservedSha": "c71e7614b3ba53c176886836e4aeefc8e7d40336",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
