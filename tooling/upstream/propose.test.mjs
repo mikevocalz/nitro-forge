@@ -66,3 +66,40 @@ exit 1
   env.GITHUB_EVENT_NAME = 'pull_request';
   assert.throws(publish);
 });
+
+test('a scheduled single ZIP replaces all numbered WordCraft parts, including on refresh', t => {
+  const root = mkdtempSync(join(tmpdir(), 'forge-quill-upgrade-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cwd = join(root, 'checkout');
+  const files = join(root, 'artifact');
+  const archive = 'tooling/vendor/quill/wordcraft-web.zip';
+  const env = { ...process.env, PATH: root + ':' + process.env.PATH, GITHUB_REF: 'refs/heads/master',
+    GITHUB_EVENT_NAME: 'schedule', GITHUB_REPOSITORY: 'test/forge', GITHUB_STEP_SUMMARY: join(root, 'summary') };
+  const run = (cmd, ...args) => execFileSync(cmd, args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim();
+  const git = (...args) => run('git', ...args);
+  mkdirSync(join(cwd, 'tooling/vendor/quill'), { recursive: true });
+  git('init', '-q', '-b', 'master');
+  git('config', 'user.email', 'test@example.invalid');
+  git('config', 'user.name', 'test');
+  git('init', '--bare', '-q', join(root, 'remote'));
+  git('remote', 'add', 'origin', join(root, 'remote'));
+  for (const suffix of ['.00', '.01', '.notes']) writeFileSync(join(cwd, archive + suffix), 'old');
+  git('add', '.');
+  git('commit', '-qm', 'multipart release');
+  env.GITHUB_SHA = git('rev-parse', 'HEAD');
+  git('push', 'origin', 'master');
+  writeFileSync(join(root, 'gh'), '#!/bin/sh\necho https://github.com/test/forge/pull/1\n', { mode: 0o755 });
+  for (const path of [archive, 'tooling/upstream/commands/quill.txt', 'packages/quill/embedding/wordcraft-build.json',
+    'packages/quill/embedding/wordcraft-release.json']) {
+    mkdirSync(join(files, path, '..'), { recursive: true });
+    writeFileSync(join(files, path), 'new');
+  }
+  for (const release of ['first', 'second']) {
+    writeFileSync(join(files, archive), release);
+    run('bash', fileURLToPath(new URL('./propose.sh', import.meta.url)), 'quill', files);
+    const sha = git('ls-remote', 'origin', 'refs/heads/bot/embedded-wordcraft-release').split('\t')[0];
+    assert.equal(git('show', sha + ':' + archive), release);
+    assert.equal(git('ls-tree', '-r', '--name-only', sha, 'tooling/vendor/quill'), archive + '\n' + archive + '.notes');
+    git('reset', '--hard', 'HEAD');
+  }
+});

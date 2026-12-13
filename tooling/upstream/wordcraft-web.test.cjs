@@ -34,3 +34,39 @@ test('pinned archive installs browser commands, dependencies and license notices
   prepareWordCraftWeb(root, '/missing.zip'); // Reuse a complete installation.
   assert.equal(readFileSync(join(root, 'index.html'), 'utf8'), html);
 });
+
+test('a multipart pin verifies each part and the whole ZIP, including on warm cache hits', t => {
+  const { createHash } = require('node:crypto');
+  const { mkdirSync, copyFileSync, unlinkSync } = require('node:fs');
+  const root = mkdtempSync(join(tmpdir(), 'forge-split-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const embed = join(root, 'packages/quill/embedding');
+  const vendor = join(root, 'tooling/vendor/quill');
+  mkdirSync(embed, { recursive: true });
+  mkdirSync(vendor, { recursive: true });
+  const helper = join(embed, 'wordcraft-web-assets.cjs');
+  copyFileSync(require.resolve('../../packages/quill/embedding/wordcraft-web-assets.cjs'), helper);
+  const pieces = [Buffer.from([80, 75, 3, 4]), Buffer.from(root)];
+  const bytes = Buffer.concat(pieces);
+  const gitParts = pieces.map((part, i) => {
+    writeFileSync(join(vendor, 'wordcraft-web.zip.0' + i), part);
+    return createHash('sha1').update('blob ' + part.length + '\0').update(part).digest('hex');
+  });
+  const pin = { file: 'test.zip', gitParts, sha256: createHash('sha256').update(bytes).digest('hex') };
+  writeFileSync(join(embed, 'wordcraft-build.json'), JSON.stringify(pin));
+  const { resolveCheckoutArchive, resolveWordCraftArchive } = require(helper);
+  const archive = resolveCheckoutArchive();
+  t.after(() => rmSync(archive, { force: true }));
+  assert.deepEqual(readFileSync(archive), bytes);
+  const last = join(vendor, 'wordcraft-web.zip.01');
+  writeFileSync(last, pieces[0]);
+  assert.throws(resolveCheckoutArchive, /Git blob at index 1/);
+  unlinkSync(last);
+  assert.throws(resolveCheckoutArchive, /ENOENT/);
+  // A standalone kit works with its bundled ZIP and no Git checkout.
+  writeFileSync(join(embed, pin.file), bytes);
+  assert.equal(resolveWordCraftArchive(null), join(embed, pin.file));
+  writeFileSync(last, pieces[1]);
+  require(join(embed, 'wordcraft-build.json')).sha256 = 'a'.repeat(64);
+  assert.throws(resolveCheckoutArchive, /checksum/);
+});

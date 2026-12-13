@@ -28,6 +28,15 @@ for path in "${paths[@]}"; do
   install -Dm644 "$2/$path" "$path"
 done
 git add -- "${paths[@]}"
+# Scheduled builds publish a single verified ZIP. Retire numbered parts
+# from the previous pin in that same commit, including on a PR refresh.
+if [[ "$1" == quill ]]; then
+  mapfile -t parts < <(git ls-files -- 'tooling/vendor/quill/wordcraft-web.zip.[0-9][0-9]')
+  if (( ${#parts[@]} )); then
+    git rm -- "${parts[@]}"
+    paths+=("${parts[@]}")
+  fi
+fi
 if git diff --cached --quiet; then exit 0; fi
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

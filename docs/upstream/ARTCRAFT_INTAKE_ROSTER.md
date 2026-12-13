@@ -12,6 +12,8 @@ Forge uses two update paths. The [review queue](../../reports/upstream/review-qu
 
 The schedules take effect when the workflows reach the default branch. Dispatch a job on master to run it on demand. A PR changing Quill’s build recipe first checks the submitted archive and then rehearses the rebuild in a read-only job, even at the same release version. The offline test for WordCraft 0.21.0 and later checks that custom defaults carry into new documents and that a reset preserves the open document. Reviewers can download the tested build from a successful run. A PR can never run a publishing job.
 
+Quill 0.21.0 stores the verified ZIP in six numbered parts. Run `node packages/quill/embedding/wordcraft-web-assets.cjs --archive` from the repository root to get the path to the complete ZIP. The helper checks each part against its Git object ID and checks the assembled ZIP against the SHA-256 in `wordcraft-build.json`. The offline kit uses the same ZIP. A subsequent single-archive proposal removes the numbered parts together with the old pin.
+
 ### Which features reach each editor
 
 - **Quill, Tally and Pitch** use the new embedded runtime after its verified update merges and the host is rebuilt. Check the diff in `tooling/upstream/commands/<studio>.txt` for added and removed browser command IDs. Review changed arguments, selection rules, search, ribbon placement, shortcuts, fonts and file behavior. A listed command can require a dialog, platform capability or an explicit adapter. Never execute arbitrary new commands during discovery.

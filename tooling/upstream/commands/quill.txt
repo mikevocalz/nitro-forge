@@ -38,6 +38,7 @@ chart.editData
 chart.legend
 chart.title
 chart.type
+defaults.reset
 design.effects
 design.pageBorders
 design.pageColor
@@ -211,6 +212,7 @@ format.position
 format.resetChar
 format.scale
 format.set
+format.setDefault
 format.shading
 format.shadow
 format.shrinkFont
@@ -289,6 +291,7 @@ layout.pageNumberFormat
 layout.pageSetup
 layout.section
 layout.sectionRtl
+layout.setDefault
 layout.size
 layout.textDirection
 layout.verticalAlign
@@ -395,6 +398,7 @@ para.restartNumbering
 para.rtl
 para.separateParagraphs
 para.set
+para.setDefault
 para.setNumberingValue
 para.shading
 para.single
@@ -541,6 +545,7 @@ styles.modify
 styles.organizer
 styles.pane
 styles.rename
+styles.setDefault
 styles.setVisibility
 styles.updateToMatch
 table.altText

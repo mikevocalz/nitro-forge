@@ -3,20 +3,23 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resolveCheckoutArchive } from '../../../packages/quill/embedding/wordcraft-web-assets.cjs';
 
 const upstream = JSON.parse(readFileSync(new URL('../../../packages/quill/embedding/wordcraft-release.json', import.meta.url)));
-const archive = new URL('../../vendor/quill/wordcraft-web.zip', import.meta.url);
+const writing = process.argv[2] === '--write';
+const archive = writing ? fileURLToPath(new URL('../../vendor/quill/wordcraft-web.zip', import.meta.url))
+  : resolveCheckoutArchive();
 const manifest = new URL('../../../packages/quill/embedding/wordcraft-build.json', import.meta.url);
 const patches = new URL('./', import.meta.url);
 for (const name of readdirSync(patches).filter(file => file.endsWith('.patch'))) {
-  const embedded = execFileSync('unzip', ['-p', fileURLToPath(archive), `wordcraft-web-${upstream.version}/${name}`]);
+  const embedded = execFileSync('unzip', ['-p', archive, `wordcraft-web-${upstream.version}/${name}`]);
   const folder = name === 'scoped-control-corners.patch' && upstream.version !== '0.20.2' ? 'stateful/' : '';
   assert.deepEqual(embedded, readFileSync(new URL(folder + name, patches)), `Archive is missing the current ${name}`);
 }
 
 const bytes = readFileSync(archive);
 const sha256 = createHash('sha256').update(bytes).digest('hex');
-const notice = execFileSync('unzip', ['-p', fileURLToPath(archive), `wordcraft-web-${upstream.version}/QUILL-BUILD.txt`], { encoding: 'utf8' });
+const notice = execFileSync('unzip', ['-p', archive, `wordcraft-web-${upstream.version}/QUILL-BUILD.txt`], { encoding: 'utf8' });
 const fields = Object.fromEntries(notice.split('\n').filter(line => line.includes(': ')).map(line => line.split(': ')));
 if (upstream.version !== '0.20.2') {
   assert.match(upstream.sourceSha, /^[0-9a-f]{40}$/);
@@ -39,5 +42,9 @@ const build = {
   gitBlob: createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'),
 };
 
-if (process.argv[2] === '--write') writeFileSync(manifest, JSON.stringify(build, null, 2) + '\n');
-else assert.deepEqual(JSON.parse(readFileSync(manifest)), build, 'Quill distribution does not match its pinned release');
+if (writing) writeFileSync(manifest, JSON.stringify(build, null, 2) + '\n');
+else {
+  // resolveCheckoutArchive has already checked each ordered part and the ZIP.
+  const { gitParts, ...pinned } = JSON.parse(readFileSync(manifest));
+  assert.deepEqual(pinned, build, 'Quill distribution does not match its pinned release');
+}

@@ -50,7 +50,8 @@ function run(file, args, { optional = false, timeout = 90000, log } = {}) {
   if (log) writeFileSync(inside(output, log), (result.stdout ?? '') + (result.stderr ?? ''));
   if (result.error || result.status !== 0) {
     if (optional) return '';
-    throw new Error(`${file} failed: ${result.error?.message ?? result.stderr?.slice(-4000) ?? result.status}`);
+    throw new Error(`${file} failed: ${result.error?.message ?? result.stderr?.slice(-4000) ?? result.status}`,
+      { cause: result.error });
   }
   return result.stdout;
 }

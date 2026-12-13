@@ -202,8 +202,14 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
     await button('Compact toolbar').click();
     assert.ok(await frameHandle.evaluate(node => node.isConnected), 'changing the layout keeps the document');
   }
-  await button('Comment on selection').click();
-  const composer = page.getByRole('textbox', { name: 'Comment', exact: true });
+  // The compact toolbar mounts before the live selection has been read from WordCraft.
+  const formatting = page.getByRole('toolbar', { name: 'Formatting', exact: true });
+  const { styleName } = await runtime.evaluate(() => window.wordcraft.execute('format.state', {}));
+  await formatting.getByRole('button', { name: `Paragraph style: ${styleName}. Open styles`, exact: true }).waitFor();
+  await formatting.getByRole('button', { name: 'Comment on selection', exact: true }).click();
+  const composer = formatting.getByRole('textbox', { name: 'Comment', exact: true });
+  await composer.and(page.locator(':focus')).waitFor();
+  assert.equal(await composer.inputValue(), '', 'cancelled drafts stay cleared across layout changes');
   await composer.fill('Temporary comment');
   await composer.press('Escape');
   await composer.waitFor({ state: 'hidden' });

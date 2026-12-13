@@ -91,7 +91,8 @@ jobs:
         if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
         run: |
           node tooling/upstream/wordcraft/stamp-build.mjs
-          export WORDCRAFT_WEB_ZIP="$GITHUB_WORKSPACE/tooling/vendor/quill/wordcraft-web.zip"
+          WORDCRAFT_WEB_ZIP=$(node packages/quill/embedding/wordcraft-web-assets.cjs --archive)
+          export WORDCRAFT_WEB_ZIP
           node --test tooling/upstream/wordcraft-web.test.cjs packages/quill/tests/wordcraft-prebuild.node.mjs
           node packages/quill/embedding/wordcraft-assets.mjs "$WORDCRAFT_WEB_ZIP" "$RUNNER_TEMP/offline"
           node packages/quill/tests/wordcraft-offline-browser.mjs "$RUNNER_TEMP/offline/index.html"

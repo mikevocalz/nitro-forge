@@ -13,27 +13,50 @@ function sha256(file) {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
-function resolveWordCraftArchive(zip = process.env.WORDCRAFT_WEB_ZIP) {
-  const checkout = path.join(__dirname, '../../../tooling/vendor/quill/wordcraft-web.zip');
-  const bundled = path.join(__dirname, pin.file);
-  let archive = zip ?? [bundled, checkout].find(file => fs.existsSync(file));
-  // A package consumer can also stage the editor without retaining the kit directory.
-  if (!archive) {
-    const cache = path.join(os.tmpdir(), 'nitro-forge-wordcraft');
-    fs.mkdirSync(cache, { recursive: true });
-    archive = path.join(cache, pin.sha256 + '.zip');
-    if (!fs.existsSync(archive) || sha256(archive) !== pin.sha256) {
-      const temp = fs.mkdtempSync(path.join(cache, 'download-'));
-      try {
-        const file = path.join(temp, 'release.zip');
-        const url = 'https://api.github.com/repos/mikevocalz/nitro-forge/git/blobs/' + pin.gitBlob;
+const checkout = path.join(__dirname, '../../../tooling/vendor/quill/wordcraft-web.zip');
+
+// The checkout may store large builds in numbered pieces. Consumers always
+// receive one ordinary ZIP, verified against the original distribution.
+function materialize(local) {
+  const cache = path.join(os.tmpdir(), 'nitro-forge-wordcraft');
+  fs.mkdirSync(cache, { recursive: true });
+  const archive = path.join(cache, pin.sha256 + '.zip');
+  // Always inspect local parts, even if another checkout primed the cache.
+  if (!local && fs.existsSync(archive) && sha256(archive) === pin.sha256) return archive;
+  const temp = fs.mkdtempSync(path.join(cache, 'prepare-'));
+  try {
+    const file = path.join(temp, 'release.zip');
+    const blobs = pin.gitParts ?? [pin.gitBlob];
+    assert.ok(Array.isArray(blobs) && blobs.length > 0 && blobs.length <= 100);
+    for (const [index, sha] of blobs.entries()) {
+      assert.match(sha, /^[a-f0-9]{40}$/);
+      const part = local ? checkout + '.' + String(index).padStart(2, '0') : path.join(temp, 'part');
+      if (!local) {
+        const url = 'https://api.github.com/repos/mikevocalz/nitro-forge/git/blobs/' + sha;
         execFileSync('curl', ['--fail', '--location', '--silent', '--show-error', '--retry', '2', '--max-time', '180',
-          '-H', 'Accept: application/vnd.github.raw+json', '--output', file, url], { stdio: 'inherit' });
-        assert.equal(sha256(file), pin.sha256, 'Unexpected Quill WordCraft download checksum');
-        fs.renameSync(file, archive);
-      } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+          '-H', 'Accept: application/vnd.github.raw+json', '--output', part, url], { stdio: 'inherit' });
+      }
+      const bytes = fs.readFileSync(part);
+      const id = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+      assert.equal(id, sha, 'Unexpected WordCraft Git blob at index ' + index);
+      fs.appendFileSync(file, bytes);
     }
-  }
+    assert.equal(sha256(file), pin.sha256, 'Unexpected Quill WordCraft archive checksum');
+    fs.renameSync(file, archive);
+    return archive;
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+}
+
+function resolveCheckoutArchive() {
+  return pin.gitParts ? materialize(true) : checkout;
+}
+
+function resolveWordCraftArchive(zip = process.env.WORDCRAFT_WEB_ZIP) {
+  const bundled = path.join(__dirname, pin.file);
+  let archive = zip;
+  if (!archive && fs.existsSync(bundled)) archive = bundled;
+  if (!archive && fs.existsSync(path.dirname(checkout))) archive = resolveCheckoutArchive();
+  if (!archive) archive = materialize(false);
   assert.equal(sha256(archive), pin.sha256, 'Unexpected Quill WordCraft archive checksum');
   return path.resolve(archive);
 }
@@ -67,9 +90,13 @@ function prepareWordCraftWeb(destination, zip = process.env.WORDCRAFT_WEB_ZIP) {
   } finally { fs.rmSync(temp, {recursive: true, force: true}); }
 }
 
-module.exports = { prepareWordCraftWeb, resolveWordCraftArchive };
+module.exports = { prepareWordCraftWeb, resolveWordCraftArchive, resolveCheckoutArchive };
 if (require.main === module) {
   const [destination, archive, ...extra] = process.argv.slice(2);
+  if (destination === '--archive' && !archive) {
+    console.log(resolveWordCraftArchive());
+    return;
+  }
   assert.ok(destination && !extra.length, 'Usage: node wordcraft-web-assets.cjs <public/engines/wordcraft> [quill-release.zip]');
   prepareWordCraftWeb(destination, archive);
 }

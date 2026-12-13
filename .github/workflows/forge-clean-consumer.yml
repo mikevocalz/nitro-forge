@@ -138,7 +138,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node tooling/release/pack-quill-kit.mjs --ignition "$RUNNER_TEMP"/candidate/nitro-forge-ignition-*.tgz --wordcraft-zip tooling/vendor/quill/wordcraft-web.zip --out "$RUNNER_TEMP/quill-kit"
+          node tooling/release/pack-quill-kit.mjs --ignition "$RUNNER_TEMP"/candidate/nitro-forge-ignition-*.tgz --wordcraft-zip "$(node packages/quill/embedding/wordcraft-web-assets.cjs --archive)" --out "$RUNNER_TEMP/quill-kit"
       - name: Install Quill in an external app and prepare the offline WordCraft editor
         if: inputs.engines == 'quill'
         working-directory: ${{ runner.temp }}

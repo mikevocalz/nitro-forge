@@ -7,7 +7,7 @@ import { checkIosBootStatusFile, iosRuntimeIdentity } from './proof.mjs';
 // down the device. Only recover before install, on the same owned UDID.
 export async function waitForIosInstallReady(run, { identity, output, now = Date.now, pause = sleep }) {
   const { udid, runtimeIdentifier } = identity;
-  const deadline = now() + 540000;
+  let deadline = now() + 420000;
   let sequence = 0, recovered = false, state;
   function remaining(limit) {
     const left = deadline - now();
@@ -20,12 +20,25 @@ export async function waitForIosInstallReady(run, { identity, output, now = Date
     checkIosBootStatusFile(resolve(output, log));
   }
   function currentState() {
-    const inventory = JSON.parse(run('xcrun', ['simctl', 'list', 'devices', '--json'],
-      { log: `before-install-${++sequence}-devices.log`, timeout: remaining(90000) }));
+    let raw;
+    try {
+      raw = run('xcrun', ['simctl', 'list', 'devices', '--json'],
+        { log: `before-install-${++sequence}-devices.log`, timeout: remaining(90000) });
+    } catch (error) {
+      // A timed-out observation says nothing about device state. Discard it
+      // and require another full identity and service check before install.
+      if (error.cause?.code === 'ETIMEDOUT') return 'Inventory timeout';
+      throw error;
+    }
+    const inventory = JSON.parse(raw);
     assert.deepEqual(iosRuntimeIdentity(inventory, udid), identity, 'Created iOS simulator identity changed');
     return inventory.devices[runtimeIdentifier].find(device => device.udid === udid).state;
   }
   boot('simulator-bootstatus.log');
+  // On the 7 GiB Xcode runner, even ps timed out after migration and the
+  // device answered again 451 s later. Give post-boot checks their own
+  // bounded window. A recovery boot must fit inside this same window.
+  deadline = now() + 540000;
   for (;;) {
     state = currentState();
     if (state === 'Shutdown') {
