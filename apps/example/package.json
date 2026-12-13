@@ -48,7 +48,7 @@
     "@nyc-tron/expo-controls": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz",
     "@nyc-tron/reserved-regions": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-reserved-regions-1.0.0-rc.3.tgz",
     "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
-    "expo": "58.0.24",
+    "expo": "59.0.0",
     "expo-build-properties": "58.0.12",
     "expo-constants": "58.0.16",
     "expo-dev-client": "58.0.19",
