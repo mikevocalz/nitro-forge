@@ -20,10 +20,10 @@ For a JavaScript-only kit, run `node tooling/release/pack-quill-kit.mjs --out /t
 
 ## Embed the full browser editor
 
-Build a kit with the Quill archive matching `embedding/wordcraft-build.json`. For example, from the Forge checkout:
+Build a kit with the Quill archive matching `embedding/wordcraft-build.json`. The archive command verifies all six Git parts of 0.21.0 and assembles the original ZIP offline. From the Forge checkout, run
 
 ```sh
-node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip tooling/vendor/quill/wordcraft-web.zip --out /tmp/quill-web-kit
+node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip "$(node packages/quill/embedding/wordcraft-web-assets.cjs --archive)" --out /tmp/quill-web-kit
 ```
 
 Copy that kit to `vendor/quill-kit` in your web app. From the app root, stage the pinned WASM distribution and its licenses under your public directory. This step only needs Node.js and `unzip`. It uses the archived copy supplied with the kit and can run offline.
@@ -119,9 +119,9 @@ export function WritingScreen({ doc, writeWordFile, onError }: Props) {
 
 ## Embed the offline WordCraft editor
 
-The optional mobile component hosts Quill’s source build of WordCraft v0.20.2. The web and native renderers share Quill’s avatar shape and bundled-font picker. WordCraft owns the open office document and emits the original saved or exported file bytes. This path preserves WordCraft’s own format handling, ribbon and rendering. The separate NYC Tron editor above operates on `QuillDocument`. [Upstream release and notices](https://github.com/storytold/wordcraft/releases/tag/v0.20.2)
+The optional mobile component hosts Quill’s source build of WordCraft v0.21.0. The web and native renderers share Quill’s avatar shape and bundled-font picker. WordCraft owns the open office document and emits the original saved or exported file bytes. This path preserves WordCraft’s own format handling, ribbon and rendering. The separate NYC Tron editor above operates on `QuillDocument`. [Upstream release and notices](https://github.com/storytold/wordcraft/releases/tag/v0.21.0)
 
-1. Use the source-built archive in `tooling/vendor/quill`. Add `--wordcraft-zip tooling/vendor/quill/wordcraft-web.zip` to the kit build command. To use WordCraft by itself, pass `--js-only` in place of the native Ignition archive. The packer checks the pinned release digest.
+1. Use the source-built archive in `tooling/vendor/quill`. Add `--wordcraft-zip "$(node packages/quill/embedding/wordcraft-web-assets.cjs --archive)"` to the kit build command. To use WordCraft by itself, pass `--js-only` in place of the native Ignition archive. The packer checks the pinned release digest.
 2. Copy the kit into your app, then run `node vendor/quill-kit/install.mjs --wordcraft` from the app root. This installs `react-native-webview@14.0.1` and prepares `vendor/quill-kit/offline` with the editor and its notices. The installed app reads its packaged files offline.
 3. In an Expo app, add the following plugin entry to `expo.plugins`, run prebuild and rebuild the native app.
 
@@ -204,7 +204,7 @@ The root, office-cluster and transfer entry points remain headless. Kits built w
 
 ## WordCraft comparison
 
-This matrix compares the NYC Tron Quill editor and Rust SDK with the WordCraft v0.17.0 workflows linked by the Craft launcher. The optional v0.20.2 WebView above embeds WordCraft itself. The iPad project distributes its own wrapper and Home Screen app. The native acceptance checks below require a physical device. [WordCraft feature tour](https://github.com/storytold/wordcraft/blob/v0.17.0/README.md#what-works-today) · [Craft launcher](https://craftapp.org/) · [iPad releases](https://github.com/Milanista86/craft-ipad-apps/releases)
+This matrix compares the NYC Tron Quill editor and Rust SDK with the WordCraft v0.17.0 workflows linked by the Craft launcher. The optional v0.21.0 WebView above embeds WordCraft itself. The iPad project distributes its own wrapper and Home Screen app. The native acceptance checks below require a physical device. [WordCraft feature tour](https://github.com/storytold/wordcraft/blob/v0.17.0/README.md#what-works-today) · [Craft launcher](https://craftapp.org/) · [iPad releases](https://github.com/Milanista86/craft-ipad-apps/releases)
 
 | Workflow | Quill today | Gap to the reference |
 | --- | --- | --- |

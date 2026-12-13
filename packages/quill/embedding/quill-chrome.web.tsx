@@ -115,7 +115,8 @@ export const chromeCss = `
 .qf-title { display: flex; flex-direction: column; justify-content: center; padding: 0 10px 0 4px; min-width: 0; max-width: 280px; }
 .qf-title b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--qf-text); }
 .qf-title span { font-size: 11px; color: var(--qf-muted); margin-top: 1px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 5px; }
-.qf-chip { height: 44px; padding: 0 8px 0 12px; background: var(--qf-well); font-size: 13px; font-weight: 500; max-width: 150px; }
+/* Reserve the style name's space so a live format read cannot move the adjacent tools under the pointer. */
+.qf-chip { width: 128px; height: 44px; justify-content: space-between; padding: 0 8px 0 12px; background: var(--qf-well); font-size: 13px; font-weight: 500; }
 .qf-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qf-chip svg { width: 14px; height: 14px; color: var(--qf-muted); }
 .qf-color-bar { position: absolute; left: 13px; right: 13px; bottom: 9px; height: 3px; }
