@@ -17,7 +17,7 @@
   },
   "lightcraft": {
     "target": "Prism · Color / Photo",
-    "after": "178a2549a0ab6868c71654c8ff748d15f63393d2"
+    "after": "433c2bc38c3501c16358a931254bcd4ba8174c1d"
   },
   "procraft": {
     "target": "Prism · Brushes",
@@ -97,14 +97,18 @@
   },
   "cadcraft": {
     "target": "Draft",
-    "after": "8273ef22d6170d81c2aeec8bcf5d53d9f8c02ff0"
+    "after": "4eade05f6618c43f663a00420cdf6dc7255dcc87"
   },
   "texturecraft": {
     "target": "Scene · Textures",
-    "after": "9c352ba017d4df61ca84df8524c4e1855bb18dff"
+    "after": "fe53df88fb145a6206122a71fe7ab997b3df6fd0"
   },
   "materialcraft": {
     "target": "Scene · Materials",
-    "after": "98c6be8ff8aaae700fe711faaeb692cb6be31082"
+    "after": "66d9cd293a48d1f2e02976df55de6033f8507298"
+  },
+  "solidcraft": {
+    "target": "Draft / Scene · Solid modeling",
+    "after": "9d9bd859f1bf06067888213a11f5f7bd7320071e"
   }
 }

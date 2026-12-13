@@ -23,6 +23,8 @@ export const libraryCss = `
 .ql-utilities { gap: 8px; flex-wrap: wrap; max-width: 100%; }
 .ql-menu-trigger { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ql-rule);
   font-size: 14px; letter-spacing: 1px; color: var(--ql-ink); }
+.ql-utilities :disabled .ql-menu-trigger { opacity: .5; }
+.ql-utilities :focus-visible .ql-menu-trigger { outline: 3px solid var(--ql-brand); outline-offset: 3px; }
 .ql-main { padding-block: clamp(28px, 5cqw, 68px) 60px; }
 .ql-title-row { justify-content: space-between; align-items: end; gap: 24px; margin-bottom: clamp(32px, 4.8cqw, 64px); }
 .ql h1, .ql h2, .ql p, .ql ul { margin: 0; }

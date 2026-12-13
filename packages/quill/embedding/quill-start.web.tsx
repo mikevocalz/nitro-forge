@@ -125,13 +125,17 @@ export function StartScreen({ leading, trailing, startupNotice }: {
   }
   function chooseAction(id: string) {
     const action = fileActions.find(item => item.id === id);
-    if (!action || !canvas.ready || (action.document && !canvas.documentOpen)) return;
+    if (!action || disabled || (action.document && !canvas.documentOpen)) return;
     if (action.page) { setPage(action.page); return; }
     if (!action.command) return;
     if (id === 'print') setPrinting(true);
     void run(action.command).then(result => { if (id === 'print' && result === undefined) setPrinting(false); });
   }
-  const actions = fileActions.map(action => ({ id: action.id, title: action.title, disabled: disabled || (!!action.document && !canvas.documentOpen) }));
+  // An empty action list disables the menu trigger. Opening a list of disabled
+  // items during startup lets WordCraft take focus and swallow Escape.
+  const actions = disabled ? [] : fileActions.map(action => ({
+    id: action.id, title: action.title, disabled: !!action.document && !canvas.documentOpen,
+  }));
   if (printing) return <div className="qf" style={{ position: 'absolute', left: 16, bottom: 16, zIndex: 40 }}>
     <ChromeButton label="Back to File" icon="back" className="qf-text" onPress={() => { setPrinting(false); setPage('home'); }}>
       <span>Back to File</span></ChromeButton>

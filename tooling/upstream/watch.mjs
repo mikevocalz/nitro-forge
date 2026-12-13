@@ -18,6 +18,12 @@ const outputReport = join(root, "reports/upstream/last-observed-update.md");
 const shaPattern = /^[a-f0-9]{40}$/;
 const namePattern = /^[a-z][a-z0-9-]{1,80}$/;
 
+function repositoryFor(name) {
+  if (name === "solidcraft") return "tangency-labs/solidcraft";
+  const owner = name.endsWith("-android") || name === "procraft" ? "bearcraft-studios" : "storytold";
+  return owner + "/" + name;
+}
+
 export function validateCatalog(catalog) {
   if (catalog === null || typeof catalog !== "object"
     || catalog.schemaVersion !== 1 || !Array.isArray(catalog.candidates)) {
@@ -27,8 +33,7 @@ export function validateCatalog(catalog) {
   for (const candidate of catalog.candidates) {
     if (candidate === null || typeof candidate !== "object"
       || typeof candidate.name !== "string" || !namePattern.test(candidate.name)
-      || candidate.repository !== (candidate.name.endsWith("-android") || candidate.name === "procraft"
-        ? "bearcraft-studios/" : "storytold/") + candidate.name
+      || candidate.repository !== repositoryFor(candidate.name)
       || candidate.baseRef !== "main"
       || typeof candidate.lastObservedSha !== "string"
       || !shaPattern.test(candidate.lastObservedSha)

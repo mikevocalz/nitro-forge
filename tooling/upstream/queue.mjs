@@ -54,12 +54,15 @@ export function history(dir, entry, route, ref = 'FETCH_HEAD') {
 
 // A bare, tree-less fetch reads the complete commit graph without installing,
 // checking out or running any upstream files. Never forward a Forge token.
-export function fetchHistory(entry, route) {
+export function fetchHistory(entry, route, fetch = git) {
   const dir = mkdtempSync(join(tmpdir(), 'forge-observe-'));
   try {
     git(dir, 'init', '-q', '--bare');
-    git(dir, '-c', 'protocol.version=2', 'fetch', '--quiet', '--no-tags', '--filter=tree:0',
-      'https://github.com/' + entry.repository + '.git', 'refs/heads/main');
+    const args = ['-c', 'protocol.version=2', 'fetch', '--quiet', '--no-tags', '--filter=tree:0',
+      'https://github.com/' + entry.repository + '.git', 'refs/heads/main'];
+    // Retry a dropped fetch once. Never retry or relax ancestry checks.
+    try { fetch(dir, ...args); }
+    catch { fetch(dir, ...args); }
     return history(dir, entry, route);
   } finally {
     rmSync(dir, { recursive: true, force: true });

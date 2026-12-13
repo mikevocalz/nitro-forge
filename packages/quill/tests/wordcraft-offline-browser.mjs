@@ -1,6 +1,7 @@
 // Usage: node packages/quill/tests/wordcraft-offline-browser.mjs <prepared-index.html>
 // Use the same Playwright installation as the web studio acceptance suite.
 import assert from 'node:assert/strict';
+import { WORDCRAFT_RELEASE } from '../embedding/wordcraft-assets.mjs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -112,6 +113,41 @@ try {
   });
   assert.equal(reopenedFont, 'JetBrains Mono', 'the selected ribbon font should persist in DOCX');
   if (process.env.WORDCRAFT_SCREENSHOT) await second.screenshot({ path: process.env.WORDCRAFT_SCREENSHOT });
+  // 0.21 introduced the Normal template commands. Exercise their effects in
+  // this disposable profile, including the scope of a reset on open documents.
+  if (WORDCRAFT_RELEASE.version !== '0.20.2') {
+    const { initial, saved, reset, retained, cleared } = await second.evaluate(async () => {
+      const execute = (id, params = {}) => window.wordcraft.execute(id, params);
+      const snapshot = async () => {
+        const { font, size } = await execute('format.state');
+        const { anchor } = await execute('document.selection');
+        const { resolved } = await execute('document.paragraph', { path: anchor.path });
+        const { landscape } = await execute('layout.section');
+        const styles = await execute('styles.list');
+        return { font, size, spaceAfter: resolved.spaceAfter, landscape,
+          hasCustomStyle: styles.some(entry => entry.name === 'Quill Test Callout') };
+      };
+      await execute('file.new');
+      const initial = await snapshot();
+      await execute('format.setDefault', { props: { font: 'JetBrains Mono', size: 17 }, scope: 'new' });
+      await execute('para.setDefault', { props: { spaceAfter: 26 }, scope: 'new' });
+      await execute('layout.orientation', { value: 'landscape' });
+      await execute('layout.setDefault', { scope: 'new' });
+      await execute('styles.create', { name: 'Quill Test Callout', basedOn: 'Normal' });
+      await execute('styles.setDefault', { style: 'Quill Test Callout', scope: 'new' });
+      await execute('file.new');
+      const saved = await snapshot();
+      const { reset } = await execute('defaults.reset');
+      const retained = await snapshot();
+      await execute('file.new');
+      return { initial, saved, reset, retained, cleared: await snapshot() };
+    });
+    assert.deepEqual(saved, { font: 'JetBrains Mono', size: 17, spaceAfter: 26, landscape: true, hasCustomStyle: true });
+    assert.equal(reset, true);
+    assert.deepEqual(retained, saved, 'Reset changed the open document');
+    assert.deepEqual(cleared, initial, 'Reset left custom defaults on new documents');
+    console.log('Verified font, paragraph, page and style defaults and reset in the offline editor.');
+  }
   assert.deepEqual(network, [], 'The offline editor attempted an HTTP request.');
   console.log('Offline WordCraft opened the saved DOCX in a fresh session.');
 } finally { await browser.close(); }

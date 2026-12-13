@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import catalog from '../../upstream.candidates.json' with { type: 'json' };
 import routes from './review.json' with { type: 'json' };
-import { history, digest, validateRoutes, collect } from './queue.mjs';
+import { history, digest, validateRoutes, collect, fetchHistory } from './queue.mjs';
 import { validateCatalog, compareObserved, updateObserved } from './watch.mjs';
 
 test('all counterpart and shared-source routes are present and pinned to their owners', () => {
@@ -16,16 +16,18 @@ test('all counterpart and shared-source routes are present and pinned to their o
     Quill: 'wordcraft wordcraft-android', Tally: 'gridcraft gridcraft-android', Pitch: 'deckcraft',
     Shared: 'craft-i18n craft-fonts craft-libs', Folio: 'pdfcraft pdfcraft-android',
     Splice: 'filmcraft filmcraft-android capcraft-android effectcraft', Cadence: 'soundcraft loopcraft',
-    Draft: 'cadcraft', Motion: 'anicraft', Scene: 'texturecraft materialcraft',
+    Draft: 'cadcraft solidcraft', Motion: 'anicraft', Scene: 'texturecraft materialcraft',
   };
   for (const [target, sources] of Object.entries(required)) {
     for (const name of sources.split(' ')) assert.equal(routes[name].target.split(' ')[0], target);
   }
   assert.throws(() => validateRoutes({ candidates: catalog.candidates.slice(1) }, routes));
   assert.throws(() => validateRoutes(catalog, { ...routes, photocraft: { ...routes.photocraft, after: 'HEAD' } }));
-  const moved = structuredClone(catalog);
-  moved.candidates.find(c => c.name === 'procraft').repository = 'storytold/procraft';
-  assert.throws(() => validateCatalog(moved));
+  for (const name of ['procraft', 'solidcraft']) {
+    const moved = structuredClone(catalog);
+    moved.candidates.find(c => c.name === name).repository = 'storytold/' + name;
+    assert.throws(() => validateCatalog(moved));
+  }
 });
 
 test('unavailable source cannot hide a healthy queue or advance the failed checkpoint', () => {
@@ -71,4 +73,23 @@ test('nested PRs, squash merges and direct fixes survive observation and subsequ
   assert.ok(!report.includes('issue `'));
   assert.equal(history(dir, seen, { ...route, after: first.head }, 'main').commits.length, 1);
   assert.throws(() => history(dir, seen, route, after), /merge-base/);
+});
+
+test('a transient fetch failure retries the same source once, with ancestry still required', () => {
+  const [entry] = catalog.candidates;
+  const attempts = [];
+  assert.throws(() => fetchHistory(entry, routes[entry.name], (dir, ...args) => {
+    attempts.push([dir, ...args]);
+    if (attempts.length === 1) throw new Error('Connection interrupted');
+    // A successful fetch without a valid FETCH_HEAD must still fail closed.
+  }), /rev-parse/);
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[0], attempts[1]);
+  assert.equal(attempts[1].at(-2), 'https://github.com/' + entry.repository + '.git');
+  let fails = 0;
+  assert.throws(() => fetchHistory(entry, routes[entry.name], () => {
+    fails++;
+    throw new Error('Still offline');
+  }), /Still offline/);
+  assert.equal(fails, 2);
 });

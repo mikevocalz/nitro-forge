@@ -244,6 +244,15 @@
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
+    },
+    {
+      "name": "solidcraft",
+      "repository": "tangency-labs/solidcraft",
+      "baseRef": "main",
+      "lastObservedSha": "9d9bd859f1bf06067888213a11f5f7bd7320071e",
+      "admittedSha": null,
+      "licenseReview": "unreviewed",
+      "runtimeStatus": "not-integrated"
     }
   ]
 }

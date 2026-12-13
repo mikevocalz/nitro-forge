@@ -18,20 +18,32 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
       }) };
     };
   }, usePicker);
-  await page.goto(url);
   const library = page.getByRole('region', { name: 'Document library' });
-  await library.waitFor();
+  const fileActions = library.getByRole('button', { name: 'File actions', exact: true });
+  // Hold the engine at startup so even a fast machine exercises the interval
+  // when its canvas could steal focus from a menu with no available actions.
+  const startup = Promise.withResolvers();
+  await page.route('**/engines/wordcraft/index.html*', async route => {
+    await startup.promise;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await fileActions.waitFor();
+    assert.ok(await fileActions.isDisabled(), 'File actions must wait for WordCraft to be ready');
+  } finally { startup.resolve(); }
   const button = name => page.getByRole('button', { name, exact: true });
   const newDocument = library.getByRole('button', { name: 'New blank document', exact: true });
   await newDocument.waitFor();
   await library.getByRole('button', { name: 'New Studio handbook document', exact: true }).waitFor();
   assert.ok(await library.evaluate(element => element.scrollWidth <= element.clientWidth + 1),
     'the document library must fit the viewport');
-  await library.getByRole('button', { name: 'File actions' }).click();
+  await fileActions.click({ timeout: 90_000 });
   const menu = page.getByRole('menu', { name: 'File actions' });
-  await menu.waitFor();
+  await menu.getByRole('menuitem', { name: 'Options', exact: true }).and(page.locator(':focus')).waitFor();
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'hidden' });
+  await fileActions.and(page.locator(':focus')).waitFor();
   const frameHandle = await page.locator('iframe').elementHandle();
   const runtime = await frameHandle.contentFrame();
   assert.ok(runtime, 'Quill must open its packaged WordCraft editor');

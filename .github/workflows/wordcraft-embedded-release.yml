@@ -50,15 +50,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/master && ( "$GITHUB_EVENT_NAME" == schedule || "$GITHUB_EVENT_NAME" == workflow_dispatch ) ]] ||
-             { [[ "$GITHUB_EVENT_NAME" == pull_request ]] && ! git diff --quiet HEAD^1 HEAD -- tooling/upstream/wordcraft/; }; then
-            node tooling/upstream/wordcraft-release.mjs --write
-            if ! git diff --quiet -- packages/quill/embedding/wordcraft-release.json; then
-              echo changed=true >> "$GITHUB_OUTPUT"
-            fi
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Check the submitted archive before the rehearsal can replace it.
+            node tooling/upstream/wordcraft/stamp-build.mjs
+            # Rehearse a changed recipe even when stable equals the installed pin.
+            # A PR can exercise the build but cannot create an update branch.
+            if git diff --quiet HEAD^1 HEAD -- tooling/upstream/wordcraft/; then exit 0; fi
+            echo rebuild=true >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" != refs/heads/master || "$GITHUB_EVENT_NAME" == push ]]; then
+            exit 0
           fi
-      - name: Rebuild Quill for the new upstream source
-        if: steps.pin.outputs.changed == 'true'
+          node tooling/upstream/wordcraft-release.mjs --write
+          if ! git diff --quiet -- packages/quill/embedding/wordcraft-release.json; then
+            echo changed=true >> "$GITHUB_OUTPUT"
+          fi
+      - name: Rebuild Quill for the new upstream source or changed recipe
+        if: steps.pin.outputs.changed == 'true' || steps.pin.outputs.rebuild == 'true'
         env:
           CARGO_BUILD_JOBS: 2
         run: |

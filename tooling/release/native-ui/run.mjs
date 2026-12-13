@@ -9,7 +9,8 @@ import { resultCaptureGeometry, resultCapturePlans } from './capture-bounds.mjs'
 import { androidTransport, observedCommand } from './transport.mjs';
 import { createFlow, createPickerFlow, serializeFlow } from './flow.mjs';
 import { MAESTRO, parseHierarchy, requirePassedFlow, requireSemanticLabels } from './ui-evidence.mjs';
-import { checkIosBootStatusFile, exactFlowScreenshot, iosRuntimeIdentity, iosSimulatorTemplate, newIosSimulatorId, pickerGeometry, savedDocuments, STUDIOS } from './proof.mjs';
+import { exactFlowScreenshot, iosRuntimeIdentity, iosSimulatorTemplate, newIosSimulatorId, pickerGeometry, savedDocuments, STUDIOS } from './proof.mjs';
+import { waitForIosInstallReady } from './ios-readiness.mjs';
 
 const { values } = parseArgs({ options: { platform: { type: 'string' }, 'artifact-root': { type: 'string' }, source: { type: 'string' }, output: { type: 'string' } } });
 assert.ok(['ios', 'android'].includes(values.platform));
@@ -39,7 +40,7 @@ function iosHealth(label) {
   run('ps', ['-eo', 'pid,ppid,etime,comm'], { optional: true, timeout: 10000, log: label + '-host-processes.log' });
   run('sysctl', ['hw.memsize', 'hw.ncpu'], { optional: true, timeout: 10000, log: label + '-host-capacity.log' });
   run('vm_stat', [], { optional: true, timeout: 10000, log: label + '-host-memory.log' });
-  run('xcrun', ['simctl', 'spawn', device, 'launchctl', 'list'], { optional: true, timeout: 10000, log: label + '-device-services.log' });
+  if (label === 'failure') run('xcrun', ['simctl', 'spawn', device, 'launchctl', 'list'], { optional: true, timeout: 10000, log: label + '-device-services.log' });
 }
 
 function run(file, args, { optional = false, timeout = 90000, log } = {}) {
@@ -172,10 +173,8 @@ try {
     writeFileSync(resolve(output, 'chosen-simulator.json'), JSON.stringify({ ...chosen, createdByThisRun: true }, null, 2) + '\n');
     writeFileSync(resolve(output, 'actual-simulator-runtime.json'), JSON.stringify({ ...identity, createdByThisRun: true,
       inventorySha256: hash(resolve(output, 'simulators-created.log')), templateInventorySha256: hash(resolve(output, 'simulators.log')) }, null, 2) + '\n');
-    if (chosen.state !== 'Booted') run('xcrun', ['simctl', 'boot', device], { log: 'simulator-boot.log' });
-    run('xcrun', ['simctl', 'bootstatus', device, '-b'], { timeout: 420000, log: 'simulator-bootstatus.log' });
-    checkIosBootStatusFile(inside(output, 'simulator-bootstatus.log'));
     iosHealth('before-install');
+    await waitForIosInstallReady(run, { identity, output });
     // The retained cc77 OS log completed installation after the original 90s client budget.
     // Still require a successful command before launch; no retry or post-timeout continuation.
     run('xcrun', ['simctl', 'install', device, app], { timeout: 300000, log: 'install.log' });
