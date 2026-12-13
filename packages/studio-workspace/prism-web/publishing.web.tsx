@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { useEffect, useRef, useState } from 'react';
 import { layer, page, uid, type Layer, type Page, type Project } from '../../prism/embedding/model';
 import { canLink, textFlow } from '../../prism/embedding/layout.web';
@@ -348,16 +349,21 @@ export function Typography({ d }: { d: Desk }) {
           disabled={!editable}
           onClick={() => d.patch('Underline', { underline: !item.underline })}
         />
-        {(['left', 'center', 'right'] as const).map((align) => (
-          <Btn
-            key={align}
-            label={'Align text ' + align}
-            icon={align}
-            disabled={!editable}
-            active={(item.textAlign ?? 'left') === align}
-            onClick={() => d.patch('Text alignment', { textAlign: align })}
-          />
-        ))}
+      </div>
+      <div className="ps-alignment" inert={!editable}>
+        <SegmentedControl
+          aria-label="Text alignment"
+          value={item.textAlign ?? 'left'}
+          options={[
+            { value: 'left', label: 'Left' },
+            { value: 'center', label: 'Center' },
+            { value: 'right', label: 'Right' },
+          ]}
+          onChange={(value) => {
+            if (editable && (value === 'left' || value === 'center' || value === 'right'))
+              d.patch('Text alignment', { textAlign: value });
+          }}
+        />
       </div>
       <div className="ps-pub-pair">
         <Field

@@ -136,7 +136,9 @@ function keyboard(d: Desk, e: KeyboardEvent) {
     d.panel ||
     d.busy ||
     e.defaultPrevented ||
-    (e.target as HTMLElement)?.closest?.('input,select,textarea,[contenteditable=true],dialog')
+    (e.target as HTMLElement)?.closest?.(
+      'input,select,textarea,[contenteditable=true],dialog,[role=slider],[role=radio],.ps-wheel'
+    )
   )
     return;
   const k = e.key.toUpperCase(),
@@ -181,8 +183,16 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
       <Btn
         label={exitLabel}
         className="ps-brand"
-        onClick={() => {
-          void d.flush();
+        disabled={!!d.busy}
+        onClick={async () => {
+          await d.flush();
+          if (d.pending && !confirm('Leave Prism with unsaved edits? Cancel to stay and download a .prism copy.'))
+            return;
+          // A full-page Expo navigation would otherwise prompt a second time.
+          d.exiting = true;
+          window.setTimeout(() => {
+            d.exiting = false;
+          }, 0);
           onExit();
         }}
       >
@@ -341,7 +351,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
       void d.flush();
     };
     const unload = (e: BeforeUnloadEvent) => {
-      if (d.pending) {
+      if (d.pending && !d.exiting) {
         flush();
         e.preventDefault();
         e.returnValue = true;

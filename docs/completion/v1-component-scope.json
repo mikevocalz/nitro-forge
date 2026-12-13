@@ -74,7 +74,7 @@
       "android",
       "web"
     ],
-    "rowCount": 60,
+    "rowCount": 62,
     "rows": [
       {
         "id": "A-12",
@@ -323,6 +323,34 @@
             "kind": "render",
             "binding": "ColorPickerDialog",
             "module": "@nitro-forge/editor-controls/color/ColorPickerDialog",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "C-02",
+        "name": "SVColorField",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:85",
+            "kind": "render",
+            "binding": "SVColorField",
+            "module": "@nitro-forge/editor-controls/color/SVColorField",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "C-03",
+        "name": "ColorWheel",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:82",
+            "kind": "render",
+            "binding": "ColorWheel",
+            "module": "@nitro-forge/editor-controls/color/ColorWheel",
             "mappedBy": "name"
           }
         ]
@@ -1174,7 +1202,7 @@
         "packages/studio-workspace/prism-web/palette.web.tsx:11",
         "packages/studio-workspace/prism-web/palette.web.tsx:48",
         "packages/studio-workspace/prism-web/palette.web.tsx:58",
-        "packages/studio-workspace/prism-web/palette.web.tsx:62"
+        "packages/studio-workspace/prism-web/palette.web.tsx:61"
       ]
     },
     {
@@ -1185,27 +1213,7 @@
       ],
       "uses": [
         "packages/studio-workspace/prism-web/palette.web.tsx:64",
-        "packages/studio-workspace/prism-web/palette.web.tsx:160"
-      ]
-    },
-    {
-      "module": "@nitro-forge/editor-controls/color/fieldGeometry",
-      "names": [
-        "pointToHsv"
-      ],
-      "uses": [
-        "packages/studio-workspace/prism-web/palette.web.tsx:86"
-      ]
-    },
-    {
-      "module": "@nitro-forge/editor-controls/color/wheel-geometry",
-      "names": [
-        "fromPolar",
-        "toPolar"
-      ],
-      "uses": [
-        "packages/studio-workspace/prism-web/palette.web.tsx:65",
-        "packages/studio-workspace/prism-web/palette.web.tsx:86"
+        "packages/studio-workspace/prism-web/palette.web.tsx:112"
       ]
     },
     {
@@ -1641,7 +1649,7 @@
       "pico"
     ],
     "platformsApplyTo": "every ledger row, including the v1 rows above",
-    "rowCount": 286,
+    "rowCount": 284,
     "rows": [
       "A-01",
       "A-02",
@@ -1694,8 +1702,6 @@
       "B-32",
       "B-33",
       "B-34",
-      "C-02",
-      "C-03",
       "C-04",
       "C-05",
       "C-06",

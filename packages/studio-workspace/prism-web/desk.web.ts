@@ -227,6 +227,7 @@ export class Desk {
   fileInput: HTMLInputElement | null = null;
   place = false;
   auto = true;
+  exiting = false;
   status = 'Ready';
   versions: Version[] = [];
   private docKey = uid();

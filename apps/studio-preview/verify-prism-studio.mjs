@@ -36,6 +36,15 @@ export async function verifyPrismStudio(page, base) {
   await btn('Redo').click();
   assert.equal((await rect.getAttribute('data-active')) ?? (await rect.getAttribute('aria-pressed')), 'true');
   await rect.waitFor();
+  const color = page.getByLabel('Hex color', { exact: true });
+  const start = await color.inputValue();
+  await page.getByLabel('Hue', { exact: true }).click({ position: { x: 76, y: 8 } });
+  const tinted = await color.inputValue();
+  assert.notEqual(tinted, start, 'wheel changes the selected fill');
+  await page.getByLabel('Saturation and brightness', { exact: true }).click();
+  assert.notEqual(await color.inputValue(), tinted, 'SV field changes the selected fill');
+  await btn('Undo').click();
+  assert.equal(await color.inputValue(), tinted);
   await page.keyboard.press('Alt+q');
   const input = page.getByRole('combobox', { name: 'Search commands' });
   await input.fill('Convert to curves');
@@ -105,8 +114,24 @@ export async function verifyPrismStudio(page, base) {
   await btn('Rectangle').click();
   await drag(0.17, 0.29, 0.2, 0.15);
   await page.locator('.ps-title').getByText('Unsaved changes').waitFor();
+  const leaving = page.waitForEvent('dialog');
+  const exit = btn('All apps').click();
+  const prompt = await leaving;
+  assert.match(prompt.message(), /unsaved edits/);
+  await prompt.dismiss();
+  await exit;
+  await page.locator('.ps-title').getByText('Unsaved changes').waitFor();
   await btn('AutoSave').click();
   await page.locator('.ps-title').getByText('Saved in browser').waitFor();
+  await btn('Open page Cover').click();
+  await tab('Layers').click();
+  await page.locator('.ps-layer-name').filter({ hasText: 'Festival title' }).click();
+  const alignment = page.getByRole('radiogroup', { name: 'Text alignment' });
+  await alignment.getByRole('radio', { name: 'Center' }).click();
+  await alignment.getByRole('radio', { name: 'Center', checked: true }).waitFor();
+  assert.equal(await alignment.getByRole('radio', { checked: true }).count(), 1);
+  const text = (await save()).pages[0].layers.find((l) => l.name === 'Festival title');
+  assert.equal(text.textAlign, 'center');
   console.log(
     'Prism gestures, undo, command search, pages, draft recovery, corruption, six exports and mobile panels passed'
   );

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { hsvToRgb, parseHexColor, rgbaToHex, rgbToHsv, type HsvColor } from '@nitro-forge/editor-controls/color';
 import { readChannels, writeChannel } from '@nitro-forge/editor-controls/color/channel-fields';
-import { pointToHsv } from '@nitro-forge/editor-controls/color/fieldGeometry';
-import { toPolar, fromPolar } from '@nitro-forge/editor-controls/color/wheel-geometry';
+import { SVColorField } from '@nitro-forge/editor-controls/color/SVColorField';
+import { ColorWheel } from '@nitro-forge/editor-controls/color/ColorWheel';
 import type { Layer } from '../../prism/embedding/model';
 import { Btn, Field, Tabs } from './controls.web';
 import type { Desk } from './desk.web';
@@ -57,86 +57,38 @@ function Picker({ d }: { d: Desk }) {
   const fill = d.fill.toLowerCase();
   const [held, setHeld] = useState(() => rgbToHsv(parseHexColor(fill)));
   const [drag, setDrag] = useState<HsvColor>();
-  const pointer = useRef<number | undefined>(undefined);
   // Save the exact picked hue, even on the gray edge of the SV field.
-  const value = drag ?? (hex(held) === fill ? held : rgbToHsv(parseHexColor(fill), held.h));
+  const current = hex(held) === fill ? held : rgbToHsv(parseHexColor(fill), held.h);
+  const value = drag ?? current;
   const color = hex(value);
   const channels = readChannels(value, 'rgb');
-  const marker = fromPolar(value.h, 45, { width: 100, height: 100 });
   const editable = d.paintFill && d.canEdit && d.selected?.kind !== 'image';
   function commit(c: HsvColor) {
+    setDrag(undefined);
+    preview(d);
     setHeld(c);
     const next = hex(c);
     if (next !== fill || (editable && d.selected?.fill === 'none')) d.setFill(next);
   }
-  function cancel() {
-    pointer.current = undefined;
-    setDrag(undefined);
-    preview(d);
+  function onPreview(next: HsvColor) {
+    const reset = next.h === current.h && next.s === current.s && next.v === current.v;
+    setDrag(reset ? undefined : next);
+    if (editable) preview(d, reset ? undefined : { fill: hex(next) });
   }
-  function pick(e: PointerEvent<HTMLDivElement>) {
-    const start = e.type === 'pointerdown';
-    if (start && pointer.current === undefined && e.button === 0) {
-      pointer.current = e.pointerId;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-    if (pointer.current !== e.pointerId) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const p = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    const next = e.currentTarget.dataset.sv ? pointToHsv(p, rect, value) : { ...value, h: toPolar(p, rect).angle };
-    if (e.type === 'pointerup') {
-      cancel();
-      commit(next);
-    } else {
-      setDrag(next);
-      if (editable) preview(d, { fill: hex(next) });
-    }
-  }
-  const gesture = {
-    onPointerDown: pick,
-    onPointerMove: pick,
-    onPointerUp: pick,
-    onPointerCancel: (e: PointerEvent) => {
-      if (pointer.current === e.pointerId) cancel();
-    },
-    onLostPointerCapture: (e: PointerEvent) => {
-      if (pointer.current === e.pointerId) cancel();
-    },
-  };
   return (
     <div className="ps-color-picker">
       <div className="ps-wheel">
-        <div {...gesture} className="ps-hue" title="Hue">
-          <input
-            aria-label="Hue"
-            type="range"
-            min={0}
-            max={359}
-            value={Math.round(value.h) % 360}
-            onChange={(e) => commit({ ...value, h: e.currentTarget.valueAsNumber })}
-          />
-          <i style={{ left: marker.x + '%', top: marker.y + '%' }} />
+        <div className="ps-hue">
+          <ColorWheel unstyled value={current} maxSize={152} onPreview={onPreview} onCommit={commit} />
         </div>
-        <div
-          {...gesture}
-          className="ps-sv"
-          data-sv="true"
-          title="Saturation and brightness"
-          style={{ backgroundColor: hex({ ...value, s: 1, v: 1 }) }}
-        >
-          <input
-            aria-label="Color saturation"
-            type="range"
-            value={Math.round(value.s * 100)}
-            onChange={(e) => commit({ ...value, s: e.currentTarget.valueAsNumber / 100 })}
+        <div className="ps-sv">
+          <SVColorField
+            unstyled
+            value={{ ...current, h: value.h }}
+            height={114}
+            onPreview={onPreview}
+            onCommit={commit}
           />
-          <input
-            aria-label="Color brightness"
-            type="range"
-            value={Math.round(value.v * 100)}
-            onChange={(e) => commit({ ...value, v: e.currentTarget.valueAsNumber / 100 })}
-          />
-          <i style={{ left: value.s * 100 + '%', top: (1 - value.v) * 100 + '%' }} />
         </div>
       </div>
       <div className="ps-channels">
