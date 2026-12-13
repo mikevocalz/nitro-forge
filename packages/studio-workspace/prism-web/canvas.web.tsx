@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as PE } from 'react';
+import { gridBackground } from './transparency';
 import { clamp, Desk, hint } from './desk.web';
 import { layer, type Layer, type Point, type Node, type Rect, type Page } from '../../prism/embedding/model';
 import { hitTest, imageFor, local, renderPage, surface } from '../../prism/embedding/render.web';
@@ -261,9 +262,14 @@ export function Canvas({ d }: { d: Desk }) {
       d.zoomBy(e.altKey ? 0.67 : 1.5, offset(e.clientX, e.clientY));
       return;
     }
-    if (tool === 'dropper') {
+    // Sample the composited artwork without switching out of the shape tool.
+    // setFill targets the next shape here, leaving selected layers untouched.
+    const sampleShape = e.altKey && ['rect', 'ellipse', 'polygon', 'star'].includes(tool);
+    if (tool === 'dropper' || sampleShape) {
+      if (a.x < 0 || a.y < 0 || a.x >= p.width || a.y >= p.height) return;
       const c = pixels.current!;
-      d.setFill(sampleColor(c, { x: (a.x * c.width) / p.width, y: (a.y * c.height) / p.height }));
+      const color = sampleColor(c, { x: (a.x * c.width) / p.width, y: (a.y * c.height) / p.height });
+      if (color) d.setFill(color);
       return;
     }
     if (tool === 'selection' || tool === 'crop') {
@@ -539,7 +545,7 @@ export function Canvas({ d }: { d: Desk }) {
         d.show('Commands');
       }}
     >
-      <div className="ps-sheet" style={{ left: ox, top: oy, width, height }}>
+      <div className="ps-sheet" style={{ left: ox, top: oy, width, height, background: gridBackground(d.transparency) }}>
         <canvas ref={pixels} aria-label={p.name} />
         {d.grid && spacing >= 4 && (
           <div className="ps-grid" style={{ backgroundSize: spacing + 'px ' + spacing + 'px' }} />
