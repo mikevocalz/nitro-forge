@@ -9,19 +9,28 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const releases = {
-  tally: {
-    name: 'gridcraft', version: '0.20.0',
-    sha256: '0ae1cc078775c692fcdb1f034367024d56f41cd143d9e47086f1b63796f07e4e',
-  },
-  pitch: {
-    name: 'deckcraft', version: '0.20.0',
-    sha256: '43df09982a8472b7abf3519b9018c049f3b5024e77f7983ed7fd9644860e0551',
-  },
-};
+const sources = Object.freeze({ tally: 'gridcraft', pitch: 'deckcraft' });
+
+function validatePin(studio, pin) {
+  assert.ok(Object.hasOwn(sources, studio), 'Expected tally or pitch');
+  const { name, version, url, sha256 } = pin;
+  assert.equal(name, sources[studio], 'Unexpected source for ' + studio);
+  assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, 'Expected a stable release');
+  assert.equal(url, `https://github.com/storytold/${name}/releases/download/v${version}/${name}-web-${version}.zip`,
+    'Unexpected web release URL');
+  assert.match(sha256, /^[a-f0-9]{64}$/, 'Expected a SHA-256 checksum');
+  return pin;
+}
+
+function readPins(file = path.join(__dirname, 'office-releases.json')) {
+  const pins = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(Object.keys(pins).sort(), Object.keys(sources).sort());
+  for (const studio of Object.keys(sources)) validatePin(studio, pins[studio]);
+  return pins;
+}
 
 const digest = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-function archiveFor({ name, version, sha256 }, override) {
+function archiveFor({ name, url, sha256 }, override) {
   const variable = name.toUpperCase() + '_WEB_ZIP';
   const archive = override ?? process.env[variable];
   if (archive) {
@@ -34,7 +43,6 @@ function archiveFor({ name, version, sha256 }, override) {
   const target = path.join(cache, sha256 + '.zip');
   if (fs.existsSync(target) && digest(target) === sha256) return target;
   const temp = fs.mkdtempSync(path.join(cache, 'download-'));
-  const url = `https://github.com/storytold/${name}/releases/download/v${version}/${name}-web-${version}.zip`;
   try {
     const file = path.join(temp, 'release.zip');
     execFileSync('curl', ['--fail', '--location', '--silent', '--show-error', '--retry', '2',
@@ -46,7 +54,7 @@ function archiveFor({ name, version, sha256 }, override) {
 }
 
 function prepareOfficeWeb(engines, engine, archives = {}) {
-  for (const [id, pin] of Object.entries(releases)) {
+  for (const [id, pin] of Object.entries(readPins())) {
     if (engine && id !== engine) continue;
     const { name, version, sha256 } = pin;
     const root = path.resolve(engines, name);
@@ -93,4 +101,4 @@ function prepareOfficeWeb(engines, engine, archives = {}) {
   }
 }
 
-module.exports = { prepareOfficeWeb };
+module.exports = { prepareOfficeWeb, sources, validatePin, readPins, archiveFor };

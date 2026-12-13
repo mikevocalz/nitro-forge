@@ -1,3 +1,4 @@
+import { verifyCommands } from '../../tooling/upstream/commands.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -37,6 +38,8 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   await runtime.waitForURL(target => target.pathname.includes('/engines/wordcraft/'));
   assert.equal(new URL(runtime.url()).origin, new URL(base).origin);
   await runtime.waitForFunction(() => typeof window.wordcraft?.execute === 'function', undefined, { timeout: 90_000 });
+
+  await verifyCommands(runtime, 'quill');
 
   async function exportCopy(pdf = false) {
     await button('Export').click();

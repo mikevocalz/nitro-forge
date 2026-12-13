@@ -15,6 +15,8 @@ import { verifyFullQuill } from './verify-quill-writing.mjs';
 const mode = process.argv[2] ?? 'dev';
 assert.ok(mode === 'dev' || mode === 'preview', `Unknown mode ${mode}; use dev or preview`);
 
+const only = process.env.FORGE_VERIFY_EDITOR;
+assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch'].includes(only)));
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const vite = resolve(dirname(require.resolve('vite/package.json')), 'bin/vite.js');
@@ -58,17 +60,22 @@ try {
   assert.ok(await page.getByText('Choose where to work').isVisible(), 'launcher hint is visible');
   assert.deepEqual(pageErrors, [], 'no uncaught errors while the shell renders');
   if (mode === 'preview') {
-    await verifyFullQuill(page, base);
-    const recovery = await browser.newPage({ viewport: { width: 1160, height: 800 }, acceptDownloads: true });
-    recovery.on('pageerror', error => pageErrors.push(error.message));
-    try { await verifyQuillRecovery(recovery, base); } finally { await recovery.close(); }
-    assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
+    if (!only || only === 'quill') {
+      await verifyFullQuill(page, base);
+      const recovery = await browser.newPage({ viewport: { width: 1160, height: 800 }, acceptDownloads: true });
+      recovery.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyQuillRecovery(recovery, base); } finally { await recovery.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
+    }
     await page.close();
-    const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
-    prism.on('pageerror', error => pageErrors.push(error.message));
-    try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
-    assert.deepEqual(pageErrors, [], 'no uncaught errors in Prism');
+    if (!only || only === 'prism') {
+      const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+      prism.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors in Prism');
+    }
     for (const id of ['tally', 'pitch']) {
+      if (only && id !== only) continue;
       const sheet = await browser.newPage({ viewport: { width: 850, height: 600 }, acceptDownloads: true });
       sheet.setDefaultTimeout(60000);
       sheet.on('pageerror', error => pageErrors.push(error.message));

@@ -26,6 +26,13 @@ checkout() {
 }
 checkout wordcraft "refs/tags/v$version"
 cd "$work/wordcraft"
+if [[ "$version" != 0.20.2 ]]; then
+  expected=$(node -p "require(process.argv[1]).sourceSha" "$root/packages/quill/embedding/wordcraft-release.json")
+  [[ "$expected" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD)" == "$expected" ]] || {
+    echo "WordCraft source does not match its release pin." >&2
+    exit 1
+  }
+fi
 readarray -t pins < <(python3 - <<'PY'
 import pathlib, re, tomllib
 lock = tomllib.loads(pathlib.Path('Cargo.lock').read_text())
@@ -51,7 +58,11 @@ mapfile -t review_files < <(find "$CARGO_HOME/git/checkouts" -path '*/crates/rev
 libs=$(git -C "$(dirname "${review_files[0]}")" rev-parse --show-toplevel)
 [[ $(git -C "$libs" rev-parse HEAD) == "${pins[0]}" ]]
 git -C "$libs" apply "$patches/rounded-avatars.patch"
-git -C "$libs" apply "$patches/scoped-control-corners.patch"
+# WordCraft 0.21 introduced stateful knobs. Preserve its off/on/disabled
+# treatment and select the matching patch for both rebuilds and distribution.
+corners="$patches/scoped-control-corners.patch"
+if [[ "$version" != 0.20.2 ]]; then corners="$patches/stateful/scoped-control-corners.patch"; fi
+git -C "$libs" apply "$corners"
 git apply "$patches/font-picker.patch" "$patches/title-controls.patch"
 # Ship the Rust release build and wasm-bindgen output. The upstream optional
 # Binaryen pass can still be enabled for smaller transfers on larger builders.
@@ -82,7 +93,7 @@ mkdir "$work/stamp"
 (
   cd "$work/stamp"
   mkdir "$package"
-  cp "$patches/"{rounded-avatars,scoped-control-corners,font-picker,title-controls}.patch "$package/"
+  cp "$corners" "$patches/"{rounded-avatars,font-picker,title-controls}.patch "$package/"
   {
     echo "WordCraft source: $WORDCRAFT_BUILD_SHA"
     echo "craft-libs source: ${pins[0]}"

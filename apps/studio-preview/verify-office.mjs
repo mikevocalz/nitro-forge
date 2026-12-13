@@ -1,3 +1,4 @@
+import { verifyCommands } from '../../tooling/upstream/commands.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -30,6 +31,7 @@ export async function verifyOffice(page, base, studio) {
   await button('Open example').click();
   await page.getByText('Saved in browser', { exact: true }).waitFor();
   await check();
+  await verifyCommands(page.frames()[1], studio);
   console.log(studio, 'ribbon and AutoSave passed');
   await page.keyboard.press('Alt+q');
   const input = page.getByRole('searchbox', { name: 'Search commands' });

@@ -139,9 +139,13 @@ export default defineConfig({
     buildStart() {
       const { prepareWordCraftWeb } = hostRequire('../../tooling/upstream/wordcraft-web.cjs');
       const { prepareOfficeWeb } = hostRequire('../../tooling/upstream/office-web.cjs');
-      hostRequire('../../tooling/upstream/prism-web.cjs').preparePrism(fileURLToPath(new URL('./public/engines/prism', import.meta.url)));
-      prepareOfficeWeb(fileURLToPath(new URL('./public/engines', import.meta.url)));
-      prepareWordCraftWeb(fileURLToPath(new URL('./public/engines/wordcraft', import.meta.url)));
+      // In a release smoke test, a different editor's download outage must
+      // not mask the result. Normal development and production stage all four.
+      const only = process.env.FORGE_VERIFY_EDITOR;
+      if (only && !['prism', 'quill', 'tally', 'pitch'].includes(only)) throw new Error('Unknown release test editor');
+      if (!only || only === 'prism') hostRequire('../../tooling/upstream/prism-web.cjs').preparePrism(fileURLToPath(new URL('./public/engines/prism', import.meta.url)));
+      prepareOfficeWeb(fileURLToPath(new URL('./public/engines', import.meta.url)), only);
+      if (!only || only === 'quill') prepareWordCraftWeb(fileURLToPath(new URL('./public/engines/wordcraft', import.meta.url)));
     },
   }, reactNativeDevFlag(), reanimatedCompiledSubpaths(), nycTronClassName(), tailwindcss(), engineBridge()],
   // Dependency pre-bundling resolves NYC-Tron's imports too, so it needs the same routing.

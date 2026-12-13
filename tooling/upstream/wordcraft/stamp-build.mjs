@@ -10,13 +10,18 @@ const manifest = new URL('../../../packages/quill/embedding/wordcraft-build.json
 const patches = new URL('./', import.meta.url);
 for (const name of readdirSync(patches).filter(file => file.endsWith('.patch'))) {
   const embedded = execFileSync('unzip', ['-p', fileURLToPath(archive), `wordcraft-web-${upstream.version}/${name}`]);
-  assert.deepEqual(embedded, readFileSync(new URL(name, patches)), `Archive is missing the current ${name}`);
+  const folder = name === 'scoped-control-corners.patch' && upstream.version !== '0.20.2' ? 'stateful/' : '';
+  assert.deepEqual(embedded, readFileSync(new URL(folder + name, patches)), `Archive is missing the current ${name}`);
 }
 
 const bytes = readFileSync(archive);
 const sha256 = createHash('sha256').update(bytes).digest('hex');
 const notice = execFileSync('unzip', ['-p', fileURLToPath(archive), `wordcraft-web-${upstream.version}/QUILL-BUILD.txt`], { encoding: 'utf8' });
 const fields = Object.fromEntries(notice.split('\n').filter(line => line.includes(': ')).map(line => line.split(': ')));
+if (upstream.version !== '0.20.2') {
+  assert.match(upstream.sourceSha, /^[0-9a-f]{40}$/);
+  assert.equal(fields['WordCraft source'], upstream.sourceSha, 'Quill build source does not match its pin');
+}
 // This first Quill artifact predates tool-version fields in its internal notice.
 const packaging = sha256 === '47af29c280d67ef88c32a90d436de683b1dd589cc2001f078575bb08e7373b7e'
   ? { profile: 'release', trunk: '0.21.14', wasmBindgen: '0.2.129', wasmOpt: '0' }
