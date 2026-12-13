@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+/** Exercise the browser's actual WASM, pointer gestures, drafts and interchange files. */
+export async function verifyPrismStudio(page, base) {
+  const btn = (name) => page.getByRole('button', { name, exact: true });
+  const tab = (name) => page.getByRole('tab', { name, exact: true });
+  const open = async (name, buffer) => {
+    await btn('File').click();
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'), btn('Open file').click()]);
+    await picker.setFiles({ name, mimeType: 'application/octet-stream', buffer });
+  };
+  const download = async (button, suffix) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);
+    assert.ok(file.suggestedFilename().endsWith('.' + suffix));
+    return readFile(await file.path());
+  };
+  const save = async () => JSON.parse(await download(btn('Save a copy'), 'prism'));
+  const drag = async (x, y, width, height) => {
+    const box = await page.locator('.ps-stage canvas').boundingBox();
+    const start = (a, b) => [box.x + a * box.width, box.y + b * box.height];
+    await page.mouse.move(...start(x, y));
+    await page.mouse.down();
+    await page.mouse.move(...start(x + width, y + height), { steps: 8 });
+    await page.mouse.up();
+  };
+  await page.goto(new URL('#/apps/prism', base).href);
+  await tab('Vector').waitFor();
+  assert.equal(await btn('AutoSave').getAttribute('aria-pressed'), 'true');
+  await btn('Rectangle').click();
+  await drag(0.2, 0.22, 0.28, 0.26);
+  const rect = page.locator('.ps-layer-name').filter({ hasText: 'Rectangle' });
+  await rect.waitFor();
+  await btn('Undo').click();
+  await rect.waitFor({ state: 'detached' });
+  await btn('Redo').click();
+  assert.equal((await rect.getAttribute('data-active')) ?? (await rect.getAttribute('aria-pressed')), 'true');
+  await rect.waitFor();
+  await page.keyboard.press('Alt+q');
+  const input = page.getByRole('combobox', { name: 'Search commands' });
+  await input.fill('Convert to curves');
+  await input.press('Enter');
+  await page.locator('.ps-nodes circle[data-node]').first().waitFor();
+  await tab('Pixel').click();
+  await btn('Add pixel layer').click();
+  await drag(0.25, 0.3, 0.2, 0.1);
+  const edited = await save();
+  const layers = edited.pages[0].layers;
+  assert.equal(layers.at(-2).kind, 'path');
+  assert.match(layers.at(-1).src, /^data:image\/png;base64,/);
+  await tab('Layout').click();
+  await btn('Duplicate page').click();
+  await page.getByText('Page 2 of 4', { exact: true }).waitFor();
+  await btn('Preflight').click();
+  await page.getByRole('dialog').waitFor();
+  await btn('Close').click();
+  await page.waitForFunction(() => document.querySelector('.ps-title')?.textContent.includes('Saved in browser'));
+  const saved = await save();
+  assert.equal(saved.pages.length, 4);
+  await page.reload();
+  await btn('File').click();
+  await btn('Open a copy of ' + saved.title).click();
+  await btn('Page navigator').filter({ hasText: '1 / 4' }).waitFor();
+  assert.deepEqual(await save(), saved);
+  await open('example.prism', Buffer.from(JSON.stringify(edited)));
+  await btn('Page navigator').filter({ hasText: '1 / 3' }).waitFor();
+  assert.deepEqual(await save(), edited);
+  const invalid = structuredClone(saved);
+  invalid.pages[0].layers.at(-1).src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
+  await open('broken.prism', Buffer.from(JSON.stringify(invalid)));
+  await page.getByRole('alert').waitFor();
+  await btn('Dismiss').click();
+  assert.deepEqual(await save(), edited);
+  for (const [format, header] of [
+    ['png', 'PNG'],
+    ['svg', '<svg'],
+    ['pdf', '%PDF'],
+    ['psd', '8BPS'],
+    ['jpeg', 'JFIF'],
+    ['webp', 'WEBP'],
+  ]) {
+    await btn('Export').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Format', { exact: true }).selectOption(format);
+    const data = await download(dialog.getByRole('button', { name: 'Export', exact: true }), format);
+    assert.ok(data.subarray(0, 256).includes(header), format + ' header');
+    assert.ok(data.length > 1024, format + ' content');
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.ps-inspector').waitFor({ state: 'detached' });
+  await tab('Layout').click();
+  await btn('Toggle inspector').click();
+  await btn('Add page').click();
+  await page.getByText('Page 2 of 4', { exact: true }).waitFor();
+  await btn('Toggle inspector').click();
+  for (const width of [320, 375, 390, 430, 640, 724, 768, 880, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const fits = await page
+      .locator('.ps-studio-bar')
+      .evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight);
+    assert.ok(fits, 'entire header visible at ' + width);
+  }
+  await btn('AutoSave').click();
+  assert.equal(await btn('AutoSave').getAttribute('aria-pressed'), 'false');
+  await btn('Rectangle').click();
+  await drag(0.17, 0.29, 0.2, 0.15);
+  await page.locator('.ps-title').getByText('Unsaved changes').waitFor();
+  await btn('AutoSave').click();
+  await page.locator('.ps-title').getByText('Saved in browser').waitFor();
+  console.log(
+    'Prism gestures, undo, command search, pages, draft recovery, corruption, six exports and mobile panels passed'
+  );
+}

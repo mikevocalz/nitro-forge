@@ -13,6 +13,7 @@ import { FORGE_DIRECTION_IDS, isForgeDirection, nycTronTokens, type ForgeDirecti
 import { EngineStudioSurface } from './engine-studio-surfaces';
 import { exportPrismPng } from './prism-png-export';
 import { exportCadenceWav } from './cadence-wav-export';
+import { PrismStudio } from '../../../packages/studio-workspace/prism-web/studio.web';
 import { OfficeStudio } from '../../../packages/studio-workspace/office-web/studio.web';
 import { WordCraftFrame } from '../../../packages/quill/embedding/wordcraft-frame.web';
 import { AppLauncher } from './app-launcher';
@@ -204,10 +205,11 @@ function PrismComparison() {
   </TokenScope>;
 }
 const manuscriptHash = '#/apps/quill/manuscript';
-type StudioRoute = Studio | 'quill-manuscript' | 'tally-nfd' | 'pitch-nfd';
-const studioFor = (id: StudioRoute) => id === 'quill-manuscript' ? 'quill' : id === 'tally-nfd' ? 'tally' : id === 'pitch-nfd' ? 'pitch' : id;
+type StudioRoute = Studio | 'quill-manuscript' | 'tally-nfd' | 'pitch-nfd' | 'prism-nfd';
+const studioFor = (id: StudioRoute) => id === 'quill-manuscript' ? 'quill' : id === 'tally-nfd' ? 'tally' : id === 'pitch-nfd' ? 'pitch' : id === 'prism-nfd' ? 'prism' : id;
 
 function currentApp(): StudioRoute | null {
+  if (import.meta.env.DEV && window.location.hash === '#/apps/prism/nfd') return 'prism-nfd';
   if (import.meta.env.DEV && window.location.hash === '#/apps/tally/nfd') return 'tally-nfd';
   if (import.meta.env.DEV && window.location.hash === '#/apps/pitch/nfd') return 'pitch-nfd';
   if (window.location.hash === manuscriptHash) return import.meta.env.DEV ? 'quill-manuscript' : 'quill';
@@ -259,6 +261,7 @@ function App() {
       {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
         leading={<Link className="back-link" href="#/">All apps</Link>}
         trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
+        : id === 'prism' ? <PrismStudio base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
         : id === 'tally' || id === 'pitch' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
           onExit={() => { window.location.hash = '#/'; }} />
         : <StudioEditor studio={studioFor(id)} theme={theme} density={density}

@@ -139,6 +139,7 @@ export default defineConfig({
     buildStart() {
       const { prepareWordCraftWeb } = hostRequire('../../tooling/upstream/wordcraft-web.cjs');
       const { prepareOfficeWeb } = hostRequire('../../tooling/upstream/office-web.cjs');
+      hostRequire('../../tooling/upstream/prism-web.cjs').preparePrism(fileURLToPath(new URL('./public/engines/prism', import.meta.url)));
       prepareOfficeWeb(fileURLToPath(new URL('./public/engines', import.meta.url)));
       prepareWordCraftWeb(fileURLToPath(new URL('./public/engines/wordcraft', import.meta.url)));
     },
