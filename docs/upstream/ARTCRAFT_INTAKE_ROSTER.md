@@ -1,34 +1,43 @@
-# ArtCraft source intake: observer, reviewer roster and release gates
+# ArtCraft intake and release gates
 
-**Current implementation in this PR:** a Node 24 standard-library watcher, 11 candidate pinned observations, offline tests, and an optional daily GitHub Actions job that proposes source-observation PRs. **No ArtCraft source has been integrated into Rust engines.**
+Forge uses two update paths. The [review queue](../../reports/upstream/review-queue.md) tracks source changes. Verified release proposals update the embedded browsers used by Quill, Tally and Pitch. Nothing here merges a PR, publishes a package, changes a consumer app or admits a source into an Ignition engine.
 
-## Goal and separation
-The same approved ArtCraft fix can eventually reach Moyo, DVNT, NYC-MON, Pa'Casa, Harlem Might and third-party clients through **one NitroForge SDK release**, with individual client update PRs. NitroForge already has seven **first-party** Ignition engines. ArtCraft's various tools are *candidates* to be admitted via targeted adapters, not replacements.
+## Daily jobs on master
 
-| Current public engine/API | Candidate source | Feature intake question |
+| UTC | Job | Result |
 | --- | --- | --- |
-| `@nitro-forge/prism` | PhotoCraft / VectorCraft / DesignCraft / optional FigCraft | Which raster/shape/path/filter operations can be safely translated into atomic Ignition commands? |
-| `@nitro-forge/quill` | WordCraft | Which pagination/OOXML/editing operations exceed Quill's current implementation, with format round-trip proof? |
-| `@nitro-forge/tally` | GridCraft | Which formula recalculation and XLSX/formatting features pass workbook fidelity tests? |
-| `@nitro-forge/pitch` | DeckCraft | Which PPTX/animation features have demonstrated native and web behavior? |
-| `@nitro-forge/folio` | PdfCraft | Which PDF text/render/annotation primitives work within bounds and permission rules? |
-| `@nitro-forge/splice` | FilmCraft / EffectCraft | Which timeline and effect features can use safe media buffers without freezing UI? |
-| `@nitro-forge/cadence` | SoundCraft | Which real audio render/track operations share a stable sample format and latency budget? |
+| 10:41 | ArtCraft observed-commit intake | One summary by editor and a JSON file per upstream. The bot refreshes `bot/artcraft-observed-heads` when there is a change. |
+| 11:17 | Embedded WordCraft release | Pin the stable archive digest and source commit, reapply Quill patches, rebuild, check offline DOCX and the browser workflow, then prepare `bot/embedded-wordcraft-release`. |
+| 11:31 | Embedded GridCraft and DeckCraft releases | Check each stable web archive independently, verify the download and browser behavior, then prepare `bot/embedded-tally-release` or `bot/embedded-pitch-release`. |
 
-## Daily observer implementation
-- `upstream.candidates.json` lists public GitHub repo, base ref `main`, exact last observed SHA and separate `admittedSha` (currently null), licensing and runtime statuses (unreviewed/not-integrated).
-- `tooling/upstream/watch.mjs` queries **only** fixed `https://api.github.com/repos/storytold/<repo>/git/ref/heads/main` paths. Repo names must pass a strict whitelist-by-structure; response must resolve to a commit SHA.
-- `--validate` checks the catalog offline; `--check` reports live differences and exits 2 without writing; `--write` updates **only lastObservedSha** and writes a compare-link Markdown report, without changing `admittedSha`, `Cargo.toml`, source manifests, npm packages or built binaries.
-- `tooling/upstream/watch.test.mjs` uses `node:test` to verify repo validation, immutable admitted field, no-change idempotence, report generation and bad-SHA rejection.
-- `.github/workflows/artcraft-observer.yml` runs offline tests on PRs. On daily schedule or manual dispatch **only from master**, it queries GitHub, then `peter-evans/create-pull-request` creates/updates a reviewer-facing branch and PR. The bot's action commit is SHA-pinned; it cannot auto-merge.
-- A repository setting may disallow Actions creating pull requests. If it does, the job fails and needs owner-approved GitHub Actions permission changes. Don't silently add PAT secrets or disable branch rules.
-- The watcher does **not** claim it tracks unmerged PRs or release features; all merged commits on `main` become observable via HEAD comparison. The reviewer opens the compare link to identify the relevant actual PRs and behavior.
+The schedules take effect when the workflows reach the default branch. Dispatch a job on master to run it on demand. A PR changing Quill's build patches rehearses the stable upgrade in a read-only job. Reviewers can download the tested build from a successful run. A PR can never run a publishing job.
+
+### Which features reach each editor
+
+- **Quill, Tally and Pitch** use the new embedded runtime after its verified update merges and the host is rebuilt. Check the diff in `tooling/upstream/commands/<studio>.txt` for added and removed browser command IDs. Review changed arguments, selection rules, search, ribbon placement, shortcuts, fonts and file behavior. A listed command can require a dialog, platform capability or an explicit adapter. Never execute arbitrary new commands during discovery.
+- **Prism** keeps its own Vector, Pixel and Layout document model. Route PhotoCraft and LightCraft to Pixel and color, VectorCraft to paths and geometry, DesignCraft to pages and typography, FigCraft to interchange and ProCraft to brushes. Port applicable changes in a separate implementation PR with a regression fixture. The Prism compatibility job checks the Rust source, rebuilds and compares the WebAssembly binary, runs the binding and interchange suites and exercises editing and export in Chromium.
+- **Native and shared work** goes to the corresponding Ignition engine or control owner. See [all routes](../../tooling/upstream/review.json) for Folio, Splice, Cadence, Photo, Motion, Design, Draft, Scene, Android controls, fonts, localization and craft-libs. Keep CapCraft work inside its opt-in AGPL track. Only a reviewed SDK release and a consumer update deliver a native change to a client.
+
+### How to work the queue
+
+1. Open the latest successful Actions run and download `artcraft-review-queue`. Each JSON file includes the source, target, exact range and every reachable commit in that range, including direct commits and nested merges. The concise Markdown digest shows samples. PR numbers come from recognizable merge and squash titles. Other commits still appear by SHA. Title categories are hints. Check the actual diff before classifying a change.
+2. Record the affected source range, relevant fixes or features, excluded changes and reasons in a follow-up PR. For embedded apps, compare against the exact release, including work on release branches. Check licenses, NOTICE, assets, transitive changes and the regression on the affected platforms. For Tally and Pitch, verify the font revisions in `tooling/licenses/office-web-fonts.txt`.
+3. Advance only the corresponding `after` in `tooling/upstream/review.json` through the last **contiguous** assessed commit. Include the implementation or disposition evidence. Leave unresolved work in the range. Do not infer completion from `lastObservedSha`, a new tag or a release PR. The bot never changes this cursor or `admittedSha`.
+4. If a source cannot be fetched or a prior SHA is no longer an ancestor, inspect its history before changing either checkpoint. The scan fails, keeps the previous bot branch intact and uploads results from healthy repositories. Release checks run independently.
+
+The 27 routes start at the existing observation checkpoints, known imported revisions where available, or the first captured head for a newly tracked source. Zero commits indicates no change since that starting point. It says nothing about older feature coverage. The source scan fetches only Git history for public main branches under the configured owners, with no checkout of upstream code. It does not track open PRs.
+
+### Proposals and recovery
+
+The read-only job verifies and uploads its outputs before the trusted master job copies allowlisted files. The publisher checks for an existing PR, preserves its history and refuses stale builds or manual edits on a bot branch. If GitHub blocks automatic PR creation, follow the compare link in the job summary to open the prepared branch. Future runs reuse that PR. Do not add a personal token or weaken branch protection.
+
+If a candidate breaks a test, keep the installed pin. Repair the adapter or patch and repeat verification. To roll back a merged upgrade, revert the complete release change including manifests, command list and any vendored archive, then rebuild and verify the host.
 
 ## Engineering roster
 
 | ID | Expertise / owner | Required outcome | Evidence | Status |
 | --- | --- | --- | --- | --- |
-| UP-01 | GitHub automation | Source watcher and observed-only PR | Node offline tests + workflow, changed HEAD PR | Offline tests and `--validate` PASS in PR CI; live `--check` PASS locally 2026-11-05; bot PR NOT RUN (schedule runs only from `master`) |
+| UP-01 | GitHub automation | Preserve source review and independent stable release paths | Live main histories, browser fixtures, local Git publication tests | Previous daily scan pushed [#140](https://github.com/mikevocalz/nitro-forge/pull/140) but PR creation was denied. New schedule pending merge. |
 | UP-02 | Source reviewer | inspect all changed commits/merged PRs, stable SHA, license, NOTICE, transitive crates, codegen | signed-off candidate report | PLANNED |
 | UP-03 | Rust engineer | admit reviewed source by exact SHA only after ABI/feature tests | cargo host/iOS/Android/WASM compile & execution | PLANNED |
 | UP-04 | Engine maintainer | map upstream functionality to Ignition typed ops without breaking existing APIs | op-level regression/negative tests and docs/ENGINE_OPS updates | PLANNED |
@@ -46,16 +55,18 @@ The same approved ArtCraft fix can eventually reach Moyo, DVNT, NYC-MON, Pa'Casa
 - Real native iOS/Android, WebAssembly and document-format tests all pass before publishing any new capability. A latest commit observation or Cargo check alone is not release readiness.
 - Update downstream apps via their own dependency PRs, never patch ArtCraft sources separately in each app. Canary one app, then coordinate compatibility baseline and rollback as needed.
 
-## How to verify this PR
+## Verification
+
 ```sh
 node tooling/upstream/watch.mjs --validate
-node --test tooling/upstream/watch.test.mjs
-# Online read-only test:
-node tooling/upstream/watch.mjs --check
-# Online change detection on a reviewed workspace/CI branch only:
-node tooling/upstream/watch.mjs --write
+node --test tooling/upstream/*.test.mjs
+# Read-only, returns 2 on drift and 1 on failure
+FORGE_REVIEW_DIR="$(mktemp -d)" node tooling/upstream/watch.mjs --check
+node tooling/upstream/office-release.mjs --studio tally --check
+node tooling/upstream/office-release.mjs --studio pitch --check
+node tooling/upstream/wordcraft-release.mjs
+# With the workspace installed and Chromium available
+bash tooling/upstream/verify-editor.sh prism
 ```
-`--write` intentionally changes candidate observed SHA metadata and creates a summary file only when upstream changed; it is **not** an engine upgrade. The workflow opens an approval PR; it never uses a force-push or silently ships Rust source to app consumers.
 
-### Current limits
-The reference SHAs are **observations on 2026-11-02**, not accepted engine pins. Online fetching requires GitHub network and optional GITHUB_TOKEN. On 2026-11-05 a local `--check` with a token reached all 11 repositories, reported 11 drifted heads, exited 2 and wrote nothing. The scheduled job has not run, because schedules only fire from `master`, so no bot PR has been created yet. The existing local/CLI Ignition test ledger remains separate from this source-monitoring evidence.
+Use `watch.mjs --write` to regenerate observation metadata. The release workflows use `--write` in isolated checkouts and record the browser command list only when a verified candidate is being prepared. For a local browser rerun, replace `prism` with `quill`, `tally` or `pitch` and leave `FORGE_RECORD_COMMANDS` unset to assert the checked-in command list.

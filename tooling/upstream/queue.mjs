@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 const sha = /^[a-f0-9]{40}$/;
 const git = (cwd, ...args) => execFileSync('git', args, {
   cwd, encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, timeout: 120_000,
-  env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1' },
+  env: { ...process.env, GH_TOKEN: undefined, GITHUB_TOKEN: undefined, GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1' },
+  stdio: ['ignore', 'pipe', 'pipe'],
 });
 
 // Review cursors live separately from observation and release pins. The bot

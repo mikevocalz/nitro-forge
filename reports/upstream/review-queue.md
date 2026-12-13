@@ -7,10 +7,10 @@ The daily run attaches every commit as JSON per source. The examples below use t
 | Forge target | Source | Commits | Linked PRs | Range |
 | --- | --- | ---: | ---: | --- |
 | Prism · Pixel / Photo | [photocraft](https://github.com/storytold/photocraft) | 17392 | 4050 | [f58d30c047](https://github.com/storytold/photocraft/compare/5d9c57e60db966382abda2638d0ccbb7489d8ee7...f58d30c04719237d61e2cfd0c93938de957e1221) |
-| Prism · Vector | [vectorcraft](https://github.com/storytold/vectorcraft) | 22914 | 5210 | [84921cc407](https://github.com/storytold/vectorcraft/compare/4ee0ef231aa31f50192f0072554fa390957532bf...84921cc407251c8ba2b7a09c79e9099c699e7891) |
+| Prism · Vector | [vectorcraft](https://github.com/storytold/vectorcraft) | 22917 | 5211 | [9b6e3b47dc](https://github.com/storytold/vectorcraft/compare/4ee0ef231aa31f50192f0072554fa390957532bf...9b6e3b47dca27c06a9132f91ef311fc5691b4172) |
 | Prism · Layout | [designcraft](https://github.com/storytold/designcraft) | 2752 | 709 | [7fa387ae1b](https://github.com/storytold/designcraft/compare/cc3c70d4be5092262b61c43b607e26b4a0b82fc6...7fa387ae1b9eedba5841b2a0c772d0ec443930d9) |
 | Prism · Interchange / Design | [figcraft](https://github.com/storytold/figcraft) | 4104 | 1443 | [ae8b19181d](https://github.com/storytold/figcraft/compare/e65ce42000ea2bd3c31d14f6c7e47d14bc6ab164...ae8b19181dc8d475f1ebc66860e192632ec8687a) |
-| Prism · Color / Photo | [lightcraft](https://github.com/storytold/lightcraft) | 0 | 0 | [178a2549a0](https://github.com/storytold/lightcraft/commit/178a2549a0ab6868c71654c8ff748d15f63393d2) |
+| Prism · Color / Photo | [lightcraft](https://github.com/storytold/lightcraft) | 3 | 2 | [871f3fc713](https://github.com/storytold/lightcraft/compare/178a2549a0ab6868c71654c8ff748d15f63393d2...871f3fc713ad611a3899e0d895cd9bc9db7c590a) |
 | Prism · Brushes | [procraft](https://github.com/bearcraft-studios/procraft) | 956 | 249 | [59a8a29a4f](https://github.com/bearcraft-studios/procraft/compare/c2f7518d03141c746a365f90d8df05a44ddef002...59a8a29a4f915d3511cfc785c049aefa09e41044) |
 | Prism · Color / Photo | [lightcraft-android](https://github.com/bearcraft-studios/lightcraft-android) | 0 | 0 | [0378c7ee5a](https://github.com/bearcraft-studios/lightcraft-android/commit/0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf) |
 | Quill · Embedded web / document engine | [wordcraft](https://github.com/storytold/wordcraft) | 3894 | 1685 | [7374341f47](https://github.com/storytold/wordcraft/compare/242e850aaad6bf38e1cd2be4122cc7cb9e5a15a8...7374341f4754ab27e21ed29d8810944c40e3990b) |
@@ -44,7 +44,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 - fix [a5abe5ea7](https://github.com/storytold/vectorcraft/commit/a5abe5ea742207dd0ad6aa0cc93e28e6f5f36df0) [PR 11962](https://github.com/storytold/vectorcraft/pull/11962) `Restore SVG import after angled ruler guides`
 - feature [5d003a4c7](https://github.com/storytold/vectorcraft/commit/5d003a4c70ba83f565516c46b1a1bb64f81cf869) [PR 11474](https://github.com/storytold/vectorcraft/pull/11474) `Revolve: add rotation presets to the dialog and panel`
-- other [84921cc40](https://github.com/storytold/vectorcraft/commit/84921cc407251c8ba2b7a09c79e9099c699e7891) [PR 11960](https://github.com/storytold/vectorcraft/pull/11960) `Vector Halftone: the dialogs open with the last applied settings`
+- other [9b6e3b47d](https://github.com/storytold/vectorcraft/commit/9b6e3b47dca27c06a9132f91ef311fc5691b4172) [PR 11967](https://github.com/storytold/vectorcraft/pull/11967) `Reduce Properties panel work during canvas drags`
 
 ### Prism · Layout (designcraft)
 
@@ -57,6 +57,10 @@ The daily run attaches every commit as JSON per source. The examples below use t
 - fix [ae8b19181](https://github.com/storytold/figcraft/commit/ae8b19181dc8d475f1ebc66860e192632ec8687a) [PR 3648](https://github.com/storytold/figcraft/pull/3648) `fix: One row for a fill or stroke linked to a colour style (#3648)`
 - feature [05c6f6bd0](https://github.com/storytold/figcraft/commit/05c6f6bd03539a51ca4a1e9b38e673995834430f) [PR 3613](https://github.com/storytold/figcraft/pull/3613) `i18n(sv): translate 136 new strings, change 1 (#3613)`
 - other [15c3e93f3](https://github.com/storytold/figcraft/commit/15c3e93f3f9c564b71caa88721499c97fa86274f) [PR 3626](https://github.com/storytold/figcraft/pull/3626) `Refresh the offline About contributor credits (#3626)`
+
+### Prism · Color / Photo (lightcraft)
+
+- other [2c4b72bb4](https://github.com/storytold/lightcraft/commit/2c4b72bb42715871a01a4aad4fee4d8c13ad635a) [PR 5230](https://github.com/storytold/lightcraft/pull/5230) `Camera look: hold only single-photo fits to the grey anchor (#5230)`
 
 ### Prism · Brushes (procraft)
 

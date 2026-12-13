@@ -155,6 +155,13 @@ async function main() {
     const next = validateCatalog(updateObserved(catalog, changes));
     await writeFile(sourceFile, JSON.stringify(next, null, 2) + "\n");
     await writeFile(outputReport, buildReport(changes));
+  } else {
+    // A new catalog may not yet have a previous observation report.
+    try {
+      await writeFile(outputReport, buildReport([]), { flag: "wx" });
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
   }
 }
 
