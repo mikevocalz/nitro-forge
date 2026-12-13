@@ -55,7 +55,7 @@ export function brandSurfaces(brand: ForgeBrand, version: string): BrandSurfaces
 }
 
 /** Screens that render these strings, relative to the app root. tooling/brand/rebrand-check.mjs scans them for a hardcoded old name. */
-export const renderedIn = ['app/_layout.tsx', 'app/index.tsx', 'app/about.tsx', 'app/editor/[product].tsx'];
+export const renderedIn = ['app/_layout.tsx', 'app/index.tsx', 'app/about.tsx', 'app/editor/[product].tsx', 'src/office-browser.web.tsx'];
 
 /** Every string above that a user sees, for the rebrand test. */
 export function shownStrings(brand: ForgeBrand, version: string): string[] {

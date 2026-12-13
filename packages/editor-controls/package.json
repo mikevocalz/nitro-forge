@@ -443,6 +443,36 @@
       "react-native": "./src/midi/StepSequencer.tsx",
       "default": "./src/midi/StepSequencer.tsx"
     },
+    "./chrome/chrome-model": {
+      "types": "./dist/chrome/chrome-model.d.ts",
+      "react-native": "./src/chrome/chrome-model.ts",
+      "default": "./src/chrome/chrome-model.ts"
+    },
+    "./chrome/chrome-motion": {
+      "types": "./dist/chrome/chrome-motion.d.ts",
+      "react-native": "./src/chrome/chrome-motion.ts",
+      "default": "./src/chrome/chrome-motion.ts"
+    },
+    "./chrome/FloatingGroup": {
+      "types": "./dist/chrome/FloatingGroup.d.ts",
+      "react-native": "./src/chrome/FloatingGroup.tsx",
+      "default": "./src/chrome/FloatingGroup.tsx"
+    },
+    "./chrome/ToolGroup": {
+      "types": "./dist/chrome/ToolGroup.d.ts",
+      "react-native": "./src/chrome/ToolGroup.tsx",
+      "default": "./src/chrome/ToolGroup.tsx"
+    },
+    "./chrome/ContextBar": {
+      "types": "./dist/chrome/ContextBar.d.ts",
+      "react-native": "./src/chrome/ContextBar.tsx",
+      "default": "./src/chrome/ContextBar.tsx"
+    },
+    "./chrome/DetachedPanel": {
+      "types": "./dist/chrome/DetachedPanel.d.ts",
+      "react-native": "./src/chrome/DetachedPanel.tsx",
+      "default": "./src/chrome/DetachedPanel.tsx"
+    },
     "./office/ReadAloudTransport": {
       "types": "./dist/office/ReadAloudTransport.d.ts",
       "react-native": "./src/office/ReadAloudTransport.tsx",
@@ -2266,7 +2296,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs tests/render/*.test.mjs"
   },
   "dependencies": {
-    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz",
+    "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
     "zustand": "^5.1.0"
   },
   "peerDependencies": {
@@ -2278,7 +2308,7 @@
     "react-native-skia": ">=3.9.1 <4"
   },
   "devDependencies": {
-    "@nyc-tron/core": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz",
+    "@nyc-tron/core": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz",
     "@types/react": "~19.3.0",
     "@typescript/typescript6": "6.0.2",
     "typescript": "7.0.2"

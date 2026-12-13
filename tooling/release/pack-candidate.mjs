@@ -20,12 +20,13 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { checkExports, checkSourceClosure, files, hash, inside, json, requireDisk } from './archive-files.mjs';
+import engineSelection from '../../packages/ignition/plugin/withForge.cjs';
 import { unpackArchive } from './unpack-archive.mjs';
 import { checkLicenseMembers } from './license-materials.mjs';
 import { RELEASE_PACKAGES, formatSha256Sums, verifyPackedPackage } from './package-verify.mjs';
@@ -70,6 +71,19 @@ const required = [
 ];
 assert.equal(new Set(payload.map(p => p.path)).size, payload.length, 'Duplicate native fragment file');
 for (const path of required) assert.ok(payload.some(p => p.path === path), `Incomplete native payload: ${path}`);
+// Both platform builders write their actual Cargo feature selection alongside
+// the library. Reject partial/mixed archives before using the selection as
+// the consumer plugin's native capability declaration.
+const markers = [
+  'ForgeRust.engines.txt',
+  ...inventory.androidAbis.map(abi => `android/${abi}/engines.txt`),
+];
+const engineLists = markers.map(marker => {
+  assert.ok(payload.some(entry => entry.path === `native/${marker}`), `Missing native engine selection: ${marker}`);
+  return engineSelection.parseEngineList(readFileSync(inside(native, marker), 'utf8'), marker);
+});
+const [engines] = engineLists;
+for (const selection of engineLists) assert.deepEqual(selection, engines, 'Rust engines differ across native archives');
 const licensing = json(resolve(native, 'licenses/provenance.json'));
 assert.equal(licensing.sourceCommit, sourceCommit, 'Native license/source packet identity mismatch');
 assert.equal(licensing.originalLicenseSha256, originalLicenseSha256);
@@ -121,7 +135,7 @@ try {
         cpSync(inside(native, entry.path.slice(7)), dest);
       }
       writeFileSync(resolve(target, 'native/assets.json'), JSON.stringify({
-        schemaVersion: 1, sourceCommit, nitroVersion: nitroPin, files: payload,
+        schemaVersion: 1, sourceCommit, nitroVersion: nitroPin, engines, files: payload,
         architectures: { ios: inventory.iosArchitectures, android: inventory.androidAbis },
       }, null, 2) + '\n');
       pkg.files = [...pkg.files, 'native'];

@@ -1,0 +1,25 @@
+name: Quill standalone native kit
+on:
+  pull_request:
+    paths:
+      - 'packages/quill/**'
+      - 'packages/ignition/**'
+      - 'packages/studio-workspace/**'
+      - 'packages/editor-controls/**'
+      - 'packages/studio-layout/**'
+      - 'packages/icons/**'
+      - 'rust/**'
+      - 'Cargo.*'
+      - 'tooling/release/**'
+      - 'tooling/nyc-tron.json'
+      - 'patches/react-native-webview@*.patch'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/forge-clean-consumer.yml'
+      - '.github/workflows/quill-standalone-kit.yml'
+permissions:
+  contents: read
+jobs:
+  native-kit:
+    uses: ./.github/workflows/forge-clean-consumer.yml
+    with:
+      engines: quill

@@ -183,6 +183,14 @@
     {
      "from": "packages/studio-workspace/src/text-diff.ts",
      "target": "text-diff.ts"
+    },
+    {
+     "from": "packages/studio-workspace/src/quill-selection.ts",
+     "target": "quill-selection.ts"
+    },
+    {
+     "from": "packages/studio-workspace/src/quill-format-toolbar.tsx",
+     "target": "quill-format-toolbar.tsx"
     }
    ]
   },
@@ -554,6 +562,10 @@
     {
      "from": "packages/studio-workspace/src/nyc-tron-host.tsx",
      "target": "nyc-tron-host.tsx"
+    },
+    {
+     "from": "packages/studio-workspace/src/nyc-tron-button.tsx",
+     "target": "nyc-tron-button.tsx"
     },
     {
      "from": "packages/studio-workspace/src/nyc-tron-options.ts",

@@ -62,6 +62,20 @@ fn check_reloadable(doc: &Document) -> Result<(), EngineError> {
             root.0, root.1
         )));
     }
+    // If the page tree cannot be read, lopdf can rescan the entire saved
+    // file on restore. In a damaged PDF it can even find unrelated object
+    // text inside a trailer string and recover pages absent on first open.
+    // Match the reader's page-tree check before committing the document.
+    // Locked files may keep the page tree in encrypted object streams.
+    if !doc.trailer.has(b"Encrypt") || doc.encryption_state.is_some() {
+        doc.get_dictionary(root)
+            .and_then(|catalog| catalog.get(b"Pages"))
+            .and_then(Object::as_reference)
+            .and_then(|pages| doc.get_dictionary(pages))
+            .and_then(|pages| pages.get_deref(b"Kids", doc))
+            .and_then(Object::as_array)
+            .map_err(|_| EngineError::serialization("pdf: unreadable root page tree"))?;
+    }
     if let Ok(Object::Reference(id)) = doc.trailer.get(b"Encrypt") {
         if doc.get_dictionary(*id).is_err() {
             return Err(EngineError::serialization(format!(
@@ -234,6 +248,20 @@ mod tests {
         let mut f = FolioEngine::new();
         f.restore(&s1).expect("own snapshot restores");
         assert!(f.snapshot().unwrap() == s1, "snapshot -> restore -> snapshot changed");
+    }
+
+    #[test]
+    fn unreadable_page_tree_is_rejected_before_replacing_the_open_document() {
+        let bytes = include_bytes!("../tests/fuzz-regressions/roundtrip-recovery.pdf");
+        let mut engine = FolioEngine::new();
+        let before = engine.snapshot().unwrap();
+        let mut cmd = Command::new("open", serde_json::json!({}));
+        cmd.input = Some(bytes.to_vec());
+        let error = engine.apply(cmd).err().expect("the page tree is missing");
+        assert_eq!(error.code, ErrorCode::Serialization);
+        assert!(error.recoverable);
+        assert!(error.message.contains("root page tree"));
+        assert!(engine.snapshot().unwrap() == before);
     }
 
     #[test]

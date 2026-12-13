@@ -38,6 +38,10 @@ try {
     verifier.once('error', reject);
     verifier.once('exit', (code, signal) => code === 0 ? resolve() : reject(new Error(`Bridge verification failed (${code ?? signal})`)));
   });
+  if (process.argv.includes('--quill-browser')) {
+    const { verifyQuillWriting } = await import('./verify-quill-writing.mjs');
+    await verifyQuillWriting(base);
+  }
 } finally {
   if (!serverExited) {
     server.kill('SIGTERM');
