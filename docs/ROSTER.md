@@ -2974,3 +2974,5 @@ Not run: `pnpm -r test` (the Tally and Quill vitest suites through nf-cli),
 ### Follow-up for the three editors
 
 The expanded Chromium checks passed page movement and undo, synth track creation, piano roll toggling, editable tempo, soundtrack import, mute and undo. The combined native format, MIDI and upstream test selection passed 22 tests. Source routing retained 11,778 unique repository and commit pairs. Review and port status remain independent of this count.
+
+Expo exported iOS and Android JavaScript bundles for the three native routes. The example suite passed 44 checks and skipped the iOS binary check. The bundles do not establish that the compiled native libraries run on devices. The Expo HTML export needs a separate runtime check because Metro resolves tslib differently from Vite.

@@ -13,6 +13,7 @@ on:
       - 'apps/example/src/office-browser*'
       - 'apps/example/app/editor/**'
       - 'apps/example/metro.config.cjs'
+      - 'apps/example/tooling/host-native-resolver*'
       - 'tooling/upstream/**'
       - 'upstream.candidates.json'
       - 'reports/upstream/**'
@@ -43,3 +44,10 @@ jobs:
           bash tooling/upstream/verify-editor.sh production
           corepack pnpm --filter @nitro-forge/studio-preview typecheck
           corepack pnpm --filter @nitro-forge/example typecheck
+      - name: Verify the Expo web export through the editor URLs
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node --test apps/example/tooling/host-native-resolver.test.cjs
+          corepack pnpm --filter @nitro-forge/example exec expo export --platform web --max-workers 2
+          node apps/studio-preview/verify-expo-production.mjs apps/example/dist

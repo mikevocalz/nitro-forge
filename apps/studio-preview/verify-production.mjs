@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-export async function verifyProduction(browser, base) {
+export async function verifyProduction(browser, base, route = '#/apps/') {
   for (const id of ['folio', 'cadence', 'splice']) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
     const errors = [];
@@ -17,7 +17,7 @@ export async function verifyProduction(browser, base) {
       return bytes;
     }
     try {
-      await page.goto(base + '#/apps/' + id);
+      await page.goto(base + route + id);
       await page.locator('.nf-desk').waitFor();
       if (id === 'folio') {
         await click('Next page');
