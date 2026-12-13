@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
+import { verifyOffice } from './verify-office.mjs';
 import { verifyFullQuill } from './verify-quill-writing.mjs';
 
 // Loads the Studio in Chromium and fails when the shell does not render.
@@ -61,6 +62,14 @@ try {
     recovery.on('pageerror', error => pageErrors.push(error.message));
     try { await verifyQuillRecovery(recovery, base); } finally { await recovery.close(); }
     assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
+    await page.close();
+    for (const id of ['tally', 'pitch']) {
+      const sheet = await browser.newPage({ viewport: { width: 850, height: 600 }, acceptDownloads: true });
+      sheet.setDefaultTimeout(60000);
+      sheet.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyOffice(sheet, base, id); } finally { await sheet.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors in ' + id);
+    }
   }
   console.log(`Studio shell rendered in Chromium (${mode})`);
 } finally {

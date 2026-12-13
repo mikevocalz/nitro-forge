@@ -135,9 +135,11 @@ export default defineConfig({
   // React Native Web Animated uses the RN global alias in lifecycle cleanup.
   define: { global: 'globalThis', 'process.env.NEXT_PUBLIC_BASE_PATH': JSON.stringify('') },
   plugins: [{
-    name: 'quill-wordcraft-browser-release',
+    name: 'forge-office-browser-releases',
     buildStart() {
       const { prepareWordCraftWeb } = hostRequire('../../tooling/upstream/wordcraft-web.cjs');
+      const { prepareOfficeWeb } = hostRequire('../../tooling/upstream/office-web.cjs');
+      prepareOfficeWeb(fileURLToPath(new URL('./public/engines', import.meta.url)));
       prepareWordCraftWeb(fileURLToPath(new URL('./public/engines/wordcraft', import.meta.url)));
     },
   }, reactNativeDevFlag(), reanimatedCompiledSubpaths(), nycTronClassName(), tailwindcss(), engineBridge()],

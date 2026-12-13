@@ -69,6 +69,14 @@ function withForgeBrand(config, props = {}) {
     withEngineProperties(config, engines, config.platforms ?? ['ios', 'android']);
   }
 
+  if (props.allowOfficeWeb) {
+    const { expoServesWeb } = require('../upstream/wordcraft-web.cjs');
+    if (expoServesWeb(process.argv.slice(2))) {
+      const { prepareOfficeWeb } = require('../upstream/office-web.cjs');
+      prepareOfficeWeb(path.join(projectRoot, 'public/engines'), brand.engine);
+    }
+  }
+
   if (props.allowWordCraft && (!brand.engine || brand.engine === 'quill')) {
     const { expoServesWeb, prepareWordCraftWeb } = require('../upstream/wordcraft-web.cjs');
     if (expoServesWeb(process.argv.slice(2))) prepareWordCraftWeb(path.join(projectRoot, 'public/engines/wordcraft'));

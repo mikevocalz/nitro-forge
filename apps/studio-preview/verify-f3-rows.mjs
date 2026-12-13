@@ -64,7 +64,9 @@ async function openApp(app) {
   });
   await page.goto(base, { waitUntil: 'load' });
   await page.getByRole('heading', { name: 'All applications' }).waitFor({ timeout: 90_000 });
-  await page.getByText(`Open ${app}`).first().click();
+  // PivotFieldList belongs to the Rust editor. The public Tally route hosts GridCraft.
+  if (app === 'Tally') await page.goto(base + '#/apps/tally/nfd');
+  else await page.getByText(`Open ${app}`).first().click();
   await page.getByTestId('workspace-undo').first().waitFor({ timeout: 60_000 });
   return { context, page, pageErrors, ops };
 }

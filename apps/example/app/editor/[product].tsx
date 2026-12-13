@@ -12,6 +12,7 @@ import { getEditorConfig } from '../../src/editors';
 import { PersonaDock, usePersonaPlacement, usePersonaSession } from '../../src/persona/persona-placement-host';
 import { playTurretHaptic } from '../../src/persona/turret-haptics-driver';
 import { useQuillFiles } from '../../src/use-quill-files';
+import { OfficeBrowser } from '../../src/office-browser';
 import { openWebQuill } from '../../src/wordcraft-web-location';
 import { brand, surfaces, wordCraftBundled } from '../../src/brand';
 
@@ -21,6 +22,7 @@ export default function EditorScreen() {
   const studioId: Studio = STUDIOS.find(id => id === (brand.engine ?? product)) ?? 'prism';
   // Each studio owns its document session. Pending actions from the previous
   // studio retain its unmounted hook and cannot dispatch to the next engine.
+  if (Platform.OS === 'web' && (studioId === 'pitch' || studioId === 'tally')) return <OfficeBrowser key={studioId} studio={studioId} />;
   if (Platform.OS === 'web' && studioId === 'quill') return <OpenWebQuill />;
   if (studioId === 'quill' && wordCraftBundled && mode !== 'manuscript') return <Redirect href="/wordcraft" />;
   return <StudioEditor key={studioId} studioId={studioId} />;

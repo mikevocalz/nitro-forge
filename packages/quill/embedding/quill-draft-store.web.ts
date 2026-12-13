@@ -34,16 +34,18 @@ const metadata = 'versions';
 const content = 'content';
 const newest = (a: Metadata, b: Metadata) => b.timestamp - a.timestamp;
 
+type Studio = 'quill' | 'pitch' | 'tally';
+
 /** Queue requests synchronously and resolve only after the entire transaction commits. */
-function access<T>(names: string[], mode: 'readonly' | 'readwrite', enqueue: (tx: Transaction) => () => T): Promise<T> {
+function access<T>(studio: Studio, names: string[], mode: 'readonly' | 'readwrite', enqueue: (tx: Transaction) => () => T): Promise<T> {
   return new Promise((resolve, reject) => {
     const factory = (globalThis as unknown as { indexedDB?: { open(name: string, version: number): Open } }).indexedDB;
     if (!factory) throw new Error('This browser does not support local draft storage.');
-    const request = factory.open('nitro-quill.drafts', 1);
+    const request = factory.open(`nitro-${studio}.drafts`, 1);
     let blocked = false;
     request.onblocked = () => {
       blocked = true;
-      reject(new Error('Close other Quill tabs and try accessing local drafts again.'));
+      reject(new Error('Close other editor tabs and try accessing local drafts again.'));
     };
     request.onerror = () => reject(request.error);
     request.onupgradeneeded = () => {
@@ -74,8 +76,8 @@ function access<T>(names: string[], mode: 'readonly' | 'readwrite', enqueue: (tx
 }
 
 /** Insertion and pruning share a write lock, including across tabs. */
-function update(docKey: string, version?: DraftVersion): Promise<void> {
-  return access([metadata, content], 'readwrite', tx => {
+function update(studio: Studio, docKey: string, version?: DraftVersion): Promise<void> {
+  return access(studio, [metadata, content], 'readwrite', tx => {
     const versions = tx.objectStore(metadata);
     const bytes = tx.objectStore(content);
     if (version) {
@@ -96,19 +98,19 @@ function update(docKey: string, version?: DraftVersion): Promise<void> {
   });
 }
 
-export function saveVersion(version: DraftVersion): Promise<void> {
-  return update(version.docKey, version);
+export function saveVersion(version: DraftVersion, studio: Studio = 'quill'): Promise<void> {
+  return update(studio, version.docKey, version);
 }
 
-export function listVersions(): Promise<Metadata[]> {
-  return access([metadata], 'readonly', tx => {
+export function listVersions(studio: Studio = 'quill'): Promise<Metadata[]> {
+  return access(studio, [metadata], 'readonly', tx => {
     const list = tx.objectStore(metadata).getAll();
     return () => list.result.sort(newest);
   });
 }
 
-export function readVersion(id: string): Promise<DraftVersion | undefined> {
-  return access([metadata, content], 'readonly', tx => {
+export function readVersion(id: string, studio: Studio = 'quill'): Promise<DraftVersion | undefined> {
+  return access(studio, [metadata, content], 'readonly', tx => {
     const entry = tx.objectStore(metadata).get(id);
     const bytes = tx.objectStore(content).get(id);
     return () => entry.result && bytes.result instanceof ArrayBuffer
@@ -116,6 +118,6 @@ export function readVersion(id: string): Promise<DraftVersion | undefined> {
   });
 }
 
-export function deleteDraft(docKey: string): Promise<void> {
-  return update(docKey);
+export function deleteDraft(docKey: string, studio: Studio = 'quill'): Promise<void> {
+  return update(studio, docKey);
 }

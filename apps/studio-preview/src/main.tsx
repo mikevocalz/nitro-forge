@@ -13,6 +13,7 @@ import { FORGE_DIRECTION_IDS, isForgeDirection, nycTronTokens, type ForgeDirecti
 import { EngineStudioSurface } from './engine-studio-surfaces';
 import { exportPrismPng } from './prism-png-export';
 import { exportCadenceWav } from './cadence-wav-export';
+import { OfficeStudio } from '../../../packages/studio-workspace/office-web/studio.web';
 import { WordCraftFrame } from '../../../packages/quill/embedding/wordcraft-frame.web';
 import { AppLauncher } from './app-launcher';
 import { Page, Main, Nav, Link, Text as SemanticText } from '@nyc-tron/ui/components/html';
@@ -203,9 +204,12 @@ function PrismComparison() {
   </TokenScope>;
 }
 const manuscriptHash = '#/apps/quill/manuscript';
-type StudioRoute = Studio | 'quill-manuscript';
+type StudioRoute = Studio | 'quill-manuscript' | 'tally-nfd' | 'pitch-nfd';
+const studioFor = (id: StudioRoute) => id === 'quill-manuscript' ? 'quill' : id === 'tally-nfd' ? 'tally' : id === 'pitch-nfd' ? 'pitch' : id;
 
 function currentApp(): StudioRoute | null {
+  if (import.meta.env.DEV && window.location.hash === '#/apps/tally/nfd') return 'tally-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/pitch/nfd') return 'pitch-nfd';
   if (window.location.hash === manuscriptHash) return import.meta.env.DEV ? 'quill-manuscript' : 'quill';
   const id = window.location.hash.replace(/^#\/apps\//, '');
   return STUDIOS.find(studio => studio === id) ?? null;
@@ -255,11 +259,13 @@ function App() {
       {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
         leading={<Link className="back-link" href="#/">All apps</Link>}
         trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
-        : <StudioEditor studio={id === 'quill-manuscript' ? 'quill' : id} theme={theme} density={density}
+        : id === 'tally' || id === 'pitch' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
+          onExit={() => { window.location.hash = '#/'; }} />
+        : <StudioEditor studio={studioFor(id)} theme={theme} density={density}
           onDensityChange={value => store.setState({density: value})}
           headerTrailing={id === 'quill-manuscript' ? <><Link className="back-link" href="#/apps/quill">WordCraft</Link>{editorControls}</> : editorControls} />}
     </Page>)}
-    {!lab && !app && <AppLauncher opened={opened.map(id => id === 'quill-manuscript' ? 'quill' : id)} theme={theme} />}
+    {!lab && !app && <AppLauncher opened={opened.map(studioFor)} theme={theme} />}
   </Main>;
 }
 
