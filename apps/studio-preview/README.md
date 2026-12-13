@@ -11,9 +11,9 @@ pnpm --filter @nitro-forge/studio-preview dev
 Open http://127.0.0.1:4173. The app list opens only the app requested, at its own `#/apps/<app>` route.
 Opened apps keep independent engine sessions while navigating the list; a page
 reload closes those temporary sessions. There is no editor mode-switching strip.
-Actions, undo/redo, refresh and downloaded NFD1 snapshots use `nf-cli` through
+In the Rust workspaces, actions, undo/redo, refresh and downloaded NFD1 snapshots use `nf-cli` through
 same-origin POST requests. Returning to the app list preserves each opened document for this browser session.
-Documents are temporary unless a snapshot is downloaded.
+Rust documents are temporary unless a snapshot is downloaded.
 Save layout writes a versioned preset to localStorage separately for each studio;
 it loads again on reload. The light/dark toggle changes the shared workspace theme
 without reopening the document or clearing engine history.
@@ -38,9 +38,31 @@ a separate file. The browser engine runs in the static build.
 
 In development, **Forge manuscript** opens a separate document at
 `#/apps/quill/manuscript`. It uses the Forge Rust engine for editing, NFD
-snapshots and its supported DOCX subset. That surface and the other Forge
-studios need the loopback Vite bridge and `nf-cli`. The static Quill route
-does not need either. See the browser distribution section below for builds.
+snapshots and its supported DOCX subset. That surface uses the loopback Vite bridge and `nf-cli`.
+The corresponding development routes for the Rust spreadsheet and slide editors are
+`#/apps/tally/nfd` and `#/apps/pitch/nfd`.
+
+### Tally and Pitch in the browser
+
+Open `#/apps/tally` or `#/apps/pitch` in the static build. The Expo suite uses
+`/editor/tally` and `/editor/pitch`. **File** lists open documents, an editable
+example and local versions. **Alt+Q** searches commands. **Ctrl+S** or **Cmd+S**
+downloads an XLSX or PPTX. In Pitch on phones, **Slides & tools** reveals the
+filmstrip and command band. **Show slide** returns to the wider canvas.
+
+AutoSave keeps up to five snapshots per document in this browser on this origin.
+Tally saves XLSX and Pitch keeps its editable DeckCraft format for recovery.
+Use **File → Version history** to open a copy. Clearing browser data removes local
+versions. Save downloads a separate copy and leaves the original file untouched.
+
+Vite and Expo stage the GridCraft and DeckCraft 0.20.0 web releases from
+`tooling/upstream/office-web.cjs`. On the first build, install curl and unzip, or
+supply the pinned archives through `GRIDCRAFT_WEB_ZIP` and `DECKCRAFT_WEB_ZIP`
+with unzip available. The script checks SHA-256 before extraction. Serve the
+engine folders alongside the app over HTTPS or localhost, including the license
+files and WebAssembly modules. Both editors need WebGL2. The static routes work
+without the Rust CLI. Run `pnpm --filter @nitro-forge/studio-preview test:render:build`
+after building to check all three office editors with Playwright.
 
 The current visual pass uses the authored shared icon package, semantic RN theme
 tokens and Tailwind v4 compilation. Workspace settings are in the menu; app entry

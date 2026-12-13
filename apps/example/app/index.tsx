@@ -1,5 +1,5 @@
 import { Link, Redirect, Stack } from 'expo-router';
-import { useColorScheme, useWindowDimensions } from 'react-native';
+import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 import { Pressable, ScrollView, Text, View, Card } from '@nitro-forge/studio-workspace/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ForgeIcon } from '@nitro-forge/icons/native';
@@ -41,7 +41,8 @@ function Suite() {
           {!compact && <Text style={{ color: colors.muted, fontSize: 11 }}>Choose where to work</Text>}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}>
-          {APPS.map(app => <Link key={app.id} href={`/editor/${app.id}`} asChild>
+          {APPS.map(app => <Link key={app.id} href={`/editor/${app.id}`} asChild
+            {...(Platform.OS === 'web' && (app.id === 'tally' || app.id === 'pitch') ? { target: '_self' } : {})}>
             <Pressable accessibilityRole="link" accessibilityLabel={`Open ${app.name}: ${app.task}`}
               style={{ width: columns ? '48.8%' : '100%', minHeight: scale.size.target }}>
               {({ pressed }) => <Card surface="page" padded={false} style={{ width: '100%', borderRadius: scale.radius.panel, borderColor: pressed ? colors.accent : colors.line, backgroundColor: pressed ? colors.soft : colors.raised }}>
