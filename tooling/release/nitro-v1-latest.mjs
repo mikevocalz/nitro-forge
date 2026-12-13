@@ -16,23 +16,28 @@ export const NITRO_V1_NAMES = [
   "react-native-nitro-modules", "nitro-core", "nitrogen",
 ];
 
+const runtime = ["react-native-nitro-modules", "nitro-core"];
+const requiredPins = {
+  "apps/example/package.json": { dependencies: runtime },
+  "examples/native-cadence/package.json": { dependencies: ["react-native-nitro-modules"] },
+  "packages/ignition/package.json": { devDependencies: NITRO_V1_NAMES, peerDependencies: runtime },
+  "native/persona/nitro/package.json": { devDependencies: ["nitrogen"], peerDependencies: ["nitro-core"] },
+};
+
 export function assertCoherentNitroV1(manifests, baseline) {
-  assert.match(baseline, /^1\.0\.0-alpha\.nightly\.\d+\.g[0-9a-f]+$/,
+  assert.match(baseline, /^1\.0\.0-(?:alpha\.)?nightly\.\d+\.g[0-9a-f]+$/,
     "Pin an exact published v1 nightly build, not a moving dist-tag");
   for (const { path, pkg } of manifests) {
-    const declared = [];
+    const required = requiredPins[path];
     for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
       for (const name of NITRO_V1_NAMES) {
         const version = pkg[section]?.[name];
-        // Any specifier that can resolve to v1 (exact, ^1, ~1, >=1, v1, npm:...@1)
-        // must be the exact baseline; a range would float to a newer nightly.
-        if (typeof version === "string" && /(^|[\s@^~=<>v])1\./.test(version))
-          declared.push({ name, version, section });
+        if (version === undefined && !required?.[section]?.includes(name)) continue;
+        // Only isolated legacy packages may still depend on Nitro 0.x.
+        if (!required && /^[~^]?0\./.test(version)) continue;
+        assert.equal(version, baseline,
+          `${path} ${section}:${name} must match the accepted v1 release`);
       }
-    }
-    for (const pin of declared) {
-      assert.equal(pin.version, baseline,
-        `${path} ${pin.section}:${pin.name} must match the accepted v1 release`);
     }
   }
 }
@@ -51,12 +56,14 @@ export function newestV1Release(releases) {
   return newest.tag_name.replace(/^v/, "");
 }
 
-async function localManifests() {
-  const files = [join(root, "package.json")];
+export async function localManifests() {
+  const files = new Set([join(root, "package.json")]);
+  // Cadence and Persona are standalone workspaces outside apps/ and packages/.
+  for (const path of Object.keys(requiredPins)) files.add(join(root, path));
   const { readdir } = await import("node:fs/promises");
   for (const parent of ["apps", "packages"]) {
     for (const item of await readdir(join(root, parent), { withFileTypes: true })) {
-      if (item.isDirectory()) files.push(join(root, parent, item.name, "package.json"));
+      if (item.isDirectory()) files.add(join(root, parent, item.name, "package.json"));
     }
   }
   const list = [];

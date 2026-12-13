@@ -20,7 +20,7 @@ dependency:
 
 It depends on [`@nitro-forge/ignition`](../ignition/README.md), whose peer
 dependencies are `react-native-nitro-modules` and `nitro-core` at
-`1.0.0-alpha.nightly.136.gdb81de61bd32`. Telemetry declares no peer
+`1.0.0-nightly.141.gd8c0fd3b1c0d`. Telemetry declares no peer
 dependencies of its own.
 
 ## Usage
