@@ -52,7 +52,7 @@
     "esbuild": "0.28.2",
     "@babel/parser": "8.1.2",
     "react-native-reanimated": "4.7.1",
-    "react-native-worklets": "0.13.1"
+    "react-native-worklets": "0.14.1"
   },
   "peerDependenciesMeta": {
     "react-native-reanimated": {
