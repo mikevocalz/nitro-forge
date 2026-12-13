@@ -1,0 +1,303 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { exportPdf, loadPdf, samplePdf, type Edit, type Source } from './folio-document.web';
+import { Paper, type Tool } from './folio-page.web';
+
+import { listDrafts, readDraft, deleteDraft, saveDraft } from './folio-drafts.web';
+
+const styles = `
+.nf-desk.folio { --accent:#ff987a; --qf-accent:var(--accent); --qf-selected:#57342c; --qf-on-accent:#241411; }
+.folio dialog { width:min(450px,95%); max-height:75dvh; overflow:auto; color:inherit; background:#23262f; border:1px solid #51545e; border-radius:6px }
+.folio dialog::backdrop { background:#080a10bd }
+.folio dialog section { display:flex; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid #ffffff20 }
+.folio dialog strong { overflow-wrap:anywhere }
+.folio .folio-status { color:#b6bdcf; font-size:12px; font-weight:400 }
+.folio .nf-head b { color:var(--accent) }
+.folio .nf-head span { min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.folio .nf-body { position:relative }
+.folio .nf-stage { padding:24px; background:radial-gradient(ellipse at top,#30343d,#15171c 90%) }
+.folio .folio-paper { position:relative; margin:auto; background:white; box-shadow:0 4px 18px #0005; color:#1b1c20 }
+.folio-paper canvas,.folio-paper svg { position:absolute; inset:0; height:100%; width:100%; display:block }
+.folio .nf-panel { flex:0 0 172px; width:172px; padding:14px; background:#22242b }
+.folio h3 { margin:0 0 14px; text-transform:uppercase; letter-spacing:1.6px; color:#afb5c7; font-size:11px; font-weight:600 }
+.folio .folio-thumb { width:100%; height:auto; padding:12px 14px 6px; flex-direction:column; margin-bottom:8px; gap:8px }
+.folio .folio-thumb[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent) }
+.folio footer { display:flex; align-items:center; justify-content:center; gap:6px; background:#22242b; border-top:1px solid #ffffff17; font-variant-numeric:tabular-nums }
+.folio footer input { width:56px; text-align:center; color:inherit; background:#121419; border:1px solid #505460; padding:6px }
+.folio .folio-color { width:32px; height:32px; padding:0; border:none; background:none; cursor:pointer }
+.folio [role=alert] { color:#ffb49c; padding:8px 12px }
+.folio .nf-tools label { display:flex; align-items:center; gap:8px; white-space:nowrap }
+.folio .nf-tools input[type=range] { width:90px; accent-color:var(--accent) }
+.folio .folio-history { flex:0 0 220px; width:220px; border-left:1px solid #ffffff18 }
+.folio-history .qf-btn { display:flex; width:100%; justify-content:flex-start }
+.folio-history p { color:#b2b9c9; line-height:1.55 }
+@media(max-width:760px){
+.folio .nf-stage { padding:12px }
+.folio .nf-panel { position:absolute; z-index:3; inset:0 auto 0 0; box-shadow:0 2px 20px #0008 }
+.folio .folio-history { inset:0 0 0 auto }
+.folio .nf-head .qf-text svg,.folio .nf-head .qf-primary svg,.folio .folio-status { display:none }
+.folio .nf-head .qf-btn { padding:0 6px }
+.folio .nf-head b { display:none }
+.folio footer { gap:2px }
+}
+`;
+
+const compact = () => window.innerWidth <= 760;
+const confirmLoss = () => window.confirm('Discard unexported changes to this PDF?');
+
+export function Folio({ onExit, exitLabel, base, active: focused = true }: { active?: boolean; onExit(): void; exitLabel: string; base: string }) {
+  const [source, setSource] = useState<Source & { id: string }>();
+  const [drafts, setDrafts] = useState<Awaited<ReturnType<typeof listDrafts>>>([]);
+  const library = useRef<HTMLDialogElement>(null);
+  const [saveState, setSaveState] = useState('Local AutoSave');
+  const [checkpoint, setCheckpoint] = useState<{ edits: Edit[]; cursor: number }>();
+  const [tracking, setTracking] = useState(true);
+  const latestPage = useRef(1);
+
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(false);
+  const [history, setHistory] = useState(false);
+  const [edits, setEdits] = useState<Edit[]>([]);
+  const [cursor, setCursor] = useState(0);
+  const [saved, setSaved] = useState(0);
+  const [tool, setTool] = useState<Tool>('Read');
+  const [color, setColor] = useState('#fa4826');
+  const [width, setWidth] = useState(3);
+  const [zoom, setZoom] = useState(1);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
+  const generation = useRef(0);
+  const active = edits.slice(0, cursor);
+  latestPage.current = page;
+  const dirty = saved !== cursor;
+  const atRisk = dirty && (checkpoint?.edits !== edits || checkpoint.cursor !== cursor);
+  useEffect(() => {
+    if (!source || !edits.length || !tracking) return;
+    let current = true;
+    setSaveState('Saving…');
+    const timer = setTimeout(() => {
+      saveDraft({ id: source.id, name: source.name, edits, cursor, updated: Date.now(), page: latestPage.current }, source.bytes)
+        .then(() => {
+          if (!current) return;
+          setCheckpoint({ edits, cursor });
+          setSaveState('Saved locally');
+        }, () => {
+          if (current) setSaveState('AutoSave failed');
+        });
+    }, 180);
+    return () => { current = false; clearTimeout(timer); };
+  }, [source, edits, cursor, tracking]);
+  async function showDrafts() {
+    try {
+      setDrafts(await listDrafts());
+      library.current?.showModal();
+    } catch { setError('Local drafts unavailable. Export your PDF before leaving.'); }
+  }
+  async function remove(id: string) {
+    if (!window.confirm('Delete this local draft and its history?')) return;
+    try {
+      await deleteDraft(id);
+      if (source?.id === id) {
+        setTracking(false);
+        setCheckpoint(undefined);
+        setSaveState('AutoSave paused');
+      }
+      setDrafts(items => items.filter(item => item.id !== id));
+    } catch { library.current?.close(); setError('Unable to delete this draft.'); }
+  }
+  const total = source?.pdf.numPages ?? 0;
+
+  async function open(file?: File, id?: string) {
+    if (atRisk && !confirmLoss()) return;
+    const ticket = ++generation.current;
+    setBusy(true);
+    setError('');
+    try {
+      const draft = id ? await readDraft(id) : undefined;
+      if (draft && (!draft.bytes || !draft.changes)) throw new Error();
+      const [lib, bytes] = await Promise.all([loadPdf(base), draft ? draft.bytes : file ? file.arrayBuffer().then(b => new Uint8Array(b)) : samplePdf()]);
+      if (ticket !== generation.current) return;
+      const pdf = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false, cMapUrl: base + 'folio/cmaps/', cMapPacked: true, standardFontDataUrl: base + 'folio/standard_fonts/', wasmUrl: base + 'folio/wasm/' }).promise;
+      if (generation.current !== ticket) return void pdf.destroy();
+      setSource({ id: id ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), name: draft?.changes.name ?? file?.name ?? 'Field Notes.pdf', bytes, pdf });
+      if (compact()) { setPages(false); setHistory(false); }
+      setPage(draft?.changes.page ?? 1);
+      setCursor(draft?.changes.cursor ?? 0);
+      setSaved(0);
+      setEdits(draft?.changes.edits ?? []);
+      setCheckpoint(draft?.changes);
+      setTracking(true);
+      setSaveState(draft ? 'Saved locally' : 'Local AutoSave');
+      setZoom(1);
+      setTool('Read');
+    } catch {
+      if (generation.current === ticket) setError('Could not open this PDF. Try an unlocked, valid PDF or reload Folio.');
+    } finally {
+      if (generation.current === ticket) setBusy(false);
+    }
+  }
+  useEffect(() => {
+    const media = window.matchMedia('(max-width:760px)');
+    const collapse = () => { if (media.matches) { setPages(false); setHistory(false); } };
+    media.addEventListener('change', collapse);
+    setPages(!compact());
+    setHistory(window.innerWidth > 1100);
+    void open();
+    return () => { media.removeEventListener('change', collapse); generation.current++; };
+  }, []);
+  useEffect(() => () => { void source?.pdf.destroy(); }, [source]);
+  useEffect(() => {
+    if (!atRisk) return;
+    const guard = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [atRisk]);
+
+  function add(edit: Edit) {
+    if (saved > cursor) setSaved(-1);
+    setEdits([...active, edit]);
+    setCursor(cursor + 1);
+  }
+  function jump(n: number) {
+    if (n < 1 || n > total || !Number.isInteger(n)) return;
+    setPage(n);
+    if (compact()) { setPages(false); setHistory(false); }
+  }
+  function step(direction: -1 | 1) {
+    const edit = edits[direction > 0 ? cursor : cursor - 1];
+    if (!edit) return;
+    jump(edit.page);
+    setCursor(cursor + direction);
+  }
+  async function download() {
+    if (!source || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const bytes = await exportPdf(source, active);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));
+      link.download = source.name.replace(/\.pdf$/i, '') + '-folio.pdf';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      setSaved(cursor);
+    } catch { setError('PDF export failed. Keep this tab open to preserve your edits.'); }
+    finally { setBusy(false); }
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (library.current?.open || !focused || busy || e.target instanceof HTMLInputElement) return;
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key.toLowerCase() === 'z') step(e.shiftKey ? 1 : -1);
+        else if (e.key.toLowerCase() === 's') void download();
+        else return;
+      } else if (e.key === 'ArrowRight') jump(page + 1);
+      else if (e.key === 'ArrowLeft') jump(page - 1);
+      else if (e.key === 'Escape') { setTool('Read'); if (compact()) { setPages(false); setHistory(false); } }
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  return <div className="nf-desk folio">
+    <style>{styles}</style>
+    <input type="file" accept=".pdf,application/pdf" hidden ref={picker} onChange={e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (file) void open(file);
+    }} />
+    <header className="nf-head">
+      <Button label={exitLabel} icon="back" className="qf-text" onPress={() => { if (!atRisk || confirmLoss()) onExit(); }}>{exitLabel}</Button>
+      <b>Folio</b>
+      <span title={source?.name}>{source?.name}{dirty && ' •'}</span>
+      <small role="status" className="folio-status">{saveState}</small>
+      <Button label="Local drafts" className="qf-text" disabled={busy} onPress={() => void showDrafts()}>Drafts</Button>
+      <Button label="Open PDF" icon="folder" className="qf-text" disabled={busy} onPress={() => picker.current?.click()}>Open</Button>
+      <Button label="Export PDF" icon="export" className="qf-primary" disabled={!source || busy} onPress={() => void download()}>Export PDF</Button>
+    </header>
+    <dialog ref={library} aria-label="Local drafts">
+      <section><strong>Local drafts</strong><Button icon="close" label="Close drafts" onPress={() => library.current?.close()} /></section>
+      <p>AutoSave stores edited PDFs and their history in this browser. Export a copy before clearing site data.</p>
+      <p role="status">{saveState}</p>
+      <label><input type="checkbox" checked={tracking} onChange={e => {
+        setTracking(e.target.checked);
+        setSaveState(e.target.checked ? 'Local AutoSave' : 'AutoSave paused');
+      }} /> AutoSave this document locally</label>
+      {!drafts.length && <p>No saved drafts yet.</p>}
+      {drafts.map(item => <section key={item.id}>
+        <div><strong>{item.name}</strong><br />{new Date(item.updated).toLocaleString()}</div>
+        <Button className="qf-text" label={'Restore ' + item.name} onPress={() => { library.current?.close(); void open(undefined, item.id); }}>Restore</Button>
+        <Button icon="close" label={'Delete ' + item.name} onPress={() => void remove(item.id)} />
+      </section>)}
+    </dialog>
+    {saveState === 'AutoSave failed' && <div role="alert">AutoSave failed. Export a copy to keep your changes.</div>}
+    {error && <div role="alert">{error}</div>}
+    {busy && <div role="status">Preparing PDF…</div>}
+    {source && <>
+      <div className="nf-tools" inert={busy}>
+        <div className="nf-group">
+          <Button label="Pages" icon="docs" pressed={pages} onPress={() => { setPages(!pages); if (compact()) setHistory(false); }} />
+          <Button label="Edit history" icon="inspector" pressed={history} onPress={() => { setHistory(!history); if (compact()) setPages(false); }} />
+        </div>
+        <div className="nf-group">
+          <Button label="Undo" icon="undo" disabled={!cursor} onPress={() => step(-1)} />
+          <Button label="Redo" icon="redo" disabled={cursor === edits.length} onPress={() => step(1)} />
+        </div>
+        <div className="nf-group">
+          {(['Read', 'Ink', 'Highlight'] as const).map(t =>
+            <Button key={t} label={t} icon={t === 'Read' ? 'book' : t === 'Ink' ? 'ink' : 'highlighter'}
+              pressed={tool === t} className="qf-text" onPress={() => {
+                setTool(t);
+                setWidth(t === 'Ink' ? 3 : 18);
+                setColor(t === 'Ink' ? '#fa4826' : '#ffcd00');
+                if (compact()) { setHistory(false); setPages(false); }
+              }}>{t}</Button>)}
+        </div>
+        {tool !== 'Read' && <div className="nf-group">
+          <input type="color" className="folio-color" aria-label="Stroke color" value={color} onChange={e => setColor(e.target.value)} />
+          <label><input type="range" min="1" max="40" aria-label="Stroke width" value={width} onChange={e => setWidth(+e.target.value)} />{width} pt</label>
+        </div>}
+        <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>
+      </div>
+      <div className="nf-body" inert={busy}>
+        {pages && <aside className="nf-panel" aria-label="Page thumbnails">
+          <h3>Pages · {total}</h3>
+          {Array.from({ length: total }, (_, i) =>
+            <Button key={i} label={'Page ' + (i + 1)} className="folio-thumb" pressed={page === i + 1} onPress={() => jump(i + 1)}>
+              <Paper key={source.pdf.loadingTask.docId} pdf={source.pdf} page={i + 1} edits={active} />
+              {i + 1}
+            </Button>)}
+        </aside>}
+        <main key={source.pdf.loadingTask.docId + ':' + page} className="nf-stage">
+          <Paper pdf={source.pdf} page={page} edits={active} zoom={zoom} tool={tool} color={color} width={width} onMark={add} />
+        </main>
+        {history && <aside className="nf-panel folio-history">
+          <h3>Document</h3>
+          <strong>{total} {total === 1 ? 'page' : 'pages'}</strong>
+          <p>{(source.bytes.length / 1024).toFixed(1)} KB · Original PDF</p>
+          <p>{tool === 'Read' ? 'Use the arrow keys to turn pages.' : 'Drag on the page to mark it. Choose Read to scroll.'}</p>
+          <hr />
+          <h3>History</h3>
+          <Button label="Restore original" className="qf-text" pressed={cursor === 0} icon="file" onPress={() => setCursor(0)}>Original</Button>
+          {edits.map((edit, i) => <Button key={i} label={'Restore step ' + (i + 1)} className="qf-text" pressed={cursor === i + 1}
+            icon={edit.kind === 'Rotate' ? 'page' : edit.kind === 'Ink' ? 'ink' : 'highlighter'}
+            onPress={() => { jump(edit.page); setCursor(i + 1); }}>{edit.kind} · p. {edit.page}</Button>)}
+          {dirty && <p>Export a copy to share your changes. Marks are saved as page content.</p>}
+        </aside>}
+      </div>
+      <footer inert={busy}>
+        <Button label="Previous page" disabled={page === 1} icon="back" onPress={() => jump(page - 1)} />
+        <input aria-label="Page number" key={page} type="number" min="1" max={total} defaultValue={page}
+          onBlur={e => { jump(+e.target.value); e.target.value = String(page); }}
+          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        / {total}
+        <Button label="Next page" icon="next" disabled={page === total} onPress={() => jump(page + 1)} />
+        <Button label="Zoom out" icon="minus" disabled={zoom <= 0.5} onPress={() => setZoom(zoom - 0.25)} />
+        <Button label="Fit width" onPress={() => setZoom(1)}>{zoom * 100}%</Button>
+        <Button label="Zoom in" icon="plus" disabled={zoom >= 4} onPress={() => setZoom(zoom + 0.25)} />
+      </footer>
+    </>}
+  </div>;
+}

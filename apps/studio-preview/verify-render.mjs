@@ -1,3 +1,4 @@
+import { verifyProduction } from './verify-production.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -16,7 +17,7 @@ const mode = process.argv[2] ?? 'dev';
 assert.ok(mode === 'dev' || mode === 'preview', `Unknown mode ${mode}; use dev or preview`);
 
 const only = process.env.FORGE_VERIFY_EDITOR;
-assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch'].includes(only)));
+assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'production'].includes(only)));
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const vite = resolve(dirname(require.resolve('vite/package.json')), 'bin/vite.js');
@@ -68,6 +69,7 @@ try {
       assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
     }
     await page.close();
+    if (!only || only === 'production') await verifyProduction(browser, base);
     if (!only || only === 'prism') {
       const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
       prism.on('pageerror', error => pageErrors.push(error.message));

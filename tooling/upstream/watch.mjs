@@ -141,6 +141,16 @@ async function main() {
     const dest = resolve(process.env.FORGE_REVIEW_DIR);
     await mkdir(dest, { recursive: true });
     await writeFile(join(dest, "review-queue.md"), summary);
+    // One small inbox across every source. Keep unclassified commits and failures
+    // visible and preserve the full per-source review backlog separately.
+    const incoming = Object.entries(queues).flatMap(([source, queue]) => {
+      const fresh = new Set(queue.newSinceObservation);
+      return queue.commits.filter(c => fresh.has(c.id)).map(c => ({
+        source, target: queue.target, ...c,
+        url: 'https://github.com/' + queue.repository + '/commit/' + c.id,
+      }));
+    });
+    await writeFile(join(dest, 'incoming.json'), JSON.stringify({ failures, incoming }, null, 2) + '\n');
     for (const [name, queue] of Object.entries(queues)) {
       await writeFile(join(dest, name + ".json"), JSON.stringify(queue, null, 2) + "\n");
     }

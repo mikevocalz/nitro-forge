@@ -22,7 +22,7 @@ export default function EditorScreen() {
   const studioId: Studio = STUDIOS.find(id => id === (brand.engine ?? product)) ?? 'prism';
   // Each studio owns its document session. Pending actions from the previous
   // studio retain its unmounted hook and cannot dispatch to the next engine.
-  if (Platform.OS === 'web' && (studioId === 'pitch' || studioId === 'tally' || studioId === 'prism')) return <OfficeBrowser key={studioId} studio={studioId} />;
+  if (Platform.OS === 'web' && (studioId === 'pitch' || studioId === 'tally' || studioId === 'prism' || (mode !== 'nfd' && (studioId === 'folio' || studioId === 'cadence' || studioId === 'splice')))) return <OfficeBrowser key={studioId} studio={studioId} />;
   if (Platform.OS === 'web' && studioId === 'quill') return <OpenWebQuill />;
   if (studioId === 'quill' && wordCraftBundled && mode !== 'manuscript') return <Redirect href="/wordcraft" />;
   return <StudioEditor key={studioId} studioId={studioId} />;

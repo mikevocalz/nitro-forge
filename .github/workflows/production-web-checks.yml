@@ -1,0 +1,44 @@
+name: Folio, Cadence and Splice web compatibility
+on:
+  pull_request:
+    paths:
+      - 'packages/studio-workspace/production-web/**'
+      - 'packages/studio-workspace/package.json'
+      - 'packages/quill/embedding/quill-chrome.web.tsx'
+      - 'packages/folio/**'
+      - 'packages/cadence/**'
+      - 'packages/splice/**'
+      - 'apps/studio-preview/**'
+      - 'apps/example/src/office-browser*'
+      - 'apps/example/app/editor/**'
+      - 'apps/example/metro.config.cjs'
+      - 'tooling/upstream/**'
+      - 'upstream.candidates.json'
+      - 'reports/upstream/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/production-web-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Check source coverage and exercise the three editors
+        run: |
+          node --test packages/studio-workspace/production-web/*.test.mjs
+          node --test tooling/upstream/{queue,watch}.test.mjs
+          node tooling/upstream/watch.mjs --validate
+          corepack enable
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
+          bash tooling/upstream/verify-editor.sh production
+          corepack pnpm --filter @nitro-forge/studio-preview typecheck
+          corepack pnpm --filter @nitro-forge/example typecheck

@@ -1,0 +1,484 @@
+import { memo, useEffect, useRef, useState } from 'react';
+import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { MidiError, renderMidi } from './cadence-midi.web';
+import { projectBpm, beat, bounce, mix, openSession, session, track, type Track } from './cadence-audio.web';
+import { cadenceCss } from './cadence-style.web';
+
+const Wave = memo(function Wave({ audio }: { audio: AudioBuffer }) {
+  const samples = audio.getChannelData(0);
+  const n = Math.min(2048, Math.max(64, Math.floor(audio.duration * 56)));
+  const step = Math.max(1, Math.floor(samples.length / n));
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    let peak = 0;
+    for (let j = i * step; j < (i + 1) * step; j++) peak = Math.max(peak, Math.abs(samples[j] ?? 0));
+    const amp = Math.min(25, Math.ceil(Math.sqrt(peak) * 36));
+    d += 'M' + i + ' ' + (25 - amp) + 'v' + 2 * amp;
+  }
+  return (
+    <svg viewBox={'0 0 ' + n + ' 50'} preserveAspectRatio="none" aria-hidden="true">
+      <path d={d} stroke="currentColor" strokeWidth=".82" />
+    </svg>
+  );
+});
+
+export function Cadence({
+  onExit,
+  exitLabel,
+  active = true,
+}: {
+  onExit: () => void;
+  exitLabel: string;
+  active?: boolean;
+}) {
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [history, setHistory] = useState<{ tracks: Track[]; selected: number }[]>([]);
+  const [selected, select] = useState(0);
+  const [mixer, setMixer] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const [playing, play] = useState(false);
+  const [loop, setLoop] = useState(false);
+  const [pos, setPos] = useState(0);
+  const [status, setStatus] = useState('Opening…');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const storage = useRef<Awaited<ReturnType<typeof openSession>> | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const run = useRef<ReturnType<typeof mix> | null>(null);
+  const current = tracks[selected];
+  const end = Math.max(beat, ...tracks.map((t) => t.start * beat + t.audio.duration));
+  const bars = Math.ceil(end / (beat * 4) - 0.0001);
+  const duration = bars * beat * 4;
+
+  useEffect(() => {
+    let dead = false;
+    void (async () => {
+      try {
+        const db = await openSession();
+        if (dead) {
+          db.close();
+          return;
+        }
+        storage.current = db;
+        const saved = await db.read();
+        if (!dead) setTracks(saved?.length ? saved : session());
+      } catch {
+        if (!dead) {
+          storage.current?.close();
+          storage.current = null;
+          setTracks(session());
+          setStatus('Storage unavailable');
+        }
+      }
+    })();
+    return () => {
+      dead = true;
+      storage.current?.close();
+      storage.current = null;
+      void audio.current?.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!tracks.length || !storage.current) return;
+    let active = true;
+    setStatus('Saving…');
+    const timer = setTimeout(() => {
+      storage.current?.save(tracks).then(
+        () => {
+          if (active) setStatus('Saved locally');
+        },
+        () => {
+          if (active) setStatus('Save failed');
+        },
+      );
+    }, 240);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [tracks]);
+
+  const dirty = status !== 'Saved locally' && tracks.length > 0;
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const getAudio = () => (audio.current ??= new AudioContext());
+  function stop() {
+    run.current?.stop();
+    run.current = null;
+    play(false);
+  }
+  useEffect(() => {
+    if (!active) stop();
+  }, [active]);
+  function start(from: number) {
+    try {
+      const ctx = getAudio();
+      void ctx.resume().catch(() => {
+        stop();
+        setError('Playback unavailable');
+      });
+      run.current?.stop();
+      run.current = mix(ctx, tracks, from);
+      run.current.anchor -= from;
+      play(true);
+    } catch {
+      stop();
+      setError('Playback unavailable');
+    }
+  }
+  function seek(to: number) {
+    setPos(to);
+    if (playing) start(to);
+  }
+  function toggle() {
+    if (playing) stop();
+    else start(pos >= duration ? 0 : pos);
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.code === 'Space' && !e.repeat && (e.target === document.body || e.target instanceof HTMLDivElement)) {
+        e.preventDefault();
+        toggle();
+      }
+    }
+    if (active && current) window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => {
+      if (!run.current || !audio.current) return;
+      const at = audio.current.currentTime - run.current.anchor;
+      if (at >= duration) {
+        setPos(0);
+        if (loop) start(0);
+        else stop();
+      } else setPos(at);
+    }, 32);
+    return () => clearInterval(timer);
+  }, [playing, duration, tracks, loop]);
+
+  function edit(list: Track[], remember = true) {
+    if (remember) setHistory((h) => [{ tracks, selected }, ...h].slice(0, 12));
+    run.current?.update(list);
+    setTracks(list);
+  }
+  function change(i: number, patch: Partial<Track>, remember = true) {
+    edit(
+      tracks.map((t, j) => (i === j ? { ...t, ...patch } : t)),
+      remember,
+    );
+  }
+  function replace(list: Track[], undo = false) {
+    stop();
+    setPos(0);
+    select(undo ? history[0]!.selected : Math.min(selected, list.length - 1));
+    edit(list, !undo);
+    if (undo) setHistory(history.slice(1));
+  }
+  async function add(file: File) {
+    setError('');
+    setBusy(true);
+    try {
+      if (file.size > 32 * 1024 * 1024) throw Error();
+      const bytes = await file.arrayBuffer();
+      const data = new Uint8Array(bytes);
+      const midi = /\.midi?$/i.test(file.name) || String.fromCharCode(...data.subarray(0, 4)) === 'MThd';
+      const buffer = midi ? renderMidi(data, projectBpm) : await getAudio().decodeAudioData(bytes);
+      if (buffer.duration > 300 || buffer.numberOfChannels > 2) throw Error();
+      const list = [...tracks, track(midi ? file.name + ' · MIDI notes' : file.name, buffer, tracks.length)];
+      replace(list);
+      select(tracks.length);
+    } catch (cause) {
+      setError(
+        cause instanceof MidiError
+          ? cause.message
+          : 'Choose a supported mono or stereo file up to 32 MB and 5 minutes.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function fader(t: Track, i: number, k: 'pan' | 'level') {
+    const v = t[k];
+    return (
+      <label>
+        {k === 'level' ? 'Level' : 'Pan'}{' '}
+        <output>{k === 'level' ? v + '%' : !v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output>
+        <input
+          type="range"
+          min={k === 'pan' ? -100 : 0}
+          max={100}
+          value={v}
+          aria-label={t.name + ' ' + k}
+          onPointerDown={() => setHistory((h) => [{ tracks, selected }, ...h].slice(0, 12))}
+          onChange={(e) => change(i, { [k]: Number(e.currentTarget.value) }, false)}
+        />
+      </label>
+    );
+  }
+  return (
+    <div className="nf-desk cd">
+      <style>{cadenceCss}</style>
+      <header className="nf-head">
+        <Button
+          icon="chevronLeft"
+          label={exitLabel}
+          onPress={() => {
+            if (!dirty || confirm('Leave before your mix is saved?')) onExit();
+          }}
+        />
+        <b>Cadence</b>
+        <span className="cd-title">Night transit</span>
+        <small role="status" style={{ marginLeft: 'auto' }}>
+          {status}
+        </small>
+        <Button
+          icon="export"
+          label="Export WAV"
+          disabled={!current || busy}
+          onPress={() => {
+            setBusy(true);
+            setError('');
+            void bounce(tracks, end)
+              .catch(() => setError('Could not export this mix.'))
+              .finally(() => setBusy(false));
+          }}
+        >
+          WAV
+        </Button>
+      </header>
+      {error && (
+        <div role="alert">
+          {error}
+          <Button icon="close" label="Dismiss" onPress={() => setError('')} />
+        </div>
+      )}
+      {current && (
+        <>
+          <div className="nf-tools">
+            <div className="nf-group">
+              <Button label="Return to start" onPress={() => seek(0)}>
+                <svg viewBox="0 0 20 20">
+                  <path d="M3 3h2v14H3zm14 0L6 10l11 7z" />
+                </svg>
+              </Button>
+              <Button label={playing ? 'Pause' : 'Play'} className="cd-play" onPress={toggle}>
+                <svg viewBox="0 0 20 20">
+                  <path d={playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M4 2l14 8-14 8z'} />
+                </svg>
+              </Button>
+              <Button label="Loop" pressed={loop} onPress={() => setLoop(!loop)}>
+                <svg viewBox="0 0 20 20">
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    d="M2 10V7q0-2 2-2h12m-3-3 3 3-3 3M18 10v3q0 2-2 2H4m3 3-3-3 3-3"
+                  />
+                </svg>
+              </Button>
+            </div>
+            <div className="cd-lcd">
+              <span>
+                {String(1 + Math.floor(pos / beat / 4)).padStart(2, '0')} · {1 + (Math.floor(pos / beat) % 4)}
+                <small>Bar · Beat</small>
+              </span>
+              <span>
+                {projectBpm}
+                <small>BPM</small>
+              </span>
+              <span>
+                4/4<small>Meter</small>
+              </span>
+            </div>
+            <Button label="Mixer" pressed={mixer} onPress={() => setMixer(!mixer)}>
+              <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M4 2v5m0 4v7m6-16v10m0 4v2m6-16v3m0 4v9M2 7h4v4H2zm6 5h4v4H8zm6-7h4v4h-4z" />
+              </svg>
+              Mixer
+            </Button>
+            <Button
+              icon="plus"
+              label="Import audio"
+              title="Import audio or MIDI notes as one synth track. Instruments and controllers are ignored."
+              disabled={busy}
+              onPress={() => input.current?.click()}
+            >
+              Audio / MIDI
+            </Button>
+            <input
+              type="file"
+              hidden
+              accept="audio/*,.mid,.midi"
+              ref={input}
+              onChange={(e) => {
+                const f = e.currentTarget.files?.[0];
+                if (f) void add(f);
+                e.currentTarget.value = '';
+              }}
+            />
+            <Button
+              label="Undo"
+              icon="undo"
+              disabled={busy || !history.length}
+              onPress={() => replace(history[0]!.tracks, true)}
+            />
+            <div className="nf-group">
+              <Button icon="zoomOut" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom(zoom / 2)} />
+              <Button icon="zoomIn" label="Zoom in" disabled={zoom >= 4} onPress={() => setZoom(zoom * 2)} />
+            </div>
+          </div>
+          <div className="nf-stage">
+            <div
+              className="cd-sheet"
+              style={
+                {
+                  '--bar': 100 / bars + '%',
+                  width: 'calc(var(--names) + (100% - var(--names)) * ' + zoom + ')',
+                  minWidth: 'calc(var(--names) + ' + Math.max(300, bars * 35) * zoom + 'px)',
+                } as React.CSSProperties
+              }
+            >
+              <div className="cd-row cd-scale">
+                <div className="cd-name">{tracks.length} tracks</div>
+                <div className="cd-bars">
+                  {Array.from({ length: bars }, (_, i) => (
+                    <span key={i}>{i + 1}</span>
+                  ))}
+                  <input
+                    aria-label="Playhead"
+                    type="range"
+                    min={0}
+                    max={duration}
+                    step="0.01"
+                    value={pos}
+                    onChange={(e) => seek(Number(e.currentTarget.value))}
+                  />
+                </div>
+              </div>
+              {tracks.map((t, i) => (
+                <div
+                  className="cd-row"
+                  key={i}
+                  data-selected={selected === i}
+                  style={{ '--hue': t.color } as React.CSSProperties}
+                >
+                  <div className="cd-name">
+                    <Button label={'Select ' + t.name} className="cd-title-btn" onPress={() => select(i)}>
+                      <span>{t.name}</span>
+                    </Button>
+                    <Button
+                      label={'Mute ' + t.name}
+                      className="cd-m"
+                      pressed={t.mute}
+                      onPress={() => change(i, { mute: !t.mute })}
+                    >
+                      M
+                    </Button>
+                    <Button
+                      label={'Solo ' + t.name}
+                      className="cd-s"
+                      pressed={t.solo}
+                      onPress={() => change(i, { solo: !t.solo })}
+                    >
+                      S
+                    </Button>
+                  </div>
+                  <div className="cd-lane">
+                    <button
+                      className="cd-region"
+                      aria-label={'Edit ' + t.name}
+                      onClick={() => select(i)}
+                      style={{
+                        left: ((t.start * beat) / duration) * 100 + '%',
+                        width: (t.audio.duration / duration) * 100 + '%',
+                        opacity: t.mute || (tracks.some((r) => r.solo) && !t.solo) ? 0.42 : 1,
+                      }}
+                    >
+                      <b>{t.name}</b>
+                      <Wave audio={t.audio} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              <div
+                className="cd-line"
+                style={{ left: 'calc(var(--names) + (100% - var(--names)) * ' + pos / duration + ')' }}
+              />
+            </div>
+          </div>
+          <div className="nf-tools cd-edit">
+            <strong style={{ color: current.color }}>{current.name}</strong>
+            <div className="nf-group">
+              <Button
+                icon="minus"
+                label="Move earlier one beat"
+                disabled={busy || current.start === 0}
+                onPress={() => {
+                  stop();
+                  setPos(0);
+                  change(selected, { start: current.start - 1 });
+                }}
+              />
+              <span>Start · {1 + current.start}</span>
+              <Button
+                icon="plus"
+                label="Move later one beat"
+                disabled={busy || current.start >= 128}
+                onPress={() => {
+                  stop();
+                  change(selected, { start: current.start + 1 });
+                }}
+              />
+            </div>
+            <Button
+              icon="copy"
+              label="Duplicate track"
+              disabled={busy}
+              onPress={() => {
+                replace([...tracks, { ...current, name: current.name + ' copy' }]);
+                select(tracks.length);
+              }}
+            />
+            <Button
+              icon="close"
+              label="Remove track"
+              disabled={busy || tracks.length <= 1}
+              onPress={() => replace(tracks.filter((_, i) => selected !== i))}
+            >
+              Remove
+            </Button>
+          </div>
+          {mixer && (
+            <div className="cd-mix">
+              {tracks.map((t, i) => (
+                <div
+                  key={i}
+                  style={{ '--hue': t.color } as React.CSSProperties}
+                  data-selected={selected === i}
+                  onFocus={() => select(i)}
+                >
+                  <b>{t.name}</b>
+                  {fader(t, i, 'pan')}
+                  {fader(t, i, 'level')}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -28,6 +28,8 @@
     "build:theme": "node build-theme.mjs"
   },
   "dependencies": {
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.4.624",
     "@nitro-forge/studio-layout": "workspace:*",
     "zustand": "5.1.0",
     "@nitro-forge/icons": "workspace:*",
