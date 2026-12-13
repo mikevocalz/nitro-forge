@@ -50,7 +50,7 @@ export function CommandDeck() {
   const tab = tabs.find(entry => entry.id === active) ?? tabs[0];
   if (!tab) return <p className="qf-note" role="status">Loading commands…</p>;
   return <div className="qe-command-directory">
-    <label className="qe-category">Category<select value={tab.id} onChange={event => {
+    <label className="qe-category">Category<select value={tab.id} style={{ borderRadius: forgeRadius.sm }} onChange={event => {
       const value = inputValue(event.currentTarget); setActive(value); store(TAB_KEY, value);
     }}>{tabs.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label>
     <div className="qe-command-groups" key={tab.id}>

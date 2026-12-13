@@ -53,7 +53,7 @@ export const editorCss = `
 .qe-details { border-top:1px solid var(--qf-divider); margin-top:5px; }
 .qe-details summary { cursor:pointer; font-weight:550; font-size:13px; padding-block:15px; }
 .qe-category { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; color:var(--qf-muted); font-size:13px; }
-.qe-category select { color:var(--qf-text); background:var(--qf-well); border:1px solid var(--qf-edge); border-radius:4px; font:inherit; height:44px; padding:0 10px; min-width:0; }
+.qe-category select { color:var(--qf-text); background:var(--qf-well); border:1px solid var(--qf-edge); font:inherit; height:44px; padding:0 10px; min-width:0; }
 .qe-command-directory .qf-more { min-width:44px; }
 .qe-command-directory .qf-more[aria-expanded="true"] svg { transform:rotate(180deg); }
 .qe-command-directory .qf-deck-text,.qe-command-directory .qf-deck-menu .qf-list-btn { white-space:normal; max-width:100%; overflow-wrap:anywhere; height:auto; min-height:44px; padding-block:5px; }
@@ -64,7 +64,7 @@ export const editorCss = `
 .qe-command-directory .qf-deck-divider { display:none; }
 .qe-command-directory .qf-deck-menu { position:relative; inset:auto; width:100%; min-width:0; max-height:none; box-shadow:none; }
 .qe-command-directory .qf-deck-commands > span:has([role=menu]) { flex-direction:column; flex-basis:100%; }
-.qe-alert { position:absolute; bottom:72px; left:50%; transform:translateX(-50%); max-width:calc(100% - 16px); display:flex; align-items:center; gap:8px; padding-left:12px; background:var(--qf-surface); color:var(--qf-text); border:1px solid var(--qf-edge); border-radius:4px; font-size:13px; z-index:40; }
+.qe-alert { position:absolute; bottom:72px; left:50%; transform:translateX(-50%); max-width:calc(100% - 16px); display:flex; align-items:center; gap:8px; padding-left:12px; background:var(--qf-surface); color:var(--qf-text); border:1px solid var(--qf-edge); font-size:13px; z-index:40; }
 @container (max-width:840px) {
   .qe-page-count,.qe-word-count { display:none; }
   .qe-footer { justify-content:center; padding-inline:2px; }

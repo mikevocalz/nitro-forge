@@ -115,7 +115,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
         </WordCraftCanvasFrame>
       </DetachedPanelLayer>
       {editing && !wholeWorkspace && <PanelDock />}
-      {!!alert && <div role="alert" className="qe-alert"><span>{alert}</span>
+      {!!alert && <div role="alert" className="qe-alert" style={{ borderRadius: forgeRadius.sm }}><span>{alert}</span>
         <ChromeButton label="Dismiss message" icon="close" onPress={() => setAlert('')} /></div>}
     </div>
   </QuillChrome>;

@@ -28,7 +28,7 @@ type TemplateId = typeof templates[number]['id'];
 
 /** Typographic cover specimens. The names and section titles come from each bundled template. */
 function TemplateCover({ id }: { id: TemplateId }) {
-  return <span className={`ql-cover ql-cover-${id}`} aria-hidden="true">
+  return <span className={`ql-cover ql-cover-${id}`} style={{ borderRadius: forgeRadius.sm }} aria-hidden="true">
     {id === 'sample' && <span className="ql-sheet ql-handbook">
       <small>Spring edition</small><strong>The Open<br />Studio<br /><em>Handbook</em></strong>
       <i className="ql-rule" /><small>Why share a studio?</small>
@@ -163,7 +163,7 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
       <div className="ql-utilities">
         {leading}{trailing}
         <Menu title="File actions" triggerLabel="File actions" actions={actions} onAction={chooseAction}>
-          <span className="ql-menu-trigger"><span aria-hidden="true">•••</span></span>
+          <span className="ql-menu-trigger" style={{ borderRadius: forgeRadius.sm }}><span aria-hidden="true">•••</span></span>
         </Menu>
       </div>
     </div></header>
@@ -197,7 +197,7 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
         </section>}
         <section className="ql-block" aria-labelledby="ql-templates"><h2 id="ql-templates">Templates</h2>
           <ul className="ql-templates">{templates.map(template => <li key={template.id}>
-            <button type="button" className="ql-template" disabled={disabled} aria-label={`New ${template.label} document`}
+            <button type="button" className="ql-template" style={{ borderRadius: forgeRadius.sm }} disabled={disabled} aria-label={`New ${template.label} document`}
               onClick={() => newDocument(template.id, template.label)}>
               <TemplateCover id={template.id} />
               <span className="ql-card-name">{busy === template.label ? 'Opening…' : template.label}</span>
