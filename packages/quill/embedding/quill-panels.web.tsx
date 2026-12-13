@@ -192,8 +192,8 @@ export function ReviewPanel() {
   const accept = useCommand('review.accept');
   const reject = useCommand('review.reject');
   const resolve = useCommand('review.resolveComment');
-  const tracking = useLiveRead(async editor => (await editor.docInspect({}) as { trackChanges: boolean }).trackChanges);
-  const changes = useLiveRead(editor => editor.execute('review.changes', {}) as Promise<unknown[]>);
+  const tracking = useLiveRead(async editor => (await editor.docInspect({ text: false }) as { trackChanges: boolean }).trackChanges);
+  const { changeCount } = useWordCraftCanvas();
   const comments = useLiveRead(editor => editor.execute('review.comments', {}) as Promise<Comment[]>);
   const open = (comments ?? []).filter(comment => comment.parent === null);
   return <>
@@ -206,16 +206,16 @@ export function ReviewPanel() {
       </button>
     </div>
     <div className="qf-row qf-row-between">
-      <span className="qf-label">{changes === null ? 'Changes' : changes.length === 1 ? '1 change' : `${changes.length} changes`}</span>
+      <span className="qf-label">{changeCount === null ? 'Changes' : changeCount === 1 ? '1 change' : `${changeCount} changes`}</span>
       <span className="qf-row" style={{ gap: 2 }}>
-        <ChromeButton label="Previous change" icon="chevronLeft" disabled={!previous.enabled || !changes?.length} onPress={() => { void previous.run({}); }} />
-        <ChromeButton label="Next change" icon="chevronRight" disabled={!next.enabled || !changes?.length} onPress={() => { void next.run({}); }} />
+        <ChromeButton label="Previous change" icon="chevronLeft" disabled={!previous.enabled || !changeCount} onPress={() => { void previous.run({}); }} />
+        <ChromeButton label="Next change" icon="chevronRight" disabled={!next.enabled || !changeCount} onPress={() => { void next.run({}); }} />
       </span>
     </div>
     <div className="qf-row" style={{ gap: 4 }}>
-      <ChromeButton label="Accept change and go to the next" icon="check" className="qf-text" disabled={!accept.enabled || !changes?.length}
+      <ChromeButton label="Accept change and go to the next" icon="check" className="qf-text" disabled={!accept.enabled || !changeCount}
         onPress={() => { void accept.run({ next: true }); }}><span>Accept</span></ChromeButton>
-      <ChromeButton label="Reject change and go to the next" icon="close" className="qf-text" disabled={!reject.enabled || !changes?.length}
+      <ChromeButton label="Reject change and go to the next" icon="close" className="qf-text" disabled={!reject.enabled || !changeCount}
         onPress={() => { void reject.run({ next: true }); }}><span>Reject</span></ChromeButton>
     </div>
     <div className="qf-sep-h" aria-hidden="true" />
@@ -248,10 +248,7 @@ export function PagePanel() {
   const zoom = useCommand('view.zoom');
   const ruler = useCommand('view.ruler');
   const view = useLiveRead(editor => editor.execute('view.state', {}) as Promise<ViewState>);
-  const stats = useLiveRead(async editor => {
-    const doc = await editor.docInspect({}) as { pages: number; words: number };
-    return { pages: doc.pages, words: doc.words };
-  });
+  const stats = useWordCraftCanvas().counts;
   const percent = view ? Math.round(view.zoom * 100) : null;
   return <>
     <PanelAction label="Page setup" icon="page" disabled={!dialog.enabled} onPress={() => { void run('ui.dialog', { name: 'pageSetup' }); }} />

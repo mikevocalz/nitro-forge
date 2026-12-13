@@ -20,6 +20,7 @@ import {
 
 /** The page API calls the bridge makes. */
 export interface WordCraftPageApi {
+  request?(method: 'ui.wheel', params: object): Promise<unknown>;
   execute(id: string, params: object): Promise<unknown>;
   commands(params: { search: string }): Promise<readonly { id: string; enabled: boolean }[]>;
   uiInspect(params: object): Promise<unknown>;
@@ -38,6 +39,11 @@ export type WordCraftFrameElement = {
 
 /** What {@linkcode useWordCraftCanvas} returns. Rectangles are in iframe pixels. */
 export interface WordCraftCanvasState {
+  readonly documents: readonly { id: number; title: string; path: string | null; active: boolean; dirty: boolean }[];
+  /** Height of the continuous paper in web layout, in iframe pixels. */
+  readonly paperHeight: number | null;
+  readonly changeCount: number | null;
+  readonly counts: { pages: number; words: number } | null;
   /** True once `window.wordcraft` answered. */
   readonly ready: boolean;
   /** True while a document is open (the selection API answers). */
@@ -90,7 +96,7 @@ export interface WordCraftBridge {
 }
 
 const INITIAL_CANVAS: WordCraftCanvasState = {
-  ready: false, documentOpen: false, canvasRect: null, window: null, backstage: false, dialogs: [],
+  documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, backstage: false, dialogs: [],
   status: null, caret: null, title: null, dirty: false, focused: false,
 };
 const TABLE_PROBE = 'table.insertRowBelow';
@@ -130,12 +136,21 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
     clearTimeout(timer);
     timer = setTimeout(() => { void read(); }, delay);
   };
-  const onEvent = () => schedule();
+  // In WordCraft 0.20.2 even reading review.changes scrolls the caret into
+  // view. Reuse the ranges across idle polls, selection and scrollbar drags.
+  let revisions: { document: unknown; changes: WordCraftChange[] } | undefined;
+  let editVersion = 0;
+  const invalidateChanges = () => { revisions = undefined; editVersion++; };
+  const onEvent = (event?: { type: string }) => {
+    if (event?.type === 'input' || event?.type === 'keyup') invalidateChanges();
+    schedule();
+  };
 
   function observe(frame: WordCraftFrameElement | null) {
     const doc = frame?.contentDocument ?? null;
     const win = frame?.contentWindow ?? null;
     if (observed.doc !== doc) {
+      invalidateChanges();
       for (const type of SELECTION_EVENTS) {
         observed.doc?.removeEventListener(type, onEvent, true);
         doc?.addEventListener(type, onEvent, true);
@@ -183,17 +198,19 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       const watchedIds = [...watched.keys()].filter(key => !HISTORY_IDS.has(key));
       const probeIds = [...new Set([...watchedIds, TABLE_PROBE])];
       const wantsHistory = [...watched.keys()].some(key => HISTORY_IDS.has(key));
-      const [selection, changes, view, found, history] = await Promise.all([
+      const version = editVersion;
+      const restored = revisions && revisions.document === inspect?.document ? revisions.changes : null;
+      const [selection, changes, found, history] = await Promise.all([
         settle(() => editor.execute('document.selection', {}) as Promise<WordCraftSelection>),
-        backstage ? null : settle(() => editor.execute('review.changes', {}) as Promise<WordCraftChange[]>),
-        backstage ? null : settle(() => editor.execute('view.state', {})),
+        backstage || dialogs.length ? null : restored ?? settle(() => editor.execute('review.changes', {}) as Promise<WordCraftChange[]>),
         // The command deck watches a whole tab at once; past a handful of ids one full listing is cheaper than a search each.
         probeIds.length > 6
           ? settle(() => editor.commands({} as { search: string })).then(list => probeIds.map(probe => [probe, list] as const))
           : Promise.all(probeIds.map(async probe => [probe, await settle(() => editor.commands({ search: probe }))] as const)),
-        wantsHistory && !backstage ? settle(() => editor.docInspect({})) : null,
+        wantsHistory && !backstage ? settle(() => editor.docInspect({ text: false })) : null,
       ]);
       if (id !== revision) return;
+      if (Array.isArray(changes) && version === editVersion) revisions = { document: inspect?.document, changes };
       const anchorPath = selection?.anchor?.path;
       const paragraph = !backstage && anchorPath
         ? record(await settle(() => editor.execute('document.paragraph', { path: anchorPath })))?.paragraph as WordCraftParagraph | undefined
@@ -206,7 +223,19 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         if (match) commands[probe] = match.enabled;
       }
       const documentOpen = !!selection;
+      const historyRecord = record(history);
       const canvas: WordCraftCanvasState = {
+        documents: Array.isArray(inspect?.documents) ? inspect.documents.flatMap(entry => {
+          const doc = record(entry);
+          if (!doc || typeof doc.id !== 'number' || typeof doc.title !== 'string') return [];
+          return [{ id: doc.id, title: doc.title, path: typeof doc.path === 'string' ? doc.path : null,
+            dirty: doc.dirty === true, active: doc.active === true }];
+        }) : [],
+        changeCount: Array.isArray(changes) ? changes.length : null,
+        paperHeight: record(inspect?.view)?.mode === 'web' && Array.isArray(inspect?.pages) && inspect.pages.length === 1
+          ? readCanvasRect(inspect.pages[0])?.height ?? null : null,
+        counts: typeof historyRecord?.pages === 'number' && typeof historyRecord.words === 'number'
+          ? { pages: historyRecord.pages, words: historyRecord.words } : null,
         ready: true,
         documentOpen,
         canvasRect: readCanvasRect(inspect?.canvasRect),
@@ -220,7 +249,6 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         dirty: inspect?.dirty === true,
         focused: inspect?.focused === true,
       };
-      const historyRecord = record(history);
       publish({
         canvas,
         commands,
@@ -230,7 +258,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
           selection,
           paragraph: paragraph ?? null,
           changes: Array.isArray(changes) ? changes : null,
-          drawMode: record(record(view)?.draw)?.mode ?? null,
+          drawMode: record(record(inspect?.view)?.draw)?.mode ?? null,
           tableCommandsEnabled: TABLE_PROBE in commands ? commands[TABLE_PROBE]! : null,
         }),
         error: null,
@@ -272,6 +300,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       if (known === false) throw new Error('This command is unavailable for the current selection.');
       try {
         const result = await editor.execute(id, params);
+        if (!id.startsWith('view.') && !id.startsWith('ui.')) invalidateChanges();
         const name = record(params)?.name;
         if (id === 'ui.dialog' && typeof name === 'string' && record(result)?.dialog === name) {
           hostDialog = { name, since: Date.now(), sawUnfocused: false, inferred: false };

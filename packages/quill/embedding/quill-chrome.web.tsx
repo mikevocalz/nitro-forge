@@ -9,7 +9,7 @@
  * package, so the values are mirrored here.
  * ponytail: swap for S4's exported floatEdge/float shadow tokens when studio-workspace exports them.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { forgeRadius, workspaceThemes } from '@nitro-forge/studio-workspace/theme';
 
 export type ChromeTheme = 'light' | 'dark';
@@ -265,4 +265,63 @@ export function ChromeButton({ label, icon, children, onPress, disabled, pressed
     {icon && <Icon name={icon} />}
     {children}
   </button>;
+}
+
+type ToolStrip = {
+  clientWidth: number;
+  scrollLeft: number;
+  scrollWidth: number;
+  parentElement: { clientWidth: number };
+  firstElementChild: { offsetWidth: number };
+  scrollBy(options: { left: number }): void;
+  querySelectorAll(selector: string): ArrayLike<{ focus(): void }>;
+};
+
+/** Preserve native swiping and reveal paging buttons only when the tools cannot fit. */
+export function FormatToolbar({ children }: { children: ReactNode }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ earlier: false, later: false });
+  const measure = () => {
+    const node = strip.current as unknown as ToolStrip | null;
+    if (!node) return;
+    // Measure against the space before the paging buttons take their share.
+    const overflow = node.firstElementChild.offsetWidth > node.parentElement.clientWidth;
+    const earlier = overflow && node.scrollLeft > 0.5;
+    const later = overflow && node.scrollWidth - node.clientWidth - node.scrollLeft > 0.5;
+    setEdges(prev => prev.earlier === earlier && prev.later === later ? prev : { earlier, later });
+  };
+  useLayoutEffect(() => {
+    const node = strip.current as unknown as ToolStrip;
+    measure();
+    const Resize = (globalThis as unknown as {
+      ResizeObserver?: new (handler: () => void) => { observe(element: unknown): void; disconnect(): void };
+    }).ResizeObserver;
+    if (!Resize) return;
+    const observer = new Resize(measure);
+    observer.observe(node.parentElement);
+    observer.observe(node.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+  const page = (direction: number) => {
+    const node = strip.current as unknown as ToolStrip;
+    node.scrollBy({ left: direction * Math.max(44, node.clientWidth - 48) });
+  };
+  const paged = edges.earlier || edges.later;
+  return <div className="qe-format-frame">
+    {paged && <ChromeButton label="Previous formatting tools" icon="chevronLeft" disabled={!edges.earlier} onPress={() => page(-1)} />}
+    <div className="qe-format" ref={strip} role="toolbar" aria-label="Formatting" onScroll={measure} onKeyDown={event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const buttons = Array.from((event.currentTarget as unknown as ToolStrip).querySelectorAll('button:enabled'));
+      const index = buttons.findIndex(button => button === (event.target as unknown));
+      if (index < 0) return; // Keep native cursor movement in the link and comment fields.
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      event.preventDefault();
+      buttons[next]?.focus();
+    }}>
+      <div className="qe-format-track">{children}</div>
+    </div>
+    {paged && <ChromeButton label="Next formatting tools" icon="chevronRight" disabled={!edges.later} onPress={() => page(1)} />}
+  </div>;
 }

@@ -67,8 +67,8 @@ function GroupView({ group, enabled, last }: { group: DeckGroup; enabled: Map<st
   return <div ref={root} role="group" aria-label={group.label} className="qf-deck-group" style={{ position: 'relative' }}>
     <div className="qf-deck-commands">
       {group.inline.map(command => <CommandButton key={command.id} command={command} enabled={enabled.get(command.id) === true} />)}
-      {moreCount > 0 && <ChromeButton label={`More ${group.label.toLowerCase()} commands`} icon="chevron" expanded={open} className="qf-more"
-        onPress={() => setOpen(value => !value)} />}
+      {moreCount > 0 && <ChromeButton label={`More ${group.label.toLowerCase()} commands`} expanded={open} className="qf-more"
+        onPress={() => setOpen(value => !value)}>More<Icon name="chevron" /></ChromeButton>}
     </div>
     <span className="qf-deck-caption" aria-hidden="true">{group.label}</span>
     {!last && <span className="qf-deck-divider" aria-hidden="true" />}
@@ -83,13 +83,17 @@ function CommandMenu({ label, sections, enabled, onDone }: {
   return <div role="menu" aria-label={label} className="qf-deck-menu qf-bar-rise" style={{ ...groupSurface(palette, 'panel'), borderStyle: 'solid', borderRadius: forgeRadius.md }}>
     {sections.map(section => <div key={section.label || 'main'} role="group" aria-label={section.label || label}>
       {section.label && <div className="qf-deck-menu-heading">{section.label}</div>}
-      {section.commands.map(command => <button key={command.id} type="button" role="menuitem" className="qf-btn qf-list-btn"
-        style={{ borderRadius: forgeRadius.sm }} disabled={enabled.get(command.id) !== true}
-        onClick={() => { onDone(); void run(command.id, command.options?.[0]?.params ?? {}); }}>
-        {command.icon ? <Icon name={command.icon} /> : <span className="qf-deck-menu-dot" aria-hidden="true" />}
-        <span>{command.label}</span>
-        {command.shortcut && <kbd className="qf-kbd">{command.shortcut.replace('Mod+', '⌘')}</kbd>}
-      </button>)}
+      {section.commands.map(command => {
+        // Commands such as line spacing can appear inside More, not just in the main group.
+        const choices = command.options ?? [{ label: '', params: {} }];
+        return choices.map(choice => <button key={command.id + ':' + choice.label} type="button" role="menuitem" className="qf-btn qf-list-btn"
+          style={{ borderRadius: forgeRadius.sm }} disabled={enabled.get(command.id) !== true}
+          onClick={() => { onDone(); void run(command.id, choice.params); }}>
+          {command.icon ? <Icon name={command.icon} /> : <span className="qf-deck-menu-dot" aria-hidden="true" />}
+          <span>{command.label}{choice.label && ' ' + choice.label}</span>
+          {command.shortcut && !choice.label && <kbd className="qf-kbd">{command.shortcut.replace('Mod+', '⌘')}</kbd>}
+        </button>);
+      })}
     </div>)}
   </div>;
 }
@@ -147,7 +151,7 @@ export const deckCss = `
 .qf-deck-text { padding: 0 10px; font-weight: 500; white-space: nowrap; }
 .qf-deck-text svg { width: 14px; height: 14px; color: var(--qf-muted); }
 .qf-style-chip { background: var(--qf-well); margin: 0 1px; }
-.qf-more { min-width: 32px; color: var(--qf-muted); }
+.qf-more { min-width: 44px; padding-inline:8px; color: var(--qf-muted); }
 .qf-more svg { width: 16px; height: 16px; }
 .qf-glyph-s { text-decoration: line-through; text-decoration-thickness: 1.5px; font-weight: 500; }
 .qf-deck-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 90; min-width: 240px; max-height: 60vh; overflow-y: auto; padding: 4px; display: flex; flex-direction: column; }
