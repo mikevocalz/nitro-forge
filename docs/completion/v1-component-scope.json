@@ -67,14 +67,14 @@
       ]
     }
   ],
-  "reachableFiles": 287,
+  "reachableFiles": 314,
   "v1": {
     "platforms": [
       "ios",
       "android",
       "web"
     ],
-    "rowCount": 62,
+    "rowCount": 63,
     "rows": [
       {
         "id": "A-12",
@@ -449,6 +449,27 @@
             "kind": "render",
             "binding": "TimelineZoomAndScroll",
             "module": "@nitro-forge/editor-controls/timeline/TimelineZoomAndScroll",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "D-17",
+        "name": "AudioClipWaveform",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/production-web/cadence.web.tsx:40",
+            "kind": "render",
+            "binding": "AudioClipWaveform",
+            "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",
+            "mappedBy": "name"
+          },
+          {
+            "at": "packages/studio-workspace/production-web/splice-audio.web.tsx:146",
+            "kind": "render",
+            "binding": "AudioClipWaveform",
+            "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",
             "mappedBy": "name"
           }
         ]
@@ -1488,7 +1509,7 @@
         "FilePicker"
       ],
       "uses": [
-        "apps/studio-preview/src/main.tsx:96"
+        "apps/studio-preview/src/main.tsx:97"
       ]
     },
     {
@@ -1531,17 +1552,17 @@
         "apps/studio-preview/src/app-launcher.tsx:28",
         "apps/studio-preview/src/app-launcher.tsx:29",
         "apps/studio-preview/src/app-launcher.tsx:33",
-        "apps/studio-preview/src/main.tsx:90",
-        "apps/studio-preview/src/main.tsx:145",
-        "apps/studio-preview/src/main.tsx:201",
-        "apps/studio-preview/src/main.tsx:244",
-        "apps/studio-preview/src/main.tsx:253",
-        "apps/studio-preview/src/main.tsx:255",
-        "apps/studio-preview/src/main.tsx:256",
+        "apps/studio-preview/src/main.tsx:91",
+        "apps/studio-preview/src/main.tsx:146",
+        "apps/studio-preview/src/main.tsx:202",
+        "apps/studio-preview/src/main.tsx:248",
+        "apps/studio-preview/src/main.tsx:257",
         "apps/studio-preview/src/main.tsx:259",
-        "apps/studio-preview/src/main.tsx:262",
+        "apps/studio-preview/src/main.tsx:260",
         "apps/studio-preview/src/main.tsx:263",
-        "apps/studio-preview/src/main.tsx:269"
+        "apps/studio-preview/src/main.tsx:266",
+        "apps/studio-preview/src/main.tsx:267",
+        "apps/studio-preview/src/main.tsx:275"
       ]
     },
     {
@@ -1649,7 +1670,7 @@
       "pico"
     ],
     "platformsApplyTo": "every ledger row, including the v1 rows above",
-    "rowCount": 284,
+    "rowCount": 283,
     "rows": [
       "A-01",
       "A-02",
@@ -1735,7 +1756,6 @@
       "D-13",
       "D-15",
       "D-16",
-      "D-17",
       "D-18",
       "D-19",
       "D-20",

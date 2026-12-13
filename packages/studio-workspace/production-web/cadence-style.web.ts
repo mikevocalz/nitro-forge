@@ -1,5 +1,5 @@
 export const cadenceCss = `
-.cd-lcd input,.cd-roll input[type=number]{width:55px;text-align:center;background:#ffffff10;border:1px solid #ffffff30;border-radius:4px;color:inherit}
+.cd-lcd input,.cd-roll input[type=number]{width:55px;text-align:center;background:#ffffff10;border:1px solid #ffffff30;border-radius:var(--radius-sm);color:inherit}
 .cd .cd-record{color:#ff6969}
 .cd .cd-record[aria-pressed=true]{color:white;background:#a82942;box-shadow:none}
 .cd-roll{flex:none;max-height:38dvh;overflow:auto;background:#191b22}
@@ -14,7 +14,7 @@ export const cadenceCss = `
 .cd-key button{border:0;flex:1;padding:0;background:none;border-left:1px solid #ffffff14}
 .cd-key button:nth-child(4n+1){border-color:#ffffff44}
 .cd-key button:hover{background:#fff2}
-.cd-key .cd-note{position:absolute;top:1px;bottom:1px;background:var(--accent);border-radius:3px;min-width:3px}
+.cd-key .cd-note{position:absolute;top:1px;bottom:1px;background:var(--accent);border-radius:var(--radius-sm);min-width:3px}
 .cd-key .cd-note[aria-pressed=true]{background:#ffce73;box-shadow:inset 0 0 0 1px white}
 
 .cd { --accent:#7de3c4; --names:clamp(122px,17vw,230px); color:#f5f7fa }
@@ -23,7 +23,7 @@ export const cadenceCss = `
 .cd .qf-btn{padding-inline:8px}
 .cd .nf-group svg:not([stroke]){fill:currentColor}
 .cd .cd-play{background:var(--accent);color:#112220}
-.cd .cd-lcd{display:flex;align-items:center;gap:16px;padding:6px 16px;border-radius:4px;background:#10191b;color:#9fe6d7;box-shadow:0 1px #ffffff1c,inset 0 1px 4px #010b0c;font:16px/1.2 ui-monospace,monospace;text-align:center}
+.cd .cd-lcd{display:flex;align-items:center;gap:16px;padding:6px 16px;border-radius:var(--radius-sm);background:#10191b;color:#9fe6d7;box-shadow:0 1px #ffffff1c,inset 0 1px 4px #010b0c;font:16px/1.2 ui-monospace,monospace;text-align:center}
 .cd-lcd small{display:block;text-transform:uppercase;font:10px system-ui;letter-spacing:1px}
 .cd-sheet{position:relative;min-height:100%;display:flex;flex-direction:column}
 .cd-row{display:flex;flex:1 0 74px;border-bottom:1px solid var(--nf-line);background:#17191e}
@@ -41,7 +41,7 @@ export const cadenceCss = `
 .cd-bars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
 .cd-bars:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
 .cd-lane{background:linear-gradient(90deg,#fff2 1px,transparent 1px) 0 0 / var(--bar) 100%,linear-gradient(90deg,#ffffff0b 1px,transparent 1px) 0 0 / calc(var(--bar) / 4) 100%}
-.cd .cd-region{position:absolute;inset-block:4px;border-radius:4px;border:1px solid var(--hue);background:color-mix(in srgb,var(--hue) 33%,#090c11);color:var(--hue);padding:0;overflow:hidden;text-align:left}
+.cd .cd-region{position:absolute;inset-block:4px;border-radius:var(--radius-sm);border:1px solid var(--hue);background:color-mix(in srgb,var(--hue) 33%,#090c11);color:var(--hue);padding:0;overflow:hidden;text-align:left}
 .cd-region b{display:block;background:var(--hue);color:#0b1420;padding:2px 7px;font-size:11px}
 .cd-peaks{display:flex;flex-direction:column;justify-content:center;height:calc(100% - 20px);overflow:hidden}
 .cd-peaks [aria-label="Audio waveform"]{flex-direction:row;overflow:hidden;width:100%}

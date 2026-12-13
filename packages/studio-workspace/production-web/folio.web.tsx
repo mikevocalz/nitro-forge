@@ -13,7 +13,7 @@ const toolOptions = (['Read', 'Ink', 'Highlight', 'Text', 'Watermark'] as const)
 
 const styles = `
 .nf-desk.folio { --accent:#ff987a; --qf-accent:var(--accent); --qf-selected:#57342c; --qf-on-accent:#241411; }
-.folio dialog { width:min(450px,95%); max-height:75dvh; overflow:auto; color:inherit; background:#23262f; border:1px solid #51545e; border-radius:6px }
+.folio dialog { width:min(450px,95%); max-height:75dvh; overflow:auto; color:inherit; background:#23262f; border:1px solid #51545e; border-radius:var(--radius-md) }
 .folio dialog::backdrop { background:#080a10bd }
 .folio dialog section { display:flex; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid #ffffff20 }
 .folio dialog strong { overflow-wrap:anywhere }
@@ -32,10 +32,10 @@ const styles = `
 .folio footer input { width:56px; text-align:center; color:inherit; background:#121419; border:1px solid #505460; padding:6px }
 .folio .folio-color { width:32px; height:32px; padding:0; border:none; background:none; cursor:pointer }
 .folio [role=alert] { color:#ffb49c; padding:8px 12px }
-.folio .nf-tools input:is([type=text],[type=search]),.folio .nf-tools select { background:#15171d; padding:8px; color:inherit; border:1px solid #647080; border-radius:4px; width:170px }
+.folio .nf-tools input:is([type=text],[type=search]),.folio .nf-tools select { background:#15171d; padding:8px; color:inherit; border:1px solid #647080; border-radius:var(--radius-sm); width:170px }
 .folio .nf-tools select { width:75px }
 .folio .folio-modes [role=radiogroup] { flex-wrap:nowrap!important; gap:2px; background:transparent!important; border:0; padding:0 }
-.folio .folio-modes [role=radio] { flex:none; padding:0 12px; color:var(--qf-text); border-radius:4px; background:transparent }
+.folio .folio-modes [role=radio] { flex:none; padding:0 12px; color:var(--qf-text); border-radius:var(--radius-sm); background:transparent }
 .folio .folio-modes [role=radio] * { color:inherit!important; font:600 13px/1.3 system-ui,sans-serif!important }
 .folio .folio-modes [role=radio]:hover { background:var(--qf-hover) }
 .folio .folio-modes [role=radio][aria-checked=true] { color:var(--accent); background:var(--qf-selected); box-shadow:inset 0 0 0 1px var(--accent) }

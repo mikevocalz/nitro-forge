@@ -49,7 +49,7 @@
 .nf-tools { background:var(--nf-panel); min-height:48px; padding-block:5px; }
 .nf-group {
   background:#12141ac9;
-  border-radius:4px;
+  border-radius:var(--radius-sm);
   padding:3px;
   gap:2px;
   box-shadow:inset 0 1px 2px #0004,0 1px #ffffff19;

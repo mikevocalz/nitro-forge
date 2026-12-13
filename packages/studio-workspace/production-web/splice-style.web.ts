@@ -2,7 +2,7 @@ export const spliceCss = `
 .sp { color:#f6f7fc }
 .sp-progress {background:#103452;padding:5px 15px;display:flex;align-items:center;justify-content:space-between}
 .sp .sp-play:hover,.sp .sp-add:hover{background:#a2dbff}
-.sp-lane {position:relative;margin-top:3px;background:#185547;border-radius:4px;overflow:hidden;height:44px}
+.sp-lane {position:relative;margin-top:3px;background:#185547;border-radius:var(--radius-sm);overflow:hidden;height:44px}
 .sp .sp-lane .sp-edit-track {position:absolute;inset:0;width:100%;min-width:0;overflow:hidden;justify-content:flex-start;height:44px;background:transparent;color:white;min-height:0;padding:0}
 .sp .sp-lane .sp-edit-track:hover{background:#ffffff16}
 .sp .sp-lane [aria-label="Audio waveform"] {display:flex;flex-direction:row;width:100%}
@@ -21,7 +21,7 @@ export const spliceCss = `
 .sp-list .qf-btn { width:100%;justify-content:flex-start;height:auto; padding:7px;gap:10px;margin-bottom:6px }
 .sp-list .qf-btn span { text-align:left;overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 .sp-list small { display:block;margin-top:4px;font:11px monospace }
-.sp-list :is(video,canvas) { width:43%;aspect-ratio:16/9;object-fit:cover;border-radius:3px }
+.sp-list :is(video,canvas) { width:43%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius-sm) }
 .sp .nf-stage {display:flex;align-items:center;justify-content:center;background:#0d0e12;container-type:size}
 .sp-view {width:min(100cqw, 177.777cqh);aspect-ratio:16/9;position:relative;container-type:inline-size;background:black}
 .sp-view div,.sp-view :is(canvas,video){display:block;width:100%;height:100%;object-fit:contain}
@@ -30,9 +30,9 @@ export const spliceCss = `
 .sp label {display:block;font-size:12px;margin-bottom:14px;color:var(--nf-muted)}
 .sp output { float:right;color:var(--accent);font:12px monospace }
 .sp label input { display:block;width:100%;margin:8px 0 0; }
-.sp label input[type=text] { border:1px solid var(--nf-line); background:var(--nf-well);color:white;padding:8px;border-radius:4px }
+.sp label input[type=text] { border:1px solid var(--nf-line); background:var(--nf-well);color:white;padding:8px;border-radius:var(--radius-sm) }
 .sp-transport {display:flex;align-items:center;justify-content:center;gap:3px;padding:6px;background:var(--nf-panel);border-block:1px solid var(--nf-line)}
-.sp time {margin-left:7px;background:var(--nf-well);padding:8px;color:var(--accent);font:14px monospace;border-radius:4px}
+.sp time {margin-left:7px;background:var(--nf-well);padding:8px;color:var(--accent);font:14px monospace;border-radius:var(--radius-sm)}
 .sp-line {position:relative;margin:0 18px 18px}
 .sp-line input {display:block;margin:0 -7px;width:calc(100% + 14px);height:25px}
 .sp-ruler { display:flex;justify-content:space-between;padding-bottom:12px; font:11px monospace;color:var(--nf-muted);background:repeating-linear-gradient(90deg,#858999 0 1px,transparent 1px 2.5%) left bottom/100% 6px no-repeat }
