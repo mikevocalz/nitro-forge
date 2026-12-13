@@ -1,4 +1,22 @@
 export const cadenceCss = `
+.cd-lcd input,.cd-roll input[type=number]{width:55px;text-align:center;background:#ffffff10;border:1px solid #ffffff30;border-radius:4px;color:inherit}
+.cd .cd-record{color:#ff6969}
+.cd .cd-record[aria-pressed=true]{color:white;background:#a82942;box-shadow:none}
+.cd-roll{flex:none;max-height:38dvh;overflow:auto;background:#191b22}
+.cd-roll .nf-tools{position:sticky;top:0;z-index:1}
+.cd-roll label{display:flex;align-items:center;gap:6px}
+.cd-piano{min-width:600px}
+.cd-key{display:flex;height:25px;border-bottom:1px solid #0006;background:#292b34}
+.cd-key[data-black=true]{background:#1f2129}
+.cd-key span{width:60px;display:grid;place-items:center;background:#dfdfe4;color:#171822;font-size:11px}
+.cd-key[data-black=true] span{background:#111219;color:#eee}
+.cd-key>div{flex:1;position:relative;display:flex}
+.cd-key button{border:0;flex:1;padding:0;background:none;border-left:1px solid #ffffff14}
+.cd-key button:nth-child(4n+1){border-color:#ffffff44}
+.cd-key button:hover{background:#fff2}
+.cd-key .cd-note{position:absolute;top:1px;bottom:1px;background:var(--accent);border-radius:3px;min-width:3px}
+.cd-key .cd-note[aria-pressed=true]{background:#ffce73;box-shadow:inset 0 0 0 1px white}
+
 .cd { --accent:#7de3c4; --names:clamp(122px,17vw,230px); color:#f5f7fa }
 .cd .nf-head b{color:var(--accent);font-size:16px}
 .cd small,.cd-title{color:var(--nf-muted)}

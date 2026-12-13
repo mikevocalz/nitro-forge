@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
-import { exportPdf, loadPdf, samplePdf, type Edit, type Source } from './folio-document.web';
+import { FolioFind } from './folio-find.web';
+import { FillCopy } from './folio-forms.web';
+import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type Edit, type Source } from './folio-document.web';
 import { Paper, type Tool } from './folio-page.web';
 
 import { listDrafts, readDraft, deleteDraft, saveDraft } from './folio-drafts.web';
@@ -26,6 +28,8 @@ const styles = `
 .folio footer input { width:56px; text-align:center; color:inherit; background:#121419; border:1px solid #505460; padding:6px }
 .folio .folio-color { width:32px; height:32px; padding:0; border:none; background:none; cursor:pointer }
 .folio [role=alert] { color:#ffb49c; padding:8px 12px }
+.folio .nf-tools input:is([type=text],[type=search]),.folio .nf-tools select { background:#15171d; padding:8px; color:inherit; border:1px solid #647080; border-radius:4px; width:170px }
+.folio .nf-tools select { width:75px }
 .folio .nf-tools label { display:flex; align-items:center; gap:8px; white-space:nowrap }
 .folio .nf-tools input[type=range] { width:90px; accent-color:var(--accent) }
 .folio .folio-history { flex:0 0 220px; width:220px; border-left:1px solid #ffffff18 }
@@ -61,6 +65,12 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const [cursor, setCursor] = useState(0);
   const [saved, setSaved] = useState(0);
   const [tool, setTool] = useState<Tool>('Read');
+  const [find, setFind] = useState(false);
+  const [label, setLabel] = useState('');
+  const [angle, setAngle] = useState(30);
+  const isLabel = tool === 'Text' || tool === 'Watermark';
+  // Standard PDF Helvetica uses WinAnsi encoding. Reject unsupported text before placement.
+  const supported = /^[ -~\u00a1-\u00ff€‘’“”–—…•]*$/.test(label);
   const [color, setColor] = useState('#fa4826');
   const [width, setWidth] = useState(3);
   const [zoom, setZoom] = useState(1);
@@ -107,6 +117,9 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     } catch { library.current?.close(); setError('Unable to delete this draft.'); }
   }
   const total = source?.pdf.numPages ?? 0;
+  const order = pageOrder(total, active);
+  const position = order.indexOf(page);
+  const navigate = (offset: number) => jump(order[position + offset] ?? 0);
 
   async function open(file?: File, id?: string) {
     if (atRisk && !confirmLoss()) return;
@@ -131,6 +144,8 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       setSaveState(draft ? 'Saved locally' : 'Local AutoSave');
       setZoom(1);
       setTool('Read');
+      setFind(false);
+      setLabel('');
     } catch {
       if (generation.current === ticket) setError('Could not open this PDF. Try an unlocked, valid PDF or reload Folio.');
     } finally {
@@ -176,24 +191,21 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     setError('');
     try {
       const bytes = await exportPdf(source, active);
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));
-      link.download = source.name.replace(/\.pdf$/i, '') + '-folio.pdf';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      downloadPdf(bytes, source.name, 'folio');
       setSaved(cursor);
     } catch { setError('PDF export failed. Keep this tab open to preserve your edits.'); }
     finally { setBusy(false); }
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (library.current?.open || !focused || busy || e.target instanceof HTMLInputElement) return;
+      if (document.querySelector('.folio dialog[open]') || !focused || busy || e.target instanceof HTMLInputElement) return;
       if (e.ctrlKey || e.metaKey) {
-        if (e.key.toLowerCase() === 'z') step(e.shiftKey ? 1 : -1);
+        if (e.key.toLowerCase() === 'f') setFind(true);
+        else if (e.key.toLowerCase() === 'z') step(e.shiftKey ? 1 : -1);
         else if (e.key.toLowerCase() === 's') void download();
         else return;
-      } else if (e.key === 'ArrowRight') jump(page + 1);
-      else if (e.key === 'ArrowLeft') jump(page - 1);
+      } else if (e.key === 'ArrowRight') navigate(1);
+      else if (e.key === 'ArrowLeft') navigate(-1);
       else if (e.key === 'Escape') { setTool('Read'); if (compact()) { setPages(false); setHistory(false); } }
       else return;
       e.preventDefault();
@@ -238,6 +250,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     {source && <>
       <div className="nf-tools" inert={busy}>
         <div className="nf-group">
+          <Button label="Find in PDF" icon="find" pressed={find} onPress={() => setFind(!find)} />
           <Button label="Pages" icon="docs" pressed={pages} onPress={() => { setPages(!pages); if (compact()) setHistory(false); }} />
           <Button label="Edit history" icon="inspector" pressed={history} onPress={() => { setHistory(!history); if (compact()) setPages(false); }} />
         </div>
@@ -246,54 +259,73 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           <Button label="Redo" icon="redo" disabled={cursor === edits.length} onPress={() => step(1)} />
         </div>
         <div className="nf-group">
-          {(['Read', 'Ink', 'Highlight'] as const).map(t =>
-            <Button key={t} label={t} icon={t === 'Read' ? 'book' : t === 'Ink' ? 'ink' : 'highlighter'}
+          {(['Read', 'Ink', 'Highlight', 'Text', 'Watermark'] as const).map(t =>
+            <Button key={t} label={t} icon={t === 'Read' ? 'book' : t === 'Ink' ? 'ink' : t === 'Text' ? 'write' : t === 'Watermark' ? 'type' : 'highlighter'}
               pressed={tool === t} className="qf-text" onPress={() => {
                 setTool(t);
-                setWidth(t === 'Ink' ? 3 : 18);
-                setColor(t === 'Ink' ? '#fa4826' : '#ffcd00');
+                setWidth(t === 'Ink' ? 3 : t === 'Watermark' ? 40 : 18);
+                setLabel(t === 'Watermark' ? 'DRAFT' : '');
+                setColor(t === 'Highlight' ? '#ffcd00' : '#fa4826');
                 if (compact()) { setHistory(false); setPages(false); }
               }}>{t}</Button>)}
         </div>
-        {tool !== 'Read' && <div className="nf-group">
-          <input type="color" className="folio-color" aria-label="Stroke color" value={color} onChange={e => setColor(e.target.value)} />
-          <label><input type="range" min="1" max="40" aria-label="Stroke width" value={width} onChange={e => setWidth(+e.target.value)} />{width} pt</label>
-        </div>}
+        <FillCopy source={source} edits={active} />
         <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>
       </div>
+      {find && <FolioFind source={source} edits={active} order={order} jump={jump} close={() => setFind(false)} />}
+      {tool !== 'Read' && <div className="nf-tools" inert={busy}>
+        {isLabel && <label>{tool}
+          <input type="text" aria-label="Annotation text" placeholder="Type a note" maxLength={150}
+            value={label} onChange={e => setLabel(e.target.value)} />
+        </label>}
+        {tool === 'Watermark' && <label>Angle
+          <select aria-label="Watermark angle" value={angle} onChange={e => setAngle(+e.target.value)}>
+            {[-45, -30, 0, 30, 45, 90].map(deg => <option key={deg} value={deg}>{deg}°</option>)}
+          </select>
+        </label>}
+        <div className="nf-group">
+          <input type="color" className="folio-color" aria-label="Stroke color" value={color} onChange={e => setColor(e.target.value)} />
+          <label><input type="range" min={isLabel ? 6 : 1} max={isLabel ? 90 : 40} aria-label={isLabel ? "Text size" : "Stroke width"} value={width} onChange={e => setWidth(+e.target.value)} />{width} pt</label>
+        </div>
+        {isLabel && <span role="status">{!supported ? 'Use Western Latin characters.' : tool === 'Text' ? 'Type a note, then tap to place it.' : 'Tap the page to stamp its center.'}</span>}
+      </div>}
       <div className="nf-body" inert={busy}>
         {pages && <aside className="nf-panel" aria-label="Page thumbnails">
           <h3>Pages · {total}</h3>
-          {Array.from({ length: total }, (_, i) =>
-            <Button key={i} label={'Page ' + (i + 1)} className="folio-thumb" pressed={page === i + 1} onPress={() => jump(i + 1)}>
-              <Paper key={source.pdf.loadingTask.docId} pdf={source.pdf} page={i + 1} edits={active} />
+          <div className="nf-group">
+            <Button icon="back" label="Move page earlier" disabled={position === 0} onPress={() => add({ kind: 'Move', page, to: position - 1 })} />
+            <Button icon="next" label="Move page later" disabled={position === total - 1} onPress={() => add({ kind: 'Move', page, to: position + 1 })} />
+          </div>
+          {order.map((id, i) =>
+            <Button key={id} label={'Page ' + (i + 1)} className="folio-thumb" pressed={page === id} onPress={() => jump(id)}>
+              <Paper key={source.pdf.loadingTask.docId} pdf={source.pdf} page={id} edits={active} />
               {i + 1}
             </Button>)}
         </aside>}
         <main key={source.pdf.loadingTask.docId + ':' + page} className="nf-stage">
-          <Paper pdf={source.pdf} page={page} edits={active} zoom={zoom} tool={tool} color={color} width={width} onMark={add} />
+          <Paper pdf={source.pdf} page={page} edits={active} zoom={zoom} tool={tool} text={supported ? label : ""} angle={angle} color={color} width={width} onMark={add} />
         </main>
         {history && <aside className="nf-panel folio-history">
           <h3>Document</h3>
           <strong>{total} {total === 1 ? 'page' : 'pages'}</strong>
           <p>{(source.bytes.length / 1024).toFixed(1)} KB · Original PDF</p>
-          <p>{tool === 'Read' ? 'Use the arrow keys to turn pages.' : 'Drag on the page to mark it. Choose Read to scroll.'}</p>
+          <p>{tool === 'Read' ? 'Use the arrow keys to turn pages.' : isLabel ? 'Tap the page to place text.' : 'Drag on the page to mark it. Choose Read to scroll.'}</p>
           <hr />
           <h3>History</h3>
           <Button label="Restore original" className="qf-text" pressed={cursor === 0} icon="file" onPress={() => setCursor(0)}>Original</Button>
           {edits.map((edit, i) => <Button key={i} label={'Restore step ' + (i + 1)} className="qf-text" pressed={cursor === i + 1}
-            icon={edit.kind === 'Rotate' ? 'page' : edit.kind === 'Ink' ? 'ink' : 'highlighter'}
-            onPress={() => { jump(edit.page); setCursor(i + 1); }}>{edit.kind} · p. {edit.page}</Button>)}
+            icon={edit.kind === 'Ink' ? 'ink' : edit.kind === 'Highlight' ? 'highlighter' : 'text' in edit ? 'type' : 'page'}
+            onPress={() => { jump(edit.page); setCursor(i + 1); }}>{edit.kind} · p. {order.indexOf(edit.page) + 1}</Button>)}
           {dirty && <p>Export a copy to share your changes. Marks are saved as page content.</p>}
         </aside>}
       </div>
       <footer inert={busy}>
-        <Button label="Previous page" disabled={page === 1} icon="back" onPress={() => jump(page - 1)} />
-        <input aria-label="Page number" key={page} type="number" min="1" max={total} defaultValue={page}
-          onBlur={e => { jump(+e.target.value); e.target.value = String(page); }}
+        <Button label="Previous page" disabled={position === 0} icon="back" onPress={() => navigate(-1)} />
+        <input aria-label="Page number" key={position} type="number" min="1" max={total} defaultValue={position + 1}
+          onBlur={e => { jump(order[+e.target.value - 1] ?? 0); e.target.value = String(position + 1); }}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         / {total}
-        <Button label="Next page" icon="next" disabled={page === total} onPress={() => jump(page + 1)} />
+        <Button label="Next page" icon="next" disabled={position === total - 1} onPress={() => navigate(1)} />
         <Button label="Zoom out" icon="minus" disabled={zoom <= 0.5} onPress={() => setZoom(zoom - 0.25)} />
         <Button label="Fit width" onPress={() => setZoom(1)}>{zoom * 100}%</Button>
         <Button label="Zoom in" icon="plus" disabled={zoom >= 4} onPress={() => setZoom(zoom + 0.25)} />

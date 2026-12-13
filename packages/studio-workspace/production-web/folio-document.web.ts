@@ -28,7 +28,25 @@ export function loadPdf(base: string) {
 export type Source = { pdf: PDFDocumentProxy; bytes: Uint8Array; name: string };
 export type Point = { x: number; y: number };
 export type Mark = { kind: 'Ink' | 'Highlight'; points: Point[]; width: number; color: string };
-export type Edit = { page: number } & (Mark | { kind: 'Rotate' });
+export type Label = Point & {
+  kind: 'Text' | 'Watermark';
+  text: string;
+  size: number;
+  color: string;
+  angle: number;
+};
+export type Edit = { page: number } & (Mark | Label | { kind: 'Rotate' } | { kind: 'Move'; to: number });
+
+// Edits always address original sheet IDs, even after reordering or undo.
+export function pageOrder(count: number, edits: Edit[]) {
+  const order = Array.from({ length: count }, (_, i) => i + 1);
+  for (const edit of edits) {
+    if (edit.kind !== 'Move') continue;
+    order.splice(order.indexOf(edit.page), 1);
+    order.splice(edit.to, 0, edit.page);
+  }
+  return order;
+}
 
 function tint(hex: string) {
   const n = parseInt(hex.slice(1), 16);
@@ -38,10 +56,31 @@ function tint(hex: string) {
 export async function exportPdf(source: Source, edits: Edit[]) {
   if (!edits.length) return source.bytes;
   const doc = await PDFDocument.load(source.bytes);
+  const pages = doc.getPages();
+  const order = pageOrder(pages.length, []);
+  const labelFont = edits.some(edit => 'text' in edit) ? await doc.embedFont(StandardFonts.Helvetica) : undefined;
   for (const edit of edits) {
-    const page = doc.getPage(edit.page - 1);
+    const page = pages[edit.page - 1]!;
+    if (edit.kind === 'Move') {
+      const index = order.indexOf(edit.page);
+      doc.removePage(index);
+      doc.insertPage(edit.to, page);
+      order.splice(index, 1);
+      order.splice(edit.to, 0, edit.page);
+      continue;
+    }
     if (edit.kind === 'Rotate') {
       page.setRotation(degrees((page.getRotation().angle + 90) % 360));
+    } else if ('text' in edit) {
+      const centered = edit.kind === 'Watermark';
+      const font = labelFont!;
+      const offset = centered ? font.widthOfTextAtSize(edit.text, edit.size) / 2 : 0;
+      const radians = edit.angle * Math.PI / 180;
+      page.drawText(edit.text, {
+        x: edit.x - offset * Math.cos(radians), y: edit.y - offset * Math.sin(radians),
+        font, color: tint(edit.color), size: edit.size,
+        rotate: degrees(edit.angle), opacity: centered ? 0.32 : 1,
+      });
     } else {
       // One path per stroke keeps translucent highlights even where segments join.
       const path = edit.points.map(({ x, y }, i) => (i ? 'L' : 'M') + x + ' ' + -y).join(' ');
@@ -91,4 +130,12 @@ export async function samplePdf() {
     text('0' + (index + 1) + '     /     03', 461, 33, 11);
   });
   return doc.save();
+}
+
+export function downloadPdf(bytes: Uint8Array, name: string, suffix: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));
+  link.download = name.replace(/\.pdf$/i, '') + '-' + suffix + '.pdf';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }

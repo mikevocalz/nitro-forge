@@ -1,7 +1,11 @@
+import { renderNotes, type Note } from './cadence-midi.web';
 export const projectBpm = 104;
 export const beat = 60 / projectBpm;
 const colors = ['#62c6f9', '#77dfc1', '#ffc573', '#b598ff', '#f998ae', '#81d8ed'];
 export type Track = {
+  bpm?: number;
+  stem?: number;
+  notes?: Note[];
   name: string;
   color: string;
   start: number;
@@ -17,7 +21,8 @@ export function track(name: string, audio: AudioBuffer, index: number, start = 0
 }
 
 // Six original stems synthesized locally. The timeline displays these same samples.
-export function session() {
+export function session(bpm = projectBpm) {
+  const beat = 60 / bpm;
   let seed = 82;
   const sine = (frequency: number, time: number) => Math.sin(Math.PI * 2 * frequency * time);
   return ['Low kick', 'Paper hats', 'Rim & clap', 'Sub bass', 'Velvet keys', 'Glass bells'].map((name, index) => {
@@ -64,11 +69,21 @@ export function session() {
       }
       samples[i] = v * Math.min(1, (samples.length - i) / 320);
     }
-    return track(name, audio, index, start);
+    return { ...track(name, audio, index, start), stem: index, bpm };
   });
 }
 
+export function retime(tracks: Track[], bpm: number) {
+  const stems = tracks.some((t) => t.stem !== undefined) ? session(bpm) : [];
+  return tracks.map((t) => ({
+    ...t,
+    bpm,
+    audio: t.notes ? renderNotes(t.notes, bpm) : t.stem === undefined ? t.audio : stems[t.stem]!.audio,
+  }));
+}
+
 export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number) {
+  const beat = 60 / (tracks[0]?.bpm ?? projectBpm);
   const anchor = ctx.currentTime;
   const nodes = tracks.map((t) => {
     const source = ctx.createBufferSource(),

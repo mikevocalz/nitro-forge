@@ -41,8 +41,19 @@ export function openDraft() {
   });
 }
 
-export function storeDraft(db: IDBDatabase, save?: Shot[]) {
-  return new Promise<Shot[] | undefined>((resolve, reject) => {
+export type Soundtrack = {
+  source: File;
+  duration: number;
+  start: number;
+  end: number;
+  gain: number;
+  offset: number;
+  mute: boolean;
+  fade: number;
+};
+export type Project = { shots: Shot[]; soundtrack: Soundtrack | null };
+export function storeDraft(db: IDBDatabase, save?: Project) {
+  return new Promise<Project | Shot[] | undefined>((resolve, reject) => {
     const tx = db.transaction('projects', save ? 'readwrite' : 'readonly');
     const store = tx.objectStore('projects');
     const request = save ? store.put(save, 'current') : store.get('current');

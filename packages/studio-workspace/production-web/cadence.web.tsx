@@ -1,7 +1,18 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
-import { MidiError, renderMidi } from './cadence-midi.web';
-import { projectBpm, beat, bounce, mix, openSession, session, track, type Track } from './cadence-audio.web';
+import { useRecording } from './cadence-record.web';
+import { PianoRoll } from './cadence-roll.web';
+import { MidiError, pianoNotes, renderNotes } from './cadence-midi.web';
+import {
+  projectBpm as defaultTempo,
+  retime,
+  bounce,
+  mix,
+  openSession,
+  session,
+  track,
+  type Track,
+} from './cadence-audio.web';
 import { cadenceCss } from './cadence-style.web';
 
 const Wave = memo(function Wave({ audio }: { audio: AudioBuffer }) {
@@ -41,12 +52,42 @@ export function Cadence({
   const [pos, setPos] = useState(0);
   const [status, setStatus] = useState('Opening…');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
   const storage = useRef<Awaited<ReturnType<typeof openSession>> | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const audio = useRef<AudioContext | null>(null);
   const run = useRef<ReturnType<typeof mix> | null>(null);
+  const [roll, showRoll] = useState(false);
   const current = tracks[selected];
+  const projectBpm = tracks[0]?.bpm ?? defaultTempo;
+  const beat = 60 / projectBpm;
+  const latest = useRef(tracks);
+  latest.current = tracks;
+  const mic = useRecording(
+    active,
+    async (blob) => {
+      const decoded = await getAudio().decodeAudioData(await blob.arrayBuffer());
+      const list = latest.current;
+      const take = track('Take ' + (list.length + 1), decoded, list.length, Math.round(pos / beat));
+      replace([...list, { ...take, bpm: projectBpm }]);
+      select(list.length);
+    },
+    setError,
+  );
+  const busy = working || mic.phase !== 'idle';
+  function tempo(value: number) {
+    if (value === projectBpm || busy) return;
+    if (!Number.isInteger(value) || value < 40 || value > 240) {
+      setError('Enter a tempo between 40 and 240 BPM.');
+      return;
+    }
+    try {
+      replace(retime(tracks, value));
+      setError('');
+    } catch {
+      setError('Cannot render this mix at the requested tempo. Check MIDI duration.');
+    }
+  }
   const end = Math.max(beat, ...tracks.map((t) => t.start * beat + t.audio.duration));
   const bars = Math.ceil(end / (beat * 4) - 0.0001);
   const duration = bars * beat * 4;
@@ -100,7 +141,7 @@ export function Cadence({
     };
   }, [tracks]);
 
-  const dirty = status !== 'Saved locally' && tracks.length > 0;
+  const dirty = mic.phase !== 'idle' || (status !== 'Saved locally' && tracks.length > 0);
   useEffect(() => {
     if (!dirty) return;
     function warn(e: BeforeUnloadEvent) {
@@ -194,9 +235,18 @@ export function Cadence({
       const bytes = await file.arrayBuffer();
       const data = new Uint8Array(bytes);
       const midi = /\.midi?$/i.test(file.name) || String.fromCharCode(...data.subarray(0, 4)) === 'MThd';
-      const buffer = midi ? renderMidi(data, projectBpm) : await getAudio().decodeAudioData(bytes);
+      const notes = midi ? pianoNotes(data, projectBpm) : undefined;
+      const buffer = notes ? renderNotes(notes, projectBpm) : await getAudio().decodeAudioData(bytes);
       if (buffer.duration > 300 || buffer.numberOfChannels > 2) throw Error();
-      const list = [...tracks, track(midi ? file.name + ' · MIDI notes' : file.name, buffer, tracks.length)];
+      const list = [
+        ...latest.current,
+        {
+          ...track(midi ? file.name + ' · MIDI notes' : file.name, buffer, tracks.length),
+          bpm: projectBpm,
+          ...(notes ? { notes } : {}),
+        },
+      ];
+      showRoll(!!notes);
       replace(list);
       select(tracks.length);
     } catch (cause) {
@@ -218,6 +268,7 @@ export function Cadence({
         <output>{k === 'level' ? v + '%' : !v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output>
         <input
           type="range"
+          disabled={busy}
           min={k === 'pan' ? -100 : 0}
           max={100}
           value={v}
@@ -279,6 +330,31 @@ export function Cadence({
                   <path d={playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M4 2l14 8-14 8z'} />
                 </svg>
               </Button>
+              <Button
+                label={
+                  mic.phase === 'recording'
+                    ? 'Stop recording'
+                    : mic.phase === 'asking'
+                      ? 'Cancel microphone'
+                      : 'Record microphone'
+                }
+                disabled={working || mic.phase === 'decoding'}
+                className="cd-record"
+                pressed={mic.phase === 'recording'}
+                onPress={() => {
+                  stop();
+                  void mic.toggle();
+                }}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  {mic.phase === 'recording' ? (
+                    <rect x="4" y="4" width="12" height="12" />
+                  ) : (
+                    <circle cx="10" cy="10" r="7" />
+                  )}
+                </svg>
+                {mic.phase === 'recording' ? mic.elapsed + 's' : mic.phase === 'asking' ? 'Cancel' : null}
+              </Button>
               <Button label="Loop" pressed={loop} onPress={() => setLoop(!loop)}>
                 <svg viewBox="0 0 20 20">
                   <path
@@ -296,14 +372,36 @@ export function Cadence({
                 <small>Bar · Beat</small>
               </span>
               <span>
-                {projectBpm}
+                <input
+                  type="number"
+                  key={projectBpm}
+                  aria-label="Project tempo"
+                  disabled={busy}
+                  min={40}
+                  max={240}
+                  defaultValue={projectBpm}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                  }}
+                  onBlur={(e) => {
+                    tempo(e.currentTarget.valueAsNumber);
+                    e.currentTarget.value = String(projectBpm);
+                  }}
+                />
                 <small>BPM</small>
               </span>
               <span>
                 4/4<small>Meter</small>
               </span>
             </div>
-            <Button label="Mixer" pressed={mixer} onPress={() => setMixer(!mixer)}>
+            <Button
+              label="Mixer"
+              pressed={mixer && !(current.notes && roll)}
+              onPress={() => {
+                setMixer(current.notes && roll ? true : !mixer);
+                showRoll(false);
+              }}
+            >
               <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" fill="none">
                 <path d="M4 2v5m0 4v7m6-16v10m0 4v2m6-16v3m0 4v9M2 7h4v4H2zm6 5h4v4H8zm6-7h4v4h-4z" />
               </svg>
@@ -317,6 +415,26 @@ export function Cadence({
               onPress={() => input.current?.click()}
             >
               Audio / MIDI
+            </Button>
+            <Button
+              icon="plus"
+              label="New MIDI track"
+              disabled={busy}
+              onPress={() => {
+                const notes = [{ pitch: 60, start: 0, end: 1, velocity: 90 }];
+                replace([
+                  ...tracks,
+                  {
+                    ...track('Synth ' + (tracks.length + 1), renderNotes(notes, projectBpm), tracks.length),
+                    notes,
+                    bpm: projectBpm,
+                  },
+                ]);
+                select(tracks.length);
+                showRoll(true);
+              }}
+            >
+              Synth
             </Button>
             <input
               type="file"
@@ -383,6 +501,7 @@ export function Cadence({
                       label={'Mute ' + t.name}
                       className="cd-m"
                       pressed={t.mute}
+                      disabled={busy}
                       onPress={() => change(i, { mute: !t.mute })}
                     >
                       M
@@ -391,6 +510,7 @@ export function Cadence({
                       label={'Solo ' + t.name}
                       className="cd-s"
                       pressed={t.solo}
+                      disabled={busy}
                       onPress={() => change(i, { solo: !t.solo })}
                     >
                       S
@@ -421,6 +541,11 @@ export function Cadence({
           </div>
           <div className="nf-tools cd-edit">
             <strong style={{ color: current.color }}>{current.name}</strong>
+            {current.notes && (
+              <Button label="Piano roll" disabled={busy} pressed={roll} onPress={() => showRoll(!roll)}>
+                Piano roll
+              </Button>
+            )}
             <div className="nf-group">
               <Button
                 icon="minus"
@@ -461,21 +586,40 @@ export function Cadence({
               Remove
             </Button>
           </div>
-          {mixer && (
-            <div className="cd-mix">
-              {tracks.map((t, i) => (
-                <div
-                  key={i}
-                  style={{ '--hue': t.color } as React.CSSProperties}
-                  data-selected={selected === i}
-                  onFocus={() => select(i)}
-                >
-                  <b>{t.name}</b>
-                  {fader(t, i, 'pan')}
-                  {fader(t, i, 'level')}
-                </div>
-              ))}
-            </div>
+          {current.notes && roll && !busy ? (
+            <PianoRoll
+              key={selected}
+              notes={current.notes}
+              close={() => showRoll(false)}
+              save={(notes) => {
+                try {
+                  const audio = renderNotes(notes, projectBpm);
+                  stop();
+                  setPos(0);
+                  change(selected, { notes, audio });
+                  setError('');
+                } catch {
+                  setError('Cannot render notes beyond the five-minute or polyphony limit.');
+                }
+              }}
+            />
+          ) : (
+            mixer && (
+              <div className="cd-mix">
+                {tracks.map((t, i) => (
+                  <div
+                    key={i}
+                    style={{ '--hue': t.color } as React.CSSProperties}
+                    data-selected={selected === i}
+                    onFocus={() => select(i)}
+                  >
+                    <b>{t.name}</b>
+                    {fader(t, i, 'pan')}
+                    {fader(t, i, 'level')}
+                  </div>
+                ))}
+              </div>
+            )
           )}
         </>
       )}

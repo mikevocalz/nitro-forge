@@ -49,3 +49,9 @@ test('Reject malformed or unsupported MIDI', () => {
     assert.throws(() => midiNotes(bad, 104), MidiError);
   }
 });
+
+import { pianoNotes } from './cadence-midi.web.ts';
+test('Piano roll follows project tempo and retains tempo-map proportions', () => {
+  for (const bpm of [40, 104, 170, 240]) assert.equal(pianoNotes(file(note), bpm)[0].end, 1);
+  assert.equal(pianoNotes(file([48, 255, 81, 3, 7, 161, 32], note), 60)[0].end, 0.75);
+});

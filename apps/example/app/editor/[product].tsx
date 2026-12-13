@@ -13,6 +13,7 @@ import { PersonaDock, usePersonaPlacement, usePersonaSession } from '../../src/p
 import { playTurretHaptic } from '../../src/persona/turret-haptics-driver';
 import { useQuillFiles } from '../../src/use-quill-files';
 import { OfficeBrowser } from '../../src/office-browser';
+import { NativeProductionEditor } from '../../src/native/production-editor';
 import { openWebQuill } from '../../src/wordcraft-web-location';
 import { brand, surfaces, wordCraftBundled } from '../../src/brand';
 
@@ -24,6 +25,7 @@ export default function EditorScreen() {
   // studio retain its unmounted hook and cannot dispatch to the next engine.
   if (Platform.OS === 'web' && (studioId === 'pitch' || studioId === 'tally' || studioId === 'prism' || (mode !== 'nfd' && (studioId === 'folio' || studioId === 'cadence' || studioId === 'splice')))) return <OfficeBrowser key={studioId} studio={studioId} />;
   if (Platform.OS === 'web' && studioId === 'quill') return <OpenWebQuill />;
+  if ((Platform.OS === 'ios' || Platform.OS === 'android') && (studioId === 'cadence' || studioId === 'splice' || studioId === 'folio')) return <NativeProductionEditor key={studioId} studio={studioId} />;
   if (studioId === 'quill' && wordCraftBundled && mode !== 'manuscript') return <Redirect href="/wordcraft" />;
   return <StudioEditor key={studioId} studioId={studioId} />;
 }

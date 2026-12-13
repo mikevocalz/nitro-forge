@@ -1,5 +1,6 @@
 import { landscape } from './splice-monitor.web';
-import { length, type Shot } from './splice-project';
+import { decodeTrack, soundtrackPlayer } from './splice-audio.web';
+import { length, type Shot, type Soundtrack } from './splice-project';
 
 // A real-time web export. No network, temporary files or background service.
 export function movieFormat() {
@@ -45,7 +46,12 @@ export function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
-export async function movie(shots: Shot[], controller: AbortController, progress: (n: number) => void) {
+export async function movie(
+  shots: Shot[],
+  controller: AbortController,
+  progress: (n: number) => void,
+  soundtrack: Soundtrack | null,
+) {
   const { signal } = controller;
   const mimeType = movieFormat();
   if (!mimeType)
@@ -74,7 +80,7 @@ export async function movie(shots: Shot[], controller: AbortController, progress
   try {
     const total = shots.reduce((n, s) => n + length(s), 0);
     const media = shots.some((s) => typeof s.source !== 'number');
-    if (media) {
+    if (media || soundtrack) {
       audio = new AudioContext();
       await Promise.race([audio.resume(), abort]);
     }
@@ -107,6 +113,15 @@ export async function movie(shots: Shot[], controller: AbortController, progress
       ),
       abort,
     ]);
+    const music = soundtrack
+      ? soundtrackPlayer(
+          audio!,
+          mix!,
+          soundtrack,
+          await Promise.race([decodeTrack(soundtrack.source), abort]),
+          total,
+        )
+      : null;
     const writer = (recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 }));
     const chunks: Blob[] = [];
     const done = new Promise<void>((resolve) => {
@@ -131,6 +146,7 @@ export async function movie(shots: Shot[], controller: AbortController, progress
             try {
               if (v?.error) throw new Error('Playback failed for ' + s.name);
               const t = v ? v.currentTime : s.start + (performance.now() - start) / 1000;
+              music?.sync(offset + t - s.start);
               paint(c, s, t, v);
               progress(Math.min(99, Math.floor((100 * (offset + t - s.start)) / total)));
               if (t >= s.end || v?.ended) {
@@ -146,6 +162,7 @@ export async function movie(shots: Shot[], controller: AbortController, progress
       ]);
       offset += length(s);
     }
+    music?.stop();
     writer.stop();
     await Promise.race([done, abort]);
     if (!chunks.length) throw new Error('No frames were recorded. Try a longer sequence.');

@@ -2,6 +2,13 @@ export const spliceCss = `
 .sp { color:#f6f7fc }
 .sp-progress {background:#103452;padding:5px 15px;display:flex;align-items:center;justify-content:space-between}
 .sp .sp-play:hover,.sp .sp-add:hover{background:#a2dbff}
+.sp-lane {margin-top:3px}
+.sp .sp-lane .qf-btn {position:relative;width:100%;min-width:0;overflow:hidden;justify-content:flex-start;height:34px;background:#185547;color:white;min-height:0;padding:0}
+.sp .sp-lane .qf-btn:hover{background:#276252}
+.sp .sp-lane .qf-btn svg {position:absolute;inset:0;width:100%;height:100%;color:#5de5b5}
+.sp-lane span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0b2d28cf;padding:2px 7px;font-size:11px}
+.sp .sp-mix h3{margin-top:10px}
+.sp .sp-mix .nf-group{margin-bottom:16px}
 .sp strong { font-size:16px; letter-spacing:-.4px }
 .sp small { color:var(--nf-muted); font-size:12px; }
 .sp .qf-btn { height:34px; min-width:34px; padding:0 9px }

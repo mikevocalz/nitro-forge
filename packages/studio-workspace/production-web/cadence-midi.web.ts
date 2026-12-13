@@ -2,7 +2,7 @@
 // controllers are intentionally outside this note-only import.
 export class MidiError extends Error {}
 type Event = { tick: number; tempo: number } | { tick: number; key: number; velocity: number };
-type Note = { start: number; end: number; pitch: number; velocity: number };
+export type Note = { start: number; end: number; pitch: number; velocity: number };
 
 export function midiNotes(bytes: Uint8Array, projectBpm: number): Note[] {
   if (bytes.length > 4 * 1024 * 1024) throw new MidiError('Choose a MIDI file up to 4 MB.');
@@ -114,11 +114,25 @@ export function midiNotes(bytes: Uint8Array, projectBpm: number): Note[] {
   return notes;
 }
 
+// Piano roll coordinates are beats so changing BPM never changes pitch.
+export function pianoNotes(bytes: Uint8Array, bpm: number) {
+  const grid = (time:number) => Math.round(time*bpm/60*1e9)/1e9;
+  return midiNotes(bytes, bpm).map((n) => ({ ...n, start: grid(n.start), end: grid(n.end) }));
+}
+
 export function renderMidi(bytes: Uint8Array, bpm: number) {
-  const notes = midiNotes(bytes, bpm);
+  return renderNotes(pianoNotes(bytes, bpm), bpm);
+}
+
+export function renderNotes(grid: Note[], bpm: number) {
+  const notes = grid.map((n) => ({ ...n, start: (n.start * 60) / bpm, end: (n.end * 60) / bpm }));
+  const end = notes.reduce((v, n) => Math.max(v, n.end), 0);
+  if (end > 300 || notes.reduce((sum, n) => sum + n.end - n.start, 0) > 2400)
+    throw new MidiError('These notes exceed the five-minute or polyphony limit at this tempo.');
+
   const rate = 44100;
   const audio = new AudioBuffer({
-    length: Math.ceil(notes[notes.length - 1]!.end * rate),
+    length: Math.max(1, Math.ceil(end * rate)),
     sampleRate: rate,
     numberOfChannels: 1,
   });

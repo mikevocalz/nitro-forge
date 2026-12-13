@@ -22,6 +22,9 @@ export async function verifyProduction(browser, base) {
       if (id === 'folio') {
         await click('Next page');
         assert.equal(await page.getByLabel('Page number').inputValue(), '2');
+        await click('Move page earlier');
+        assert.equal(await page.getByLabel('Page number').inputValue(), '1');
+        await click('Undo');
         await click('Rotate page clockwise');
         await click('Undo');
         await click('Redo');
@@ -34,6 +37,12 @@ export async function verifyProduction(browser, base) {
         await page.waitForFunction(() => Number(document.querySelector('[aria-label="Playhead"]')?.value) > .2);
         await click('Pause');
         if (id === 'cadence') {
+          const tempo = page.getByLabel('Project tempo');
+          await tempo.fill('132');
+          await tempo.press('Enter');
+          await click('New MIDI track');
+          await page.locator('.cd-roll').waitFor();
+          await click('Piano roll');
           await click('Mute Low kick');
           await click('Duplicate track');
           await click('Undo');
@@ -41,6 +50,7 @@ export async function verifyProduction(browser, base) {
           await download('Export WAV', 'RIFF');
           await page.reload();
           await button('Mute Low kick').waitFor();
+          assert.equal(await tempo.inputValue(), '132');
           assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'true');
         } else {
           // Start from a known interior frame, independent of playback speed.
@@ -51,6 +61,25 @@ export async function verifyProduction(browser, base) {
           await click('Undo');
           assert.equal(await button('Go to shot 4').count(), 0);
           await download('Save frame as PNG', '\x89PNG');
+          // Import a second of silent PCM and verify that the lane participates in undo.
+          const buffer = Buffer.alloc(16044);
+          buffer.write('RIFF');
+          buffer.writeUInt32LE(buffer.length - 8, 4);
+          buffer.write('WAVEfmt ', 8);
+          buffer.writeUInt32LE(16, 16);
+          buffer.writeUInt16LE(1, 20);
+          buffer.writeUInt16LE(1, 22);
+          buffer.writeUInt32LE(8000, 24);
+          buffer.writeUInt32LE(16000, 28);
+          buffer.writeUInt16LE(2, 32);
+          buffer.writeUInt16LE(16, 34);
+          buffer.write('data', 36);
+          buffer.writeUInt32LE(16000, 40);
+          const [chooser] = await Promise.all([page.waitForEvent('filechooser'), click('Soundtrack')]);
+          await chooser.setFiles({ name: 'soundtrack.wav', mimeType: 'audio/wav', buffer });
+          await click('Mute soundtrack');
+          await click('Undo');
+          assert.equal(await button('Mute soundtrack').getAttribute('aria-pressed'), 'false');
         }
       }
       await page.setViewportSize({ width: 390, height: 844 });

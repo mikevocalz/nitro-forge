@@ -8,6 +8,7 @@
  *   node tooling/upstream/watch.mjs --write   # update observed pins only
  */
 import { collect, digest, validateRoutes } from "./queue.mjs";
+import { studioReview } from "./studio-review.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname, join } from "node:path";
@@ -139,7 +140,9 @@ async function main() {
   // outage reviewers can inspect all successfully fetched records.
   if (process.env.FORGE_REVIEW_DIR) {
     const dest = resolve(process.env.FORGE_REVIEW_DIR);
+    const worklist = studioReview(queues);
     await mkdir(dest, { recursive: true });
+    await writeFile(join(dest, "studio-review.json"), JSON.stringify({ failures, worklist }, null, 2) + "\n");
     await writeFile(join(dest, "review-queue.md"), summary);
     // One small inbox across every source. Keep unclassified commits and failures
     // visible and preserve the full per-source review backlog separately.

@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
-import { length, locate, openDraft, sample, shot, storeDraft, type Shot } from './splice-project';
+import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
+import {
+  type Project,
+  type Soundtrack,
+  length,
+  locate,
+  openDraft,
+  sample,
+  shot,
+  storeDraft,
+  type Shot,
+} from './splice-project';
 import { Monitor } from './splice-monitor.web';
 import { movie, paint, download } from './splice-export.web';
 import { spliceCss } from './splice-style.web';
@@ -74,6 +85,9 @@ export function Splice({
   exitLabel: string;
 }) {
   const [shots, setShots] = useState(sample);
+  const [soundtrack, setTrack] = useState<Soundtrack | null>(null);
+  const [mixing, setMixing] = useState(false);
+  const musicPicker = useRef<HTMLInputElement>(null);
   const [time, setTime] = useState(0);
   const [playing, play] = useState(false);
   useEffect(() => {
@@ -113,7 +127,7 @@ export function Splice({
     setBusy(true);
     setError('');
     try {
-      await movie(shots, controller, setProgress);
+      await movie(shots, controller, setProgress, soundtrack);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError'))
         setError(err instanceof Error ? err.message : 'Could not export this movie.');
@@ -124,9 +138,41 @@ export function Splice({
     }
   }
   const picker = useRef<HTMLInputElement>(null);
-  const undo = useRef<Shot[][]>([]),
-    redo = useRef<Shot[][]>([]);
+  const undo = useRef<Project[]>([]),
+    redo = useRef<Project[]>([]);
   const total = shots.reduce((n, s) => n + length(s), 0);
+  const buffer = useSoundtrack(soundtrack, time, total, playing && active, setError);
+  function openMixer() {
+    setMixing(true);
+    setPanel(window.innerWidth > 860 ? 'both' : 'edit');
+  }
+  function editTrack(next: Soundtrack | null) {
+    if (!next) setMixing(false);
+    change(shots, time, true, next);
+  }
+  async function addAudio(file: File) {
+    play(false);
+    setBusy(true);
+    setError('');
+    try {
+      const { duration } = await decodeTrack(file);
+      editTrack({
+        source: file,
+        duration,
+        start: 0,
+        end: duration,
+        gain: 0.8,
+        offset: 0,
+        mute: false,
+        fade: 0,
+      });
+      openMixer();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not import soundtrack.');
+    } finally {
+      setBusy(false);
+    }
+  }
   const hit = locate(shots, time);
   const item = hit?.item;
   const index = hit?.index ?? 0;
@@ -139,11 +185,12 @@ export function Splice({
     setTime(Math.max(0, Math.min(t, total)));
     sync((x) => x + 1);
   };
-  function change(list: Shot[], at = time, record = true) {
+  function change(list: Shot[], at = time, record = true, next = soundtrack) {
     if (record) {
-      undo.current = [...undo.current.slice(-19), shots];
+      undo.current = [...undo.current.slice(-19), { shots, soundtrack }];
       redo.current = [];
     }
+    setTrack(next);
     setShots(list);
     seek(
       Math.min(
@@ -163,8 +210,8 @@ export function Splice({
   function history(back: boolean) {
     const list = (back ? undo : redo).current.pop();
     if (list) {
-      (back ? redo : undo).current.push(shots);
-      change(list, time, false);
+      (back ? redo : undo).current.push({ shots, soundtrack });
+      change(list.shots, time, false, list.soundtrack);
     }
   }
   function move(delta: number) {
@@ -186,7 +233,13 @@ export function Splice({
         db.current = connection;
         const saved = await storeDraft(connection);
         if (live) {
-          if (saved) setShots(saved);
+          if (saved) {
+            if (Array.isArray(saved)) setShots(saved);
+            else {
+              setShots(saved.shots);
+              setTrack(saved.soundtrack);
+            }
+          }
           setStatus(saved ? 'Saved locally' : 'Demo reel');
         }
       })
@@ -207,10 +260,10 @@ export function Splice({
     };
   }, []);
   useEffect(() => {
-    if (!ready || !db.current || (shots === sample && !redo.current.length)) return;
+    if (!ready || !db.current || (shots === sample && !soundtrack && !redo.current.length)) return;
     let live = true;
     setStatus('Saving…');
-    storeDraft(db.current, shots)
+    storeDraft(db.current, { shots, soundtrack })
       .then(() => {
         if (live) setStatus('Saved locally');
       })
@@ -220,7 +273,7 @@ export function Splice({
     return () => {
       live = false;
     };
-  }, [shots, ready]);
+  }, [shots, soundtrack, ready]);
   useEffect(() => {
     if (!busy && status !== 'Saving…' && status !== 'Save failed' && status !== 'Session only') return;
     const guard = (e: BeforeUnloadEvent) => {
@@ -457,6 +510,34 @@ export function Splice({
             }
           />
         </div>
+        <input
+          type="file"
+          hidden
+          accept="audio/*"
+          ref={musicPicker}
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            if (file) void addAudio(file);
+            e.currentTarget.value = '';
+          }}
+        />
+        <Button
+          label="Soundtrack"
+          disabled={!ready || busy}
+          pressed={!!(mixing && soundtrack && showEdit)}
+          onPress={() =>
+            soundtrack
+              ? mixing && showEdit
+                ? setMixing(false)
+                : openMixer()
+              : musicPicker.current?.click()
+          }
+        >
+          <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} fill="none">
+            <path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4" />
+          </svg>
+          <span className="sp-wide">Soundtrack</span>
+        </Button>
         <Button
           label="Inspector"
           icon="inspector"
@@ -540,66 +621,82 @@ export function Splice({
         </div>
         {showEdit && (
           <aside className="nf-panel sp-inspect">
-            <h3>{item?.name ?? 'No shot selected'}</h3>
-            {item && (
-              <fieldset disabled={busy || !ready}>
-                <label>
-                  Title
-                  <input
-                    type="text"
-                    value={item.title}
-                    maxLength={19}
-                    onChange={(e) => patch({ title: e.currentTarget.value })}
-                  />
-                </label>
-                {(
-                  [
-                    ['start', 'In', 0, item.end - 0.05],
-                    ['end', 'Out', item.start + 0.05, item.duration],
-                    ['exposure', 'Brightness', 0, 2],
-                    ['saturation', 'Saturation', 0, 2],
-                    ['gain', 'Volume', 0, 1],
-                  ] as const
-                ).map(([key, name, min, max]) =>
-                  key === 'gain' && typeof item.source === 'number' ? null : (
-                    <label key={key}>
-                      {name}
-                      <output>
-                        {key === 'start' || key === 'end'
-                          ? clock(item[key])
-                          : Math.round(item[key] * 100) + '%'}
-                      </output>
+            {mixing && soundtrack ? (
+              <fieldset disabled={busy || !ready} className="sp-mix">
+                <Button label="Back to shot" icon="chevronLeft" onPress={() => setMixing(false)}>
+                  Shot inspector
+                </Button>
+                <Mix
+                  track={soundtrack}
+                  total={total}
+                  edit={editTrack}
+                  replace={() => musicPicker.current?.click()}
+                />
+              </fieldset>
+            ) : (
+              <>
+                <h3>{item?.name ?? 'No shot selected'}</h3>
+                {item && (
+                  <fieldset disabled={busy || !ready}>
+                    <label>
+                      Title
                       <input
-                        type="range"
-                        aria-label={name}
-                        min={min}
-                        max={max}
-                        step=".01"
-                        value={item[key]}
-                        onChange={(e) => patch({ [key]: Number(e.currentTarget.value) })}
+                        type="text"
+                        value={item.title}
+                        maxLength={19}
+                        onChange={(e) => patch({ title: e.currentTarget.value })}
                       />
                     </label>
-                  ),
+                    {(
+                      [
+                        ['start', 'In', 0, item.end - 0.05],
+                        ['end', 'Out', item.start + 0.05, item.duration],
+                        ['exposure', 'Brightness', 0, 2],
+                        ['saturation', 'Saturation', 0, 2],
+                        ['gain', 'Volume', 0, 1],
+                      ] as const
+                    ).map(([key, name, min, max]) =>
+                      key === 'gain' && typeof item.source === 'number' ? null : (
+                        <label key={key}>
+                          {name}
+                          <output>
+                            {key === 'start' || key === 'end'
+                              ? clock(item[key])
+                              : Math.round(item[key] * 100) + '%'}
+                          </output>
+                          <input
+                            type="range"
+                            aria-label={name}
+                            min={min}
+                            max={max}
+                            step=".01"
+                            value={item[key]}
+                            onChange={(e) => patch({ [key]: Number(e.currentTarget.value) })}
+                          />
+                        </label>
+                      ),
+                    )}
+                    <div className="nf-group">
+                      <Button
+                        label="Move earlier"
+                        disabled={!index}
+                        icon="chevronLeft"
+                        onPress={() => move(-1)}
+                      >
+                        Earlier
+                      </Button>
+                      <Button
+                        label="Move later"
+                        disabled={index === shots.length - 1}
+                        icon="chevronRight"
+                        onPress={() => move(1)}
+                      >
+                        Later
+                      </Button>
+                    </div>
+                  </fieldset>
                 )}
-                <div className="nf-group">
-                  <Button
-                    label="Move earlier"
-                    disabled={!index}
-                    icon="chevronLeft"
-                    onPress={() => move(-1)}
-                  >
-                    Earlier
-                  </Button>
-                  <Button
-                    label="Move later"
-                    disabled={index === shots.length - 1}
-                    icon="chevronRight"
-                    onPress={() => move(1)}
-                  >
-                    Later
-                  </Button>
-                </div>
-              </fieldset>
+              </>
             )}
           </aside>
         )}
@@ -658,6 +755,7 @@ export function Splice({
               </div>
             ))}
         </div>
+        {soundtrack && <Lane track={soundtrack} total={total} buffer={buffer} open={openMixer} />}
         <i style={{ left: (total ? (time / total) * 100 : 0) + '%' }} />
       </section>
     </div>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import type { Mark, Edit, Point } from './folio-document.web';
+import type { Mark, Edit, Point, Label } from './folio-document.web';
 
-export type Tool = 'Read' | Mark['kind'];
+export type Tool = 'Read' | Mark['kind'] | Label['kind'];
 type PageProps = {
   pdf: PDFDocumentProxy;
   page: number;
@@ -11,10 +11,12 @@ type PageProps = {
   tool?: Tool;
   color?: string;
   width?: number;
+  text?: string;
+  angle?: number;
   onMark?(edit: Edit): void;
 };
 
-export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a', width = 3, onMark }: PageProps) {
+export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a', width = 3, text = '', angle = 0, onMark }: PageProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [sheet, setSheet] = useState<PDFPageProxy>();
@@ -67,6 +69,18 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
       style={{ touchAction: tool === 'Read' ? 'auto' : 'none', cursor: tool === 'Read' ? 'inherit' : 'crosshair' }}
       onPointerDown={e => {
         if (tool === 'Read' || !e.isPrimary || e.button !== 0) return;
+        if (tool === 'Text' || tool === 'Watermark') {
+          if (!text.trim() || !sheet) return;
+          const location = point(e);
+          if (tool === 'Watermark') {
+            const [x, y] = view.convertToPdfPoint(view.width / 2, view.height / 2);
+            location.x = x!;
+            location.y = y!;
+          }
+          onMark?.({ ...location, kind: tool, page, size: width, text: text.trim(), color,
+            angle: sheet.rotate + turn + (tool === 'Watermark' ? angle : 0) });
+          return;
+        }
         e.currentTarget.setPointerCapture(e.pointerId);
         setDraft({ kind: tool, color, width, points: [point(e)] });
       }}
@@ -82,7 +96,11 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
       }}
       onPointerCancel={() => setDraft(undefined)}>
       <g transform={'matrix(' + view.transform.join(' ') + ')'}>
-        {[...marks, draft].map((mark, i) => mark && mark.kind !== 'Rotate' &&
+        {[...marks, draft].map((mark, i) => !mark || mark.kind === 'Rotate' || mark.kind === 'Move' ? null :
+          'text' in mark ? <text key={i} fontFamily="Helvetica, Arial, sans-serif" fontSize={mark.size} fill={mark.color}
+            textAnchor={mark.kind === 'Watermark' ? 'middle' : 'start'}
+            opacity={mark.kind === 'Watermark' ? 0.32 : 1}
+            transform={`translate(${mark.x} ${mark.y}) rotate(${mark.angle}) scale(1 -1)`}>{mark.text}</text> :
           <polyline key={i} stroke={mark.color} strokeWidth={mark.width} strokeLinecap="round" fill="none"
             opacity={mark.kind === 'Ink' ? 1 : 0.38} points={mark.points.map(p => p.x + ',' + p.y).join(' ')} />)}
       </g>
