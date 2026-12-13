@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  assertCoherentNitroV1, newestV1Release,
+  assertCoherentNitroV1, newestV1Release, localManifests, NITRO_V1_NAMES,
 } from "./nitro-v1-latest.mjs";
 
 const v115 = "1.0.0-alpha.nightly.115.gcdaf72e60229";
@@ -44,5 +44,27 @@ test("rejects range specifiers that would float to another v1 nightly", () => {
   for (const spec of ["^"+v120, "~"+v120, ">="+v120, "npm:react-native-nitro-modules@^"+v120]) {
     const pkgs=[{path:"packages/native/package.json",pkg:{dependencies:{"react-native-nitro-modules":spec}}}];
     assert.throws(()=>assertCoherentNitroV1(pkgs,v120),/must match/, spec);
+  }
+});
+
+test("accepts post-alpha nightlies and checks both standalone workspaces", async () => {
+  const v141 = "1.0.0-nightly.141.gd8c0fd3b1c0d";
+  const manifests = await localManifests();
+  for (const [path, section, name] of [
+    ["examples/native-cadence/package.json", "dependencies", "react-native-nitro-modules"],
+    ["native/persona/nitro/package.json", "devDependencies", "nitrogen"],
+  ]) {
+    const manifest = manifests.find(item => item.path === path);
+    assert.ok(manifest, path);
+    for (const deps of [manifest.pkg[section], manifest.pkg.peerDependencies]) {
+      for (const key of Object.keys(deps ?? {})) {
+        if (NITRO_V1_NAMES.includes(key)) deps[key] = v141;
+      }
+    }
+    assert.doesNotThrow(() => assertCoherentNitroV1([manifest], v141));
+    for (const version of [v120, "0.37.2", "latest", "nightly", "^1", undefined]) {
+      manifest.pkg[section][name] = version;
+      assert.throws(() => assertCoherentNitroV1([manifest], v141), /must match/);
+    }
   }
 });

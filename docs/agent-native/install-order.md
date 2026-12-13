@@ -27,7 +27,7 @@ Registry mechanics (decision 28, corrected by decision 45): the built `r/*.json`
 - Node >=24.3.0 and pnpm 12.18.0 come from the root `package.json` (`engines`, `packageManager`). CI runs `corepack enable && pnpm install --frozen-lockfile --ignore-scripts` on Node 24 (`.github/workflows/ignition-v1-integration.yml`).
 - Rust: `cargo` is required for every native archive. The Apple script builds three targets (`aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios`); install them with `rustup target add` (the script does not install them).
 - Android: `ANDROID_NDK_HOME` must point at the NDK the Expo app uses, and `cargo-ndk` must be installed.
-- The workspace pins one Nitro runtime for the whole graph: `react-native-nitro-modules` and `nitro-core` at `1.0.0-alpha.nightly.136.gdb81de61bd32` (`pnpm-workspace.yaml` overrides). Metro is pinned at 0.87.2 and ten dependencies carry pnpm patches (`patches/`). A consumer outside the monorepo needs the same pins. UNVERIFIED: whether a clean consumer app builds without the patches.
+- The workspace pins one Nitro runtime for the whole graph: `react-native-nitro-modules` and `nitro-core` at `1.0.0-nightly.141.gd8c0fd3b1c0d` (`pnpm-workspace.yaml` overrides). Metro is pinned at 0.87.2 and ten dependencies carry pnpm patches (`patches/`). A consumer outside the monorepo needs the same pins. UNVERIFIED: whether a clean consumer app builds without the patches.
 
 ### Step 1. `@nitro-forge/ignition` (host, native module, Nitrogen output)
 

@@ -120,19 +120,19 @@
     "test:plugin": "node --test plugin/withForge.node.cjs"
   },
   "devDependencies": {
-    "react-native-nitro-modules": "1.0.0-alpha.nightly.138.g43e09c161101",
+    "react-native-nitro-modules": "1.0.0-nightly.141.gd8c0fd3b1c0d",
     "typescript": "7.0.2",
     "vitest": "5.1.0",
-    "nitrogen": "1.0.0-alpha.nightly.138.g43e09c161101",
-    "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101",
+    "nitrogen": "1.0.0-nightly.141.gd8c0fd3b1c0d",
+    "nitro-core": "1.0.0-nightly.141.gd8c0fd3b1c0d",
     "@nitro-forge/editor-controls": "workspace:*"
   },
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
   "peerDependencies": {
-    "react-native-nitro-modules": "1.0.0-alpha.nightly.138.g43e09c161101",
-    "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101"
+    "react-native-nitro-modules": "1.0.0-nightly.141.gd8c0fd3b1c0d",
+    "nitro-core": "1.0.0-nightly.141.gd8c0fd3b1c0d"
   },
   "swiftpmConfig": {
     "name": "NitroForgeV1",

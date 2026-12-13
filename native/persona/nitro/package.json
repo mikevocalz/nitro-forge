@@ -15,9 +15,9 @@
     "codegen": "nitrogen"
   },
   "peerDependencies": {
-    "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101"
+    "nitro-core": "1.0.0-nightly.141.gd8c0fd3b1c0d"
   },
   "devDependencies": {
-    "nitrogen": "1.0.0-alpha.nightly.138.g43e09c161101"
+    "nitrogen": "1.0.0-nightly.141.gd8c0fd3b1c0d"
   }
 }
