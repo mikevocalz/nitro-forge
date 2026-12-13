@@ -22,6 +22,8 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
       if (id === 'folio') {
         await click('Next page');
         assert.equal(await page.getByLabel('Page number').inputValue(), '2');
+        await page.getByRole('radio', { name: 'Ink', exact: true }).click();
+        await page.getByRole('radio', { name: 'Read', exact: true }).click();
         await click('Move page earlier');
         assert.equal(await page.getByLabel('Page number').inputValue(), '1');
         await click('Undo');

@@ -1,4 +1,6 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioClipWaveform';
+import { decodedPeaks } from './cadence-peaks.web';
+import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { useRecording } from './cadence-record.web';
 import { PianoRoll } from './cadence-roll.web';
@@ -15,21 +17,35 @@ import {
 } from './cadence-audio.web';
 import { cadenceCss } from './cadence-style.web';
 
-const Wave = memo(function Wave({ audio }: { audio: AudioBuffer }) {
-  const samples = audio.getChannelData(0);
-  const n = Math.min(2048, Math.max(64, Math.floor(audio.duration * 56)));
-  const step = Math.max(1, Math.floor(samples.length / n));
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    let peak = 0;
-    for (let j = i * step; j < (i + 1) * step; j++) peak = Math.max(peak, Math.abs(samples[j] ?? 0));
-    const amp = Math.min(25, Math.ceil(Math.sqrt(peak) * 36));
-    d += 'M' + i + ' ' + (25 - amp) + 'v' + 2 * amp;
-  }
+const wholeClip = { start: 0, end: 1 };
+const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
+  const sourceId = useId();
+  const frame = useRef<HTMLDivElement>(null);
+  const [size, measure] = useState({ height: 44, columns: 96 });
+  const loadPeaks = useMemo(() => decodedPeaks(audio), [audio]);
+  useLayoutEffect(() => {
+    const host = frame.current;
+    if (!host || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const height = Math.min(8192, Math.max(44, Math.floor(entry.contentRect.height)));
+      const columns = Math.min(128, Math.max(1, Math.floor(entry.contentRect.width / 2)));
+      measure((old) => (old.height === height && old.columns === columns ? old : { height, columns }));
+    });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <svg viewBox={'0 0 ' + n + ' 50'} preserveAspectRatio="none" aria-hidden="true">
-      <path d={d} stroke="currentColor" strokeWidth=".82" />
-    </svg>
+    <div className="cd-peaks" ref={frame}>
+      <AudioClipWaveform
+        unstyled
+        sourceId={sourceId}
+        sourceRevision={0}
+        loadPeaks={loadPeaks}
+        range={wholeClip}
+        {...size}
+      />
+    </div>
   );
 });
 
@@ -62,7 +78,9 @@ export function Cadence({
   const projectBpm = tracks[0]?.bpm ?? defaultTempo;
   const beat = 60 / projectBpm;
   const latest = useRef(tracks);
-  latest.current = tracks;
+  useLayoutEffect(() => {
+    latest.current = tracks;
+  }, [tracks]);
   const mic = useRecording(
     active,
     async (blob) => {
@@ -210,7 +228,10 @@ export function Cadence({
   }, [playing, duration, tracks, loop]);
 
   function edit(list: Track[], remember = true) {
-    if (remember) setHistory((h) => [{ tracks, selected }, ...h].slice(0, 12));
+    if (remember) {
+      const before = latest.current;
+      setHistory((h) => [{ tracks: before, selected }, ...h].slice(0, 12));
+    }
     run.current?.update(list);
     setTracks(list);
   }
@@ -228,6 +249,7 @@ export function Cadence({
     if (undo) setHistory(history.slice(1));
   }
   async function add(file: File) {
+    if (busy) return;
     setError('');
     setBusy(true);
     try {
@@ -241,14 +263,14 @@ export function Cadence({
       const list = [
         ...latest.current,
         {
-          ...track(midi ? file.name + ' · MIDI notes' : file.name, buffer, tracks.length),
+          ...track(midi ? file.name + ' · MIDI notes' : file.name, buffer, latest.current.length),
           bpm: projectBpm,
           ...(notes ? { notes } : {}),
         },
       ];
       showRoll(!!notes);
       replace(list);
-      select(tracks.length);
+      select(list.length - 1);
     } catch (cause) {
       setError(
         cause instanceof MidiError
@@ -438,6 +460,7 @@ export function Cadence({
             </Button>
             <input
               type="file"
+              disabled={busy}
               hidden
               accept="audio/*,.mid,.midi"
               ref={input}
@@ -528,7 +551,7 @@ export function Cadence({
                       }}
                     >
                       <b>{t.name}</b>
-                      <Wave audio={t.audio} />
+                      <ClipPeaks audio={t.audio} />
                     </button>
                   </div>
                 </div>

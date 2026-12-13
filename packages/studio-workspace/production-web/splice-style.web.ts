@@ -2,10 +2,11 @@ export const spliceCss = `
 .sp { color:#f6f7fc }
 .sp-progress {background:#103452;padding:5px 15px;display:flex;align-items:center;justify-content:space-between}
 .sp .sp-play:hover,.sp .sp-add:hover{background:#a2dbff}
-.sp-lane {margin-top:3px}
-.sp .sp-lane .qf-btn {position:relative;width:100%;min-width:0;overflow:hidden;justify-content:flex-start;height:34px;background:#185547;color:white;min-height:0;padding:0}
-.sp .sp-lane .qf-btn:hover{background:#276252}
-.sp .sp-lane .qf-btn svg {position:absolute;inset:0;width:100%;height:100%;color:#5de5b5}
+.sp-lane {position:relative;margin-top:3px;background:#185547;border-radius:4px;overflow:hidden;height:44px}
+.sp .sp-lane .sp-edit-track {position:absolute;inset:0;width:100%;min-width:0;overflow:hidden;justify-content:flex-start;height:44px;background:transparent;color:white;min-height:0;padding:0}
+.sp .sp-lane .sp-edit-track:hover{background:#ffffff16}
+.sp .sp-lane [aria-label="Audio waveform"] {display:flex;flex-direction:row;width:100%}
+.sp .sp-lane [aria-label="Audio waveform"] > div > div {width:75%;align-self:center;background:#5de5b5}
 .sp-lane span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0b2d28cf;padding:2px 7px;font-size:11px}
 .sp .sp-mix h3{margin-top:10px}
 .sp .sp-mix .nf-group{margin-bottom:16px}

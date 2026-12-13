@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
@@ -6,6 +7,9 @@ import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type Edit, type 
 import { Paper, type Tool } from './folio-page.web';
 
 import { listDrafts, readDraft, deleteDraft, saveDraft } from './folio-drafts.web';
+
+const toolOptions = (['Read', 'Ink', 'Highlight', 'Text', 'Watermark'] as const)
+  .map(value => ({ value, label: value }));
 
 const styles = `
 .nf-desk.folio { --accent:#ff987a; --qf-accent:var(--accent); --qf-selected:#57342c; --qf-on-accent:#241411; }
@@ -30,6 +34,11 @@ const styles = `
 .folio [role=alert] { color:#ffb49c; padding:8px 12px }
 .folio .nf-tools input:is([type=text],[type=search]),.folio .nf-tools select { background:#15171d; padding:8px; color:inherit; border:1px solid #647080; border-radius:4px; width:170px }
 .folio .nf-tools select { width:75px }
+.folio .folio-modes [role=radiogroup] { flex-wrap:nowrap!important; gap:2px; background:transparent!important; border:0; padding:0 }
+.folio .folio-modes [role=radio] { flex:none; padding:0 12px; color:var(--qf-text); border-radius:4px; background:transparent }
+.folio .folio-modes [role=radio] * { color:inherit!important; font:600 13px/1.3 system-ui,sans-serif!important }
+.folio .folio-modes [role=radio]:hover { background:var(--qf-hover) }
+.folio .folio-modes [role=radio][aria-checked=true] { color:var(--accent); background:var(--qf-selected); box-shadow:inset 0 0 0 1px var(--accent) }
 .folio .nf-tools label { display:flex; align-items:center; gap:8px; white-space:nowrap }
 .folio .nf-tools input[type=range] { width:90px; accent-color:var(--accent) }
 .folio .folio-history { flex:0 0 220px; width:220px; border-left:1px solid #ffffff18 }
@@ -37,6 +46,7 @@ const styles = `
 .folio-history p { color:#b2b9c9; line-height:1.55 }
 @media(max-width:760px){
 .folio .nf-stage { padding:12px }
+.folio .folio-modes [role=radio] { padding-inline:8px }
 .folio .nf-panel { position:absolute; z-index:3; inset:0 auto 0 0; box-shadow:0 2px 20px #0008 }
 .folio .folio-history { inset:0 0 0 auto }
 .folio .nf-head .qf-text svg,.folio .nf-head .qf-primary svg,.folio .folio-status { display:none }
@@ -198,7 +208,8 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (document.querySelector('.folio dialog[open]') || !focused || busy || e.target instanceof HTMLInputElement) return;
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('[role=radiogroup], select')) ||
+        document.querySelector('.folio dialog[open]') || !focused || busy || e.target instanceof HTMLInputElement) return;
       if (e.ctrlKey || e.metaKey) {
         if (e.key.toLowerCase() === 'f') setFind(true);
         else if (e.key.toLowerCase() === 'z') step(e.shiftKey ? 1 : -1);
@@ -258,16 +269,17 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           <Button label="Undo" icon="undo" disabled={!cursor} onPress={() => step(-1)} />
           <Button label="Redo" icon="redo" disabled={cursor === edits.length} onPress={() => step(1)} />
         </div>
-        <div className="nf-group">
-          {(['Read', 'Ink', 'Highlight', 'Text', 'Watermark'] as const).map(t =>
-            <Button key={t} label={t} icon={t === 'Read' ? 'book' : t === 'Ink' ? 'ink' : t === 'Text' ? 'write' : t === 'Watermark' ? 'type' : 'highlighter'}
-              pressed={tool === t} className="qf-text" onPress={() => {
-                setTool(t);
-                setWidth(t === 'Ink' ? 3 : t === 'Watermark' ? 40 : 18);
-                setLabel(t === 'Watermark' ? 'DRAFT' : '');
-                setColor(t === 'Highlight' ? '#ffcd00' : '#fa4826');
-                if (compact()) { setHistory(false); setPages(false); }
-              }}>{t}</Button>)}
+        <div className="nf-group folio-modes">
+          <SegmentedControl aria-label="Folio tool" options={toolOptions} value={tool}
+            onChange={value => {
+              const next = toolOptions.find(option => option.value === value)?.value;
+              if (!next || next === tool) return;
+              setTool(next);
+              setWidth(next === 'Ink' ? 3 : next === 'Watermark' ? 40 : 18);
+              setLabel(next === 'Watermark' ? 'DRAFT' : '');
+              setColor(next === 'Highlight' ? '#ffcd00' : '#fa4826');
+              if (compact()) { setHistory(false); setPages(false); }
+            }} />
         </div>
         <FillCopy source={source} edits={active} />
         <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>

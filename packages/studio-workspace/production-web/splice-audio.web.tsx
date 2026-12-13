@@ -1,3 +1,5 @@
+import { decodedPeaks } from './cadence-peaks.web';
+import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioClipWaveform';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Soundtrack } from './splice-project';
@@ -125,25 +127,11 @@ export function Lane({
   open: () => void;
 }) {
   const span = Math.min(total - track.offset, track.end - track.start);
-  const path = useMemo(() => {
-    if (!buffer || span <= 0) return '';
-    const samples = buffer.getChannelData(0);
-    const first = Math.floor(track.start * buffer.sampleRate);
-    const step = (span * buffer.sampleRate) / 700;
-    let d = '';
-    for (let i = 0; i < 700; i++) {
-      let peak = 0;
-      for (
-        let j = Math.floor(first + i * step);
-        j < first + (i + 1) * step;
-        j += Math.max(1, Math.floor(step / 128))
-      )
-        peak = Math.max(peak, Math.abs(samples[j] ?? 0));
-      const h = Math.max(0.6, peak * 16);
-      d += 'M' + i + ' ' + (16 - h) + 'v' + 2 * h;
-    }
-    return d;
-  }, [buffer, track.start, span]);
+  const loadPeaks = useMemo(() => (buffer ? decodedPeaks(buffer) : undefined), [buffer]);
+  const range = {
+    start: track.start / track.duration,
+    end: Math.min(1, (track.start + span) / track.duration),
+  };
   if (span <= 0) return null;
   return (
     <div
@@ -154,10 +142,19 @@ export function Lane({
         opacity: track.mute ? 0.5 : 1,
       }}
     >
-      <Button label="Edit soundtrack" onPress={open}>
-        <svg viewBox="0 0 700 32" preserveAspectRatio="none" aria-hidden="true">
-          <path stroke="currentColor" d={path} />
-        </svg>
+      {loadPeaks && range.end > range.start && (
+        <AudioClipWaveform
+          scope="splice-soundtrack"
+          sourceId={track.source.name.slice(0, 400).trim() || 'soundtrack'}
+          sourceRevision={Math.max(0, Math.floor(track.source.lastModified))}
+          range={range}
+          height={44}
+          columns={128}
+          loadPeaks={loadPeaks}
+          unstyled
+        />
+      )}
+      <Button label="Edit soundtrack" className="sp-edit-track" onPress={open}>
         <span>
           {track.mute ? 'Muted · ' : ''}
           {track.source.name}

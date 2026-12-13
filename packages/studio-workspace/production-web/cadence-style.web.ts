@@ -43,7 +43,9 @@ export const cadenceCss = `
 .cd-lane{background:linear-gradient(90deg,#fff2 1px,transparent 1px) 0 0 / var(--bar) 100%,linear-gradient(90deg,#ffffff0b 1px,transparent 1px) 0 0 / calc(var(--bar) / 4) 100%}
 .cd .cd-region{position:absolute;inset-block:4px;border-radius:4px;border:1px solid var(--hue);background:color-mix(in srgb,var(--hue) 33%,#090c11);color:var(--hue);padding:0;overflow:hidden;text-align:left}
 .cd-region b{display:block;background:var(--hue);color:#0b1420;padding:2px 7px;font-size:11px}
-.cd-region svg{display:block;width:100%;height:calc(100% - 21px)}
+.cd-peaks{display:flex;flex-direction:column;justify-content:center;height:calc(100% - 20px);overflow:hidden}
+.cd-peaks [aria-label="Audio waveform"]{flex-direction:row;overflow:hidden;width:100%}
+.cd-peaks [aria-label="Audio waveform"]>div>div{background-color:var(--hue);width:84%;align-self:center}
 .cd [data-selected=true] .cd-region{box-shadow:0 0 0 2px white}
 .cd [data-selected=true] .cd-name,.cd-mix [data-selected=true]{background:#353843}
 .cd-line{position:absolute;top:0;bottom:0;width:1px;background:#fff;pointer-events:none;z-index:2;box-shadow:1px 0 4px #0008}
