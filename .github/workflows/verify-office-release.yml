@@ -37,7 +37,7 @@ jobs:
           corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
           if [[ "${{ steps.pin.outputs.changed }}" == true ]]; then export FORGE_RECORD_COMMANDS=1; fi
           bash tooling/upstream/verify-editor.sh "$FORGE_STUDIO"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.pin.outputs.changed == 'true'
         with:
           name: verified-${{ inputs.studio }}

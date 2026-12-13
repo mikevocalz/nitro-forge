@@ -120,7 +120,7 @@ jobs:
           grep -q "package: name='ai.nitroforge.soundbench'" /tmp/badging.txt
           grep -q "application-label:'Sound Bench'" /tmp/badging.txt
           if grep -i -E "audio.?lab" /tmp/badging.txt; then echo "old name left in APK badging"; exit 1; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rebranded-sound-bench-android-apk
           path: apps/forge-audio-lab/android/app/build/outputs/apk/debug/app-debug.apk
@@ -170,7 +170,7 @@ jobs:
           set -euo pipefail
           app=$(find build/dd/Build/Products -maxdepth 2 -name '*.app' -type d -print -quit)
           tar -czf "$RUNNER_TEMP/sound-bench-ios-simulator.app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rebranded-sound-bench-ios-simulator-app
           path: ${{ runner.temp }}/sound-bench-ios-simulator.app.tar.gz
