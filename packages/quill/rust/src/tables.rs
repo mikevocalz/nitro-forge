@@ -104,9 +104,18 @@ pub struct Table {
 /// a cell block's own `table` payload would escape `all_blocks` traversal
 /// and bypass inline-style and `style_id` validation on restore.
 pub fn validate_tables(blocks: &[Block]) -> Result<(), EngineError> {
+    validate_tables_with_edit(blocks, None)
+}
+
+/// Validate a proposed paragraph replacement without cloning the entire
+/// document or touching the live table before the budget check succeeds.
+fn validate_tables_with_edit(
+    blocks: &[Block],
+    edit: Option<(usize, usize, &TableCell)>,
+) -> Result<(), EngineError> {
     let mut tables = 0usize;
     let mut cell_blocks_total = 0usize;
-    for b in blocks {
+    for (index, b) in blocks.iter().enumerate() {
         match (&b.kind, &b.table) {
             (BlockKind::Table, Some(table)) => {
                 tables += 1;
@@ -133,7 +142,10 @@ pub fn validate_tables(blocks: &[Block]) -> Result<(), EngineError> {
                         "table blocks cannot carry paragraph formatting",
                     ));
                 }
-                validate_table(table, &mut cell_blocks_total)?;
+                let replacement = edit
+                    .filter(|(block, _, _)| *block == index)
+                    .map(|(_, cell, value)| (cell, value));
+                validate_table(table, &mut cell_blocks_total, replacement)?;
             }
             (BlockKind::Table, None) => {
                 return Err(EngineError::validation(
@@ -151,7 +163,11 @@ pub fn validate_tables(blocks: &[Block]) -> Result<(), EngineError> {
     Ok(())
 }
 
-fn validate_table(table: &Table, total: &mut usize) -> Result<(), EngineError> {
+fn validate_table(
+    table: &Table,
+    total: &mut usize,
+    edit: Option<(usize, &TableCell)>,
+) -> Result<(), EngineError> {
     if table.rows == 0
         || table.rows > TABLE_ROWS_MAX
         || table.cols == 0
@@ -171,7 +187,12 @@ fn validate_table(table: &Table, total: &mut usize) -> Result<(), EngineError> {
             table.cols
         )));
     }
-    for cell in &table.cells {
+    let cell_at = |index: usize| match edit {
+        Some((slot, replacement)) if index == slot => replacement,
+        _ => &table.cells[index],
+    };
+    for index in 0..expected {
+        let cell = cell_at(index);
         if cell.blocks.is_empty() || cell.blocks.len() > CELL_BLOCKS_MAX {
             return Err(EngineError::validation(format!(
                 "table cells must contain 1..={CELL_BLOCKS_MAX} blocks"
@@ -247,7 +268,7 @@ fn validate_table(table: &Table, total: &mut usize) -> Result<(), EngineError> {
                 }
                 covered[i] = true;
                 if !(r == m.row && c == m.col) {
-                    let cell = &table.cells[i];
+                    let cell = cell_at(i);
                     if cell.blocks.len() != 1
                         || cell.blocks[0].kind != BlockKind::Para
                         || !cell.blocks[0].inlines.is_empty()
@@ -599,7 +620,7 @@ impl QuillEngine {
     /// chars, each carrying a single default-style inline (empty text
     /// yields one empty paragraph, so a cell is never empty). Cell content
     /// is unreachable by `Pos`, so top-level anchors cannot move; this is
-    /// one undo entry restoring the whole table block.
+    /// one undo entry restoring the edited cell's paragraphs.
     pub(super) fn op_set_cell_text(&mut self, p: &Value) -> Result<CommandResult, EngineError> {
         let index = self.table_block_index(p)?;
         let row = as_usize(field(p, "row")?, "row")?;
@@ -638,10 +659,8 @@ impl QuillEngine {
                 "cell is covered by a merged region; edit its anchor cell",
             ));
         }
-        let old = self.blocks[index].clone();
-        let mut new = old.clone();
-        let cell = &mut new.table.as_mut().expect("table block").cells[cell_index];
-        cell.blocks = segments
+        let old = &table.cells[cell_index];
+        let blocks = segments
             .iter()
             .map(|seg| {
                 let mut b = Block::empty(BlockKind::Para);
@@ -654,17 +673,19 @@ impl QuillEngine {
                 b
             })
             .collect();
-        if new == old {
+        let replacement = TableCell { blocks };
+        if replacement == *old {
             return Ok(Self::read_only(json!({ "ok": true })));
         }
-        // Re-validate the candidate before committing: a cell may grow to
-        // CELL_BLOCKS_MAX blocks, so repeated setCellText calls could push
-        // the document-wide cell-block budget past what restore accepts.
-        let mut candidate = self.blocks.clone();
-        candidate[index] = new.clone();
-        validate_tables(&candidate)?;
-        self.blocks[index] = new.clone();
-        self.record_undo(index, vec![old], vec![new], Collections::default());
+        validate_tables_with_edit(&self.blocks, Some((index, cell_index, &replacement)))?;
+        self.journal.record(UndoEntry {
+            index,
+            cell: Some(cell_index),
+            removed: old.blocks.clone(),
+            inserted: replacement.blocks.clone(),
+            ..UndoEntry::default()
+        });
+        self.blocks[index].table.as_mut().expect("table block").cells[cell_index] = replacement;
         Ok(CommandResult::data(json!({ "ok": true })))
     }
 
@@ -673,7 +694,7 @@ impl QuillEngine {
     /// uses (dimension/cell-count bounds plus the document-wide cell-block
     /// budget), then splice it in and record one block-splice undo entry.
     /// The table stays a single top-level block, so no anchor collection
-    /// can move and none is remapped — identical to `setCellText`.
+    /// can move and none is remapped.
     fn commit_table(&mut self, index: usize, new_table: Table) -> Result<(), EngineError> {
         let old = self.blocks[index].clone();
         let mut new = old.clone();
@@ -1197,6 +1218,38 @@ mod tests {
             assert!(e.apply(cmd("setCellText", payload.clone())).is_err(), "{payload}");
             assert_eq!(e.snapshot().unwrap(), before);
         }
+    }
+
+    #[test]
+    fn cell_history_keeps_only_paragraphs_and_replays_across_grid_changes() {
+        let mut e = fixture();
+        let before = e.snapshot().unwrap();
+        let edit = json!({"block":2, "row":1, "col":1, "text":"one\ntwo"});
+        apply(&mut e, "setCellText", edit.clone());
+        let first = e.snapshot().unwrap();
+        {
+            let last = e.journal.entries().last().unwrap();
+            assert_eq!(last.cell, Some(3));
+            assert_eq!(last.removed.len(), 1);
+            assert_eq!(last.inserted.len(), 2);
+            assert!(last.inserted.iter().chain(&last.removed).all(|b| b.table.is_none()));
+        }
+        apply(&mut e, "insertTableRow", json!({"block":2, "row":0}));
+        let shifted = e.snapshot().unwrap();
+        apply(&mut e, "setCellText", edit);
+        let final_state = e.snapshot().unwrap();
+        for expected in [&shifted, &first, &before] {
+            assert!(e.undo().unwrap());
+            assert_eq!(&e.snapshot().unwrap(), expected);
+        }
+        for expected in [&first, &shifted, &final_state] {
+            assert!(e.redo().unwrap());
+            assert_eq!(&e.snapshot().unwrap(), expected);
+        }
+        assert!(e.undo().unwrap());
+        apply(&mut e, "setCellText", json!({"block":2, "row":0, "col":0, "text":"branch"}));
+        assert!(!e.redo().unwrap());
+        assert_eq!(describe_table(&mut e, 2)["cells"][2][1], "one\ntwo");
     }
 
     #[test]

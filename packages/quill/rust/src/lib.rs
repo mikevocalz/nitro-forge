@@ -341,8 +341,13 @@ impl Pos {
 /// Splice-based undo entry: replaces `inserted` blocks at `index` with
 /// `removed` on undo, and the reverse on redo. For structural ops `index` is 0
 /// and both vectors hold the entire prior/next block list.
+#[derive(Default)]
 struct UndoEntry {
     index: usize,
+    /// For setCellText, the vectors contain only the paragraphs of this
+    /// row-major cell in table block `index`. Structural edits are separate
+    /// journal entries and restore that exact grid before a cell is replayed.
+    cell: Option<usize>,
     removed: Vec<Block>,
     inserted: Vec<Block>,
     /// `(before, after)` bookmark lists for ops that can move bookmarks;
@@ -375,6 +380,23 @@ struct UndoEntry {
     /// `(before, after)` bibliography-source lists for source ops (and
     /// the removeSource citation cascade); `None` leaves it untouched.
     sources: Option<(Vec<CitationSource>, Vec<CitationSource>)>,
+}
+
+impl UndoEntry {
+    fn replay_blocks(&self, blocks: &mut Vec<Block>, undo: bool) {
+        let (old, new) = if undo {
+            (&self.inserted, &self.removed)
+        } else {
+            (&self.removed, &self.inserted)
+        };
+        if let Some(cell) = self.cell {
+            let table = blocks[self.index].table.as_mut().expect("journaled table");
+            table.cells[cell].blocks.clone_from(new);
+        } else {
+            let end = (self.index + old.len()).min(blocks.len());
+            blocks.splice(self.index..end, new.iter().cloned());
+        }
+    }
 }
 
 /// Before-images for the document-level collections an op can move or
@@ -1385,6 +1407,7 @@ impl QuillEngine {
         let sources = before.sources.map(|before| (before, self.sources.clone()));
         self.journal.record(UndoEntry {
             index,
+            cell: None,
             removed,
             inserted,
             bookmarks,
@@ -4161,9 +4184,7 @@ impl Engine for QuillEngine {
         let Some(entry) = self.journal.pop_undo() else {
             return Ok(false);
         };
-        let end = (entry.index + entry.inserted.len()).min(self.blocks.len());
-        self.blocks
-            .splice(entry.index..end, entry.removed.iter().cloned());
+        entry.replay_blocks(&mut self.blocks, true);
         let bookmarks = entry.bookmarks.as_ref().map(|(before, _)| before.clone());
         if let Some(before) = bookmarks {
             self.bookmarks = before;
@@ -4208,9 +4229,7 @@ impl Engine for QuillEngine {
         let Some(entry) = self.journal.pop_redo() else {
             return Ok(false);
         };
-        let end = (entry.index + entry.removed.len()).min(self.blocks.len());
-        self.blocks
-            .splice(entry.index..end, entry.inserted.iter().cloned());
+        entry.replay_blocks(&mut self.blocks, false);
         let bookmarks = entry.bookmarks.as_ref().map(|(_, after)| after.clone());
         if let Some(after) = bookmarks {
             self.bookmarks = after;
