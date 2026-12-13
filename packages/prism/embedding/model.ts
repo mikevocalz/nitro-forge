@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+export const PRISM_STUDIO = { title: 'Prism' } as const;
 export type Studio = 'vector' | 'pixel' | 'layout';
 export type Point = { x: number; y: number };
 export type Node = Point & { in?: Point; out?: Point; move?: boolean; close?: boolean };

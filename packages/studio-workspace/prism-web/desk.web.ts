@@ -1,4 +1,5 @@
 import {
+  PRISM_STUDIO,
   layer,
   page,
   project,
@@ -238,7 +239,7 @@ export class Desk {
   private timer = 0;
   private notification = 0;
   private saving: Promise<void> | undefined;
-  constructor(readonly core: Core) {
+  constructor(readonly core: Core, readonly studioName: string = PRISM_STUDIO.title) {
     this.pageId = this.doc.pages[0]!.id;
     try {
       this.auto = localStorage.getItem('nitro-prism.autosave') !== 'off';
@@ -684,7 +685,7 @@ export class Desk {
       else if (/\.psd$/i.test(file.name)) imported = await importPSD(file);
       else {
         if (!/\.(png|jpe?g|webp)$/i.test(file.name))
-          throw new Error('Choose a Prism, PSD, SVG, PNG, WebP or JPEG file.');
+          throw new Error('Choose a .prism, PSD, SVG, PNG, WebP or JPEG file.');
         const canvas = await decodeImage(file);
         const { width, height } = canvas;
         imported = page({
@@ -734,7 +735,7 @@ export class Desk {
       let blob: Blob;
       if (format === 'pdf') {
         const { exportPdf } = await import('../../prism/embedding/pdf.web');
-        blob = new Blob([(await exportPdf(doc, renderPage, { bleed, marks })).slice().buffer], {
+        blob = new Blob([(await exportPdf(doc, renderPage, { bleed, marks, creator: this.studioName })).slice().buffer], {
           type: 'application/pdf',
         });
       } else if (format === 'psd') {

@@ -42,7 +42,7 @@ import {
   type PDFPage,
 } from 'pdf-lib';
 import { pageLayers, textFlow, type TextLine } from './layout.web.ts';
-import type { Layer, Project, RenderPage } from './model.ts';
+import { PRISM_STUDIO, type Layer, type Project, type RenderPage } from './model.ts';
 import { gradientLine, pathNodes, walk } from './vector.web.ts';
 
 // Project coordinates are CSS pixels. PDF boxes and printer's marks use points.
@@ -99,7 +99,7 @@ function paintGradient(out: PDFPage, item: Layer) {
   const key = PDFName.of('Shading');
   if (!resources.has(key)) resources.set(key, ctx.obj({}));
   const shadings = resources.lookup(key, PDFDict);
-  const name = shadings.uniqueKey('Prism');
+  const name = shadings.uniqueKey('Shading');
   shadings.set(
     name,
     ctx.register(
@@ -268,12 +268,12 @@ function needsRaster(item: Layer) {
 export async function exportPdf(
   project: Project,
   render: RenderPage,
-  options: { bleed?: boolean; marks?: boolean } = {}
+  options: { bleed?: boolean; marks?: boolean; creator?: string } = {}
 ): Promise<Uint8Array> {
   if (!project.pages.length) throw new Error('Add a page before exporting.');
   const pdf = await PDFDocument.create();
   pdf.setTitle(project.title);
-  pdf.setCreator('Nitro Forge Prism');
+  pdf.setCreator(options.creator ?? PRISM_STUDIO.title);
   const fonts = new Map<StandardFonts, PDFFont>();
   const images = new Map<string, PDFImage>();
 
@@ -339,7 +339,7 @@ export async function exportPdf(
           CA: item.opacity,
           BM: blends[item.blend],
         });
-        out.pushOperators(setGraphicsState(out.node.newExtGState('Prism', state)));
+        out.pushOperators(setGraphicsState(out.node.newExtGState('GS', state)));
       }
 
       if (needsRaster(item) || (item.kind === 'text' && !font)) {

@@ -40,7 +40,7 @@ Start here: the provider prerequisite. Every studio component throws without Stu
 
 ## Engines and foundations (docs only, no registry item)
 
-- [@nitro-forge/prism](docs/engines/prism.md): Create an image Tested example (ops new, addRasterLayer, fillLayer, flatten).
+- [@nitro-forge/prism](docs/engines/prism.md): Design an artwork Tested example (ops new, addRasterLayer, fillLayer, flatten).
 - [@nitro-forge/cadence](docs/engines/cadence.md): Make an audio project Tested example (ops new, addTrack, addClip, addNote, project).
 - [@nitro-forge/splice](docs/engines/splice.md): Edit a video timeline Tested example (ops new, addSource, addTrack, addClip, duration).
 - [@nitro-forge/folio](docs/engines/folio.md): Work with a PDF Tested example (ops new, pageCount, addAnnotation, listAnnotations).

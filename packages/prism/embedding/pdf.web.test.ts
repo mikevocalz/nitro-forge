@@ -26,12 +26,14 @@ test('96 px per inch, separate page sizes, bleed and crop marks outside the artw
     page({ width: 96, height: 48, bleed: 0 }),
   ]);
   const plain = await PDFDocument.load(await exportPdf(doc, unexpected));
+  assert.equal(plain.getCreator(), 'Prism');
   assert.equal(plain.getTitle(), 'Press');
   assert.equal(plain.getPageCount(), 2);
   assert.deepEqual(plain.getPage(0).getMediaBox(), { x: 0, y: 0, width: 612, height: 792 });
   assert.deepEqual(plain.getPage(0).getBleedBox(), plain.getPage(0).getTrimBox());
   assert.deepEqual(plain.getPage(1).getSize(), { width: 72, height: 36 });
-  const proof = await PDFDocument.load(await exportPdf(doc, unexpected, { bleed: true, marks: true }));
+  const proof = await PDFDocument.load(await exportPdf(doc, unexpected, { bleed: true, marks: true, creator: 'Lumen' }));
+  assert.equal(proof.getCreator(), 'Lumen');
   const first = proof.getPage(0);
   assert.deepEqual(first.getTrimBox(), { x: 27, y: 27, width: 612, height: 792 });
   assert.deepEqual(first.getBleedBox(), { x: 18, y: 18, width: 630, height: 810 });

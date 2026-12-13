@@ -97,7 +97,7 @@ function FileMenu({ d }: Props) {
         </Btn>
       </div>
       <small>
-        Open Prism, PSD, SVG, PNG, JPEG or WebP files. Save a .prism copy to keep every layer and page editable.
+        Open .prism, PSD, SVG, PNG, JPEG or WebP files. Save a .prism copy to keep every layer and page editable.
       </small>
       <div className="ps-line ps-divider">
         <label className="ps-check">

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createCore } from '../../prism/embedding/core.web';
+import { PRISM_STUDIO } from '../../prism/embedding/model';
 import { example } from '../../prism/embedding/sample.web';
 import { Desk, duplicate, hint, keys, report, tools, type Tool } from './desk.web';
 import { Btn, Glyph, Tabs } from './controls.web';
@@ -9,7 +10,7 @@ import { Inspector } from './inspector.web';
 import { Dialogs, type Command } from './dialogs.web';
 import './prism.css';
 
-type Props = { base: string; onExit: () => void; exitLabel?: string };
+type Props = { base: string; onExit: () => void; exitLabel?: string; studioName?: string };
 
 function setTool(d: Desk, t: Tool) {
   if (!tools[d.studio].includes(t)) d.setStudio(tools.pixel.includes(t) ? 'pixel' : 'vector');
@@ -45,7 +46,7 @@ function actions(d: Desk) {
     'Copy layers',
     () => {
       d.clipboard = d.chosen;
-      d.tell('Layers copied in Prism');
+      d.tell(`Layers copied in ${d.studioName}`);
     },
     'Mod+C',
     !d.selected
@@ -186,7 +187,7 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
         disabled={!!d.busy}
         onClick={async () => {
           await d.flush();
-          if (d.pending && !confirm('Leave Prism with unsaved edits? Cancel to stay and download a .prism copy.'))
+          if (d.pending && !confirm(`Leave ${d.studioName} with unsaved edits? Cancel to stay and download a .prism copy.`))
             return;
           // A full-page Expo navigation would otherwise prompt a second time.
           d.exiting = true;
@@ -202,7 +203,7 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
           <path fill="#c18cff" d="M7 27 16 11l4 7-2 3h9l4 6z" />
           <path fill="#f0edff" d="m7 27 11-6 9 0 4 6z" />
         </svg>
-        <b>Prism</b>
+        <b>{d.studioName}</b>
       </Btn>
       <Btn label="File" className="ps-file" onClick={() => d.show('File')}>
         File
@@ -473,7 +474,7 @@ export function PrismStudio(props: Props) {
     setFailure('');
     void createCore(props.base.replace(/\/$/, '') + '/engines/prism/core.wasm', example())
       .then((core) => {
-        if (active) setDesk(new Desk(core));
+        if (active) setDesk(new Desk(core, props.studioName));
       })
       .catch((e) => {
         if (active) setFailure(report(e));
@@ -481,13 +482,13 @@ export function PrismStudio(props: Props) {
     return () => {
       active = false;
     };
-  }, [props.base, attempt]);
+  }, [props.base, props.studioName, attempt]);
   return desk ? (
     <Workspace d={desk} {...props} />
   ) : (
     <div className="ps-app" role="status">
       <div style={{ margin: 'auto' }}>
-        {failure || 'Opening Prism…'}
+        {failure || `Opening ${props.studioName ?? PRISM_STUDIO.title}…`}
         {failure && (
           <>
             <Btn label="Retry" onClick={() => retry(attempt + 1)}>

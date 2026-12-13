@@ -36,7 +36,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "node --test web-core/binding.test.mjs && vitest run"
   },
   "peerDependencies": {
     "@nitro-forge/ignition": "workspace:*"

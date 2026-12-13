@@ -499,7 +499,7 @@ export function Canvas({ d }: { d: Desk }) {
       className="ps-stage"
       tabIndex={0}
       role="application"
-      aria-label="Prism canvas"
+      aria-label={`${d.studioName} canvas`}
       data-tool={d.tool}
       onPointerDown={(e) => {
         try {

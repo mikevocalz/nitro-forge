@@ -37,14 +37,22 @@ export async function verifyPrismStudio(page, base) {
   assert.equal((await rect.getAttribute('data-active')) ?? (await rect.getAttribute('aria-pressed')), 'true');
   await rect.waitFor();
   const color = page.getByLabel('Hex color', { exact: true });
+  const changedColor = async (previous) => {
+    await page.waitForFunction((before) => {
+      const field = document.querySelector('input[aria-label="Hex color"]');
+      return field && field.value !== before && /^[0-9A-F]{6}$/.test(field.value);
+    }, previous);
+    return color.inputValue();
+  };
   const start = await color.inputValue();
   await page.getByLabel('Hue', { exact: true }).click({ position: { x: 76, y: 8 } });
-  const tinted = await color.inputValue();
+  const tinted = await changedColor(start);
   assert.notEqual(tinted, start, 'wheel changes the selected fill');
   await page.getByLabel('Saturation and brightness', { exact: true }).click();
-  assert.notEqual(await color.inputValue(), tinted, 'SV field changes the selected fill');
+  const shaded = await changedColor(tinted);
+  assert.notEqual(shaded, tinted, 'SV field changes the selected fill');
   await btn('Undo').click();
-  assert.equal(await color.inputValue(), tinted);
+  assert.equal(await changedColor(shaded), tinted, 'undo restores the exact hue before the SV change');
   await page.keyboard.press('Alt+q');
   const input = page.getByRole('combobox', { name: 'Search commands' });
   await input.fill('Convert to curves');

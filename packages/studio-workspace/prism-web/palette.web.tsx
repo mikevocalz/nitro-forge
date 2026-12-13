@@ -19,8 +19,8 @@ function preview(d: Desk, props?: Partial<Layer>) {
 
 function HexField({ d, color }: { d: Desk; color: string }) {
   const display = color.slice(1).toUpperCase();
-  const [draft, setDraft] = useState(display);
-  useEffect(() => setDraft(display), [display]);
+  // Only typed text is local. Undo and picker gestures update the field in the same render.
+  const [draft, setDraft] = useState<string>();
   return (
     <label className="ps-field ps-hex rounded-sm">
       #
@@ -29,7 +29,7 @@ function HexField({ d, color }: { d: Desk; color: string }) {
         title="Hex color"
         autoComplete="off"
         spellCheck={false}
-        value={draft}
+        value={draft ?? display}
         onChange={(e) => setDraft(e.currentTarget.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
@@ -40,7 +40,7 @@ function HexField({ d, color }: { d: Desk; color: string }) {
         }}
         onBlur={(e) => {
           const value = e.currentTarget.value.trim();
-          setDraft(display);
+          setDraft(undefined);
           if (!/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) {
             d.tell('Use three or six hex digits, such as #FF6040.');
             return;
