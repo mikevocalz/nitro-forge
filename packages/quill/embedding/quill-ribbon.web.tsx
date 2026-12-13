@@ -3,13 +3,16 @@ import { TabBar } from '@nitro-forge/studio-workspace/ui';
 import { FloatingGroup } from '@nitro-forge/editor-controls/chrome/FloatingGroup';
 import { useQuillChrome } from './quill-live.web';
 import { useWordCraftCanvas } from './wordcraft-bridge.web';
+import { tableTabs } from './quill-commands';
 import { wordCraftRibbonTabs, type WordCraftRibbonTab } from './wordcraft-ribbon';
 import { ChromeButton, Icon, type IconName } from './quill-chrome.web';
 import { useCommand } from './quill-context-bar.web';
 import { QuillMark } from './quill-start.web';
 import { StudioTools } from './quill-studio-tools.web';
 
-const icons: Record<WordCraftRibbonTab, IconName> = {
+type RibbonTab = WordCraftRibbonTab | typeof tableTabs[number];
+const icons: Record<RibbonTab, IconName> = {
+  'Table Design': 'design', 'Table Layout': 'table',
   File: 'file', Home: 'home', Insert: 'insert', Draw: 'ink', Design: 'design', Layout: 'layout',
   References: 'book', Mailings: 'mail', Review: 'review', View: 'view', Developer: 'code', Citations: 'quote', Help: 'help',
 };
@@ -17,18 +20,22 @@ const icons: Record<WordCraftRibbonTab, IconName> = {
 export const simpleTabs = { Home: 'Write', Layout: 'Layout', Draw: 'Draw', Review: 'Review' } as const;
 
 type Props = {
-  tab: WordCraftRibbonTab;
+  tab: string;
+  inTable: boolean;
+  collapsed: boolean;
+  onExpand(): void;
   simplified: boolean;
   onSimplify(): void;
   onDocuments(): void;
-  onClassic(): void;
+  onSearch(): void;
+  searching: boolean;
   onExport(): void;
   exporting: boolean;
 };
 
 /** Quill owns the tabs, WordCraft owns the command band and its menus. */
-export function QuillRibbon({ tab, simplified, onSimplify, onDocuments, onClassic, onExport, exporting }: Props) {
-  const { run, stack, focusCanvas } = useQuillChrome();
+export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onSimplify, onDocuments, onSearch, searching, onExport, exporting }: Props) {
+  const { run, stack, focusCanvas, autoSave } = useQuillChrome();
   const canvas = useWordCraftCanvas();
   const save = useCommand('file.save');
   const undo = useCommand('edit.undo');
@@ -36,8 +43,9 @@ export function QuillRibbon({ tab, simplified, onSimplify, onDocuments, onClassi
   const comments = useCommand('view.commentsPane');
   const pointer = useRef(false);
   const [pending, setPending] = useState(false);
-  const choose = async (next: WordCraftRibbonTab) => {
+  const choose = async (next: RibbonTab) => {
     if (pending) return;
+    if (collapsed && next !== 'File') onExpand();
     const restoreFocus = pointer.current;
     if (next === tab) {
       if (restoreFocus) focusCanvas();
@@ -51,8 +59,8 @@ export function QuillRibbon({ tab, simplified, onSimplify, onDocuments, onClassi
       if (restoreFocus) focusCanvas();
     } finally { setPending(false); }
   };
-  const studio = simpleTabs[tab as keyof typeof simpleTabs];
-  const path = canvas.documents.find(doc => doc.active)?.path;
+  const studio = !inTable && Object.hasOwn(simpleTabs, tab) ? simpleTabs[tab as keyof typeof simpleTabs] : undefined;
+  const tabs: readonly RibbonTab[] = inTable ? [...wordCraftRibbonTabs, ...tableTabs] : wordCraftRibbonTabs;
   return <header className="qr-header" data-tab={tab} inert={canvas.dialogs.length > 0}>
     <div className="qr-title">
       <div className="qr-actions">
@@ -60,15 +68,18 @@ export function QuillRibbon({ tab, simplified, onSimplify, onDocuments, onClassi
           <QuillMark size={25} />Quill
         </ChromeButton>
         <span className="qr-divider" />
+        <ChromeButton label="AutoSave" className="qr-auto" title="Keep the last five versions in this browser"
+          pressed={autoSave.enabled} onPress={autoSave.toggle}>AutoSave<i aria-hidden="true" className="rounded-md"><b className="rounded-sm" /></i></ChromeButton>
         <ChromeButton label="Save" icon="save" disabled={!save.enabled} onPress={() => { void save.run(); }} />
         <ChromeButton label="Undo" icon="undo" disabled={!undo.enabled} onPress={() => { void undo.run(); }} />
         <ChromeButton label="Redo" icon="redo" disabled={!redo.enabled} onPress={() => { void redo.run(); }} />
       </div>
       <div className="qr-name"><strong>{canvas.title || 'Untitled'}</strong>
-        <span>{canvas.dirty ? 'Edited' : path ? 'Saved' : 'Not saved yet'}</span></div>
+        <span>{autoSave.label}</span></div>
       <div className="qr-actions">
-        <ChromeButton label="Classic WordCraft ribbon" title="Original WordCraft controls, search and AutoSave"
-          className="qr-classic" icon="compact" onPress={onClassic}>Classic</ChromeButton>
+        <FloatingGroup label="Command search" stack={stack} regionKey="ribbon-search" unstyled>
+          <ChromeButton label="Search commands" title="Search commands (Alt+Q)" className="qr-search" icon="find" expanded={searching} onPress={onSearch}>Search commands</ChromeButton>
+        </FloatingGroup>
         <ChromeButton label="Comments pane" icon="comment" disabled={!comments.enabled}
           onPress={() => { void comments.run(); }} />
         <span className="qr-divider" />
@@ -77,12 +88,13 @@ export function QuillRibbon({ tab, simplified, onSimplify, onDocuments, onClassi
         </FloatingGroup>
       </div>
     </div>
-    <div className="qr-tabs" onPointerDownCapture={() => { pointer.current = true; }}
+    <div className="qr-tabs" data-table={inTable} onPointerDownCapture={() => { pointer.current = true; }}
       onKeyDownCapture={() => { pointer.current = false; }}>
       <TabBar className="rounded-md" semantics="tabs" density="compact" aria-label="WordCraft ribbon"
-        tabs={wordCraftRibbonTabs.map(key => ({ key, label: key, icon: <Icon name={icons[key]} />,
+        tabs={tabs.map(key => ({ key, label: key, icon: <Icon name={icons[key]} />,
           active: key === tab, onPress: () => { void choose(key); } }))} />
-      {studio && <ChromeButton label={simplified ? 'Expand ribbon' : 'Simplify ribbon'} className="qr-collapse"
+      {collapsed ? <ChromeButton label="Expand ribbon" className="qr-collapse" icon="chevron" expanded={false} onPress={onExpand} />
+        : studio && <ChromeButton label={simplified ? 'Expand ribbon' : 'Simplify ribbon'} className="qr-collapse"
         icon="chevron" expanded={!simplified} onPress={onSimplify} />}
     </div>
     {studio && simplified && <StudioTools studio={studio} />}
@@ -108,7 +120,7 @@ export const ribbonCss = `
 .qd-theme.qr-mode:is([data-tab="Review"],[data-tab="References"],[data-tab="Citations"]) { --qs-color:#a0df67; }
 .qd-theme.qr-mode:is([data-tab="Mailings"],[data-tab="Developer"],[data-tab="View"],[data-tab="Help"]) { --qs-color:#99baff; }
 .qr-header { flex:none; background:var(--qd-panel); color:var(--qd-text); border-bottom:1px solid var(--qd-line); }
-.qr-header[inert] { display:none; }
+.qr-header[inert] { opacity:.55; }
 .qr-title { height:39px; padding:0 10px; display:grid; grid-template-columns:1fr minmax(0,36%) 1fr;
   align-items:center; background:var(--qr-top); border-bottom:1px solid var(--qd-line); }
 .qr-actions,.qr-name,.qr-tabs { display:flex; align-items:center; }
@@ -124,7 +136,14 @@ export const ribbonCss = `
 .qr-actions .qr-brand { padding-right:5px; font-size:15px; font-weight:650; letter-spacing:-.04em; }
 .qr-actions .qr-brand svg { width:25px; height:25px; }
 .qr-actions .qr-brand svg g { fill:var(--qs-color); }
-.qr-actions .qr-classic { padding:0 8px; color:var(--qd-muted); }
+.qr-actions .qr-search { padding:0 10px; color:var(--qd-muted); background:var(--qd-well); }
+.qr-actions .qr-search svg { width:15px; height:15px; }
+.qr-actions .qr-auto { padding:0 7px; font-weight:500; gap:7px; }
+.qr-actions .qr-auto[aria-pressed=true] { color:var(--qd-text); background:transparent; box-shadow:none; }
+.qr-auto i { width:25px; height:14px; background:var(--qd-muted); padding:2px;  }
+.qr-auto i b { display:block; width:10px; height:10px; background:var(--qd-well);  }
+.qr-auto[aria-pressed=true] i { background:var(--qd-accent); }
+.qr-auto[aria-pressed=true] i b { transform:translateX(11px); }
 .qr-actions .qr-export { font-weight:600; padding:0 11px; background:var(--qr-edge); box-shadow:inset 0 0 0 1px #87878f44; }
 .qr-actions .qr-export:hover:not(:disabled) { background:var(--qs-color); color:#101114; }
 .qr-tabs { min-height:43px; padding:5px 9px; gap:8px; box-shadow:inset 0 1px var(--qr-edge); }
@@ -155,13 +174,15 @@ export const ribbonCss = `
 .qr-mode .qd-inspector .qi-heading > svg { color:var(--qd-accent); }
 .qr-mode .qd-inspector .qi-heading { background:var(--qr-top); }
 .qr-mode .qd-inspector .qi-heading h2 { font-size:12px; }
-.qr-back { background:var(--qd-panel); padding-left:10px; }
-.qr-back .qf-btn { height:30px; font-size:12px; color:var(--qd-text); }
 .qr-mode .qe-panel[data-panel="export"] { top:5px; bottom:auto; left:auto; right:6px; }
 @container (max-width:1360px) {
   .qr-tabs [role=tab]:nth-child(n+7):not([aria-selected=true]) > [aria-hidden=true] { display:none; }
 }
+@container (max-width:1540px) {
+  .qr-tabs[data-table=true] [role=tab]:not([aria-selected=true]) > [aria-hidden=true] { display:none; }
+}
 @container (max-width:1100px) {
+  .qr-actions .qr-search { font-size:0; gap:0; }
   .qr-tabs [role=tab] { height:38px; }
   .qr-tabs [role=tab]:not([aria-selected=true]) > [aria-hidden=true] { display:none; }
   .qr-actions .qf-btn { height:36px; min-width:36px; }

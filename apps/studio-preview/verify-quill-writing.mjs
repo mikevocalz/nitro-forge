@@ -157,8 +157,11 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
     const draft = page.getByRole('textbox', { name: 'Comment', exact: true });
     await draft.fill('Keep this comment');
     await button('Expand ribbon').click();
-    await button('Classic WordCraft ribbon').click();
-    await button('Quill ribbon').click();
+    assert.equal(await page.getByRole('button', { name: /classic/i }).count(), 0);
+    await tab('Insert').click();
+    await page.getByRole('tab', { name: 'Insert', selected: true }).waitFor();
+    await tab('Home').click();
+    await page.getByRole('tab', { name: 'Home', selected: true }).waitFor();
     await tab('Home').waitFor();
     await button('Simplify ribbon').click();
     await button('Comment on selection').click();
@@ -196,16 +199,15 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   await button('Heading 1').click();
   await runtime.waitForFunction(async () => (await window.wordcraft.execute('format.state', {})).style === 'Heading1');
 
-  await button('All WordCraft tools').click();
-  await button('Return to Quill').waitFor();
-  assert.equal(await frameHandle.evaluate(node => node.isConnected), true, 'advanced mode keeps the iframe');
-  await runtime.evaluate(() => window.wordcraft.execute('ui.tab', { tab: 'References' }));
-  await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).ui.tab === 'References');
-  await button('Return to Quill').click();
-  await button('All WordCraft tools').waitFor();
-  assert.equal(await frameHandle.evaluate(node => node.isConnected), true, 'return keeps the iframe');
+  await button('Commands').click();
+  const search = page.getByRole('searchbox', { name: 'Search commands' });
+  await search.fill('bold');
+  await page.locator('.qe-command-directory').getByRole('button', { name: 'Bold', exact: true }).waitFor();
+  await button('Clear search').click();
+  await button('Close panel').click();
+  assert.equal(await frameHandle.evaluate(node => node.isConnected), true, 'search keeps the document open');
   assert.ok((await runtime.evaluate(() => window.wordcraft.docInspect({}))).blocks
-    .some(block => block.text === 'Quill keyboard draft'), 'unsaved text survives the mode round trip');
+    .some(block => block.text === 'Quill keyboard draft'), 'unsaved text survives command search');
 
   if (desktop) await button('Show ribbon').click();
   const { bytes: saved } = await exportCopy();
@@ -236,6 +238,12 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   await page.keyboard.press('Enter');
   await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
     .some(block => block.type === 'table' && block.rows === 2 && block.cols === 5));
+  if (desktop) {
+    for (const name of ['Table Layout', 'Table Design']) {
+      await page.getByRole('tab', { name, exact: true }).click();
+      await runtime.waitForFunction(async tab => (await window.wordcraft.uiInspect({})).ui.tab === tab, name);
+    }
+  }
   const doc = await runtime.evaluate(async () => {
     const editor = window.wordcraft;
     await editor.execute('file.new', {});

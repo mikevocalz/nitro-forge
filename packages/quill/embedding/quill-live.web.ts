@@ -19,6 +19,8 @@ export interface QuillChromeContext {
   report(message: string): void;
   /** Changes whenever a command ran; live reads use it to refresh. */
   revision: number;
+  searchOnOpen: { current: boolean };
+  autoSave: import('./quill-autosave.web').AutoSave;
   /** Unsubmitted link and comment text, scoped to this frame and open document. */
   drafts: Map<number, Map<string, string>>;
   /** Puts keyboard focus back on the document. */

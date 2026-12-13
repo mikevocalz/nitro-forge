@@ -6,6 +6,8 @@ import { useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web
 import { ChromeButton, clearInput, clickElement, groupSurface, Icon, type IconName, inputFile, inputValue } from './quill-chrome.web';
 import { useLiveRead, useQuillChrome } from './quill-live.web';
 import { quillExportTargets } from './quill-file-export';
+import { DraftLibrary } from './quill-versions.web';
+import { readVersion } from './quill-draft-store.web';
 import { libraryCss } from './quill-library-style.web';
 
 /** The Quill launcher glyph from tooling/brand/icon-family.mjs: three set lines and a caret. */
@@ -79,11 +81,10 @@ const fileActions: FileAction[] = [
   { id: 'options', title: 'Options', page: 'options' },
 ];
 
-export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }: {
+export function StartScreen({ leading, trailing, startupNotice }: {
   leading?: ReactNode;
   trailing?: ReactNode;
   startupNotice?: ReactNode;
-  onOpenAllTools?: () => void;
 }) {
   const { theme, run, report } = useQuillChrome();
   const canvas = useWordCraftCanvas();
@@ -123,7 +124,6 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
     void openDocument(file.name, async () => run('file.open', { path: file.name, data: toBase64(await file.arrayBuffer()) }));
   }
   function chooseAction(id: string) {
-    if (id === 'complete') { onOpenAllTools?.(); return; }
     const action = fileActions.find(item => item.id === id);
     if (!action || !canvas.ready || (action.document && !canvas.documentOpen)) return;
     if (action.page) { setPage(action.page); return; }
@@ -132,7 +132,6 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
     void run(action.command).then(result => { if (id === 'print' && result === undefined) setPrinting(false); });
   }
   const actions = fileActions.map(action => ({ id: action.id, title: action.title, disabled: disabled || (!!action.document && !canvas.documentOpen) }));
-  if (onOpenAllTools) actions.push({ id: 'complete', title: 'All WordCraft tools', disabled });
   if (printing) return <div className="qf" style={{ position: 'absolute', left: 16, bottom: 16, zIndex: 40 }}>
     <ChromeButton label="Back to File" icon="back" className="qf-text" onPress={() => { setPrinting(false); setPage('home'); }}>
       <span>Back to File</span></ChromeButton>
@@ -195,6 +194,14 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
           })}</ul>
           <p>Save your changes before closing this tab.</p>
         </section>}
+        <DraftLibrary disabled={disabled} restore={({ id, title }) => void openDocument(title, async () => {
+          const version = await readVersion(id);
+          if (!version) throw new Error('This version is no longer available. Choose another saved version.');
+          const stem = title.replace(/[\\/:*?"<>|]/g, '').replace(/\.docx$/i, '').trim() || 'Untitled';
+          let path = `${stem} (recovered).docx`;
+          for (let n = 2; canvas.documents.some(doc => doc.path === path); n++) path = `${stem} (recovered ${n}).docx`;
+          return run('file.open', { path, data: toBase64(version.bytes) });
+        })} />
         <section className="ql-block" aria-labelledby="ql-templates"><h2 id="ql-templates">Templates</h2>
           <ul className="ql-templates">{templates.map(template => <li key={template.id}>
             <button type="button" className="ql-template" style={{ borderRadius: forgeRadius.sm }} disabled={disabled} aria-label={`New ${template.label} document`}

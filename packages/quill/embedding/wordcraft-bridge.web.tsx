@@ -40,6 +40,7 @@ export type WordCraftFrameElement = {
 /** What {@linkcode useWordCraftCanvas} returns. Rectangles are in iframe pixels. */
 export interface WordCraftCanvasState {
   readonly tab: string | null;
+  readonly ribbonCollapsed: boolean;
   readonly navigation: boolean;
   readonly theme: 'light' | 'dark' | null;
   readonly documents: readonly { id: number; title: string; path: string | null; active: boolean; dirty: boolean }[];
@@ -73,6 +74,7 @@ export interface WordCraftCanvasState {
 export interface WordCraftBridgeState {
   /** A ribbon click or shortcut can change formatting without moving the caret. */
   readonly inputRevision: number;
+  readonly editRevision: number;
   readonly canvas: WordCraftCanvasState;
   /** Enabled state of each watched command id, from `commands({search})` (exact id match). */
   readonly commands: Readonly<Record<string, boolean>>;
@@ -91,6 +93,7 @@ export interface WordCraftBridge {
   /** Schedules a read soon; repeated calls within the debounce collapse into one. */
   refresh(): void;
   /** Reports whether `id` is enabled, and keeps reporting it until the returned function is called. */
+  currentEdit(): number;
   watchCommand(id: string): () => void;
   /**
    * Runs a WordCraft command and refreshes. Rejects when WordCraft is not
@@ -101,7 +104,7 @@ export interface WordCraftBridge {
 }
 
 const INITIAL_CANVAS: WordCraftCanvasState = {
-  tab: null, navigation: false, theme: null, documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, backstage: false, dialogs: [],
+  tab: null, ribbonCollapsed: false, navigation: false, theme: null, documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, backstage: false, dialogs: [],
   status: null, caret: null, title: null, dirty: false, focused: false,
 };
 const TABLE_PROBE = 'table.insertRowBelow';
@@ -127,7 +130,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
   const debounceMs = options.debounceMs ?? 120;
   const pollMs = options.pollMs ?? 1500;
   const store = createLocalStore<WordCraftBridgeState>({
-    inputRevision: 0, canvas: INITIAL_CANVAS, commands: {}, history: null, selectionContext: 'none', error: null,
+    inputRevision: 0, editRevision: 0, canvas: INITIAL_CANVAS, commands: {}, history: null, selectionContext: 'none', error: null,
   });
   const watched = new Map<string, number>();
   let hostDialog: { name: string; since: number; sawUnfocused: boolean; inferred: boolean } | null = null;
@@ -236,6 +239,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       const documentOpen = !!selection;
       const historyRecord = record(history);
       const canvas: WordCraftCanvasState = {
+        ribbonCollapsed: ui?.ribbonCollapsed === true,
         tab: typeof ui?.tab === 'string' ? ui.tab : null,
         navigation: record(inspect?.view)?.navPane === true,
         theme: ui?.theme === 'light' || ui?.theme === 'dark' ? ui.theme : null,
@@ -264,7 +268,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         focused: inspect?.focused === true,
       };
       publish({
-        inputRevision: inputAtStart,
+        inputRevision: inputAtStart, editRevision: version,
         canvas,
         commands,
         history: historyRecord ? { canUndo: historyRecord.canUndo === true, canRedo: historyRecord.canRedo === true } : null,
@@ -297,6 +301,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       };
     },
     refresh: () => schedule(),
+    currentEdit: () => editVersion,
     watchCommand(id) {
       watched.set(id, (watched.get(id) ?? 0) + 1);
       schedule();
@@ -315,7 +320,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       if (known === false) throw new Error('This command is unavailable for the current selection.');
       try {
         const result = await editor.execute(id, params);
-        if (!id.startsWith('view.') && !id.startsWith('ui.')) invalidateChanges();
+        if (!id.startsWith('view.') && !id.startsWith('ui.') && !/^file\.(save|saveAs|exportPdf)$/.test(id)) invalidateChanges();
         const name = record(params)?.name;
         if (id === 'ui.dialog' && typeof name === 'string' && record(result)?.dialog === name) {
           hostDialog = { name, since: Date.now(), sawUnfocused: false, inferred: false };

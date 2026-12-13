@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
 import { verifyFullQuill } from './verify-quill-writing.mjs';
 
 // Loads the Studio in Chromium and fails when the shell does not render.
@@ -56,6 +57,9 @@ try {
   assert.deepEqual(pageErrors, [], 'no uncaught errors while the shell renders');
   if (mode === 'preview') {
     await verifyFullQuill(page, base);
+    const recovery = await browser.newPage({ viewport: { width: 1160, height: 800 }, acceptDownloads: true });
+    recovery.on('pageerror', error => pageErrors.push(error.message));
+    try { await verifyQuillRecovery(recovery, base); } finally { await recovery.close(); }
     assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
   }
   console.log(`Studio shell rendered in Chromium (${mode})`);
