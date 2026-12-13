@@ -100,13 +100,13 @@ jobs:
           if [[ "${{ steps.pin.outputs.changed }}" == true ]]; then export FORGE_RECORD_COMMANDS=1; fi
           bash tooling/upstream/verify-editor.sh quill
           node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip "$WORDCRAFT_WEB_ZIP" --out "$RUNNER_TEMP/quill-kit"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
         with:
           name: quill-offline-wordcraft-kit
           path: ${{ runner.temp }}/quill-kit
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.pin.outputs.changed == 'true'
         with:
           name: verified-wordcraft-release
