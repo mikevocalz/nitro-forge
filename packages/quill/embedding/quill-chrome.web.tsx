@@ -9,7 +9,7 @@
  * package, so the values are mirrored here.
  * ponytail: swap for S4's exported floatEdge/float shadow tokens when studio-workspace exports them.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { forgeRadius, workspaceThemes } from '@nitro-forge/studio-workspace/theme';
 
 export type ChromeTheme = 'light' | 'dark';
@@ -170,6 +170,17 @@ export function chromeVars(p: ChromePalette, theme: ChromeTheme): CSSProperties 
  * `common.js`); nothing is copied from another product.
  */
 const paths = {
+  design: 'M4 20h5L20 9l-5-5L4 15zM12 7l5 5M4 15l5 5M3 5h5M5.5 2.5v5',
+  layout: 'M3 4h18v16H3zM3 9h18M10 9v11',
+  book: 'M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
+  mail: 'M2 5h20v14H2zM2 6l10 8 10-8',
+  view: 'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  code: 'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+  quote: 'M4 6h6v6l-4 6H4l2-6H4zM14 6h6v6l-4 6h-2l2-6h-2z',
+  help: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4.6 2.5Q12 12.5 12 14M12 17h.01',
+  find: 'M10 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M15 15l5.5 5.5',
+  inspector: 'M3 4h18v16H3zM14 4v16M17 8h1M17 12h1',
+  compact: 'M3 4h18v16H3zM3 10h18M7 7h.1M11 7h.1M15 7h.1',
   write: 'M4.5 6.5V4h11v2.5M10 4v16M7.5 20h5M19 9v11',
   lasso: 'M12 4c4.7 0 8 2.3 8 5.3s-3.3 5.2-8 5.2-8-2.3-8-5.2S7.3 4 12 4zM6.5 13.3c-1.6 1.4-1.3 3.7.9 4.4M7.4 17.7c.2 1.6-.6 2.6-1.9 2.8',
   ink: 'M3 19c1.9-1.9 3.5-1.9 4.7-.4 1.2 1.4 2.7 1.5 4.1-.2M11.2 13.6l8-8a1.7 1.7 0 0 0-2.4-2.4l-8 8-.8 3.2z',
@@ -265,4 +276,63 @@ export function ChromeButton({ label, icon, children, onPress, disabled, pressed
     {icon && <Icon name={icon} />}
     {children}
   </button>;
+}
+
+type ToolStrip = {
+  clientWidth: number;
+  scrollLeft: number;
+  scrollWidth: number;
+  parentElement: { clientWidth: number };
+  firstElementChild: { offsetWidth: number };
+  scrollBy(options: { left: number }): void;
+  querySelectorAll(selector: string): ArrayLike<{ focus(): void }>;
+};
+
+/** Preserve native swiping and reveal paging buttons only when the tools cannot fit. */
+export function FormatToolbar({ children }: { children: ReactNode }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ earlier: false, later: false });
+  const measure = () => {
+    const node = strip.current as unknown as ToolStrip | null;
+    if (!node) return;
+    // Measure against the space before the paging buttons take their share.
+    const overflow = node.firstElementChild.offsetWidth > node.parentElement.clientWidth;
+    const earlier = overflow && node.scrollLeft > 0.5;
+    const later = overflow && node.scrollWidth - node.clientWidth - node.scrollLeft > 0.5;
+    setEdges(prev => prev.earlier === earlier && prev.later === later ? prev : { earlier, later });
+  };
+  useLayoutEffect(() => {
+    const node = strip.current as unknown as ToolStrip;
+    measure();
+    const Resize = (globalThis as unknown as {
+      ResizeObserver?: new (handler: () => void) => { observe(element: unknown): void; disconnect(): void };
+    }).ResizeObserver;
+    if (!Resize) return;
+    const observer = new Resize(measure);
+    observer.observe(node.parentElement);
+    observer.observe(node.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+  const page = (direction: number) => {
+    const node = strip.current as unknown as ToolStrip;
+    node.scrollBy({ left: direction * Math.max(44, node.clientWidth - 48) });
+  };
+  const paged = edges.earlier || edges.later;
+  return <div className="qe-format-frame">
+    {paged && <ChromeButton label="Previous formatting tools" icon="chevronLeft" disabled={!edges.earlier} onPress={() => page(-1)} />}
+    <div className="qe-format" ref={strip} role="toolbar" aria-label="Formatting" onScroll={measure} onKeyDown={event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const buttons = Array.from((event.currentTarget as unknown as ToolStrip).querySelectorAll('button:enabled'));
+      const index = buttons.findIndex(button => button === (event.target as unknown));
+      if (index < 0) return; // Keep native cursor movement in the link and comment fields.
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      event.preventDefault();
+      buttons[next]?.focus();
+    }}>
+      <div className="qe-format-track">{children}</div>
+    </div>
+    {paged && <ChromeButton label="Next formatting tools" icon="chevronRight" disabled={!edges.later} onPress={() => page(1)} />}
+  </div>;
 }

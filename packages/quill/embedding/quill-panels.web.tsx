@@ -49,7 +49,10 @@ function PanelAction({ label, icon, onPress, disabled }: { label: string; icon: 
 }
 
 export function TypePanel() {
-  const { run } = useQuillChrome();
+  const { run, focusCanvas } = useQuillChrome();
+  const apply = (action: Promise<unknown>) => {
+    void action.then(result => { if (result !== undefined) focusCanvas(); });
+  };
   const size = useCommand('format.size');
   const bold = useCommand('format.bold');
   const lineSpacing = useCommand('para.lineSpacing');
@@ -76,26 +79,26 @@ export function TypePanel() {
     </div>
     <div className="qf-seg" style={controlRadius} role="group" aria-label="Weight">
       <ChromeButton label="Regular" pressed={format ? !format.bold : undefined} disabled={!bold.enabled}
-        onPress={() => { void bold.run({ value: false }); }}><span>Regular</span></ChromeButton>
+        onPress={() => { apply(bold.run({ value: false })); }}><span>Regular</span></ChromeButton>
       <ChromeButton label="Bold" pressed={format ? !!format.bold : undefined} disabled={!bold.enabled}
-        onPress={() => { void bold.run({ value: true }); }}><span style={{ fontWeight: 700 }}>Bold</span></ChromeButton>
+        onPress={() => { apply(bold.run({ value: true })); }}><span style={{ fontWeight: 700 }}>Bold</span></ChromeButton>
     </div>
     <Stepper label="Size" value={fontSize === null ? 'Mixed' : `${round(fontSize, 0.5)} pt`} disabled={!size.enabled || fontSize === null}
       canDecrease={fontSize !== null && stepThrough(sizeLadder, fontSize, -1) !== null}
       canIncrease={fontSize !== null && stepThrough(sizeLadder, fontSize, 1) !== null}
-      onStep={direction => { const next = fontSize === null ? null : stepThrough(sizeLadder, fontSize, direction); if (next !== null) void size.run({ size: next }); }} />
+      onStep={direction => { const next = fontSize === null ? null : stepThrough(sizeLadder, fontSize, direction); if (next !== null) apply(size.run({ size: next })); }} />
     <Stepper label="Line spacing" value={multiple === null ? (paragraph?.lineSpacing ? `${round(paragraph.lineSpacing.value, 0.5)} pt` : '–') : String(round(multiple))}
       disabled={!lineSpacing.enabled}
       canDecrease={multiple === null || stepThrough(spacingLadder, multiple, -1) !== null}
       canIncrease={multiple === null || stepThrough(spacingLadder, multiple, 1) !== null}
-      onStep={direction => { const next = stepThrough(spacingLadder, multiple ?? 1, direction) ?? 1; void lineSpacing.run({ value: next }); }} />
+      onStep={direction => { const next = stepThrough(spacingLadder, multiple ?? 1, direction) ?? 1; apply(lineSpacing.run({ value: next })); }} />
     <div className="qf-sep-h" aria-hidden="true" />
     <Stepper label="Space before" value={`${round(before, 0.5)} pt`} disabled={!spacing.enabled} canDecrease={before > 0}
-      onStep={direction => { void spacing.run({ before: Math.max(0, before + direction * 6) }); }} />
+      onStep={direction => { apply(spacing.run({ before: Math.max(0, before + direction * 6) })); }} />
     <Stepper label="Space after" value={`${round(after, 0.5)} pt`} disabled={!spacing.enabled} canDecrease={after > 0}
-      onStep={direction => { void spacing.run({ after: Math.max(0, after + direction * 6) }); }} />
+      onStep={direction => { apply(spacing.run({ after: Math.max(0, after + direction * 6) })); }} />
     <Stepper label="First-line indent" value={`${round(firstLine / 72, 0.01)} in`} disabled={!indents.enabled}
-      onStep={direction => { void indents.run({ firstLine: round(firstLine + direction * 18, 0.5) }); }} />
+      onStep={direction => { apply(indents.run({ firstLine: round(firstLine + direction * 18, 0.5) })); }} />
   </>;
 }
 
@@ -192,8 +195,8 @@ export function ReviewPanel() {
   const accept = useCommand('review.accept');
   const reject = useCommand('review.reject');
   const resolve = useCommand('review.resolveComment');
-  const tracking = useLiveRead(async editor => (await editor.docInspect({}) as { trackChanges: boolean }).trackChanges);
-  const changes = useLiveRead(editor => editor.execute('review.changes', {}) as Promise<unknown[]>);
+  const tracking = useLiveRead(async editor => (await editor.docInspect({ text: false }) as { trackChanges: boolean }).trackChanges);
+  const { changeCount } = useWordCraftCanvas();
   const comments = useLiveRead(editor => editor.execute('review.comments', {}) as Promise<Comment[]>);
   const open = (comments ?? []).filter(comment => comment.parent === null);
   return <>
@@ -206,16 +209,16 @@ export function ReviewPanel() {
       </button>
     </div>
     <div className="qf-row qf-row-between">
-      <span className="qf-label">{changes === null ? 'Changes' : changes.length === 1 ? '1 change' : `${changes.length} changes`}</span>
+      <span className="qf-label">{changeCount === null ? 'Changes' : changeCount === 1 ? '1 change' : `${changeCount} changes`}</span>
       <span className="qf-row" style={{ gap: 2 }}>
-        <ChromeButton label="Previous change" icon="chevronLeft" disabled={!previous.enabled || !changes?.length} onPress={() => { void previous.run({}); }} />
-        <ChromeButton label="Next change" icon="chevronRight" disabled={!next.enabled || !changes?.length} onPress={() => { void next.run({}); }} />
+        <ChromeButton label="Previous change" icon="chevronLeft" disabled={!previous.enabled || !changeCount} onPress={() => { void previous.run({}); }} />
+        <ChromeButton label="Next change" icon="chevronRight" disabled={!next.enabled || !changeCount} onPress={() => { void next.run({}); }} />
       </span>
     </div>
     <div className="qf-row" style={{ gap: 4 }}>
-      <ChromeButton label="Accept change and go to the next" icon="check" className="qf-text" disabled={!accept.enabled || !changes?.length}
+      <ChromeButton label="Accept change and go to the next" icon="check" className="qf-text" disabled={!accept.enabled || !changeCount}
         onPress={() => { void accept.run({ next: true }); }}><span>Accept</span></ChromeButton>
-      <ChromeButton label="Reject change and go to the next" icon="close" className="qf-text" disabled={!reject.enabled || !changes?.length}
+      <ChromeButton label="Reject change and go to the next" icon="close" className="qf-text" disabled={!reject.enabled || !changeCount}
         onPress={() => { void reject.run({ next: true }); }}><span>Reject</span></ChromeButton>
     </div>
     <div className="qf-sep-h" aria-hidden="true" />
@@ -248,10 +251,7 @@ export function PagePanel() {
   const zoom = useCommand('view.zoom');
   const ruler = useCommand('view.ruler');
   const view = useLiveRead(editor => editor.execute('view.state', {}) as Promise<ViewState>);
-  const stats = useLiveRead(async editor => {
-    const doc = await editor.docInspect({}) as { pages: number; words: number };
-    return { pages: doc.pages, words: doc.words };
-  });
+  const stats = useWordCraftCanvas().counts;
   const percent = view ? Math.round(view.zoom * 100) : null;
   return <>
     <PanelAction label="Page setup" icon="page" disabled={!dialog.enabled} onPress={() => { void run('ui.dialog', { name: 'pageSetup' }); }} />

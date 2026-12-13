@@ -11,17 +11,18 @@ export const libraryCss = `
   position: absolute; inset: 0; z-index: 40; overflow: auto; overscroll-behavior: contain;
   background: var(--ql-ground); color: var(--ql-ink); text-align: left; container-type: inline-size;
 }
+.ql[data-dropping="true"] { outline: 3px dashed var(--ql-brand); outline-offset: -6px; }
 .ql[data-theme="dark"] {
   --ql-ground: #191b19; --ql-ink: #f2f0e8; --ql-secondary: #b6bab0; --ql-rule: #41453e;
 }
 .ql .ql-wrap { max-width: 1280px; margin-inline: auto; padding-inline: clamp(20px, 5.5%, 76px); }
 .ql-header { border-bottom: 1px solid var(--ql-rule); }
 .ql-mast, .ql-lockup, .ql-utilities, .ql-actions, .ql-title-row { display: flex; align-items: center; }
-.ql-mast { min-height: 78px; justify-content: space-between; gap: 12px; }
+.ql-mast { flex-wrap: wrap; padding-block: 10px; min-height: 78px; justify-content: space-between; gap: 12px; }
 .ql-lockup { gap: 10px; font: 600 34px/.95 var(--ql-serif); letter-spacing: -.045em; }
-.ql-utilities { gap: 8px; flex-shrink: 0; }
+.ql-utilities { gap: 8px; flex-wrap: wrap; max-width: 100%; }
 .ql-menu-trigger { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ql-rule);
-  border-radius: 4px; font-size: 14px; letter-spacing: 1px; color: var(--ql-ink); }
+  font-size: 14px; letter-spacing: 1px; color: var(--ql-ink); }
 .ql-main { padding-block: clamp(28px, 5cqw, 68px) 60px; }
 .ql-title-row { justify-content: space-between; align-items: end; gap: 24px; margin-bottom: clamp(32px, 4.8cqw, 64px); }
 .ql h1, .ql h2, .ql p, .ql ul { margin: 0; }
@@ -41,12 +42,12 @@ export const libraryCss = `
 .ql ul { list-style: none; padding: 0; }
 .ql-templates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2cqw, 28px); }
 .ql-template { display: flex; align-items: stretch; flex-direction: column; width: 100%; min-width: 0; text-align: left;
-  color: inherit; font: inherit; padding: 0 0 3px; border: none; border-radius: 4px; background: none; cursor: pointer; }
+  color: inherit; font: inherit; padding: 0 0 3px; border: none; background: none; cursor: pointer; }
 .ql-template:disabled { cursor: default; opacity: 1; }
 .ql-template:disabled .ql-card-name { color: var(--ql-secondary); }
 .ql-main > [role="status"], .ql-main > [role="alert"] { margin-bottom: 16px; }
 .ql-cover { display: grid; position: relative; container-type: inline-size; place-items: end center;
-  width: 100%; aspect-ratio: 1.36; overflow: hidden; border-radius: 4px; isolation: isolate; }
+  width: 100%; aspect-ratio: 1.36; overflow: hidden; isolation: isolate; }
 .ql-cover-sample { background: #b8c4b9; }
 .ql-cover-letter { background: #d8c5b2; }
 .ql-cover-resume { background: #b6c2d7; }
@@ -81,6 +82,14 @@ export const libraryCss = `
 .ql-recent-list li + li { border-top: 1px solid var(--ql-rule); }
 .ql-recent-list button { width: 100%; border: none; background: transparent; cursor: pointer; color: var(--ql-ink); }
 .ql-recent-list button span { overflow-wrap: anywhere; }
+.ql-session { margin-bottom: clamp(28px, 4cqw, 48px); }
+.ql-session > h2 { margin-bottom: 6px; }
+.ql-session p, .ql-recent-list small { display: block; color: var(--ql-secondary); font: 400 13px/1.45 system-ui, sans-serif; }
+.ql-session p { margin-top: 8px; }
+.ql-recent-list small { margin-top: 2px; }
+.ql-recent-list button span { min-width: 0; flex: 1; }
+.ql-recent-list button svg { flex: none; }
+.ql-recent-list button:hover span, .ql-recent-list button:focus-visible span { text-decoration: underline; }
 .ql-file-page h1 { margin: 16px 0 32px; }
 .ql-file-page { max-width: 720px; }
 .ql .qf-field { min-width: 0; }

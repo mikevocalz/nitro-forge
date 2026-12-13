@@ -6,6 +6,8 @@ import { useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web
 import { ChromeButton, clearInput, clickElement, groupSurface, Icon, type IconName, inputFile, inputValue } from './quill-chrome.web';
 import { useLiveRead, useQuillChrome } from './quill-live.web';
 import { quillExportTargets } from './quill-file-export';
+import { DraftLibrary } from './quill-versions.web';
+import { readVersion } from './quill-draft-store.web';
 import { libraryCss } from './quill-library-style.web';
 
 /** The Quill launcher glyph from tooling/brand/icon-family.mjs: three set lines and a caret. */
@@ -28,7 +30,7 @@ type TemplateId = typeof templates[number]['id'];
 
 /** Typographic cover specimens. The names and section titles come from each bundled template. */
 function TemplateCover({ id }: { id: TemplateId }) {
-  return <span className={`ql-cover ql-cover-${id}`} aria-hidden="true">
+  return <span className={`ql-cover ql-cover-${id}`} style={{ borderRadius: forgeRadius.sm }} aria-hidden="true">
     {id === 'sample' && <span className="ql-sheet ql-handbook">
       <small>Spring edition</small><strong>The Open<br />Studio<br /><em>Handbook</em></strong>
       <i className="ql-rule" /><small>Why share a studio?</small>
@@ -66,7 +68,8 @@ function toBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
-type PageId = 'home' | 'info' | 'recover' | 'export' | 'options';
+const documentTypes = '.docx,.docm,.dotx,.doc,.odt,.rtf,.md,.markdown,.txt,.html,.htm';
+type PageId = 'home' | 'info' | 'export' | 'options';
 type FileAction = { id: string; title: string; command?: string; page?: PageId; document?: boolean };
 const fileActions: FileAction[] = [
   { id: 'info', title: 'Document information', page: 'info', document: true },
@@ -75,19 +78,18 @@ const fileActions: FileAction[] = [
   { id: 'print', title: 'Print', command: 'file.print', document: true },
   { id: 'export', title: 'Export', page: 'export', document: true },
   { id: 'close', title: 'Close document', command: 'file.close', document: true },
-  { id: 'recover', title: 'Recover documents', page: 'recover' },
   { id: 'options', title: 'Options', page: 'options' },
 ];
 
-export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }: {
+export function StartScreen({ leading, trailing, startupNotice }: {
   leading?: ReactNode;
   trailing?: ReactNode;
   startupNotice?: ReactNode;
-  onOpenAllTools?: () => void;
 }) {
   const { theme, run, report } = useQuillChrome();
   const canvas = useWordCraftCanvas();
   const [page, setPage] = useState<PageId>('home');
+  const [dropping, setDropping] = useState(false);
   const [printing, setPrinting] = useState(false);
   const frame = useWordCraftFrameRef();
   useEffect(() => {
@@ -98,6 +100,7 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
     return () => { element.inert = wasInert; };
   }, [frame, printing]);
   const recent = useLiveRead(async editor => readRecent(((await editor.uiInspect({})) as { ui?: { recent?: unknown } }).ui?.recent), canvas.ready);
+  const closed = recent?.filter(item => !canvas.documents.some(doc => doc.path === item.path));
   const picker = useRef<HTMLInputElement>(null);
   const opening = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -113,8 +116,14 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
       report(cause instanceof Error ? cause.message : `Could not open ${label}.`);
     } finally { opening.current = false; setBusy(null); }
   }
+  function openFile(file: Blob & { name: string }) {
+    if (!documentTypes.split(',').some(extension => file.name.toLowerCase().endsWith(extension))) {
+      report('Choose a Word, OpenDocument, RTF, Markdown, text or HTML file.');
+      return;
+    }
+    void openDocument(file.name, async () => run('file.open', { path: file.name, data: toBase64(await file.arrayBuffer()) }));
+  }
   function chooseAction(id: string) {
-    if (id === 'complete') { onOpenAllTools?.(); return; }
     const action = fileActions.find(item => item.id === id);
     if (!action || !canvas.ready || (action.document && !canvas.documentOpen)) return;
     if (action.page) { setPage(action.page); return; }
@@ -123,20 +132,37 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
     void run(action.command).then(result => { if (id === 'print' && result === undefined) setPrinting(false); });
   }
   const actions = fileActions.map(action => ({ id: action.id, title: action.title, disabled: disabled || (!!action.document && !canvas.documentOpen) }));
-  if (onOpenAllTools) actions.push({ id: 'complete', title: 'All WordCraft tools', disabled });
   if (printing) return <div className="qf" style={{ position: 'absolute', left: 16, bottom: 16, zIndex: 40 }}>
     <ChromeButton label="Back to File" icon="back" className="qf-text" onPress={() => { setPrinting(false); setPage('home'); }}>
       <span>Back to File</span></ChromeButton>
   </div>;
   const newDocument = (id: string, title: string) => void openDocument(title, () => run('file.new', { template: id }));
-  return <section aria-label="Document library" className="ql" data-theme={theme}>
+  return <section aria-label="Document library" className="ql" data-theme={theme} data-dropping={dropping}
+    onDragOver={event => {
+      const transfer = event.dataTransfer as unknown as { types: readonly string[]; dropEffect: string };
+      if (!transfer.types.includes('Files')) return;
+      event.preventDefault();
+      transfer.dropEffect = disabled ? 'none' : 'copy';
+      setDropping(!disabled);
+    }}
+    onDragLeave={event => {
+      if (!(event.currentTarget as unknown as { contains(target: unknown): boolean }).contains(event.relatedTarget)) setDropping(false);
+    }}
+    onDrop={event => {
+      event.preventDefault();
+      setDropping(false);
+      if (disabled) return;
+      const { files } = event.dataTransfer as unknown as { files: ArrayLike<Blob & { name: string }> };
+      if (files.length !== 1 || !files[0]) { report('Drop one document at a time.'); return; }
+      openFile(files[0]);
+    }}>
     <style>{libraryCss}</style>
     <header className="ql-header"><div className="ql-wrap ql-mast">
       <div className="ql-lockup"><QuillMark /><span>Quill</span></div>
       <div className="ql-utilities">
         {leading}{trailing}
         <Menu title="File actions" triggerLabel="File actions" actions={actions} onAction={chooseAction}>
-          <span className="ql-menu-trigger"><span aria-hidden="true">•••</span></span>
+          <span className="ql-menu-trigger" style={{ borderRadius: forgeRadius.sm }}><span aria-hidden="true">•••</span></span>
         </Menu>
       </div>
     </div></header>
@@ -153,9 +179,32 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
               onPress={() => clickElement(picker.current)}><span>Open file</span></ChromeButton>
           </div>
         </div>
+        {canvas.documents.length > 0 && <section className="ql-block ql-session" aria-labelledby="ql-open">
+          <h2 id="ql-open">Open documents</h2>
+          <ul className="ql-recent-list">{canvas.documents.map(doc => {
+            const name = doc.path?.split(/[\\/]/).at(-1) || doc.title;
+            return <li key={doc.id}>
+              <button type="button" disabled={disabled} aria-current={doc.active ? 'true' : undefined}
+                onClick={() => void openDocument(name, () => run('view.switchWindows', { id: doc.id }))}>
+                <Icon name="file" size={20} />
+                <span>{name}<small>{doc.dirty ? 'Unsaved changes' : doc.path ? 'No changes' : 'Not saved yet'}</small></span>
+                {doc.active && <Icon name="check" size={20} />}
+              </button>
+            </li>;
+          })}</ul>
+          <p>Save your changes before closing this tab.</p>
+        </section>}
+        <DraftLibrary disabled={disabled} restore={({ id, title }) => void openDocument(title, async () => {
+          const version = await readVersion(id);
+          if (!version) throw new Error('This version is no longer available. Choose another saved version.');
+          const stem = title.replace(/[\\/:*?"<>|]/g, '').replace(/\.docx$/i, '').trim() || 'Untitled';
+          let path = `${stem} (recovered).docx`;
+          for (let n = 2; canvas.documents.some(doc => doc.path === path); n++) path = `${stem} (recovered ${n}).docx`;
+          return run('file.open', { path, data: toBase64(version.bytes) });
+        })} />
         <section className="ql-block" aria-labelledby="ql-templates"><h2 id="ql-templates">Templates</h2>
           <ul className="ql-templates">{templates.map(template => <li key={template.id}>
-            <button type="button" className="ql-template" disabled={disabled} aria-label={`New ${template.label} document`}
+            <button type="button" className="ql-template" style={{ borderRadius: forgeRadius.sm }} disabled={disabled} aria-label={`New ${template.label} document`}
               onClick={() => newDocument(template.id, template.label)}>
               <TemplateCover id={template.id} />
               <span className="ql-card-name">{busy === template.label ? 'Opening…' : template.label}</span>
@@ -163,11 +212,11 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
             </button>
           </li>)}</ul>
         </section>
-        {canvas.ready && <section className="ql-block ql-recent" aria-labelledby="ql-recent"><h2 id="ql-recent">Recent documents</h2>
-          {recent?.length ? <ul className="ql-recent-list">{recent.map(item => <li key={item.path}>
-            <button type="button" disabled={disabled} aria-label={`Open ${item.name}`}
-              onClick={() => void openDocument(item.name, () => run('file.open', { path: item.path }))}>
-              <Icon name="file" size={20} /><span>{item.name}</span>
+        {canvas.ready && (!canvas.documents.length || !!closed?.length) && <section className="ql-block ql-recent" aria-labelledby="ql-recent"><h2 id="ql-recent">Recent documents</h2>
+          {closed?.length ? <ul className="ql-recent-list">{closed.map(item => <li key={item.path}>
+            <button type="button" disabled={disabled} aria-label={`Choose ${item.name} from this device`}
+              onClick={() => clickElement(picker.current)}>
+              <Icon name="file" size={20} /><span>{item.name}<small>Choose file from this device</small></span>
             </button></li>)}</ul>
           : <div className="ql-empty"><Icon name="file" size={24} />
             <span>{recent ? 'No recent documents' : 'Loading recent documents…'}</span></div>}
@@ -175,15 +224,14 @@ export function StartScreen({ leading, trailing, startupNotice, onOpenAllTools }
       </> : <section className="ql-file-page">
         <ChromeButton label="Back to documents" icon="back" className="qf-text" onPress={() => setPage('home')}><span>Documents</span></ChromeButton>
         {page === 'info' && <InfoPage />}
-        {page === 'recover' && <RecoverPage />}
         {page === 'export' && <ExportPage />}
         {page === 'options' && <OptionsPage />}
       </section>}
-      <input ref={picker} type="file" hidden accept=".docx,.docm,.dotx,.doc,.odt,.rtf,.md,.markdown,.txt,.html,.htm"
+      <input ref={picker} type="file" hidden accept={documentTypes}
         onChange={event => {
           const file = inputFile(event.currentTarget);
           clearInput(event.currentTarget);
-          if (file) void openDocument(file.name, async () => run('file.open', { path: file.name, data: toBase64(await file.arrayBuffer()) }));
+          if (file) openFile(file);
         }} />
     </main>
   </section>;
@@ -214,27 +262,10 @@ function InfoPage() {
   </>;
 }
 
-/** Documents WordCraft can recover after an unexpected close (`file.recover`). */
-function RecoverPage() {
-  const state = useLiveRead(editor => editor.execute('file.recover', {}) as Promise<{ documents?: { name?: string; path?: string; title?: string }[]; error?: string | null }>);
-  const documents = state?.documents ?? [];
-  return <>
-    <h1>Recover</h1>
-    {documents.length
-      ? <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, maxWidth: 640 }}>
-        {documents.map((entry, index) => <li key={index} className="qf-row" style={{ fontSize: 14 }}><Icon name="file" />{entry.title ?? entry.name ?? entry.path ?? 'Unsaved document'}</li>)}
-      </ul>
-      : <p className="qf-note" style={{ maxWidth: 440, margin: 0, fontSize: 13 }}>
-        Nothing to recover. If Quill closes before you save, the unsaved document appears here the next time you open it.
-      </p>}
-    {state?.error && <p className="qf-alert" style={{ marginTop: 12 }}>{state.error}</p>}
-  </>;
-}
-
 function ExportPage() {
   const { palette, run } = useQuillChrome();
   const canvas = useWordCraftCanvas();
-  const targets = quillExportTargets(canvas.title);
+  const targets = quillExportTargets(canvas.title, canvas.documents.find(doc => doc.active)?.path);
   const options: { id: string; label: string; detail: string; icon: IconName; params: object }[] = [
     { id: targets.docx.command, label: 'Word document', detail: `${targets.docx.path}, for Word, Pages and Google Docs`, icon: 'file', params: targets.docx.params },
     { id: targets.pdf.command, label: 'PDF', detail: `${targets.pdf.path}, laid out exactly as printed`, icon: 'export', params: targets.pdf.params },

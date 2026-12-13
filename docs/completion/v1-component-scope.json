@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 237,
+  "reachableFiles": 261,
   "v1": {
     "platforms": [
       "ios",
@@ -1119,6 +1119,48 @@
       ]
     },
     {
+      "module": "@nitro-forge/editor-controls/chrome/chrome-model",
+      "names": [
+        "createPanelStack"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-shell.web.tsx:69"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/chrome/chrome-motion",
+      "names": [
+        "useReduceMotion"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-shell.web.tsx:66"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/chrome/DetachedPanel",
+      "names": [
+        "DetachedPanel",
+        "DetachedPanelLayer"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-shell.web.tsx:196",
+        "packages/quill/embedding/quill-shell.web.tsx:384"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/chrome/FloatingGroup",
+      "names": [
+        "FloatingGroup"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-desktop.web.tsx:62",
+        "packages/quill/embedding/quill-ribbon.web.tsx:80",
+        "packages/quill/embedding/quill-ribbon.web.tsx:86",
+        "packages/quill/embedding/quill-shell.web.tsx:322",
+        "packages/quill/embedding/quill-shell.web.tsx:366"
+      ]
+    },
+    {
       "module": "@nitro-forge/editor-controls/color",
       "names": [
         "hsvToRgb",
@@ -1474,6 +1516,23 @@
       ],
       "uses": [
         "packages/studio-workspace/src/nyc-tron-host.tsx:68"
+      ]
+    },
+    {
+      "module": "@nyc-tron/ui/components/local-store",
+      "names": [
+        "createLocalStore"
+      ],
+      "uses": [
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:90",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:132",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:157",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:180",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:182",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:293",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:316",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:386",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:387"
       ]
     },
     {

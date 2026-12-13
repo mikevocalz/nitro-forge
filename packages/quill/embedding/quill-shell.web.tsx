@@ -7,14 +7,20 @@ import { DetachedPanel, DetachedPanelLayer, type ChromeEventDocument } from '@ni
 import { useSelectionContext, useWordCraftBridge, useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web';
 import { WordCraftCanvasFrame } from './wordcraft-canvas.web';
 import { focusWordCraftCanvas } from './wordcraft-focus.web';
-import { chromeCss, chromePalette, chromeVars, ChromeButton, clearInput, clickElement, frameWindow, groupSurface, Icon, inputFile, type ChromeTheme, type IconName } from './quill-chrome.web';
-import { QuillChrome, useLiveRead, useQuillChrome, type QuillChromeContext } from './quill-live.web';
+import { chromeCss, chromePalette, chromeVars, ChromeButton, FormatToolbar, clearInput, clickElement, frameWindow, groupSurface, Icon, inputFile, type ChromeTheme, type IconName } from './quill-chrome.web';
+import { QuillChrome, useEditorApi, useLiveRead, useQuillChrome, type QuillChromeContext } from './quill-live.web';
 import { ChangeBarContent, CommentBarContent, InkBarContent, TableBarContent, TextBarContent, useCommand } from './quill-context-bar.web';
 import { OutlinePanel, PagePanel, ReviewPanel, StylesPanel, TypePanel } from './quill-panels.web';
 import { QuillMark, StartScreen } from './quill-start.web';
 import { QuillStartupNotice } from './quill-startup.web';
 import { CommandDeck, deckCss } from './quill-command-deck.web';
 import { quillExportTargets } from './quill-file-export';
+import { DesktopInspector, inspectorCss } from './quill-inspector.web';
+import { DesktopRail, desktopCss, useDesktopLayout } from './quill-desktop.web';
+import { QuillRibbon, ribbonCss, simpleTabs } from './quill-ribbon.web';
+import { useAutoSave } from './quill-autosave.web';
+import { tableTabs } from './quill-commands';
+import { studioToolsCss } from './quill-studio-tools.web';
 import { editorCss } from './quill-editor-style.web';
 
 /** Keeps WordCraft's appearance in step with the host theme (light or dark). */
@@ -59,14 +65,26 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   const canvas = useWordCraftCanvas();
   const reduceMotion = useReduceMotion();
   const palette = chromePalette(theme);
+  const searchOnOpen = useRef(false);
   const stack = useMemo(() => createPanelStack(), []);
   const [revision, setRevision] = useState(0);
   const [alert, setAlert] = useState('');
+  const autoSave = useAutoSave(setAlert);
   const [loads, setLoads] = useState(0);
-  const [wholeWorkspace, setWholeWorkspace] = useState(false);
+  const layout = useDesktopLayout();
+  const [simple, setSimple] = useState(false);
+  const selection = useSelectionContext();
+  // The rail opens Quill's document library. A desktop File tab press must
+  // leave the original backstage visible, including Print and Options.
+  const [library, setLibrary] = useState(true);
+  const focusCanvas = useCallback(() => focusWordCraftCanvas(frame.current), [frame]);
+  const flush = useRef(autoSave.flush);
+  flush.current = autoSave.flush;
   const run = useCallback(async (id: string, params: object = {}) => {
     try {
+      if ((id === 'ui.tab' && (params as { tab?: string }).tab === 'File') || id === 'view.switchWindows') await flush.current();
       const result = await bridge.run(id, params);
+      if (id === 'ui.dialog' || id === 'edit.undo' || id === 'edit.redo') focusCanvas();
       return result ?? true;
     } catch (cause) {
       setAlert(cause instanceof Error ? cause.message : String(cause));
@@ -74,39 +92,120 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     } finally {
       setRevision(value => value + 1);
     }
-  }, [bridge]);
-  const focusCanvas = useCallback(() => focusWordCraftCanvas(frame.current), [frame]);
-  const context = useMemo<QuillChromeContext>(() => ({ palette, theme, stack, run, report: setAlert, revision, focusCanvas }),
-    [theme, stack, run, revision, focusCanvas]);
+  }, [bridge, focusCanvas]);
+  const drafts = useMemo(() => new Map<number, Map<string, string>>(), [loads]);
+  useEffect(() => {
+    for (const id of drafts.keys()) {
+      if (!canvas.documents.some(doc => doc.id === id)) drafts.delete(id);
+    }
+  }, [canvas.documents, drafts]);
+  const context = useMemo<QuillChromeContext>(() => ({ palette, theme, stack, run, report: setAlert, revision, focusCanvas, drafts, autoSave, searchOnOpen }),
+    [theme, stack, run, revision, focusCanvas, drafts, autoSave]);
   useWordCraftTheme(theme, loads);
-  usePhonePage(canvas.documentOpen && !canvas.backstage && !wholeWorkspace, canvas.window?.width, run);
+  usePhonePage(canvas.documentOpen && !canvas.backstage, canvas.window?.width, run);
   const editing = canvas.ready && canvas.documentOpen && !canvas.backstage && !canvas.dialogs.length;
-  useEffect(() => { if (!editing || wholeWorkspace) stack.getState().dismissAll('host'); }, [editing, wholeWorkspace, stack]);
+  // The library keeps the iframe inert until it unmounts. Restore typing only
+  // when entering the editor, never on a selection or command state refresh.
+  useEffect(() => {
+    if (editing) {
+      setLibrary(false);
+      focusCanvas();
+    }
+  }, [editing, focusCanvas]);
+  useEffect(() => {
+    if (canvas.status?.tone === 'error') setAlert(canvas.status.text);
+  }, [canvas.status?.text, canvas.status?.tone]);
+  useEffect(() => { if (!editing) stack.getState().dismissAll('host'); }, [editing, stack]);
   useEffect(() => {
     if (!alert) return;
     const timer = setTimeout(() => setAlert(''), 7000);
     return () => clearTimeout(timer);
   }, [alert]);
   const canvasDocuments = useMemo(() => [(frame.current as unknown as { contentDocument?: ChromeEventDocument | null } | null)?.contentDocument ?? null], [frame, loads]);
-  const showAll = () => { stack.getState().dismissAll('host'); setWholeWorkspace(true); };
+  // Listen in the same-origin editor too. Alt+Q should stay inside Quill.
+  useEffect(() => {
+    if (!editing) return;
+    type Shortcut = { altKey: boolean; code: string; preventDefault(): void; stopPropagation(): void };
+    type Target = {
+      addEventListener(type: string, listener: (event: Shortcut) => void, capture: boolean): void;
+      removeEventListener(type: string, listener: (event: Shortcut) => void, capture: boolean): void;
+    };
+    const search = (event: Shortcut) => {
+      if (!event.altKey || event.code !== 'KeyQ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      searchOnOpen.current = true;
+      if (stack.getState().open.at(-1) !== 'commands') {
+        stack.getState().dismissAll('host');
+        stack.getState().show('commands');
+      }
+      const host = layout.host.current as unknown as { querySelector(selector: string): { focus(): void } | null };
+      host?.querySelector('.qf-deck-search input')?.focus();
+    };
+    const targets = [globalThis, ...canvasDocuments] as unknown as Target[];
+    for (const target of targets) target.addEventListener('keydown', search, true);
+    return () => { for (const target of targets) target.removeEventListener('keydown', search, true); };
+  }, [canvasDocuments, editing, layout.host, stack]);
+  const desktop = layout.desktop;
+  // A modal belongs to the same frame. Keep both docks in place and inert
+  // so WordCraft never has to move a dialog after the user starts typing.
+  const showDesktop = desktop && canvas.documentOpen && !canvas.backstage;
+  const tab = canvas.tab ?? 'Home';
+  const inTable = selection === 'table' || tableTabs.some(name => name === tab);
+  const simplified = simple && !inTable && !canvas.ribbonCollapsed && Object.hasOwn(simpleTabs, tab);
+  // WordCraft measures its two title rows at 64 of the 158 expanded pixels.
+  // Scale the offset from the live ruler position, including fractional UI scales.
+  const top = canvas.canvasRect?.y ?? 158;
+  const ribbonInset = !showDesktop ? 0 : simplified || canvas.ribbonCollapsed ? top : Math.round(top * 64 / 158);
+  const expand = () => {
+    // The pinned web engine exposes Ctrl+F1 but no expand command in its API.
+    const page = (frame.current as unknown as { contentDocument?: { getElementById(id: string): { dispatchEvent(event: unknown): void } | null } } | null)?.contentDocument;
+    const surface = page?.getElementById('wordcraft_canvas');
+    if (!surface) return;
+    setSimple(false);
+    focusCanvas();
+    const { KeyboardEvent } = globalThis as unknown as { KeyboardEvent: new (type: string, options: object) => unknown };
+    for (const type of ['keydown', 'keyup']) {
+      surface.dispatchEvent(new KeyboardEvent(type, { key: 'F1', code: 'F1', ctrlKey: true, bubbles: true, cancelable: true }));
+    }
+    bridge.refresh();
+  };
+  const showLibrary = !canvas.ready || (!canvas.documentOpen && !canvas.dialogs.length) || (canvas.backstage && !canvas.dialogs.length
+    && (!desktop || library || !canvas.documentOpen));
+  const openLibrary = () => {
+    setLibrary(true);
+    void run('ui.tab', { tab: 'File' }).then(result => { if (result === undefined) setLibrary(false); });
+  };
+  const switchLayout = (compact: boolean) => {
+    stack.getState().dismissAll('host');
+    layout.setCompact(compact);
+    focusCanvas();
+  };
   return <QuillChrome value={context}>
-    <style>{chromeCss + deckCss + editorCss}</style>
-    <div className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
+    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss}</style>
+    <div ref={layout.host} className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
       style={{ ...chromeVars(palette, theme), colorScheme: theme }}>
-      {wholeWorkspace
-        ? <div className="qe-native-bar"><ChromeButton label="Return to Quill" icon="chevronLeft" className="qf-text" onPress={() => setWholeWorkspace(false)}>
-            <span>Return to Quill</span></ChromeButton><span>WordCraft tools</span></div>
-        : editing && <EditorHeader onOpenAllTools={showAll} />}
-      <DetachedPanelLayer stack={stack} canvasDocuments={canvasDocuments} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-        <WordCraftCanvasFrame src={src} title={title} theme={theme} wholeWorkspace={wholeWorkspace} onLoad={() => setLoads(count => count + 1)}>
-          {() => wholeWorkspace ? null : (!canvas.ready || (canvas.backstage && !canvas.dialogs.length))
-            ? <StartScreen leading={leading} trailing={trailing} onOpenAllTools={showAll}
-                startupNotice={canvas.ready ? undefined : <QuillStartupNotice />} />
-            : editing ? <PanelSurface /> : null}
-        </WordCraftCanvasFrame>
-      </DetachedPanelLayer>
-      {editing && !wholeWorkspace && <PanelDock />}
-      {!!alert && <div role="alert" className="qe-alert"><span>{alert}</span>
+      {editing && !desktop && <EditorHeader onRibbon={layout.wide ? () => switchLayout(false) : undefined} />}
+      <div className={'qd-theme' + (showDesktop ? ' qr-mode' : '')} data-theme={canvas.theme ?? theme} data-tab={tab}
+        style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 }}>
+        {showDesktop && <Ribbon tab={tab} inTable={inTable} simplified={simplified} collapsed={canvas.ribbonCollapsed}
+          onExpand={expand} onSimplify={() => { setSimple(!simple); focusCanvas(); }} onDocuments={openLibrary} />}
+        <div className={'qd-workspace' + (showDesktop ? ' qd-desktop' : '')}>
+          {showDesktop && <Rail inspector={layout.inspector}
+            onInspector={() => layout.setInspector(!layout.inspector)} onCompact={() => switchLayout(true)} />}
+          <DetachedPanelLayer stack={stack} canvasDocuments={canvasDocuments} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+            <WordCraftCanvasFrame src={src + (src.includes('?') ? '&' : '?') + 'host=parent'} title={title} theme={theme} ribbonInset={ribbonInset} wholeWorkspace={desktop} onLoad={() => setLoads(count => count + 1)}>
+              {() => showLibrary
+                ? <StartScreen leading={leading} trailing={trailing}
+                    startupNotice={canvas.ready ? undefined : <QuillStartupNotice />} />
+                : editing ? <>{!desktop && <TouchScrollMargin />}<PanelSurface /></> : null}
+            </WordCraftCanvasFrame>
+          </DetachedPanelLayer>
+          {showDesktop && layout.inspector && <DesktopInspector onClose={() => { layout.setInspector(false); focusCanvas(); }} />}
+        </div>
+      </div>
+      {editing && !desktop && <PanelDock />}
+      {!!alert && <div role="alert" className="qe-alert" style={{ borderRadius: forgeRadius.sm }}><span>{alert}</span>
         <ChromeButton label="Dismiss message" icon="close" onPress={() => setAlert('')} /></div>}
     </div>
   </QuillChrome>;
@@ -129,45 +228,103 @@ function usePhonePage(editing: boolean, width: number | undefined, run: QuillChr
   }, [editing, width, run, frame]);
 }
 
+/**
+ * In reflow, WordCraft draws a narrow scrollbar in the right paper margin.
+ * Give touch users a wider drag area without forwarding a text selection.
+ * Keep only one wheel request in flight, combining deltas while it paints.
+ */
+function TouchScrollMargin() {
+  const getEditor = useEditorApi();
+  const editor = getEditor();
+  const { canvasRect, paperHeight, window: size } = useWordCraftCanvas();
+  const { report } = useQuillChrome();
+  const drag = useRef<{ pointer: number; lastY: number; pending: number; busy: boolean } | null>(null);
+  useEffect(() => () => { drag.current = null; }, [editor]);
+  if (!canvasRect || !size || canvasRect.width !== size.width || !paperHeight ||
+      paperHeight <= canvasRect.height || !editor?.request) return null;
+  const send = editor.request.bind(editor);
+  const scale = paperHeight / canvasRect.height;
+  const { x, y, width, height } = canvasRect;
+  async function flush(state: NonNullable<typeof drag.current>) {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+      while (drag.current === state && state.pending) {
+        const dy = -state.pending * scale;
+        state.pending = 0;
+        await send('ui.wheel', { x: x + width / 2, y: y + height / 2, dx: 0, dy, unit: 'points' });
+      }
+    } catch {
+      drag.current = null;
+      report('Could not scroll the document. Try dragging again.');
+    } finally { state.busy = false; }
+  }
+  return <div className="qe-scroll-margin" aria-hidden="true"
+    onPointerDown={event => {
+      if (!event.isPrimary) return;
+      (event.currentTarget as unknown as { setPointerCapture(id: number): void }).setPointerCapture(event.pointerId);
+      drag.current = { pointer: event.pointerId, lastY: event.clientY, pending: 0, busy: false };
+    }}
+    onPointerMove={event => {
+      const state = drag.current;
+      if (!state || state.pointer !== event.pointerId || !event.buttons) return;
+      state.pending += event.clientY - state.lastY;
+      state.lastY = event.clientY;
+      void flush(state);
+    }}
+    onLostPointerCapture={() => { if (drag.current) drag.current.pointer = -1; }} />;
+}
+
 function usePanels() {
-  const { stack } = useQuillChrome();
+  const { stack, searchOnOpen } = useQuillChrome();
   const open = useSyncExternalStore(stack.subscribe, () => stack.getState().open, () => stack.getState().open);
   const selected = open.at(-1);
-  const toggle = (id: string) => {
+  const toggle = (id: string, search = false) => {
+    searchOnOpen.current = search;
     stack.getState().dismissAll('host');
     if (selected !== id) stack.getState().show(id);
   };
   return { stack, selected, toggle };
 }
 
-function EditorHeader({ onOpenAllTools }: { onOpenAllTools(): void }) {
+function Ribbon(props: Omit<Parameters<typeof QuillRibbon>[0], 'onExport' | 'exporting' | 'onSearch' | 'searching'>) {
+  const { selected, toggle } = usePanels();
+  return <QuillRibbon {...props} searching={selected === 'commands'} onSearch={() => toggle('commands', true)}
+    exporting={selected === 'export'} onExport={() => toggle('export')} />;
+}
+
+function Rail({ inspector, onInspector, onCompact }: { inspector: boolean; onInspector(): void; onCompact(): void }) {
+  const { selected, toggle, stack } = usePanels();
+  const { focusCanvas } = useQuillChrome();
+  return <DesktopRail inspector={inspector} selected={selected} toggle={toggle}
+    onInspector={() => { stack.getState().dismissAll('host'); onInspector(); focusCanvas(); }} onCompact={onCompact} />;
+}
+
+function EditorHeader({ onRibbon }: { onRibbon: (() => void) | undefined }) {
   const { run, stack } = useQuillChrome();
   const { selected, toggle } = usePanels();
   const canvas = useWordCraftCanvas();
   const undo = useCommand('edit.undo');
   const redo = useCommand('edit.redo');
-  const hasPath = useLiveRead(async editor => {
-    const info = await editor.uiInspect({}) as { document?: number; documents?: { id: number; path?: string }[] };
-    return !!info.documents?.find(doc => doc.id === info.document)?.path;
-  });
+  const { autoSave } = useQuillChrome();
   return <>
     <header className="qe-header">
       <ChromeButton label="Documents" className="qe-brand" onPress={() => { void run('ui.tab', { tab: 'File' }); }}>
         <QuillMark size={30} /><span>Quill</span></ChromeButton>
       <div className="qe-document"><strong>{canvas.title || 'Untitled'}</strong>
-        <span>{canvas.dirty ? 'Unsaved changes' : hasPath ? 'Saved' : 'Not saved yet'}</span></div>
+        <span>{autoSave.label}</span></div>
       <div className="qe-history" role="group" aria-label="History">
         <ChromeButton label="Undo" icon="undo" disabled={!undo.enabled} onPress={() => { void undo.run({}); }} />
         <ChromeButton label="Redo" icon="redo" disabled={!redo.enabled} onPress={() => { void redo.run({}); }} />
       </div>
       <div className="qe-header-actions">
-        <ChromeButton label="All WordCraft tools" icon="options" className="qe-all" onPress={onOpenAllTools}><span>All WordCraft tools</span></ChromeButton>
+        {onRibbon && <ChromeButton label="Show ribbon" icon="compact" className="qf-text" onPress={onRibbon}>Ribbon</ChromeButton>}
         <FloatingGroup role="group" label="Export options" stack={stack} regionKey="export-opener" style={{ padding: 0, borderWidth: 0, backgroundColor: 'transparent', boxShadow: 'none' }}>
           <ChromeButton label="Export" icon="export" className="qe-export" expanded={selected === 'export'} onPress={() => toggle('export')}><span>Export</span></ChromeButton>
         </FloatingGroup>
       </div>
     </header>
-    <div className="qe-format" role="toolbar" aria-label="Formatting"><FormatActions /></div>
+    <FormatToolbar><FormatActions /></FormatToolbar>
   </>;
 }
 
@@ -203,10 +360,7 @@ const panels: readonly { id: string; label: string; icon: IconName; body: () => 
 
 function PanelDock() {
   const { stack, selected, toggle } = usePanels();
-  const stats = useLiveRead(async editor => {
-    const doc = await editor.docInspect({}) as { pages?: number; words?: number };
-    return { pages: doc.pages, words: doc.words };
-  });
+  const stats = useWordCraftCanvas().counts;
   return <footer className="qe-footer">
     <span className="qe-page-count">{stats?.pages !== undefined && `${stats.pages} ${stats.pages === 1 ? 'page' : 'pages'}`}</span>
     <FloatingGroup label="Document tools" role="toolbar" stack={stack} regionKey="editor-dock" direction="row"
@@ -220,7 +374,7 @@ function PanelDock() {
 
 function PanelSurface() {
   const { stack, selected } = usePanels();
-  const { palette } = useQuillChrome();
+  const { palette, focusCanvas } = useQuillChrome();
   const canvas = useWordCraftCanvas();
   const active = panels.find(panel => panel.id === selected);
   if (!selected || (!active && selected !== 'export')) return null;
@@ -229,9 +383,13 @@ function PanelSurface() {
   return <div className="qe-panel" data-panel={selected}>
     <DetachedPanel key={selected} stack={stack} id={selected} label={active?.label ?? 'Export'} width={width} maxHeight={height}
       style={{ ...groupSurface(palette, 'panel'), backgroundColor: palette.surface, borderRadius: forgeRadius.sm }}>
-      <div className="qe-panel-close"><ChromeButton label="Close panel" icon="close" onPress={() => stack.getState().dismissAll('host')} /></div>
       {active ? active.body() : <ExportPanel />}
-    </DetachedPanel></div>;
+    </DetachedPanel>
+    <div className="qe-panel-close"><ChromeButton label="Close panel" icon="close" onPress={() => {
+      stack.getState().dismissAll('host');
+      focusCanvas();
+    }} /></div>
+  </div>;
 }
 
 function PageTools() {
@@ -256,10 +414,19 @@ function InsertPanel() {
 function ExportPanel() {
   const { stack } = useQuillChrome();
   const canvas = useWordCraftCanvas();
-  const targets = quillExportTargets(canvas.title);
+  const targets = quillExportTargets(canvas.title, canvas.documents.find(doc => doc.active)?.path);
+  const { autoSave } = useQuillChrome();
+  const saveFile = useCommand('file.save');
   const save = useCommand(targets.docx.command);
   const pdf = useCommand(targets.pdf.command);
   return <div className="qe-export-options">
+    {autoSave.retryName && <ChromeButton label="Retry save" icon="saveAs" className="qf-list-btn"
+      onPress={autoSave.retry}>Retry save · {autoSave.retryName}</ChromeButton>}
+    <ChromeButton label="AutoSave in this browser" icon="save" className="qf-list-btn" pressed={autoSave.enabled}
+      onPress={autoSave.toggle}>AutoSave in this browser · {autoSave.enabled ? 'On' : 'Off'}</ChromeButton>
+    <ChromeButton label="Save document" icon="save" className="qf-list-btn" disabled={!saveFile.enabled}
+      onPress={() => { stack.getState().dismissAll('host'); void saveFile.run(); }}>Save document</ChromeButton>
+    <div className="qf-sep-h" aria-hidden="true" />
     <ChromeButton label="Word document (.docx)" icon="file" className="qf-list-btn" disabled={!save.enabled}
       onPress={() => { stack.getState().dismissAll('host'); void save.run(targets.docx.params); }}>Word document (.docx)</ChromeButton>
     <ChromeButton label="PDF" icon="export" className="qf-list-btn" disabled={!pdf.enabled}

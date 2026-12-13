@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', base).href) {
   // Exercise both save paths. Mobile uses the browser download. Desktop supplies
   // an OS picker handle and records the exact bytes WordCraft writes to it.
+  const desktop = page.viewportSize().width >= 1024;
   const usePicker = page.viewportSize().width >= 800;
   await page.addInitScript(nativePicker => {
     if (!nativePicker) { delete window.showSaveFilePicker; return; }
@@ -37,26 +38,51 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   assert.equal(new URL(runtime.url()).origin, new URL(base).origin);
   await runtime.waitForFunction(() => typeof window.wordcraft?.execute === 'function', undefined, { timeout: 90_000 });
 
-  async function exportCopy() {
+  async function exportCopy(pdf = false) {
     await button('Export').click();
-    const wordFormat = button('Word document (.docx)');
+    const format = button(pdf ? 'PDF' : 'Word document (.docx)');
     let saved;
     let filename;
     if (usePicker) {
       await runtime.evaluate(() => { delete window.quillTestSave; });
-      await wordFormat.click();
+      await format.click();
       await runtime.waitForFunction(() => !!window.quillTestSave);
       const file = await runtime.evaluate(() => window.quillTestSave);
       filename = file.name;
       saved = Buffer.from(file.bytes);
     } else {
-      const [download] = await Promise.all([page.waitForEvent('download'), wordFormat.click()]);
+      const [download] = await Promise.all([page.waitForEvent('download'), format.click()]);
       filename = download.suggestedFilename();
       saved = Buffer.concat(await Array.fromAsync(await download.createReadStream()));
     }
-    assert.equal(saved.subarray(0, 2).toString(), 'PK');
-    assert.match(filename, /\.docx$/i);
+    assert.equal(saved.subarray(0, pdf ? 5 : 2).toString(), pdf ? '%PDF-' : 'PK');
+    assert.match(filename, pdf ? /\.pdf$/i : /\.docx$/i);
     return { bytes: saved, filename };
+  }
+  if (page.viewportSize().width < 600) {
+    await button('New Studio handbook document').click();
+    await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).view.mode === 'web');
+    const pageTop = () => runtime.evaluate(async () => (await window.wordcraft.uiInspect({})).pages[0][1]);
+    // Wait for the host to finish resizing the iframe from print to reflow.
+    const margin = page.locator('.qe-scroll-margin');
+    await margin.waitFor({ state: 'attached' });
+    const initial = await pageTop();
+    if (await page.evaluate(() => matchMedia('(pointer:coarse)').matches)) {
+      await margin.waitFor();
+      const box = await margin.boundingBox();
+      await page.mouse.move(box.x + 10, box.y + 50);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 10, box.y + 260, { steps: 8 });
+      await page.mouse.up();
+    } else {
+      await page.mouse.move(180, 360);
+      await page.mouse.wheel(0, 450);
+    }
+    await runtime.waitForFunction(async top => (await window.wordcraft.uiInspect({})).pages[0][1] < top - 200, initial);
+    // Cross the 1500 ms idle poll. A review.changes read used to reset this scroll position.
+    await page.waitForTimeout(2000);
+    assert.ok(await pageTop() < initial - 200, 'the editor must stay at the reading position');
+    await button('Documents').click();
   }
   const opening = page.waitForEvent('filechooser');
   await library.getByRole('button', { name: 'Open a file from this device', exact: true }).click();
@@ -82,29 +108,108 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   await button('Documents').click();
   await newDocument.click();
   await library.waitFor({ state: 'hidden' });
-  const canvas = runtime.locator('#wordcraft_canvas');
-  await canvas.focus();
+  await page.waitForFunction(() => document.activeElement === document.querySelector('iframe'));
   await page.keyboard.type('Quill keyboard draft');
   await runtime.waitForFunction(async () =>
     (await window.wordcraft.docInspect({})).blocks.some(block => block.text === 'Quill keyboard draft'));
+  await button('Documents').click();
+  const opened = library.getByRole('region', { name: 'Open documents' });
+  const activeRow = opened.locator('button[aria-current=true]');
+  await activeRow.waitFor();
+  assert.ok(await activeRow.evaluate(row => row.clientHeight <= 100 && row.scrollWidth <= row.clientWidth),
+    'the current-document icon must leave room for the name and save status');
+  await opened.getByRole('button', { name: /quill-check.md.*Unsaved changes/ }).click();
+  await library.waitFor({ state: 'hidden' });
+  await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
+    .some(block => block.text.includes('Opened from the file picker.')));
+  await button('Documents').click();
+  await opened.getByRole('button', { name: /Document.*Unsaved changes/ }).click();
+  await library.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement === document.querySelector('iframe'));
   await page.keyboard.press('Control+a');
+  if (desktop) {
+    await button('Inspector').waitFor();
+    const tab = name => page.getByRole('tab', { name, exact: true });
+    await tab('Home').waitFor();
+    const tabs = page.getByRole('tablist', { name: 'WordCraft ribbon' });
+    assert.deepEqual(await tabs.getByRole('tab').allTextContents(), [
+      'File', 'Home', 'Insert', 'Draw', 'Design', 'Layout', 'References',
+      'Mailings', 'Review', 'View', 'Developer', 'Citations', 'Help',
+    ]);
+    assert.ok(await tabs.evaluate(node => node.scrollWidth <= node.clientWidth + 1), 'all tabs fit');
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('iframe').getBoundingClientRect();
+      const header = document.querySelector('.qr-header').getBoundingClientRect();
+      return Math.abs(frame.y + 64 - header.bottom) < 1 && Math.abs(frame.bottom - innerHeight) < 1;
+    });
+    await runtime.waitForFunction(async () => {
+      const { ui, canvasRect } = await window.wordcraft.uiInspect({});
+      return ui.tab === 'Home' && !ui.ribbonCollapsed && canvasRect[1] === 158;
+    });
+    for (const name of ['Insert', 'Layout', 'Review', 'Home']) {
+      await tab(name).click();
+      await runtime.waitForFunction(async name => (await window.wordcraft.uiInspect({})).ui.tab === name, name);
+      await page.getByRole('tab', { name, exact: true, selected: true }).waitFor();
+    }
+    await button('Simplify ribbon').click();
+    await page.getByRole('combobox', { name: 'Font size' }).waitFor();
+    await button('Comment on selection').click();
+    const draft = page.getByRole('textbox', { name: 'Comment', exact: true });
+    await draft.fill('Keep this comment');
+    await button('Expand ribbon').click();
+    assert.equal(await page.getByRole('button', { name: /classic/i }).count(), 0);
+    await tab('Insert').click();
+    await page.getByRole('tab', { name: 'Insert', selected: true }).waitFor();
+    await tab('Home').click();
+    await page.getByRole('tab', { name: 'Home', selected: true }).waitFor();
+    await tab('Home').waitFor();
+    await button('Simplify ribbon').click();
+    await button('Comment on selection').click();
+    assert.equal(await draft.inputValue(), 'Keep this comment');
+    await draft.press('Escape');
+    await button('Expand ribbon').click();
+    assert.ok(await frameHandle.evaluate(node => node.isConnected), 'ribbon changes keep the document');
+    await button('Draw').click();
+    await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).ui.tab === 'Draw');
+    await page.locator('button[aria-label="Draw"][aria-pressed=true]').click();
+    await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).ui.tab === 'Home');
+    const dock = page.getByRole('complementary', { name: 'Inspector' });
+    if (!(await dock.isVisible())) await button('Inspector').click();
+    await dock.getByRole('button', { name: 'Bold', exact: true }).click();
+    await page.waitForFunction(() => document.activeElement === document.querySelector('iframe'));
+    await runtime.waitForFunction(async () => (await window.wordcraft.execute('format.state', {})).bold);
+    await dock.locator('button[aria-label="Bold"][aria-pressed=true]').waitFor();
+    await page.keyboard.press('Control+b');
+    await dock.locator('button[aria-label="Bold"][aria-pressed=false]').waitFor();
+    await button('Close inspector').click();
+    await button('Compact toolbar').click();
+    await button('Show ribbon').click();
+    await button('Compact toolbar').click();
+    assert.ok(await frameHandle.evaluate(node => node.isConnected), 'changing the layout keeps the document');
+  }
+  await button('Comment on selection').click();
+  const composer = page.getByRole('textbox', { name: 'Comment', exact: true });
+  await composer.fill('Temporary comment');
+  await composer.press('Escape');
+  await composer.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement === document.querySelector('iframe'));
   await button('Bold').click();
   await runtime.waitForFunction(async () => (await window.wordcraft.execute('format.state', {})).bold === true);
   await button('Styles').click();
   await button('Heading 1').click();
   await runtime.waitForFunction(async () => (await window.wordcraft.execute('format.state', {})).style === 'Heading1');
 
-  await button('All WordCraft tools').click();
-  await button('Return to Quill').waitFor();
-  assert.equal(await frameHandle.evaluate(node => node.isConnected), true, 'advanced mode keeps the iframe');
-  await runtime.evaluate(() => window.wordcraft.execute('ui.tab', { tab: 'References' }));
-  await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).ui.tab === 'References');
-  await button('Return to Quill').click();
-  await button('All WordCraft tools').waitFor();
-  assert.equal(await frameHandle.evaluate(node => node.isConnected), true, 'return keeps the iframe');
+  await button('Commands').click();
+  const search = page.getByRole('searchbox', { name: 'Search commands' });
+  await search.fill('bold');
+  await page.locator('.qe-command-directory').getByRole('button', { name: 'Bold', exact: true }).waitFor();
+  await button('Clear search').click();
+  await button('Close panel').click();
+  assert.equal(await frameHandle.evaluate(node => node.isConnected), true, 'search keeps the document open');
   assert.ok((await runtime.evaluate(() => window.wordcraft.docInspect({}))).blocks
-    .some(block => block.text === 'Quill keyboard draft'), 'unsaved text survives the mode round trip');
+    .some(block => block.text === 'Quill keyboard draft'), 'unsaved text survives command search');
 
+  if (desktop) await button('Show ribbon').click();
   const { bytes: saved } = await exportCopy();
   await button('Documents').click();
   const reopen = page.waitForEvent('filechooser');
@@ -116,12 +221,29 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   await library.waitFor({ state: 'hidden' });
   await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
     .some(block => block.text === 'Quill keyboard draft'));
+  const pdfCopy = await exportCopy(true);
+  assert.equal(pdfCopy.filename, 'roundtrip.pdf');
+  const docxCopy = await exportCopy();
+  assert.equal(docxCopy.filename, 'roundtrip copy.docx', 'a Word copy must have a different name from its source');
+  if (desktop) await button('Compact toolbar').click();
+  for (const name of ['Type', 'Page', 'Review', 'Commands']) {
+    await button(name).click();
+    await button('Close panel').click();
+    await button('Close panel').waitFor({ state: 'hidden' });
+  }
+  if (desktop) await button('Show ribbon').click();
   await button('Insert').click();
   await button('Insert table').click();
   await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).dialogs.length > 0);
   await page.keyboard.press('Enter');
   await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
     .some(block => block.type === 'table' && block.rows === 2 && block.cols === 5));
+  if (desktop) {
+    for (const name of ['Table Layout', 'Table Design']) {
+      await page.getByRole('tab', { name, exact: true }).click();
+      await runtime.waitForFunction(async tab => (await window.wordcraft.uiInspect({})).ui.tab === tab, name);
+    }
+  }
   const doc = await runtime.evaluate(async () => {
     const editor = window.wordcraft;
     await editor.execute('file.new', {});
@@ -136,6 +258,15 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   assert.ok(doc.blocks.some(block => block.type === 'table' && block.rows === 2 && block.cols === 3));
   assert.ok(doc.parts.some(part => part.text === 'Confirm the agenda'));
   assert.ok(doc.blocks.some(block => block.runs?.some(run => Object.hasOwn(run.props, 'ins'))));
+  await button('Documents').click();
+  await library.evaluate(node => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['A dropped document'], 'drop.md', { type: 'text/markdown' }));
+    node.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+  });
+  await library.waitFor({ state: 'hidden' });
+  await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
+    .some(block => block.text === 'A dropped document'));
 }
 
 /** Runs against the Vite development server and its Rust nf-cli bridge. */

@@ -31,9 +31,10 @@ loopback server on port 4185, runs that check and shuts the server down. Build
 
 Quill opens its document library at `#/apps/quill`. Create a document, start
 from a template or open a local file. The editor's formatting bar and tools
-dock act on the current document. Text reflows to the phone width. Open
-**All WordCraft tools** to use the full processor, then **Return to Quill**
-to continue editing the same draft. The browser engine runs in the static build.
+dock act on the current document. Text reflows to the phone width. Use
+**Commands** for search, or press Alt+Q. AutoSave keeps up to five DOCX
+versions in this browser under **Quill → Saved drafts**. Use **Export** for
+a separate file. The browser engine runs in the static build.
 
 In development, **Forge manuscript** opens a separate document at
 `#/apps/quill/manuscript`. It uses the Forge Rust engine for editing, NFD

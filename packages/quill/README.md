@@ -32,7 +32,7 @@ Copy that kit to `vendor/quill-kit` in your web app. From the app root, stage th
 node vendor/quill-kit/wordcraft-web-assets.cjs public/engines/wordcraft
 ```
 
-Any web app can embed the full ribbon using ordinary HTML. Serve the app over HTTP for local testing or HTTPS when deployed, and use a browser with WebGL2 or WebGPU. The application handles file picking, local downloads and document recovery in the browser. Keep the iframe mounted while the user works. If your host lives under a base path, include that prefix in the editor URL.
+Any web app can embed the full ribbon using ordinary HTML. Serve the app over HTTP for local testing or HTTPS when deployed, and use a browser with WebGL2 or WebGPU. The standalone browser engine handles file picking and downloads. The Quill shell below provides local recovery. Keep the iframe mounted while the user works. If your host lives under a base path, include that prefix in the editor URL.
 
 ```html
 <iframe title="WordCraft document editor" src="/engines/wordcraft/index.html"
@@ -50,7 +50,19 @@ export function DocumentScreen() {
 }
 ```
 
-The web workspace opens in Quill’s document library. Create a blank document, choose a template or open a file from your device. While editing, **All WordCraft tools** opens the complete processor on the same document. Use **Return to Quill** to return. An embedding app can request `layout="full"` at mount time to open directly in WordCraft. Changing the layout prop remounts the editor.
+The web workspace opens in Quill’s document library. Create a blank document, choose a template or open a file from your device. At 1024 CSS pixels and wider, Quill shows all 13 WordCraft tabs in their original order. The active tab and inspector share an accent color. WordCraft draws the full command groups, menus, rulers and status bar. The top row has Save, Undo, Redo, Comments and Export. Use **File** for WordCraft’s file commands or the **Quill** mark to return to the document library. The left rail opens the outline, Find and Replace, and the inspector. At 1360 pixels and wider, the inspector opens automatically. Style samples show the type hierarchy. The page shows the document’s actual formatting.
+
+The chevron on **Home**, **Draw**, **Layout** and **Review** toggles a single row of common tools. Other tabs always show the full command groups. Selecting a table adds **Table Design** and **Table Layout**. Click **Search commands** or press **Alt+Q** to search the command directory. The **Commands** panel also provides search on phones. Unsubmitted links and comments stay in memory for each open document across tab changes.
+
+**Compact toolbar** at the bottom of the rail shows the smaller toolbar used on narrow screens. **Ribbon** brings back the desktop layout. Both keep the same open document. The separate embed API still supports `layout="full"` at mount time for applications that supply their own shell.
+
+### Browser AutoSave and recovery
+
+AutoSave is on by default in the Quill web workspace. Use the title bar switch or **Export → AutoSave in this browser** to change it. After editing pauses, Quill requests a DOCX copy from the same-origin editor and stores up to five versions per open document in IndexedDB. **Saved in browser** appears after the write commits. Encrypted documents require manual saving. Wait for the saved status before reloading. A sudden close can lose changes still in progress.
+
+Choose **Quill → Saved drafts** to restore the latest version or expand **Previous versions**. Restoring opens a separate copy. **Delete** removes that draft and its history after confirmation. Turning off AutoSave keeps existing drafts. Anyone using this browser profile can access them. Clearing site data or running out of browser storage can remove drafts or prevent new saves.
+
+Use **Save** or **Export** for a file outside the browser. Local drafts do not overwrite your source file or sync across devices. If the file picker is cancelled or writing fails, **Export → Retry save** keeps the original bytes available for the rest of this session.
 
 Give the parent a height (for example a full-height flex screen). The responsive shell accesses the editor's commands through its same-origin frame. Serve both from the same origin. Keep the native `@nitro-forge/quill/wordcraft` entry for iOS and Android. A Node build script can also call `prepareWordCraftWeb(destination, archive)` from `@nitro-forge/quill/wordcraft/web-assets`.
 

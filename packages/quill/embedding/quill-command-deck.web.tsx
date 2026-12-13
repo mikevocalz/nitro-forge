@@ -5,6 +5,11 @@ import { ChromeButton, groupSurface, Icon, inputValue } from './quill-chrome.web
 import { useLiveRead, useQuillChrome } from './quill-live.web';
 import { buildDeck, type DeckCommand, type DeckGroup, type ListedCommand } from './quill-commands';
 
+function displayShortcut(shortcut: string) {
+  const platform = (globalThis as unknown as { navigator?: { platform?: string } }).navigator?.platform ?? '';
+  return shortcut.replaceAll('Mod+', /Mac|iPhone|iPad/.test(platform) ? '⌘' : 'Ctrl+');
+}
+
 const TAB_KEY = 'nitro-quill.deck-tab';
 
 function stored(key: string): string | null {
@@ -32,12 +37,50 @@ function useDismiss(open: boolean, close: () => void, root: { current: unknown }
 
 /** A browsable command directory for the current document and selection. */
 export function CommandDeck() {
+  const { searchOnOpen } = useQuillChrome();
   const inTable = useSelectionContext() === 'table';
   const listing = useLiveRead(async editor => await editor.commands({} as { search: string }) as unknown as ListedCommand[]);
   const shape = listing ? `${listing.length}:${inTable}` : '';
   const tabs = useMemo(() => listing ? buildDeck(listing, { inTable }) : [], [shape]);
   const enabled = useMemo(() => new Map((listing ?? []).map(entry => [entry.id, entry.enabled])), [listing]);
   const [active, setActive] = useState(() => stored(TAB_KEY) ?? 'Home');
+  const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
+  const clear = () => {
+    setQuery('');
+    (search.current as unknown as { focus(): void } | null)?.focus();
+  };
+  const term = query.trim().toLowerCase();
+  const results = useMemo(() => {
+    if (!term) return [];
+    const words = term.split(/\s+/);
+    return tabs.flatMap(category => category.groups.flatMap(group => {
+      const label = category.label + ' › ' + group.label;
+      const sections = [{ label: '', commands: group.inline }, ...group.more];
+      const commands = sections.flatMap(section => section.commands.filter(command => {
+        const text = [label, section.label, command.label, command.id, command.shortcut].join(' ').toLowerCase();
+        return words.every(word => text.includes(word));
+      }));
+      return commands.length ? [{ label, commands }] : [];
+    }));
+  }, [tabs, term]);
+  // The detached-panel host handles Escape in document capture. Consume the
+  // first Escape at the window only when the search field has text and focus.
+  useEffect(() => {
+    if (!query) return;
+    type Key = { key: string; target: unknown; isComposing?: boolean; preventDefault(): void };
+    const page = globalThis as unknown as {
+      addEventListener(type: string, fn: (event: Key) => void, capture: boolean): void;
+      removeEventListener(type: string, fn: (event: Key) => void, capture: boolean): void;
+    };
+    const onKey = (event: Key) => {
+      if (event.target !== search.current || event.key !== 'Escape' || event.isComposing) return;
+      event.preventDefault();
+      setQuery('');
+    };
+    page.addEventListener('keydown', onKey, true);
+    return () => page.removeEventListener('keydown', onKey, true);
+  }, [query]);
   // Word opens Table Layout when the caret enters a table and returns to Home when it leaves.
   const previousInTable = useRef(inTable);
   useEffect(() => {
@@ -49,13 +92,28 @@ export function CommandDeck() {
   }, [inTable]);
   const tab = tabs.find(entry => entry.id === active) ?? tabs[0];
   if (!tab) return <p className="qf-note" role="status">Loading commands…</p>;
+  const count = results.reduce((sum, result) => sum + result.commands.length, 0);
   return <div className="qe-command-directory">
-    <label className="qe-category">Category<select value={tab.id} onChange={event => {
+    <div className="qf-deck-search" style={{ borderRadius: forgeRadius.sm }}>
+      <Icon name="find" />
+      <input ref={search} autoFocus={searchOnOpen.current} type="search" aria-label="Search commands" placeholder="Search commands"
+        value={query} onChange={event => setQuery(inputValue(event.currentTarget))} />
+      {query && <ChromeButton label="Clear search" icon="close" onPress={clear} />}
+    </div>
+    {term ? <div className="qe-command-groups qf-deck-results">
+      <div className="qf-note" role="status">{count ? count + (count === 1 ? ' command' : ' commands') : 'No matching commands'}</div>
+      {results.map(group => <div role="group" key={group.label} aria-label={group.label} className="qf-deck-group">
+        <span className="qf-deck-caption" aria-hidden="true">{group.label}</span>
+        {group.commands.map(command => <CommandButton key={command.id} command={command} showLabel enabled={enabled.get(command.id) === true} />)}
+      </div>)}
+    </div> : <>
+    <label className="qe-category">Category<select value={tab.id} style={{ borderRadius: forgeRadius.sm }} onChange={event => {
       const value = inputValue(event.currentTarget); setActive(value); store(TAB_KEY, value);
     }}>{tabs.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label>
     <div className="qe-command-groups" key={tab.id}>
       {tab.groups.map((group, index) => <GroupView key={group.label + index} group={group} enabled={enabled} last={index === tab.groups.length - 1} />)}
     </div>
+    </>}
   </div>;
 }
 
@@ -67,8 +125,8 @@ function GroupView({ group, enabled, last }: { group: DeckGroup; enabled: Map<st
   return <div ref={root} role="group" aria-label={group.label} className="qf-deck-group" style={{ position: 'relative' }}>
     <div className="qf-deck-commands">
       {group.inline.map(command => <CommandButton key={command.id} command={command} enabled={enabled.get(command.id) === true} />)}
-      {moreCount > 0 && <ChromeButton label={`More ${group.label.toLowerCase()} commands`} icon="chevron" expanded={open} className="qf-more"
-        onPress={() => setOpen(value => !value)} />}
+      {moreCount > 0 && <ChromeButton label={`More ${group.label.toLowerCase()} commands`} expanded={open} className="qf-more"
+        onPress={() => setOpen(value => !value)}>More<Icon name="chevron" /></ChromeButton>}
     </div>
     <span className="qf-deck-caption" aria-hidden="true">{group.label}</span>
     {!last && <span className="qf-deck-divider" aria-hidden="true" />}
@@ -83,23 +141,27 @@ function CommandMenu({ label, sections, enabled, onDone }: {
   return <div role="menu" aria-label={label} className="qf-deck-menu qf-bar-rise" style={{ ...groupSurface(palette, 'panel'), borderStyle: 'solid', borderRadius: forgeRadius.md }}>
     {sections.map(section => <div key={section.label || 'main'} role="group" aria-label={section.label || label}>
       {section.label && <div className="qf-deck-menu-heading">{section.label}</div>}
-      {section.commands.map(command => <button key={command.id} type="button" role="menuitem" className="qf-btn qf-list-btn"
-        style={{ borderRadius: forgeRadius.sm }} disabled={enabled.get(command.id) !== true}
-        onClick={() => { onDone(); void run(command.id, command.options?.[0]?.params ?? {}); }}>
-        {command.icon ? <Icon name={command.icon} /> : <span className="qf-deck-menu-dot" aria-hidden="true" />}
-        <span>{command.label}</span>
-        {command.shortcut && <kbd className="qf-kbd">{command.shortcut.replace('Mod+', '⌘')}</kbd>}
-      </button>)}
+      {section.commands.map(command => {
+        // Commands such as line spacing can appear inside More, not just in the main group.
+        const choices = command.options ?? [{ label: '', params: {} }];
+        return choices.map(choice => <button key={command.id + ':' + choice.label} type="button" role="menuitem" className="qf-btn qf-list-btn"
+          style={{ borderRadius: forgeRadius.sm }} disabled={enabled.get(command.id) !== true}
+          onClick={() => { onDone(); void run(command.id, choice.params); }}>
+          {command.icon ? <Icon name={command.icon} /> : <span className="qf-deck-menu-dot" aria-hidden="true" />}
+          <span>{command.label}{choice.label && ' ' + choice.label}</span>
+          {command.shortcut && !choice.label && <kbd className="qf-kbd">{displayShortcut(command.shortcut)}</kbd>}
+        </button>);
+      })}
     </div>)}
   </div>;
 }
 
-function CommandButton({ command, enabled }: { command: DeckCommand; enabled: boolean }) {
+function CommandButton({ command, enabled, showLabel = false }: { command: DeckCommand; enabled: boolean; showLabel?: boolean }) {
   const { palette, run } = useQuillChrome();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   useDismiss(open, () => setOpen(false), root);
-  const title = command.shortcut ? `${command.label} (${command.shortcut.replace('Mod+', '⌘')})` : command.label;
+  const title = command.shortcut ? `${command.label} (${displayShortcut(command.shortcut)})` : command.label;
   if (command.options) {
     return <span ref={root} style={{ position: 'relative', display: 'inline-flex' }}>
       <ChromeButton label={command.label} title={title} className="qf-text qf-deck-text" disabled={!enabled} expanded={open} onPress={() => setOpen(value => !value)}>
@@ -112,6 +174,11 @@ function CommandButton({ command, enabled }: { command: DeckCommand; enabled: bo
     </span>;
   }
   const onPress = () => { void run(command.id, {}); };
+  if (showLabel) return <ChromeButton label={command.label} title={title} icon={command.icon} className="qf-list-btn"
+    disabled={!enabled} onPress={onPress}>
+    <span>{command.label}</span>
+    {command.shortcut && <kbd className="qf-kbd">{displayShortcut(command.shortcut).split(' / ')[0]}</kbd>}
+  </ChromeButton>;
   if (command.glyph) {
     const style = command.glyph === 'I' ? 'qf-glyph qf-glyph-i' : command.glyph === 'U' ? 'qf-glyph qf-glyph-u' : command.glyph === 'S' ? 'qf-glyph qf-glyph-s' : 'qf-glyph';
     return <ChromeButton label={command.label} title={title} disabled={!enabled} onPress={onPress}><span className={style} aria-hidden="true">{command.glyph}</span></ChromeButton>;
@@ -133,6 +200,17 @@ const stylePreview: Record<string, { fontSize?: number; fontWeight?: number; let
 
 /** Deck styles, appended to the chrome stylesheet. */
 export const deckCss = `
+.qf-deck-search { display:flex; align-items:center; gap:8px; min-height:44px; padding-left:11px; margin-bottom:10px;
+  background:var(--qf-well); color:var(--qf-muted); border:1px solid var(--qf-edge); }
+.qf-deck-search:focus-within { outline:2px solid var(--qf-accent); outline-offset:-2px; }
+.qf-deck-search > svg { width:17px; height:17px; flex:none; }
+.qf-deck-search input { flex:1; width:0; min-width:0; height:42px; color:var(--qf-text); background:transparent; border:0; outline:none; font:inherit; font-size:14px; }
+.qf-deck-search input::placeholder { color:var(--qf-muted); }
+.qf-deck-search input::-webkit-search-cancel-button { display:none; }
+.qf-deck-results .qf-list-btn { font-size:13px; overflow-wrap:anywhere; white-space:normal; }
+.qf-deck-results .qf-deck-caption { white-space:normal; overflow-wrap:anywhere; }
+.qf-deck-results .qf-deck-group > span:has([role=menu]) { flex-direction:column; }
+@container (max-width:720px) { .qf-deck-search input { font-size:16px; } .qf-deck-results kbd { display:none; } }
 .qf-deck-tabs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .qf-deck-tabs::-webkit-scrollbar { display: none; }
 .qf-tab { padding: 0 10px; font-size: 13px; font-weight: 500; color: var(--qf-muted); white-space: nowrap; }
@@ -147,7 +225,7 @@ export const deckCss = `
 .qf-deck-text { padding: 0 10px; font-weight: 500; white-space: nowrap; }
 .qf-deck-text svg { width: 14px; height: 14px; color: var(--qf-muted); }
 .qf-style-chip { background: var(--qf-well); margin: 0 1px; }
-.qf-more { min-width: 32px; color: var(--qf-muted); }
+.qf-more { min-width: 44px; padding-inline:8px; color: var(--qf-muted); }
 .qf-more svg { width: 16px; height: 16px; }
 .qf-glyph-s { text-decoration: line-through; text-decoration-thickness: 1.5px; font-weight: 500; }
 .qf-deck-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 90; min-width: 240px; max-height: 60vh; overflow-y: auto; padding: 4px; display: flex; flex-direction: column; }

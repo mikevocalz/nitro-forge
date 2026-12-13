@@ -5,8 +5,8 @@
  * disabled when WordCraft reports that command unavailable. Font name and
  * size never appear here; they live in the Type panel.
  */
-import { useState, type ReactNode } from 'react';
-import { useWordCraftCommand } from './wordcraft-bridge.web';
+import { useRef, useState, type ReactNode } from 'react';
+import { useWordCraftCanvas, useWordCraftCommand } from './wordcraft-bridge.web';
 import { objectRanges, type WordCraftParagraph, type WordCraftSelection } from './wordcraft-selection';
 import { ChromeButton, controlRadius, Icon, inputValue } from './quill-chrome.web';
 import { useEditorApi, useLiveRead, useQuillChrome } from './quill-live.web';
@@ -33,6 +33,12 @@ const inks = [
 
 type Mode = { kind: 'tools' } | { kind: 'color' } | { kind: 'link' } | { kind: 'comment' } | { kind: 'reply'; id: number };
 
+// The colour button is replaced by the palette. Keep keyboard navigation inside the new row.
+function focusInk(group: HTMLDivElement | null) {
+  const row = group as unknown as { querySelector(selector: string): { focus(): void } | null } | null;
+  (row?.querySelector('button:enabled[aria-pressed="true"]') ?? row?.querySelector('button:enabled'))?.focus();
+}
+
 /** Bar contents for a text range or caret. */
 export function TextBarContent({ onOpenStyles }: { onOpenStyles: () => void }) {
   const { focusCanvas } = useQuillChrome();
@@ -44,12 +50,13 @@ export function TextBarContent({ onOpenStyles }: { onOpenStyles: () => void }) {
   const comment = useCommand('review.newComment');
   const [mode, setMode] = useState<Mode>({ kind: 'tools' });
   const format = useLiveRead(editor => editor.execute('format.state', {}) as Promise<FormatState>);
-  const back = () => setMode({ kind: 'tools' });
+  const back = () => { setMode({ kind: 'tools' }); focusCanvas(); };
   if (mode.kind === 'color') {
-    return <div className="qf-row" role="group" aria-label="Text colour" style={{ gap: 2 }}>
+    return <div ref={focusInk} className="qf-row" role="group" aria-label="Text colour" style={{ gap: 2 }}
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); back(); } }}>
       <ChromeButton label="Back to text tools" icon="chevronLeft" onPress={back} />
       {inks.map(ink => <ChromeButton key={ink.value} label={ink.label} pressed={(format?.color ?? 'auto').toUpperCase() === ink.value.toUpperCase()}
-        onPress={() => { void color.run({ color: ink.value }).then(back); }}>
+        disabled={!color.enabled} onPress={() => { void color.run({ color: ink.value }).then(result => { if (result !== undefined) back(); }); }}>
         <span className="qf-swatch" style={{
           background: ink.swatch || 'linear-gradient(135deg, var(--qf-surface) 45%, var(--qf-muted) 45%, var(--qf-muted) 55%, var(--qf-surface) 55%)',
           // radius-exempt: colour-well
@@ -58,12 +65,12 @@ export function TextBarContent({ onOpenStyles }: { onOpenStyles: () => void }) {
     </div>;
   }
   if (mode.kind === 'link') {
-    return <Composer label="Link address" placeholder="https://" submit="Add link" inputMode="url" onCancel={back}
-      onSubmit={url => link.run({ url }).then(back)} />;
+    return <Composer label="Link address" placeholder="https://" submit="Add link" inputMode="url" onClose={back}
+      onSubmit={url => link.run({ url })} />;
   }
   if (mode.kind === 'comment') {
-    return <Composer label="Comment" placeholder="Add a comment" submit="Comment" onCancel={back}
-      onSubmit={text => comment.run({ text }).then(back)} />;
+    return <Composer label="Comment" placeholder="Add a comment" submit="Comment" onClose={back}
+      onSubmit={text => comment.run({ text })} />;
   }
   return <div className="qf-row" style={{ gap: 2 }}>
     <button type="button" className="qf-btn qf-chip" style={controlRadius} aria-label={`Paragraph style: ${format?.styleName ?? 'Unknown'}. Open styles`}
@@ -145,7 +152,7 @@ async function commentAtSelection(execute: (id: string, params: object) => Promi
 
 /** Bar contents inside a commented range. */
 export function CommentBarContent() {
-  const { report } = useQuillChrome();
+  const { report, focusCanvas } = useQuillChrome();
   const editor = useEditorApi();
   const reply = useCommand('review.reply');
   const resolve = useCommand('review.resolveComment');
@@ -155,8 +162,9 @@ export function CommentBarContent() {
     return api ? api.execute(id, params) : Promise.reject(new Error('The editor is still opening.'));
   };
   if (mode.kind === 'reply') {
-    return <Composer label="Reply" placeholder="Reply to this comment" submit="Reply" onCancel={() => setMode({ kind: 'tools' })}
-      onSubmit={text => reply.run({ id: mode.id, text }).then(() => setMode({ kind: 'tools' }))} />;
+    return <Composer label="Reply" placeholder="Reply to this comment" submit="Reply"
+      onClose={() => { setMode({ kind: 'tools' }); focusCanvas(); }}
+      onSubmit={text => reply.run({ id: mode.id, text })} />;
   }
   return <div className="qf-row" style={{ gap: 2 }}>
     <ChromeButton label="Reply to comment" icon="reply" className="qf-text" disabled={!reply.enabled}
@@ -166,41 +174,90 @@ export function CommentBarContent() {
           .catch((cause: unknown) => report(cause instanceof Error ? cause.message : String(cause)));
       }}><span>Reply</span></ChromeButton>
     <ChromeButton label="Resolve comment" icon="resolve" className="qf-text" disabled={!resolve.enabled}
-      onPress={() => { void resolve.run({}); }}><span>Resolve</span></ChromeButton>
+      onPress={() => { void resolve.run({}).then(focusCanvas); }}><span>Resolve</span></ChromeButton>
   </div>;
 }
 
 /** Bar contents while an ink tool is active: the ink variants and a way back to writing. */
 export function InkBarContent({ mode }: { mode: string }) {
+  const { focusCanvas } = useQuillChrome();
   const pen = useCommand('draw.pen');
   const pencil = useCommand('draw.pencil');
   const highlighter = useCommand('draw.highlighter');
   const eraser = useCommand('draw.eraser');
   const write = useCommand('draw.select');
   const tool = (label: string, icon: Parameters<typeof Icon>[0]['name'], id: string, command: ReturnType<typeof useCommand>) =>
-    <ChromeButton label={label} icon={icon} pressed={mode === id} disabled={!command.enabled} onPress={() => { void command.run({}); }} />;
+    <ChromeButton label={label} icon={icon} pressed={mode === id} disabled={!command.enabled} onPress={() => { void command.run({}).then(focusCanvas); }} />;
   return <div className="qf-row" style={{ gap: 2 }}>
     {tool('Pen', 'ink', 'pen', pen)}
     {tool('Pencil', 'pencil', 'pencil', pencil)}
     {tool('Highlighter', 'highlighter', 'highlighter', highlighter)}
     {tool('Eraser', 'eraser', 'eraser', eraser)}
     <span className="qf-sep" aria-hidden="true" />
-    <ChromeButton label="Done drawing" className="qf-text" disabled={!write.enabled} onPress={() => { void write.run({}); }}><span>Done</span></ChromeButton>
+    <ChromeButton label="Done drawing" className="qf-text" disabled={!write.enabled} onPress={() => { void write.run({}).then(focusCanvas); }}><span>Done</span></ChromeButton>
   </div>;
 }
 
 /** A one-line text entry that replaces the bar's tools until it is sent or cancelled. */
-function Composer({ label, placeholder, submit, onSubmit, onCancel, inputMode }: {
+type ComposerProps = {
   label: string; placeholder: string; submit: string; inputMode?: 'url' | 'text';
-  onSubmit: (text: string) => Promise<unknown>; onCancel: () => void;
+  onSubmit: (text: string) => Promise<unknown>; onClose: () => void;
+};
+export function Composer(props: ComposerProps) {
+  const id = useWordCraftCanvas().documents.find(doc => doc.active)?.id;
+  return <DraftField key={id} {...props} documentId={id} />;
+}
+
+function DraftField({ label, placeholder, submit, onSubmit, onClose, inputMode, documentId }: ComposerProps & {
+  documentId: number | undefined;
 }): ReactNode {
-  const [text, setText] = useState('');
-  const send = () => { const value = text.trim(); if (value) void onSubmit(value); };
-  return <form className="qf-row" style={{ gap: 6, padding: '0 4px' }} onSubmit={event => { event.preventDefault(); send(); }}>
-    <ChromeButton label="Cancel" icon="close" onPress={onCancel} />
+  const { drafts } = useQuillChrome();
+  const remember = documentId !== undefined && label !== 'Reply';
+  const [text, setText] = useState(() => remember ? drafts.get(documentId)?.get(label) ?? '' : '');
+  function edit(value: string) {
+    setText(value);
+    if (!remember) return;
+    const entries = drafts.get(documentId) ?? new Map<string, string>();
+    entries.set(label, value);
+    drafts.set(documentId, entries);
+  }
+  function close() {
+    if (remember) drafts.get(documentId)?.delete(label);
+    onClose();
+  }
+  const [pending, setPending] = useState(false);
+  const sending = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  async function send() {
+    const value = text.trim();
+    if (!value || sending.current) return;
+    sending.current = true;
+    setPending(true);
+    try {
+      const result = await onSubmit(value);
+      if (!input.current) {
+        if (result !== undefined && remember && drafts.get(documentId)?.get(label) === text) drafts.get(documentId)?.delete(label);
+        return;
+      }
+      // The shell reports command errors and resolves to undefined. Keep the draft for retry.
+      if (result !== undefined) close();
+      else (input.current as unknown as { focus(): void }).focus();
+    } finally {
+      sending.current = false;
+      setPending(false);
+    }
+  }
+  return <form className="qf-row" style={{ gap: 6, padding: '0 4px' }} aria-busy={pending}
+    onSubmit={event => { event.preventDefault(); void send(); }}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || (event.nativeEvent as { isComposing?: boolean }).isComposing) return;
+      event.stopPropagation();
+      event.preventDefault();
+      if (!sending.current) close();
+    }}>
+    <ChromeButton label="Cancel" icon="close" disabled={pending} onPress={close} />
     <input className="qf-field" style={controlRadius} aria-label={label} placeholder={placeholder} value={text} autoFocus inputMode={inputMode}
-      onChange={event => setText(inputValue(event.currentTarget))}
-      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onCancel(); } }} />
-    <button type="submit" className="qf-btn qf-primary" style={controlRadius} disabled={!text.trim()}>{submit}</button>
+      ref={input} readOnly={pending} onChange={event => edit(inputValue(event.currentTarget))} />
+    <button type="submit" className="qf-btn qf-primary" style={controlRadius} disabled={pending || !text.trim()}>{submit}</button>
   </form>;
 }
