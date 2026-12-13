@@ -30,6 +30,7 @@ export function useDesktopLayout() {
 }
 
 type RailProps = {
+  branded: boolean;
   inspector: boolean;
   onInspector(): void;
   onCompact(): void;
@@ -40,7 +41,7 @@ type RailProps = {
 
 /** Forge shortcuts sit outside WordCraft. The ribbon owns its own hit-testing,
  * keyboard navigation, menus, contextual tools and status bar. */
-export function DesktopRail({ inspector, onInspector, onCompact, onDocuments, selected, toggle }: RailProps) {
+export function DesktopRail({ branded, inspector, onInspector, onCompact, onDocuments, selected, toggle }: RailProps) {
   const { stack, run, focusCanvas } = useQuillChrome();
   const canvas = useWordCraftCanvas();
   const panel = (id: string, label: string, icon: IconName) =>
@@ -63,10 +64,10 @@ export function DesktopRail({ inspector, onInspector, onCompact, onDocuments, se
   }}>
     <FloatingGroup label="Quill tools" role="toolbar" direction="column" stack={stack} regionKey="desktop-rail"
       unstyled style={{ gap: 2, flexGrow: 1, width: '100%' }}>
-      <ChromeButton className="qd-mark" label="Documents" title="Quill documents" onPress={onDocuments}>
+      {!branded && <><ChromeButton className="qd-mark" label="Documents" title="Quill documents" onPress={onDocuments}>
         <QuillMark size={30} />Quill
       </ChromeButton>
-      <div className="qd-rule" />
+      <div className="qd-rule" /></>}
       <ChromeButton label="Navigation pane" icon="outline" pressed={canvas.navigation}
         onPress={() => command('view.navigationPane')}>Outline</ChromeButton>
       <ChromeButton label="Find and replace" icon="find" onPress={() => command('ui.dialog', { name: 'replace' })}>Find</ChromeButton>
@@ -80,26 +81,26 @@ export function DesktopRail({ inspector, onInspector, onCompact, onDocuments, se
       {panel('commands', 'Commands', 'docs')}
       <div style={{ flex: 1 }} />
       <ChromeButton label="Compact toolbar" icon="compact" onPress={onCompact}>Compact</ChromeButton>
-      <div className="qd-rule" />
+      {!branded && <><div className="qd-rule" />
       <ChromeButton className="qd-export" label="Export" icon="export" expanded={selected === 'export'}
-        onPress={() => toggle('export')}>Export</ChromeButton>
+        onPress={() => toggle('export')}>Export</ChromeButton></>}
     </FloatingGroup>
   </div>;
 }
 
 export const desktopCss = `
 .qd-workspace { display:flex; flex:1; min-height:0; min-width:0; position:relative; }
-.qd-workspace[data-theme="dark"] {
+.qd-theme[data-theme="dark"] {
   --qd-panel:#2c2c2d; --qd-well:#202021; --qd-line:#141415;
   --qd-text:#f4f4f6; --qd-muted:#bfc0c6; --qd-accent:#a8baff; --qd-active:#354675;
 }
-.qd-workspace[data-theme="light"] {
+.qd-theme[data-theme="light"] {
   --qd-panel:#f1f1f3; --qd-well:#fff; --qd-line:#cdced3;
   --qd-text:#23242a; --qd-muted:#565963; --qd-accent:#2946be; --qd-active:#dce4ff;
 }
 .qd-workspace :is(.qd-inspector,.qd-rail)[inert] { opacity:.55; }
-.qd-workspace[data-theme="dark"] { color-scheme:dark; }
-.qd-workspace[data-theme="light"] { color-scheme:light; }
+.qd-theme[data-theme="dark"] { color-scheme:dark; }
+.qd-theme[data-theme="light"] { color-scheme:light; }
 .qd-rail {
   display:flex; flex-direction:column; flex:0 0 68px; background:var(--qd-panel); border-right:1px solid var(--qd-line);
   min-height:0; overflow-y:auto; scrollbar-width:thin; padding:5px 0 8px; color:var(--qd-text);

@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 256,
+  "reachableFiles": 258,
   "v1": {
     "platforms": [
       "ios",
@@ -1124,7 +1124,7 @@
         "createPanelStack"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:64"
+        "packages/quill/embedding/quill-shell.web.tsx:67"
       ]
     },
     {
@@ -1133,7 +1133,7 @@
         "useReduceMotion"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:62"
+        "packages/quill/embedding/quill-shell.web.tsx:65"
       ]
     },
     {
@@ -1143,8 +1143,8 @@
         "DetachedPanelLayer"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:136",
-        "packages/quill/embedding/quill-shell.web.tsx:318"
+        "packages/quill/embedding/quill-shell.web.tsx:162",
+        "packages/quill/embedding/quill-shell.web.tsx:350"
       ]
     },
     {
@@ -1153,9 +1153,10 @@
         "FloatingGroup"
       ],
       "uses": [
-        "packages/quill/embedding/quill-desktop.web.tsx:64",
-        "packages/quill/embedding/quill-shell.web.tsx:256",
-        "packages/quill/embedding/quill-shell.web.tsx:300"
+        "packages/quill/embedding/quill-desktop.web.tsx:65",
+        "packages/quill/embedding/quill-ribbon.web.tsx:75",
+        "packages/quill/embedding/quill-shell.web.tsx:288",
+        "packages/quill/embedding/quill-shell.web.tsx:332"
       ]
     },
     {

@@ -17,6 +17,9 @@ import { CommandDeck, deckCss } from './quill-command-deck.web';
 import { quillExportTargets } from './quill-file-export';
 import { DesktopInspector, inspectorCss } from './quill-inspector.web';
 import { DesktopRail, desktopCss, useDesktopLayout } from './quill-desktop.web';
+import { QuillRibbon, ribbonCss, simpleTabs } from './quill-ribbon.web';
+import { isWordCraftRibbonTab } from './wordcraft-ribbon';
+import { studioToolsCss } from './quill-studio-tools.web';
 import { editorCss } from './quill-editor-style.web';
 
 /** Keeps WordCraft's appearance in step with the host theme (light or dark). */
@@ -67,6 +70,9 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   const [loads, setLoads] = useState(0);
   const [wholeWorkspace, setWholeWorkspace] = useState(false);
   const layout = useDesktopLayout();
+  const [simple, setSimple] = useState(false);
+  const [classic, setClassic] = useState(false);
+  const selection = useSelectionContext();
   // The rail opens Quill's document library. A desktop File tab press must
   // leave the original backstage visible, including Print and Options.
   const [library, setLibrary] = useState(true);
@@ -83,8 +89,14 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
       setRevision(value => value + 1);
     }
   }, [bridge, focusCanvas]);
-  const context = useMemo<QuillChromeContext>(() => ({ palette, theme, stack, run, report: setAlert, revision, focusCanvas }),
-    [theme, stack, run, revision, focusCanvas]);
+  const drafts = useMemo(() => new Map<number, Map<string, string>>(), [loads]);
+  useEffect(() => {
+    for (const id of drafts.keys()) {
+      if (!canvas.documents.some(doc => doc.id === id)) drafts.delete(id);
+    }
+  }, [canvas.documents, drafts]);
+  const context = useMemo<QuillChromeContext>(() => ({ palette, theme, stack, run, report: setAlert, revision, focusCanvas, drafts }),
+    [theme, stack, run, revision, focusCanvas, drafts]);
   useWordCraftTheme(theme, loads);
   usePhonePage(canvas.documentOpen && !canvas.backstage && !wholeWorkspace, canvas.window?.width, run);
   const editing = canvas.ready && canvas.documentOpen && !canvas.backstage && !canvas.dialogs.length;
@@ -111,6 +123,14 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   // A modal belongs to the same frame. Keep both docks in place and inert
   // so WordCraft never has to move a dialog after the user starts typing.
   const showDesktop = desktop && canvas.documentOpen && !canvas.backstage;
+  // The pinned renderer reports the canvas below two 32px title/tab rows
+  // and the 94px command band. Other scales, collapsed and contextual
+  // ribbons use the complete renderer so no command or menu gets cut off.
+  const tab = canvas.tab ?? '';
+  const branded = showDesktop && !classic && selection !== 'table' && isWordCraftRibbonTab(tab)
+    && Math.abs((canvas.canvasRect?.y ?? 0) - 158) < 1;
+  const simplified = simple && Object.hasOwn(simpleTabs, tab);
+  const ribbonInset = branded && !canvas.dialogs.length ? (simplified ? canvas.canvasRect!.y : 64) : 0;
   const showLibrary = !canvas.ready || (canvas.backstage && !canvas.dialogs.length
     && (!desktop || library || !canvas.documentOpen));
   const openLibrary = () => {
@@ -123,25 +143,32 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     focusCanvas();
   };
   return <QuillChrome value={context}>
-    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss}</style>
+    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss}</style>
     <div ref={layout.host} className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
       style={{ ...chromeVars(palette, theme), colorScheme: theme }}>
       {wholeWorkspace
         ? <div className="qe-native-bar"><ChromeButton label="Return to Quill" icon="chevronLeft" className="qf-text" onPress={() => setWholeWorkspace(false)}>
             <span>Return to Quill</span></ChromeButton><span>WordCraft tools</span></div>
         : editing && !desktop && <EditorHeader onOpenAllTools={showAll} onRibbon={layout.wide ? () => switchLayout(false) : undefined} />}
-      <div className={'qd-workspace' + (showDesktop ? ' qd-desktop' : '')} data-theme={canvas.theme ?? theme}>
-        {showDesktop && <Rail onDocuments={openLibrary} inspector={layout.inspector}
-          onInspector={() => layout.setInspector(!layout.inspector)} onCompact={() => switchLayout(true)} />}
-        <DetachedPanelLayer stack={stack} canvasDocuments={canvasDocuments} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-          <WordCraftCanvasFrame src={src} title={title} theme={theme} wholeWorkspace={wholeWorkspace || desktop} onLoad={() => setLoads(count => count + 1)}>
-            {() => wholeWorkspace ? null : showLibrary
-              ? <StartScreen leading={leading} trailing={trailing} onOpenAllTools={showAll}
-                  startupNotice={canvas.ready ? undefined : <QuillStartupNotice />} />
-              : editing ? <>{!desktop && <TouchScrollMargin />}<PanelSurface /></> : null}
-          </WordCraftCanvasFrame>
-        </DetachedPanelLayer>
-        {showDesktop && layout.inspector && <DesktopInspector onClose={() => { layout.setInspector(false); focusCanvas(); }} />}
+      <div className={'qd-theme' + (branded ? ' qr-mode' : '')} data-theme={canvas.theme ?? theme} data-tab={tab}
+        style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 }}>
+        {branded && <Ribbon tab={tab} simplified={simplified} onSimplify={() => { setSimple(!simple); focusCanvas(); }}
+          onDocuments={openLibrary} onClassic={() => { stack.getState().dismissAll('host'); setClassic(true); focusCanvas(); }} />}
+        {showDesktop && classic && <div className="qr-back" inert={canvas.dialogs.length > 0}><ChromeButton label="Quill ribbon" icon="chevronLeft"
+          onPress={() => { setClassic(false); focusCanvas(); }}>Quill ribbon</ChromeButton></div>}
+        <div className={'qd-workspace' + (showDesktop ? ' qd-desktop' : '')}>
+          {showDesktop && <Rail branded={branded} onDocuments={openLibrary} inspector={layout.inspector}
+            onInspector={() => layout.setInspector(!layout.inspector)} onCompact={() => switchLayout(true)} />}
+          <DetachedPanelLayer stack={stack} canvasDocuments={canvasDocuments} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+            <WordCraftCanvasFrame src={src} title={title} theme={theme} ribbonInset={ribbonInset} wholeWorkspace={wholeWorkspace || desktop} onLoad={() => setLoads(count => count + 1)}>
+              {() => wholeWorkspace ? null : showLibrary
+                ? <StartScreen leading={leading} trailing={trailing} onOpenAllTools={showAll}
+                    startupNotice={canvas.ready ? undefined : <QuillStartupNotice />} />
+                : editing ? <>{!desktop && <TouchScrollMargin />}<PanelSurface /></> : null}
+            </WordCraftCanvasFrame>
+          </DetachedPanelLayer>
+          {showDesktop && layout.inspector && <DesktopInspector onClose={() => { layout.setInspector(false); focusCanvas(); }} />}
+        </div>
       </div>
       {editing && !wholeWorkspace && !desktop && <PanelDock />}
       {!!alert && <div role="alert" className="qe-alert" style={{ borderRadius: forgeRadius.sm }}><span>{alert}</span>
@@ -225,10 +252,15 @@ function usePanels() {
   return { stack, selected, toggle };
 }
 
-function Rail({ inspector, onInspector, onCompact, onDocuments }: { onDocuments(): void; inspector: boolean; onInspector(): void; onCompact(): void }) {
+function Ribbon(props: Omit<Parameters<typeof QuillRibbon>[0], 'onExport' | 'exporting'>) {
+  const { selected, toggle } = usePanels();
+  return <QuillRibbon {...props} exporting={selected === 'export'} onExport={() => toggle('export')} />;
+}
+
+function Rail({ branded, inspector, onInspector, onCompact, onDocuments }: { branded: boolean; onDocuments(): void; inspector: boolean; onInspector(): void; onCompact(): void }) {
   const { selected, toggle, stack } = usePanels();
   const { focusCanvas } = useQuillChrome();
-  return <DesktopRail inspector={inspector} selected={selected} toggle={toggle}
+  return <DesktopRail branded={branded} inspector={inspector} selected={selected} toggle={toggle}
     onInspector={() => { stack.getState().dismissAll('host'); onInspector(); focusCanvas(); }} onCompact={onCompact}
     onDocuments={onDocuments} />;
 }

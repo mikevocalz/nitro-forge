@@ -129,13 +129,43 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   await page.keyboard.press('Control+a');
   if (desktop) {
     await button('Inspector').waitFor();
-    const frameBounds = await frameHandle.boundingBox();
-    assert.equal(frameBounds.y, 0, 'desktop must not clip the ribbon');
-    assert.equal(frameBounds.height, page.viewportSize().height, 'the status bar must be onscreen');
+    const tab = name => page.getByRole('tab', { name, exact: true });
+    await tab('Home').waitFor();
+    const tabs = page.getByRole('tablist', { name: 'WordCraft ribbon' });
+    assert.deepEqual(await tabs.getByRole('tab').allTextContents(), [
+      'File', 'Home', 'Insert', 'Draw', 'Design', 'Layout', 'References',
+      'Mailings', 'Review', 'View', 'Developer', 'Citations', 'Help',
+    ]);
+    assert.ok(await tabs.evaluate(node => node.scrollWidth <= node.clientWidth + 1), 'all tabs fit');
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('iframe').getBoundingClientRect();
+      const header = document.querySelector('.qr-header').getBoundingClientRect();
+      return Math.abs(frame.y + 64 - header.bottom) < 1 && Math.abs(frame.bottom - innerHeight) < 1;
+    });
     await runtime.waitForFunction(async () => {
       const { ui, canvasRect } = await window.wordcraft.uiInspect({});
-      return ui.tab === 'Home' && !ui.ribbonCollapsed && canvasRect[1] > 120;
+      return ui.tab === 'Home' && !ui.ribbonCollapsed && canvasRect[1] === 158;
     });
+    for (const name of ['Insert', 'Layout', 'Review', 'Home']) {
+      await tab(name).click();
+      await runtime.waitForFunction(async name => (await window.wordcraft.uiInspect({})).ui.tab === name, name);
+      await page.getByRole('tab', { name, exact: true, selected: true }).waitFor();
+    }
+    await button('Simplify ribbon').click();
+    await page.getByRole('combobox', { name: 'Font size' }).waitFor();
+    await button('Comment on selection').click();
+    const draft = page.getByRole('textbox', { name: 'Comment', exact: true });
+    await draft.fill('Keep this comment');
+    await button('Expand ribbon').click();
+    await button('Classic WordCraft ribbon').click();
+    await button('Quill ribbon').click();
+    await tab('Home').waitFor();
+    await button('Simplify ribbon').click();
+    await button('Comment on selection').click();
+    assert.equal(await draft.inputValue(), 'Keep this comment');
+    await draft.press('Escape');
+    await button('Expand ribbon').click();
+    assert.ok(await frameHandle.evaluate(node => node.isConnected), 'ribbon changes keep the document');
     await button('Draw').click();
     await runtime.waitForFunction(async () => (await window.wordcraft.uiInspect({})).ui.tab === 'Draw');
     await page.locator('button[aria-label="Draw"][aria-pressed=true]').click();

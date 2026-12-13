@@ -6,7 +6,7 @@
  * size never appear here; they live in the Type panel.
  */
 import { useRef, useState, type ReactNode } from 'react';
-import { useWordCraftCommand } from './wordcraft-bridge.web';
+import { useWordCraftCanvas, useWordCraftCommand } from './wordcraft-bridge.web';
 import { objectRanges, type WordCraftParagraph, type WordCraftSelection } from './wordcraft-selection';
 import { ChromeButton, controlRadius, Icon, inputValue } from './quill-chrome.web';
 import { useEditorApi, useLiveRead, useQuillChrome } from './quill-live.web';
@@ -180,29 +180,51 @@ export function CommentBarContent() {
 
 /** Bar contents while an ink tool is active: the ink variants and a way back to writing. */
 export function InkBarContent({ mode }: { mode: string }) {
+  const { focusCanvas } = useQuillChrome();
   const pen = useCommand('draw.pen');
   const pencil = useCommand('draw.pencil');
   const highlighter = useCommand('draw.highlighter');
   const eraser = useCommand('draw.eraser');
   const write = useCommand('draw.select');
   const tool = (label: string, icon: Parameters<typeof Icon>[0]['name'], id: string, command: ReturnType<typeof useCommand>) =>
-    <ChromeButton label={label} icon={icon} pressed={mode === id} disabled={!command.enabled} onPress={() => { void command.run({}); }} />;
+    <ChromeButton label={label} icon={icon} pressed={mode === id} disabled={!command.enabled} onPress={() => { void command.run({}).then(focusCanvas); }} />;
   return <div className="qf-row" style={{ gap: 2 }}>
     {tool('Pen', 'ink', 'pen', pen)}
     {tool('Pencil', 'pencil', 'pencil', pencil)}
     {tool('Highlighter', 'highlighter', 'highlighter', highlighter)}
     {tool('Eraser', 'eraser', 'eraser', eraser)}
     <span className="qf-sep" aria-hidden="true" />
-    <ChromeButton label="Done drawing" className="qf-text" disabled={!write.enabled} onPress={() => { void write.run({}); }}><span>Done</span></ChromeButton>
+    <ChromeButton label="Done drawing" className="qf-text" disabled={!write.enabled} onPress={() => { void write.run({}).then(focusCanvas); }}><span>Done</span></ChromeButton>
   </div>;
 }
 
 /** A one-line text entry that replaces the bar's tools until it is sent or cancelled. */
-function Composer({ label, placeholder, submit, onSubmit, onClose, inputMode }: {
+type ComposerProps = {
   label: string; placeholder: string; submit: string; inputMode?: 'url' | 'text';
   onSubmit: (text: string) => Promise<unknown>; onClose: () => void;
+};
+export function Composer(props: ComposerProps) {
+  const id = useWordCraftCanvas().documents.find(doc => doc.active)?.id;
+  return <DraftField key={id} {...props} documentId={id} />;
+}
+
+function DraftField({ label, placeholder, submit, onSubmit, onClose, inputMode, documentId }: ComposerProps & {
+  documentId: number | undefined;
 }): ReactNode {
-  const [text, setText] = useState('');
+  const { drafts } = useQuillChrome();
+  const remember = documentId !== undefined && label !== 'Reply';
+  const [text, setText] = useState(() => remember ? drafts.get(documentId)?.get(label) ?? '' : '');
+  function edit(value: string) {
+    setText(value);
+    if (!remember) return;
+    const entries = drafts.get(documentId) ?? new Map<string, string>();
+    entries.set(label, value);
+    drafts.set(documentId, entries);
+  }
+  function close() {
+    if (remember) drafts.get(documentId)?.delete(label);
+    onClose();
+  }
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
@@ -213,9 +235,12 @@ function Composer({ label, placeholder, submit, onSubmit, onClose, inputMode }: 
     setPending(true);
     try {
       const result = await onSubmit(value);
-      if (!input.current) return;
+      if (!input.current) {
+        if (result !== undefined && remember && drafts.get(documentId)?.get(label) === text) drafts.get(documentId)?.delete(label);
+        return;
+      }
       // The shell reports command errors and resolves to undefined. Keep the draft for retry.
-      if (result !== undefined) onClose();
+      if (result !== undefined) close();
       else (input.current as unknown as { focus(): void }).focus();
     } finally {
       sending.current = false;
@@ -228,11 +253,11 @@ function Composer({ label, placeholder, submit, onSubmit, onClose, inputMode }: 
       if (event.key !== 'Escape' || (event.nativeEvent as { isComposing?: boolean }).isComposing) return;
       event.stopPropagation();
       event.preventDefault();
-      if (!sending.current) onClose();
+      if (!sending.current) close();
     }}>
-    <ChromeButton label="Cancel" icon="close" disabled={pending} onPress={onClose} />
+    <ChromeButton label="Cancel" icon="close" disabled={pending} onPress={close} />
     <input className="qf-field" style={controlRadius} aria-label={label} placeholder={placeholder} value={text} autoFocus inputMode={inputMode}
-      ref={input} readOnly={pending} onChange={event => setText(inputValue(event.currentTarget))} />
+      ref={input} readOnly={pending} onChange={event => edit(inputValue(event.currentTarget))} />
     <button type="submit" className="qf-btn qf-primary" style={controlRadius} disabled={pending || !text.trim()}>{submit}</button>
   </form>;
 }

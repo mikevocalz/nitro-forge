@@ -170,6 +170,14 @@ export function chromeVars(p: ChromePalette, theme: ChromeTheme): CSSProperties 
  * `common.js`); nothing is copied from another product.
  */
 const paths = {
+  design: 'M4 20h5L20 9l-5-5L4 15zM12 7l5 5M4 15l5 5M3 5h5M5.5 2.5v5',
+  layout: 'M3 4h18v16H3zM3 9h18M10 9v11',
+  book: 'M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
+  mail: 'M2 5h20v14H2zM2 6l10 8 10-8',
+  view: 'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  code: 'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+  quote: 'M4 6h6v6l-4 6H4l2-6H4zM14 6h6v6l-4 6h-2l2-6h-2z',
+  help: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4.6 2.5Q12 12.5 12 14M12 17h.01',
   find: 'M10 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M15 15l5.5 5.5',
   inspector: 'M3 4h18v16H3zM14 4v16M17 8h1M17 12h1',
   compact: 'M3 4h18v16H3zM3 10h18M7 7h.1M11 7h.1M15 7h.1',
