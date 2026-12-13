@@ -2,7 +2,7 @@
 # Called in a read-only build job, with dependencies and Chromium installed.
 set -euo pipefail
 case "$1" in
-  prism|tally|pitch|quill) export FORGE_VERIFY_EDITOR="$1" ;;
+  prism|tally|pitch|quill|production) export FORGE_VERIFY_EDITOR="$1" ;;
   *) exit 2 ;;
 esac
 corepack pnpm --filter @nitro-forge/editor-controls build

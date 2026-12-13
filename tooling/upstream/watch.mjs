@@ -8,6 +8,7 @@
  *   node tooling/upstream/watch.mjs --write   # update observed pins only
  */
 import { collect, digest, validateRoutes } from "./queue.mjs";
+import { studioReview } from "./studio-review.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname, join } from "node:path";
@@ -139,8 +140,20 @@ async function main() {
   // outage reviewers can inspect all successfully fetched records.
   if (process.env.FORGE_REVIEW_DIR) {
     const dest = resolve(process.env.FORGE_REVIEW_DIR);
+    const worklist = studioReview(queues);
     await mkdir(dest, { recursive: true });
+    await writeFile(join(dest, "studio-review.json"), JSON.stringify({ failures, worklist }, null, 2) + "\n");
     await writeFile(join(dest, "review-queue.md"), summary);
+    // One small inbox across every source. Keep unclassified commits and failures
+    // visible and preserve the full per-source review backlog separately.
+    const incoming = Object.entries(queues).flatMap(([source, queue]) => {
+      const fresh = new Set(queue.newSinceObservation);
+      return queue.commits.filter(c => fresh.has(c.id)).map(c => ({
+        source, target: queue.target, ...c,
+        url: 'https://github.com/' + queue.repository + '/commit/' + c.id,
+      }));
+    });
+    await writeFile(join(dest, 'incoming.json'), JSON.stringify({ failures, incoming }, null, 2) + '\n');
     for (const [name, queue] of Object.entries(queues)) {
       await writeFile(join(dest, name + ".json"), JSON.stringify(queue, null, 2) + "\n");
     }

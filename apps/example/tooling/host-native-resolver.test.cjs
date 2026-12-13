@@ -34,3 +34,11 @@ test('missing host native module fails instead of silently borrowing another app
   const resolver = createHostNativeResolver('/host', null, () => { throw new Error('host dependency missing'); });
   assert.throws(() => resolver({ resolveRequest: () => 'wrong external package' }, 'expo-image', 'android'), /host dependency missing/);
 });
+
+test('PDF web imports select the direct tslib module without changing native resolution', () => {
+  const resolver = createHostNativeResolver('/host', c => c.unstable_conditionNames);
+  const context = { unstable_conditionNames: ['@nitro-forge/source'] };
+  assert.deepEqual(resolver(context, 'tslib', 'web'), ['@nitro-forge/source', 'module']);
+  assert.deepEqual(resolver(context, 'tslib', 'ios'), ['@nitro-forge/source']);
+  assert.deepEqual(resolver(context, 'react', 'web'), ['@nitro-forge/source']);
+});

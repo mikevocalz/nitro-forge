@@ -64,10 +64,15 @@ test('nested PRs, squash merges and direct fixes survive observation and subsequ
   assert.ok(first.commits.some(c => !c.pr && c.kind === 'fix'));
   const initial = { candidates: [entry] };
   const seen = updateObserved(initial, compareObserved(initial, { [entry.name]: first.head })).candidates[0];
-  assert.deepEqual(history(dir, seen, route, 'main'), first);
+  assert.equal(first.newSinceObservation.length, 3);
+  const unchanged = history(dir, seen, route, 'main');
+  assert.deepEqual(unchanged.commits, first.commits);
+  assert.deepEqual(unchanged.newSinceObservation, []);
   commit('Fix issue ` </a> ![image](https://example.invalid) @someone');
   const next = history(dir, seen, route, 'main');
   assert.equal(next.commits.length, 4);
+  assert.deepEqual(next.newSinceObservation, [next.head]);
+  assert.deepEqual(history(dir, entry, { ...route, after: next.head }, 'main').newSinceObservation, []);
   const report = digest({ [entry.name]: route }, { [entry.name]: next });
   assert.match(report, /\/pull\/130/);
   assert.ok(!report.includes('issue `'));

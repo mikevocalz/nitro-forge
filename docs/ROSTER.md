@@ -2963,3 +2963,16 @@ Holds and the remaining ignores: `docs/release/RELEASE_TRAIN.md`, "Held" and
 
 Not run: `pnpm -r test` (the Tally and Quill vitest suites through nf-cli),
 `pnpm -r typecheck`, the `nf-wasm-probe` round trip, native builds.
+
+## Folio, Cadence and Splice web checks, 2026-12-13
+
+- Frozen pnpm install, editor-controls declarations, example and studio-preview TypeScript checks, and Vite production build passed locally.
+- 18 tests passed across the Cadence MIDI importer and the upstream queue, watcher, proposal and command suites. Scanned eight counterpart histories. See [source ranges and gaps](upstream/PRODUCTION_STUDIOS.md).
+- Chromium exercised PDF navigation, rotation and reopening, audio playback, mix recovery and WAV export, video playback, splitting, undo and PNG export. Each editor was resized to a 390 px viewport. The Splice test seeks inside the clip before splitting.
+- No native device, signed package, release or deployment verification for this change.
+
+### Follow-up for the three editors
+
+The expanded Chromium checks passed page movement and undo, synth track creation, piano roll toggling, editable tempo, soundtrack import, mute and undo. The combined native format, MIDI and upstream test selection passed 22 tests. Source routing retained 11,778 unique repository and commit pairs. Review and port status remain independent of this count.
+
+Expo exported iOS and Android JavaScript bundles for the three native routes. The example suite passed 44 checks and skipped the iOS binary check. The bundles do not establish that the compiled native libraries run on devices. The Expo HTML export needs a separate runtime check because Metro resolves tslib differently from Vite.

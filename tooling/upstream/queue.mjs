@@ -49,7 +49,13 @@ export function history(dir, entry, route, ref = 'FETCH_HEAD') {
   const commits = raw.split('\0\n').filter(Boolean).map(row => parseCommit(row.split('\n', 1)[0]));
   assert.equal(commits.length, Number(git(dir, 'rev-list', '--count', range)));
   assert.equal(new Set(commits.map(c => c.id)).size, commits.length);
-  return { ...route, repository: entry.repository, head, commits };
+  // The observation cursor can be thousands of commits ahead of review.
+  // Use set subtraction across the DAG, even when a new merge brings old commits.
+  const fresh = new Set(git(dir, 'rev-list', head, '^' + entry.lastObservedSha, '^' + route.after)
+    .trim().split('\n').filter(Boolean));
+  const newSinceObservation = commits.filter(c => fresh.has(c.id)).map(c => c.id);
+  assert.equal(newSinceObservation.length, fresh.size);
+  return { ...route, repository: entry.repository, head, commits, newSinceObservation };
 }
 
 // A bare, tree-less fetch reads the complete commit graph without installing,

@@ -28,3 +28,6 @@ native/persona/site/shots/
 /apps/example/public/engines/deckcraft/
 /apps/studio-preview/public/engines/prism/
 /apps/example/public/engines/prism/
+
+/apps/example/public/folio/
+/apps/studio-preview/public/folio/

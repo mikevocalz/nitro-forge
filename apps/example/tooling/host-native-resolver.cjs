@@ -15,6 +15,12 @@ function createHostNativeResolver(projectRoot, previous, resolvePackageRoot) {
   const rootFor = resolvePackageRoot || (name => path.dirname(hostRequire.resolve(`${name}/package.json`)));
   return (context, moduleName, platform) => {
     const next = previous || context.resolveRequest;
+    // tslib 1.x's import wrapper expects a default export from its own UMD
+    // build. Metro marks that build as ESM, so PDF tools fail on first open.
+    // Request the package's direct ES module for web imports only.
+    if (platform === 'web' && moduleName === 'tslib') {
+      return next({ ...context, unstable_conditionNames: [...(context.unstable_conditionNames ?? []), 'module'] }, moduleName, platform);
+    }
     const hostModule = platform && platform !== 'web'
       ? HOST_NATIVE_MODULES.find(name => moduleName === name || moduleName.startsWith(`${name}/`)) : undefined;
     if (!hostModule) return next(context, moduleName, platform);
