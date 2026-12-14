@@ -2,7 +2,7 @@
 
 Open the suite at `#/apps/folio`, `#/apps/cadence` or `#/apps/splice`. Expo web uses `/editor/<id>`. Vite development retains each Rust test surface at `#/apps/<id>/nfd`. Expo uses `?mode=nfd`. iOS and Android use the Nitro editors with NFD open and save. Cadence exports WAV, Splice exports a render plan and Folio imports and exports PDF. Native Folio uses structured page and form controls without a PDF raster preview. Browser projects and native NFD snapshots have separate formats.
 
-The suite lists Splice once. In the browser, legacy Motion links select the Motion workspace. Standalone and NFD document routes retain their engines. On iOS and Android the Splice switcher keeps two independent NFD documents open. Save both before leaving. Motion preview uses Skia and the Motion engine. Native Splice render plans exclude the separate composition.
+The suite lists Splice once. In the browser, legacy Motion links select the Motion workspace. Standalone and NFD document routes retain their engines. On iOS and Android the Splice switcher keeps two independent NFD documents open. Save both before leaving. Motion preview uses Skia and the Motion engine. To hand off both together, choose Edit → Export render plan → Include Motion. The version 2 JSON plan includes the composition as an NFD snapshot (up to 32 MiB) aligned at time zero. Edit only keeps the version 1 format. Use web Deliver for encoded movies.
 
 ## Coverage and remaining work
 
