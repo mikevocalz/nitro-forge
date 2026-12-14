@@ -5,6 +5,9 @@ case "$1" in
   prism|tally|pitch|quill|production) export FORGE_VERIFY_EDITOR="$1" ;;
   *) exit 2 ;;
 esac
+if [[ "$1" == production ]]; then
+  node --test packages/studio-workspace/production-web/*.integration.mjs
+fi
 corepack pnpm --filter @nitro-forge/editor-controls build
 corepack pnpm --filter @nitro-forge/studio-workspace build:theme
 corepack pnpm --filter @nitro-forge/studio-preview build

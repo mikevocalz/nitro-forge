@@ -1,3 +1,4 @@
+import { verifySmallForm, verifyTempo } from './verify-forms-tempo.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -40,8 +41,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await click('Pause');
         if (id === 'cadence') {
           const tempo = page.getByLabel('Project tempo');
-          await tempo.fill('132');
-          await tempo.press('Enter');
+          await verifyTempo(tempo);
           await click('New MIDI track');
           await page.locator('.cd-roll').waitFor();
           await click('Piano roll');
@@ -63,6 +63,35 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await click('Undo');
           assert.equal(await button('Go to shot 4').count(), 0);
           await download('Save frame as PNG', '\x89PNG');
+          const mode = name => page.getByRole('radio', { name, exact: true }).click();
+          const playhead = page.getByRole('slider', { name: 'Playhead', exact: true });
+          const position = await playhead.inputValue();
+          await mode('Motion');
+          assert.equal(await playhead.inputValue(), position);
+          await click('Add keyframe');
+          await click('Next frame');
+          await page.getByLabel('Position X', { exact: true }).press('ArrowRight');
+          assert.equal(await page.locator('.sp-marker').count(), 2);
+          await click('Previous keyframe');
+          await click('Add bar layer');
+          await click('Add particles layer');
+          await click('Undo');
+          assert.equal(await page.getByLabel('Motion layer').locator('option').count(), 2);
+          await mode('Color');
+          await click('Mono');
+          await mode('Deliver');
+          await mode('1080p');
+          const still = await download('Download still', '\x89PNG');
+          assert.equal(still.readUInt32BE(16), 1920);
+          assert.equal(still.readUInt32BE(20), 1080);
+          await page.getByText('Saved locally', {exact: true}).waitFor();
+          await page.reload();
+          await mode('Motion');
+          await page.locator('.sp-marker').first().waitFor();
+          assert.equal(await page.locator('.sp-marker').count(), 2);
+          await mode('Color');
+          assert.equal(await button('Mono').getAttribute('aria-pressed'), 'true');
+          await mode('Edit');
           // Import a second of silent PCM and verify that the lane participates in undo.
           const buffer = Buffer.alloc(16044);
           buffer.write('RIFF');
@@ -82,9 +111,56 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await click('Mute soundtrack');
           await click('Undo');
           assert.equal(await button('Mute soundtrack').getAttribute('aria-pressed'), 'false');
+          await mode('Motion');
+          await page.setViewportSize({ width: 320, height: 568 });
+          await mode('Edit');
+          await mode('Motion');
+          const slider = page.getByLabel('Position X', { exact: true });
+          await slider.evaluate(el => el.scrollIntoView({block:'center'}));
+          const before = await slider.inputValue();
+          const rect = await slider.boundingBox();
+          assert.ok(rect);
+          await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          await page.mouse.down();
+          await page.mouse.move(rect.x + rect.width * 0.87, rect.y + rect.height / 2, {steps: 10});
+          await page.mouse.up();
+          assert.notEqual(await slider.inputValue(), before);
+          await click('Undo');
+          assert.equal(await slider.inputValue(), before);
+          assert.ok(await page.locator('.sp-head-modes').evaluate(el =>
+            el.clientHeight < 80 && el.scrollWidth <= el.clientWidth + 1));
+          await page.setViewportSize({ width: 1280, height: 820 });
+          await mode('Deliver');
+          await mode('1080p');
+          const [movie] = await Promise.all([page.waitForEvent('download', {timeout: 90000}), click('Render sequence')]);
+          const movieBytes = await readFile(await movie.path());
+          assert.ok(movieBytes.length > 8192);
+          await page.evaluate(() => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.id = 'movie-roundtrip';
+            input.hidden = true;
+            document.body.appendChild(input);
+          });
+          const movieInput = page.locator('#movie-roundtrip');
+          await movieInput.setInputFiles(await movie.path());
+          const size = await movieInput.evaluate(async input => {
+            const media = document.createElement('video');
+            const url = URL.createObjectURL(input.files[0]);
+            try {
+              await new Promise((resolve, reject) => {
+                media.onloadeddata = resolve;
+                media.onerror = () => reject(new Error('Movie decoder rejected export'));
+                media.src = url;
+              });
+              return [media.videoWidth, media.videoHeight];
+            } finally { URL.revokeObjectURL(url); }
+          });
+          assert.deepEqual(size, [1920, 1080]);
         }
       }
       await page.setViewportSize({ width: 390, height: 844 });
+      if (id === 'folio') await verifySmallForm(page);
       await page.waitForFunction(() => document.querySelector('.nf-desk')?.clientWidth <= 390);
       assert.equal(await page.locator('.nf-desk').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
       assert.deepEqual(errors, [], id);

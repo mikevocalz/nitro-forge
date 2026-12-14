@@ -2976,3 +2976,7 @@ Not run: `pnpm -r test` (the Tally and Quill vitest suites through nf-cli),
 The expanded Chromium checks passed page movement and undo, synth track creation, piano roll toggling, editable tempo, soundtrack import, mute and undo. The combined native format, MIDI and upstream test selection passed 22 tests. Source routing retained 11,778 unique repository and commit pairs. Review and port status remain independent of this count.
 
 Expo exported iOS and Android JavaScript bundles for the three native routes. The example suite passed 44 checks and skipped the iOS binary check. The bundles do not establish that the compiled native libraries run on devices. The Expo HTML export needs a separate runtime check because Metro resolves tslib differently from Vite.
+
+## December 14, 2026 · Splice workspaces and studio fixes
+
+The suite groups Motion with Splice. Web graphics share the shot timeline, local draft, undo and export. Native composition preview and NFD save remain separate from the native cut. The PDF form, tempo and animation regressions are covered in the production checks. Local verification included 90 focused Node tests, both app typechecks, Vite and Expo browser interaction and navigation tests, and iOS and Android JavaScript exports. A local 1080p movie from a particle layer and a Cadence mix decoded as VP8 and stereo Opus. Physical device testing, native compositing into the render plan and exhaustive upstream review remain open.
