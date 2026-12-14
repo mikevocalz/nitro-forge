@@ -4,11 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
 import { File } from 'expo-file-system';
 import { ForgeWorkspace } from '@nitro-forge/studio-workspace';
-import { Banner, Button, SegmentedControl, View } from '@nitro-forge/studio-workspace/ui';
+import { Banner, Button, TabBar, View } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
 import { NFD_EXPORT, NFD_IMPORT, runExport, runImport } from '@nitro-forge/ignition/transfer';
 import { CADENCE_EXPORT_FORMATS, CADENCE_IMPORT_FORMATS } from '@nitro-forge/cadence/transfer';
-import { SPLICE_EXPORT_FORMATS, SPLICE_IMPORT_FORMATS } from '@nitro-forge/splice/transfer';
+import { spliceMotionPlan, SPLICE_EXPORT_FORMATS, SPLICE_IMPORT_FORMATS } from '@nitro-forge/splice/transfer';
 import { FOLIO_EXPORT_FORMATS, FOLIO_IMPORT_FORMATS } from '@nitro-forge/folio/transfer';
 import { MotionDocument } from '@nitro-forge/motion';
 import { MotionInspector } from './motion-inspector.native';
@@ -49,6 +49,7 @@ function confirmDiscard(detail?: string) {
 
 export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
   const [mode, setMode] = useState<'edit' | 'motion'>('edit');
+  const [composition, setComposition] = useState<MotionDocument>();
   const [opened, setOpened] = useState(false);
   const [editing, setEditing] = useState(false);
   const [animating, setAnimating] = useState(false);
@@ -68,20 +69,24 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
     <SafeAreaView style={{ flex: 1 }}>
       <Stack.Screen options={{ headerShown: false }} />
       {studio === 'splice' && (
-        <SegmentedControl aria-label="Splice workspace" value={mode}
-          options={[{ value: 'edit', label: editing ? 'Edit •' : 'Edit' }, { value: 'motion', label: animating ? 'Motion •' : 'Motion' }]}
-          onChange={v => {
-            if (busy) return;
-            if (v === 'motion') setOpened(true);
-            setMode(v === 'motion' ? 'motion' : 'edit');
-          }} />
+        <TabBar semantics="tabs" density="compact" aria-label="Splice workspace"
+          tabs={[
+            { key: 'edit', label: editing ? 'Edit •' : 'Edit', icon: null, active: mode === 'edit',
+              onPress: () => { if (!busy) setMode('edit'); } },
+            { key: 'motion', label: animating ? 'Motion •' : 'Motion', icon: null, active: mode === 'motion',
+              onPress: () => {
+                if (busy) return;
+                setOpened(true);
+                setMode('motion');
+              } },
+          ]} />
       )}
       <View style={{ flex: 1, display: mode === 'edit' ? 'flex' : 'none' }}>
-        <DocumentWorkspace studio={studio} setDirty={setEditing} dirty={editing} setBusy={setBusy} busy={busy} />
+        <DocumentWorkspace studio={studio} composition={composition} setDirty={setEditing} dirty={editing} setBusy={setBusy} busy={busy} />
       </View>
       {opened && (
         <View style={{ flex: 1, display: mode === 'motion' ? 'flex' : 'none' }}>
-          <DocumentWorkspace studio="motion" setDirty={setAnimating} dirty={animating} setBusy={setBusy} busy={busy} />
+          <DocumentWorkspace studio="motion" onComposition={setComposition} setDirty={setAnimating} dirty={animating} setBusy={setBusy} busy={busy} />
         </View>
       )}
     </SafeAreaView>
@@ -89,13 +94,20 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
 }
 
 // Each engine keeps its own document handle, undo journal and NFD file.
-function DocumentWorkspace({ studio, setDirty, dirty, setBusy, busy }: {
+function DocumentWorkspace({ studio, setDirty, dirty, setBusy, busy, composition, onComposition }: {
+  composition?: MotionDocument | undefined;
+  onComposition?: (doc: MotionDocument | undefined) => void;
   studio: ProductionId | 'motion'; dirty: boolean; setDirty: (v: boolean) => void;
   busy: boolean; setBusy: (v: boolean) => void;
 }) {
   const router = useRouter();
   const config = getEditorConfig(studio);
   const doc = useEditorDoc(config.open);
+  useEffect(() => {
+    if (!onComposition || !(doc.doc instanceof MotionDocument)) return;
+    onComposition(doc.doc);
+    return () => onComposition(undefined);
+  }, [doc.doc, onComposition]);
   const handle = doc.doc?.handle;
   const theme = useColorScheme() === 'light' ? 'light' : 'dark';
   const [density, setDensity] = useState<WorkspaceDensity>('standard');
@@ -152,9 +164,24 @@ function DocumentWorkspace({ studio, setDirty, dirty, setBusy, busy }: {
     });
   const save = (formatId: string) =>
     run(async () => {
+      let outputs: Parameters<typeof runExport>[1] = format.output;
+      if (composition && studio === 'splice' && formatId === 'render-plan') {
+        const choice = await new Promise<'cut' | 'both' | 'cancel'>(resolve =>
+          Alert.alert('Export render plan', 'Include the open Motion composition from the start of this cut?', [
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
+            { text: 'Edit only', onPress: () => resolve('cut') },
+            { text: 'Include Motion', onPress: () => resolve('both') },
+          ], { cancelable: true, onDismiss: () => resolve('cancel') }));
+        if (choice === 'cancel') return false;
+        if (choice === 'both') {
+          const paired = spliceMotionPlan(composition.handle);
+          outputs = [paired];
+          formatId = paired.id;
+        }
+      }
       const folder = await pickOutputDirectory();
       if (!folder || !handle) return false;
-      const result = await runExport(handle, format.output, {
+      const result = await runExport(handle, outputs, {
         formatId,
         filename: title.replace(/\.(pdf|nfd)$/i, ''),
       });

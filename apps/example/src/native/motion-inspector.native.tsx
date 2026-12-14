@@ -50,7 +50,7 @@ export function MotionInspector({ document, state, theme, disabled, perform }: P
       onPress={() => void perform(work).catch(() => {})} />;
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, padding: 14 }}>
-      <Text style={{ color: colors.muted }}>Save this composition separately. The edit render plan excludes Motion layers.</Text>
+      <Text style={{ color: colors.muted }}>In Edit, choose Export render plan → Include Motion to bundle this composition. Save an NFD to reopen it separately.</Text>
       {error ? <Banner tone="danger" title={error} /> : image ?
         <Image accessibilityLabel="Motion preview" source={{ uri: image }} resizeMode="contain"
           style={{ height: 176, width: '100%', backgroundColor: colors.deep }} /> : null}
