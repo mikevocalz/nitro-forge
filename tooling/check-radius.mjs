@@ -107,7 +107,7 @@ const ROUNDED = new RegExp(`(?<![\\w-])rounded-(?:${SIDE}-)?(xs|lg|xl|[2-9]xl|fu
 const ROUNDED_DYNAMIC = /(?<![\w-])rounded-(?:\$\{|['"`]\s*\+)/g;
 const RADIUS_NAME = "border(?:Top|Bottom|Start|End)?(?:Left|Right|Start|End)?Radius|(?:sheet)?[cC]ornerRadius";
 const KEBAB_RADIUS = "border(?:-(?:top|bottom|start|end))?(?:-(?:left|right|start|end))?-radius";
-const JS_RADIUS_KEY = new RegExp(`(['"]?)(?<![\\w$-])(${RADIUS_NAME}|${KEBAB_RADIUS})\\1\\s*(:|=(?![=>]))\\s*`, "g");
+export const JS_RADIUS_KEY = new RegExp(`(['"]?)(?<![\\w$-])(${RADIUS_NAME}|${KEBAB_RADIUS})\\1\\s*(:|=(?![=>]))\\s*`, "g");
 const CSS_RADIUS_PROP = new RegExp(`(?<![\\w-])(${KEBAB_RADIUS})\\s*:\\s*([^;}"']+)`, "g");
 const NUMBER = /(?<![\w.$])\d+(?:\.\d+)?|(?<![\w$])\.\d+/;
 const MARKER = /radius-exempt:\s*([\w-]+)/g;
@@ -172,7 +172,7 @@ export function stripComments(source, css = false) {
 }
 
 /** Reads one JS value expression starting at `start`: up to a depth-0 `,` `;` `}` `)` or newline. */
-function readValue(code, start, braced) {
+export function readValue(code, start, braced) {
   const q = code[start];
   if (!braced && (q === "'" || q === '"')) {
     let i = start + 1;
