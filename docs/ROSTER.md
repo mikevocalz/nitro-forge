@@ -2976,3 +2976,11 @@ Not run: `pnpm -r test` (the Tally and Quill vitest suites through nf-cli),
 The expanded Chromium checks passed page movement and undo, synth track creation, piano roll toggling, editable tempo, soundtrack import, mute and undo. The combined native format, MIDI and upstream test selection passed 22 tests. Source routing retained 11,778 unique repository and commit pairs. Review and port status remain independent of this count.
 
 Expo exported iOS and Android JavaScript bundles for the three native routes. The example suite passed 44 checks and skipped the iOS binary check. The bundles do not establish that the compiled native libraries run on devices. The Expo HTML export needs a separate runtime check because Metro resolves tslib differently from Vite.
+
+## December 14, 2026 · Splice workspaces and studio fixes
+
+The suite groups Motion with Splice. Web graphics share the shot timeline, local draft, undo and export. Native composition preview and NFD save remain separate from the native cut. The PDF form, tempo and animation regressions are covered in the production checks. Local verification included 90 focused Node tests, both app typechecks, Vite and Expo browser interaction and navigation tests, and iOS and Android JavaScript exports. A local 1080p movie from a particle layer and a Cadence mix decoded as VP8 and stereo Opus. Physical device testing, native movie encoding and exhaustive upstream review remain open.
+
+The Splice web inspector uses the shared TabBar and MotionKeyframeTimeline. Browser coverage includes key movement, selection, deletion and undo. Folio rejects non-finite PDF numbers before replacing a document, with a regression fixture from the PDF fuzz job. Local Rust verification passed 158 engine tests and seven renderer tests with PDFium loaded. Regenerated the standalone Cadence lockfile and verified the frozen install and TypeScript check.
+
+The native Splice Edit and Motion tabs offer a combined JSON export. Choosing Include Motion embeds the NFD snapshot (up to 32 MiB) as a source-over overlay at time zero in a version 2 render plan. Edit only retains version 1. The Rust-backed export test restores a shape layer from the embedded snapshot and checks the unchanged edit tracks. Both standalone Cadence bundles passed the single-runtime checks on Android and iOS.

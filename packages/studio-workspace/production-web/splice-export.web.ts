@@ -1,6 +1,7 @@
+import { drawMotion } from './splice-motion';
 import { landscape } from './splice-monitor.web';
 import { decodeTrack, soundtrackPlayer } from './splice-audio.web';
-import { length, type Shot, type Soundtrack } from './splice-project';
+import { grade, length, type Shot, type Soundtrack } from './splice-project';
 
 // A real-time web export. No network, temporary files or background service.
 export function movieFormat() {
@@ -15,27 +16,42 @@ export function movieFormat() {
   );
 }
 
+// Grade the composited shot once. Filtering each landscape primitive
+// independently exhausts the frame budget on software canvas backends.
+const scratch = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
 export function paint(c: CanvasRenderingContext2D, s: Shot, time: number, v?: HTMLVideoElement) {
   const { width, height } = c.canvas;
   c.fillStyle = 'black';
   c.fillRect(0, 0, width, height);
   c.save();
-  c.filter = 'brightness(' + s.exposure + ') saturate(' + s.saturation + ')';
+  const adjusted = grade(s) !== grade();
+  c.filter = adjusted ? grade(s) : 'none';
   if (v) {
     const scale = Math.min(width / v.videoWidth, height / v.videoHeight);
     const w = v.videoWidth * scale,
       h = v.videoHeight * scale;
     c.drawImage(v, (width - w) / 2, (height - h) / 2, w, h);
   } else if (typeof s.source === 'number') {
-    c.scale(width / 1280, height / 720);
-    landscape(c, s.source, time);
+    if (adjusted) {
+      let plate = scratch.get(c.canvas);
+      if (!plate) {
+        plate = document.createElement('canvas');
+        plate.width = 1280;
+        plate.height = 720;
+        scratch.set(c.canvas, plate);
+      }
+      const source = plate.getContext('2d')!;
+      source.save();
+      landscape(source, s.source, time);
+      source.restore();
+      c.drawImage(plate, 0, 0, width, height);
+    } else {
+      c.scale(width / 1280, height / 720);
+      landscape(c, s.source, time);
+    }
   }
   c.restore();
-  c.fillStyle = 'white';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.font = '600 ' + width * 0.052 + 'px system-ui';
-  c.fillText(s.title, width / 2, height / 2, width * 0.94);
+  drawMotion(c, s, time);
 }
 
 export function download(blob: Blob, filename: string) {
@@ -51,18 +67,19 @@ export async function movie(
   controller: AbortController,
   progress: (n: number) => void,
   soundtrack: Soundtrack | null,
+  height: 720 | 1080 = 720,
 ) {
   const { signal } = controller;
   const mimeType = movieFormat();
   if (!mimeType)
     throw new Error('Movie export needs a browser with MediaRecorder, Web Audio and canvas capture.');
   const frame = document.createElement('canvas');
-  frame.width = 1280;
-  frame.height = 720;
+  frame.width = height * 16 / 9;
+  frame.height = height;
   const c = frame.getContext('2d')!;
-  if (!('filter' in c) && shots.some((s) => s.saturation !== 1 || s.exposure !== 1))
+  if (!('filter' in c) && shots.some((s) => grade(s) !== grade()))
     throw new Error(
-      'This browser cannot export color adjustments. Reset Brightness and Saturation or try Chrome.',
+      'This browser cannot export color adjustments. Reset the grade or try Chrome.',
     );
   const stream = frame.captureStream(30);
   const clips: HTMLVideoElement[] = [];
@@ -122,7 +139,7 @@ export async function movie(
           total,
         )
       : null;
-    const writer = (recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 }));
+    const writer = (recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: height === 1080 ? 10_000_000 : 5_000_000 }));
     const chunks: Blob[] = [];
     const done = new Promise<void>((resolve) => {
       writer.ondataavailable = (e) => {
@@ -146,13 +163,15 @@ export async function movie(
             try {
               if (v?.error) throw new Error('Playback failed for ' + s.name);
               const t = v ? v.currentTime : s.start + (performance.now() - start) / 1000;
-              music?.sync(offset + t - s.start);
-              paint(c, s, t, v);
-              progress(Math.min(99, Math.floor((100 * (offset + t - s.start)) / total)));
               if (t >= s.end || v?.ended) {
                 v?.pause();
                 resolve();
-              } else raf = requestAnimationFrame(tick);
+                return;
+              }
+              music?.sync(offset + t - s.start);
+              paint(c, s, t, v);
+              progress(Math.min(99, Math.floor((100 * (offset + t - s.start)) / total)));
+              raf = requestAnimationFrame(tick);
             } catch (e) {
               reject(e);
             }
