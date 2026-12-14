@@ -1,6 +1,6 @@
 import type { Edit } from './folio-document.web';
 
-export type Draft = { id: string; name: string; edits: Edit[]; cursor: number; updated: number; page: number };
+export type Draft = { id: string; name: string; edits: Edit[]; cursor: number; updated: number; page: number; zoom?: number };
 type RecordSummary = Pick<Draft, 'id' | 'name' | 'updated'>;
 
 // Persist the input PDF once. Subsequent edits update only its history and compact index.
@@ -38,16 +38,38 @@ export function listDrafts() {
   });
 }
 
-export function saveDraft(draft: Draft, bytes: Uint8Array) {
+// Compare inside the same transaction as the writes. A missing revision means
+// a brand-new draft, never permission to recreate a deleted draft.
+function changeDraft(id: string, expected: number | undefined, write: (tx: IDBTransaction) => void) {
   return transaction('readwrite', tx => {
-    const { id, name, updated } = draft;
-    const inputs = tx.objectStore('bytes');
-    const check = inputs.count(id);
-    check.onsuccess = () => { if (!check.result) inputs.put(bytes, id); };
-    tx.objectStore('index').put({ id, name, updated }, id);
-    tx.objectStore('history').put(draft, id);
-    return () => undefined;
+    const current = tx.objectStore('index').get(id) as IDBRequest<RecordSummary | undefined>;
+    let changed = false;
+    current.onsuccess = () => {
+      if (current.result?.updated !== expected) return;
+      write(tx);
+      changed = true;
+    };
+    return () => changed;
   });
+}
+
+export function draftWriter(id: string, bytes: Uint8Array, revision?: number) {
+  // A newer edit may arrive while IndexedDB is committing the previous one.
+  let pending = Promise.resolve();
+  return (changes: Omit<Draft, 'id' | 'updated'>) => {
+    const save = pending.then(async () => {
+      const updated = Math.max(Date.now(), (revision ?? 0) + 1);
+      const ok = await changeDraft(id, revision, tx => {
+        if (revision === undefined) tx.objectStore('bytes').add(bytes, id);
+        tx.objectStore('index').put({ id, name: changes.name, updated }, id);
+        tx.objectStore('history').put({ ...changes, id, updated }, id);
+      });
+      if (ok) revision = updated;
+      return ok;
+    });
+    pending = save.then(() => {}, () => {});
+    return save;
+  };
 }
 
 export function readDraft(id: string) {
@@ -58,9 +80,8 @@ export function readDraft(id: string) {
   });
 }
 
-export function deleteDraft(id: string) {
-  return transaction('readwrite', tx => {
+export function deleteDraft(id: string, updated: number) {
+  return changeDraft(id, updated, tx => {
     for (const name of ['index', 'history', 'bytes']) tx.objectStore(name).delete(id);
-    return () => undefined;
   });
 }

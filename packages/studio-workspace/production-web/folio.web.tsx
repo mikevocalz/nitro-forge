@@ -6,7 +6,7 @@ import { FillCopy } from './folio-forms.web';
 import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type Edit, type Source } from './folio-document.web';
 import { Paper, type Tool } from './folio-page.web';
 
-import { listDrafts, readDraft, deleteDraft, saveDraft } from './folio-drafts.web';
+import { listDrafts, readDraft, deleteDraft, draftWriter } from './folio-drafts.web';
 
 const toolOptions = (['Read', 'Ink', 'Highlight', 'Text', 'Watermark'] as const)
   .map(value => ({ value, label: value }));
@@ -60,13 +60,14 @@ const compact = () => window.innerWidth <= 760;
 const confirmLoss = () => window.confirm('Discard unexported changes to this PDF?');
 
 export function Folio({ onExit, exitLabel, base, active: focused = true }: { active?: boolean; onExit(): void; exitLabel: string; base: string }) {
-  const [source, setSource] = useState<Source & { id: string }>();
+  const [source, setSource] = useState<Source & { id: string; save: ReturnType<typeof draftWriter> }>();
   const [drafts, setDrafts] = useState<Awaited<ReturnType<typeof listDrafts>>>([]);
   const library = useRef<HTMLDialogElement>(null);
   const [saveState, setSaveState] = useState('Local AutoSave');
   const [checkpoint, setCheckpoint] = useState<{ edits: Edit[]; cursor: number }>();
   const [tracking, setTracking] = useState(true);
-  const latestPage = useRef(1);
+  const [conflict, setConflict] = useState(false);
+  const [savedView, setSavedView] = useState<{ page: number; zoom: number }>();
 
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(false);
@@ -88,18 +89,34 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const [error, setError] = useState('');
   const picker = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
+  // Do not skip an undo back to the previous checkpoint while a newer write
+  // is in flight. The queued undo must become the last committed revision.
+  const unconfirmed = useRef<ReturnType<typeof draftWriter> | null>(null);
   const active = edits.slice(0, cursor);
-  latestPage.current = page;
   const dirty = saved !== cursor;
   const atRisk = dirty && (checkpoint?.edits !== edits || checkpoint.cursor !== cursor);
   useEffect(() => {
-    if (!source || !edits.length || !tracking) return;
+    if (!source || !edits.length || !tracking || conflict) return;
+    if (unconfirmed.current !== source.save && checkpoint?.edits === edits && checkpoint.cursor === cursor &&
+        savedView?.page === page && savedView.zoom === zoom) {
+      setSaveState('Saved locally');
+      return;
+    }
     let current = true;
     setSaveState('Saving…');
     const timer = setTimeout(() => {
-      saveDraft({ id: source.id, name: source.name, edits, cursor, updated: Date.now(), page: latestPage.current }, source.bytes)
-        .then(() => {
+      unconfirmed.current = source.save;
+      source.save({ name: source.name, edits, cursor, page, zoom })
+        .then(ok => {
           if (!current) return;
+          if (!ok) {
+            setConflict(true);
+            setCheckpoint(undefined);
+            setSaveState('Draft changed elsewhere');
+            return;
+          }
+          unconfirmed.current = null;
+          setSavedView({ page, zoom });
           setCheckpoint({ edits, cursor });
           setSaveState('Saved locally');
         }, () => {
@@ -107,24 +124,37 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
         });
     }, 180);
     return () => { current = false; clearTimeout(timer); };
-  }, [source, edits, cursor, tracking]);
+  }, [source, edits, cursor, tracking, page, zoom, checkpoint, savedView, conflict]);
   async function showDrafts() {
     try {
       setDrafts(await listDrafts());
       library.current?.showModal();
     } catch { setError('Local drafts unavailable. Export your PDF before leaving.'); }
   }
-  async function remove(id: string) {
+  function separateDraft(copy: boolean) {
+    if (!source) return;
+    const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    const name = copy ? source.name.replace(/(?:\.pdf)?$/i, ' (copy).pdf') : source.name;
+    setSource({ ...source, id, name, save: draftWriter(id, source.bytes) });
+    setConflict(false);
+    setTracking(copy);
+    setCheckpoint(undefined);
+    setSaveState(copy ? 'Saving…' : 'AutoSave paused');
+  }
+  async function remove(id: string, updated: number) {
     if (!window.confirm('Delete this local draft and its history?')) return;
+    const ticket = generation.current;
     try {
-      await deleteDraft(id);
-      if (source?.id === id) {
-        setTracking(false);
-        setCheckpoint(undefined);
-        setSaveState('AutoSave paused');
+      const removed = await deleteDraft(id, updated);
+      if (generation.current !== ticket) return;
+      if (!removed) {
+        library.current?.close();
+        setError('The draft changed. Reopen Local drafts to review it before deleting.');
+        return;
       }
+      if (source?.id === id) separateDraft(false);
       setDrafts(items => items.filter(item => item.id !== id));
-    } catch { library.current?.close(); setError('Unable to delete this draft.'); }
+    } catch { if (generation.current === ticket) { library.current?.close(); setError('Unable to delete this draft.'); } }
   }
   const total = source?.pdf.numPages ?? 0;
   const order = pageOrder(total, active);
@@ -143,7 +173,10 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       if (ticket !== generation.current) return;
       const pdf = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false, cMapUrl: base + 'folio/cmaps/', cMapPacked: true, standardFontDataUrl: base + 'folio/standard_fonts/', wasmUrl: base + 'folio/wasm/' }).promise;
       if (generation.current !== ticket) return void pdf.destroy();
-      setSource({ id: id ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), name: draft?.changes.name ?? file?.name ?? 'Field Notes.pdf', bytes, pdf });
+      const draftId = id ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+      unconfirmed.current = null;
+      setConflict(false);
+      setSource({ id: draftId, save: draftWriter(draftId, bytes, draft?.changes.updated), name: draft?.changes.name ?? file?.name ?? 'Field Notes.pdf', bytes, pdf });
       if (compact()) { setPages(false); setHistory(false); }
       setPage(draft?.changes.page ?? 1);
       setCursor(draft?.changes.cursor ?? 0);
@@ -152,7 +185,10 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       setCheckpoint(draft?.changes);
       setTracking(true);
       setSaveState(draft ? 'Saved locally' : 'Local AutoSave');
-      setZoom(1);
+      const restoredZoom = draft?.changes.zoom ?? 1;
+      const scale = restoredZoom >= 0.5 && restoredZoom <= 4 && Number.isInteger(restoredZoom * 4) ? restoredZoom : 1;
+      setZoom(scale);
+      setSavedView({ page: draft?.changes.page ?? 1, zoom: scale });
       setTool('Read');
       setFind(false);
       setLabel('');
@@ -171,7 +207,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     void open();
     return () => { media.removeEventListener('change', collapse); generation.current++; };
   }, []);
-  useEffect(() => () => { void source?.pdf.destroy(); }, [source]);
+  useEffect(() => () => { void source?.pdf.destroy(); }, [source?.pdf]);
   useEffect(() => {
     if (!atRisk) return;
     const guard = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
@@ -244,7 +280,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       <section><strong>Local drafts</strong><Button icon="close" label="Close drafts" onPress={() => library.current?.close()} /></section>
       <p>AutoSave stores edited PDFs and their history in this browser. Export a copy before clearing site data.</p>
       <p role="status">{saveState}</p>
-      <label><input type="checkbox" checked={tracking} onChange={e => {
+      <label><input type="checkbox" disabled={conflict} checked={tracking && !conflict} onChange={e => {
         setTracking(e.target.checked);
         setSaveState(e.target.checked ? 'Local AutoSave' : 'AutoSave paused');
       }} /> AutoSave this document locally</label>
@@ -252,9 +288,12 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       {drafts.map(item => <section key={item.id}>
         <div><strong>{item.name}</strong><br />{new Date(item.updated).toLocaleString()}</div>
         <Button className="qf-text" label={'Restore ' + item.name} onPress={() => { library.current?.close(); void open(undefined, item.id); }}>Restore</Button>
-        <Button icon="close" label={'Delete ' + item.name} onPress={() => void remove(item.id)} />
+        <Button icon="close" label={'Delete ' + item.name} onPress={() => void remove(item.id, item.updated)} />
       </section>)}
     </dialog>
+    {conflict && <div role="alert">Another tab changed or deleted this draft. Save a separate copy to keep your edits.
+      <Button label="Save separate draft" disabled={busy} onPress={() => separateDraft(true)}>Save separate draft</Button>
+    </div>}
     {saveState === 'AutoSave failed' && <div role="alert">AutoSave failed. Export a copy to keep your changes.</div>}
     {error && <div role="alert">{error}</div>}
     {busy && <div role="status">Preparing PDF…</div>}

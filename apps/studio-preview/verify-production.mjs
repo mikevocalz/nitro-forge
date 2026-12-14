@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 export async function verifyProduction(browser, base, route = '#/apps/') {
   for (const id of ['folio', 'cadence', 'splice']) {
-    const page = await browser.newPage({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
+    const context = await browser.newContext({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
+    const page = await context.newPage();
     const errors = [];
     page.setDefaultTimeout(60000);
     page.on('pageerror', e => errors.push(e.message));
@@ -30,6 +31,36 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await click('Rotate page clockwise');
         await click('Undo');
         await click('Redo');
+        await click('Zoom in');
+        await page.getByText('Saved locally', { exact: true }).first().waitFor();
+        const other = await page.context().newPage();
+        try {
+          await other.goto(base + route + id);
+          const action = name => other.getByRole('button', { name, exact: true }).click();
+          const restore = async () => {
+            await action('Local drafts');
+            await action('Restore Field Notes.pdf');
+            await other.getByText('Field Notes.pdf •', { exact: true }).waitFor();
+            await other.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
+          };
+          await restore();
+          const scale = other.getByRole('button', { name: 'Fit width' });
+          assert.equal((await scale.innerText()).trim(), '125%');
+          assert.equal(await other.getByLabel('Page number').inputValue(), '2');
+          await action('Local drafts');
+          await click('Zoom in');
+          await page.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
+          other.once('dialog', dialog => dialog.accept());
+          await action('Delete Field Notes.pdf');
+          await other.getByRole('alert').filter({ hasText: 'The draft changed' }).waitFor();
+          await action('Rotate page clockwise');
+          await other.getByRole('alert').filter({ hasText: 'Another tab' }).waitFor();
+          await action('Save separate draft');
+          await other.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
+          await other.getByText('Field Notes (copy).pdf •', { exact: true }).waitFor();
+          await restore();
+          assert.equal((await scale.innerText()).trim(), '150%');
+        } finally { await other.close(); }
         const buffer = await download('Export PDF', '%PDF-');
         await page.locator('input[type=file]').setInputFiles({ name: 'reviewed.pdf', mimeType: 'application/pdf', buffer });
         await page.getByText('reviewed.pdf', { exact: true }).first().waitFor();
@@ -90,7 +121,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
       assert.deepEqual(errors, [], id);
       console.log(id + ' playback or navigation, edits, export and mobile width passed');
     } finally {
-      await page.close();
+      await context.close();
     }
   }
 }
