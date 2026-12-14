@@ -1,3 +1,4 @@
+import { MotionKeyframeTimeline, type MotionKeySelection } from '@nitro-forge/editor-controls/motion/MotionKeyframeTimeline';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { EasingPresetGallery } from '@nitro-forge/editor-controls/motion/EasingPresetGallery';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
@@ -52,8 +53,6 @@ const style = `
 .sp .sm-panel [role=radio] { flex-basis:40%!important; min-width:0!important; padding:6px!important; justify-content:center }
 .sp .sm-panel [role=radio] > div { color:inherit; font-size:12px }
 .sp .sm-panel [role=radio][aria-checked=true] { background:var(--qf-selected); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
-.sp .sm-panel .sm-rule { position:relative; background:var(--nf-well); margin-top:6px; height:10px }
-.sp .sm-panel .sm-rule i { display:block; position:absolute; height:6px; width:6px; top:2px; background:var(--accent); transform:translateX(-50%) rotate(45deg) }
 `;
 
 type Props = Frame & {
@@ -194,24 +193,9 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
           </div>
         </details>
       )}
-      <label>
-        Keyframes · {visible.length}
-        <output>{(at - item.start).toFixed(3)} s</output>
-        <input
-          aria-label="Motion playhead"
-          type="range"
-          min={item.start}
-          max={last}
-          step="any"
-          value={at}
-          onChange={(e) => seek(Number(e.currentTarget.value))}
-        />
-      </label>
-      <div className="sm-rule" aria-hidden="true">
-        {visible.map((k) => (
-          <i key={k.at} style={{ left: ((k.at - item.start) / (item.end - item.start)) * 100 + '%' }} />
-        ))}
-      </div>
+      <div>Keyframes · {visible.length}<output>{(at - item.start).toFixed(3)} s</output></div>
+      <ShotKeys key={JSON.stringify([index, item.start, item.end, current.keys])}
+        item={item} local={at} seek={seek} disabled={disabled} layer={current} patch={patch} />
       <div className="nf-group">
         <Button
           label="Previous keyframe"
@@ -229,24 +213,6 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
           onPress={() => next && seek(next.at)}
         />
       </div>
-      {here && (
-        <label>
-          Key time<output>{(here.at - item.start).toFixed(3)} s</output>
-          <input
-            aria-label="Key time"
-            type="range"
-            min={prev ? prev.at + 0.000001 : item.start}
-            max={next ? next.at - 0.000001 : last}
-            step="any"
-            value={here.at}
-            onChange={(e) => {
-              const target = Number(e.currentTarget.value);
-              patch({ keys: current.keys.map((key) => (key === here ? { ...key, at: target } : key)) });
-              seek(target);
-            }}
-          />
-        </label>
-      )}
       <small>
         {current.keys.length ? 'Transform edits set a key at the playhead.' : 'Add a key to start animating.'}
       </small>
@@ -286,4 +252,42 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
       </Button>
     </div>
   );
+}
+
+// A Splice key moves all pose channels together. Keep trimmed keys in source time.
+function ShotKeys({item, local, seek, disabled, layer, patch}: Omit<Props, 'update'> & {
+  layer: Layer; patch: (change: Partial<Layer>) => void;
+}) {
+  const duration = item.end - item.start;
+  const [range, setRange] = useState<readonly [number, number]>([0, duration]);
+  const [snap, setSnap] = useState(true);
+  const [selection, select] = useState<readonly MotionKeySelection[]>([]);
+  const visible = layer.keys.filter(k => k.at >= item.start && k.at < item.end);
+  const keys = visible.map((k, i) => ({
+    id: String(i + 1), time: k.at - item.start, value: k.pose.opacity,
+    interpolation: 'linear' as const, inHandle: null, outHandle: null,
+  }));
+  const follow = (key?: {time:number}) => {
+    if (key) seek(Math.min(item.end - 0.001, item.start + key.time));
+  };
+  return <MotionKeyframeTimeline scope="splice-pose" revision={JSON.stringify(keys)}
+    curves={[{ id:'pose', label:'Pose', minimum:0, maximum:100, baseValue:layer.base.opacity, keys }]}
+    duration={duration} playhead={local - item.start} onPlayheadChange={time => follow({time})}
+    frameRate={{numerator:30, denominator:1}} height={110} disabled={!!disabled}
+    snapToFrames={snap} onSnapChange={setSnap} viewRange={range} onViewRangeChange={setRange}
+    selection={selection} onSelectionChange={next => {
+      select(next);
+      follow(keys.find(k => k.id === next.at(-1)?.keyId));
+    }}
+    onCommit={(curves, next) => {
+      const moved = curves[0]!.keys;
+      const retained = layer.keys.filter(k => k.at < item.start || k.at >= item.end);
+      const updated = moved.map(k => ({
+        ...visible[Number(k.id) - 1]!, at: Math.min(item.end - 0.001, item.start + k.time),
+      }));
+      const all = [...retained, ...updated].sort((a,b) => a.at - b.at);
+      if (all.some((k,i) => i > 0 && sameTime(k.at, all[i-1]!.at))) return;
+      patch(all.length ? {keys:all} : {keys:[], base:evaluate(layer, local)});
+      follow(moved.find(k => k.id === next.at(-1)?.keyId));
+    }} />;
 }

@@ -26,13 +26,13 @@ async function verify(browser, outDir, path) {
     assert.equal(await page.getByRole('link', { name: /^Open Motion/ }).count(), 0);
     await page.goto(base + path + 'motion');
     await page.waitForURL(base + path + 'splice?workspace=motion');
-    const modes = page.getByRole('radiogroup', { name: 'Splice workspace' });
-    const motion = modes.getByRole('radio', { name: 'Motion', checked: true, exact: true });
+    const modes = page.getByRole('tablist', { name: 'Splice workspace' });
+    const motion = modes.getByRole('tab', { name: 'Motion', selected: true, exact: true });
     await motion.waitFor();
     assert.equal(await page.getByRole('slider', { name: 'Playhead', exact: true }).count(), 1);
     if (path === '#/apps/') {
       // Re-enter an already mounted editor without resetting its playhead.
-      await modes.getByRole('radio', { name: 'Edit', exact: true }).click();
+      await modes.getByRole('tab', { name: 'Edit', exact: true }).click();
       const playhead = page.getByRole('slider', { name: 'Playhead', exact: true });
       await playhead.press('ArrowRight');
       const before = await playhead.inputValue();

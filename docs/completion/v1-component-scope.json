@@ -74,7 +74,7 @@
       "android",
       "web"
     ],
-    "rowCount": 64,
+    "rowCount": 65,
     "rows": [
       {
         "id": "A-12",
@@ -797,12 +797,26 @@
         ]
       },
       {
+        "id": "G-02",
+        "name": "MotionKeyframeTimeline",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:273",
+            "kind": "render",
+            "binding": "MotionKeyframeTimeline",
+            "module": "@nitro-forge/editor-controls/motion/MotionKeyframeTimeline",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
         "id": "G-05",
         "name": "EasingPresetGallery",
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:272",
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:238",
             "kind": "render",
             "binding": "EasingPresetGallery",
             "module": "@nitro-forge/editor-controls/motion/EasingPresetGallery",
@@ -1685,7 +1699,7 @@
       "pico"
     ],
     "platformsApplyTo": "every ledger row, including the v1 rows above",
-    "rowCount": 282,
+    "rowCount": 281,
     "rows": [
       "A-01",
       "A-02",
@@ -1835,7 +1849,6 @@
       "F-17",
       "F-18",
       "G-01",
-      "G-02",
       "G-03",
       "G-04",
       "G-06",

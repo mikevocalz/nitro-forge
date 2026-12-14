@@ -63,7 +63,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await click('Undo');
           assert.equal(await button('Go to shot 4').count(), 0);
           await download('Save frame as PNG', '\x89PNG');
-          const mode = name => page.getByRole('radio', { name, exact: true }).click();
+          const mode = name => page.getByRole(name === '1080p' ? 'radio' : 'tab', { name, exact: true }).click();
           const playhead = page.getByRole('slider', { name: 'Playhead', exact: true });
           const position = await playhead.inputValue();
           await mode('Motion');
@@ -71,6 +71,15 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await click('Add keyframe');
           await click('Next frame');
           await page.getByLabel('Position X', { exact: true }).press('ArrowRight');
+          assert.equal(await page.locator('.sp-marker').count(), 2);
+          const key = page.getByTestId('motion-key-pose-2');
+          await key.press('ArrowRight');
+          await page.getByRole('radio', {name:'Key list',exact:true}).click();
+          const second = page.getByRole('checkbox', {name:'Select Pose key 2'});
+          if (await second.getAttribute('aria-checked') !== 'true') await second.click();
+          await click('Delete selected motion keys');
+          assert.equal(await page.locator('.sp-marker').count(), 1);
+          await click('Undo');
           assert.equal(await page.locator('.sp-marker').count(), 2);
           await click('Previous keyframe');
           await click('Add bar layer');

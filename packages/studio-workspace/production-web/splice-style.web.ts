@@ -3,10 +3,15 @@ export const spliceCss = `
 .sp .sp-head-modes {margin-inline:auto}
 .sp .sp-modes {margin-inline:auto;min-width:0;max-width:100%;overflow-x:auto}
 .sp .sp-modes [role=radiogroup] {flex-wrap:nowrap!important;gap:2px;background:transparent!important;border:0;padding:0}
+.sp .sp-modes [role=tablist] {flex-wrap:nowrap!important;gap:2px;background:transparent!important;border:0;padding:0}
 .sp .sp-modes [role=radio] {flex:none;padding:0 14px;color:#c4c8d4;border-radius:var(--radius-sm);background:transparent}
+.sp .sp-modes [role=tab] {flex:none;padding:0 14px;color:#c4c8d4;border-radius:var(--radius-sm);background:transparent}
 .sp .sp-modes [role=radio] * {color:inherit!important;font:600 13px/1.3 system-ui,sans-serif!important}
+.sp .sp-modes [role=tab] * {color:inherit!important;font:600 13px/1.3 system-ui,sans-serif!important}
 .sp .sp-modes [role=radio]:hover {background:#ffffff12}
+.sp .sp-modes [role=tab]:hover {background:#ffffff12}
 .sp .sp-modes [role=radio][aria-checked=true] {color:var(--accent);background:var(--qf-selected);box-shadow:inset 0 0 0 1px var(--accent)}
+.sp .sp-modes [role=tab][aria-selected=true] {color:var(--accent);background:var(--qf-selected);box-shadow:inset 0 0 0 1px var(--accent)}
 .sp .sp-inspect {width:278px}
 .sp .sp-inspect p {font-size:12px;color:var(--nf-muted);margin:10px 0}
 .sp-looks {display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:16px}
@@ -19,6 +24,7 @@ export const spliceCss = `
 .sp .sp-head-modes {order:9;flex-basis:100%;display:flex;justify-content:center}
 .sp .nf-head {flex-wrap:wrap;gap:2px}
 .sp .sp-modes [role=radio] {padding-inline:8px}
+.sp .sp-modes [role=tab] {padding-inline:8px}
 }
 @media(max-width:860px) and (min-height:501px) {
 .sp .nf-body {flex-direction:column}
@@ -90,6 +96,7 @@ export const spliceCss = `
 }
 @media(max-width:370px) {
 .sp .sp-modes [role=radio] {padding-inline:4px}
+.sp .sp-modes [role=tab] {padding-inline:4px}
 .sp .nf-tools {gap:1px;padding-inline:3px}
 .sp .nf-tools .qf-btn {min-width:36px;padding-inline:6px}
 .sp .nf-head small {max-width:60px}
@@ -105,11 +112,16 @@ export const spliceCss = `
 }
 @layer utilities {
 .sp .sp-modes [role=radiogroup] {flex-flow:row nowrap!important;gap:2px!important}
+.sp .sp-modes [role=tablist] {flex-flow:row nowrap!important;gap:2px!important}
 .sp .sp-modes [role=radio] {padding:0 12px!important;min-width:0!important}
+.sp .sp-modes [role=tab] {padding:0 12px!important;min-width:0!important}
 .sp .sp-modes [role=radio] * {font-size:13px!important}
+.sp .sp-modes [role=tab] * {font-size:13px!important}
 @media(max-width:390px){
 .sp .sp-modes [role=radio] {padding:0 8px!important}
+.sp .sp-modes [role=tab] {padding:0 8px!important}
 .sp .sp-modes [role=radio] * {font-size:12px!important}
+.sp .sp-modes [role=tab] * {font-size:12px!important}
 }
 }
 `;

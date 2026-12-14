@@ -1,11 +1,11 @@
-import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
+import { SegmentedControl, TabBar } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Shot } from './splice-project';
 import { movieFormat } from './splice-export.web';
 
 const modes = ['Edit', 'Motion', 'Color', 'Audio', 'Deliver'] as const;
 export type Mode = typeof modes[number];
-const choices = modes.map(value => ({ value, label: value }));
+
 export const initialMode = (): Mode => {
   if (typeof location === 'undefined') return 'Edit';
   const params = new URLSearchParams(location.hash.split('?')[1] || location.search);
@@ -13,8 +13,8 @@ export const initialMode = (): Mode => {
 };
 export function Workspaces({ mode, select }: { mode: Mode; select: (mode: Mode) => void }) {
   return <div className="nf-group sp-modes">
-    <SegmentedControl aria-label="Splice workspace" options={choices} value={mode}
-      onChange={value => { const next = modes.find(m => m === value); if (next) select(next); }} />
+    <TabBar semantics="tabs" density="compact" aria-label="Splice workspace"
+      tabs={modes.map(key => ({ key, label:key, icon:null, active:key === mode, onPress:() => select(key) }))} />
   </div>;
 }
 
