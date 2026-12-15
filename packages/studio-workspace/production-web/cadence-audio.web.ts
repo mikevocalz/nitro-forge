@@ -1,4 +1,5 @@
 import { renderNotes, type Note } from './cadence-midi.web';
+import { crc32 } from '../src/rgba-png';
 export const projectBpm = 104;
 export const beat = 60 / projectBpm;
 const colors = ['#62c6f9', '#77dfc1', '#ffc573', '#b598ff', '#f998ae', '#81d8ed'];
@@ -151,6 +152,8 @@ export async function bounce(tracks: Track[], duration: number) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
+export class MixConflict extends Error {}
+
 // IndexedDB stores each clip's decoded channels along with the mix.
 export async function openSession() {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -159,14 +162,21 @@ export async function openSession() {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+  // Keep the existing track array compatible with Splice's mix importer.
+  // The revision lives alongside it and is absent on pre-revision sessions.
+  let revision: number | undefined;
   type Saved = Omit<Track, 'audio'> & { channels: Float32Array[]; rate: number };
   return {
     read: () =>
       new Promise<Track[] | undefined>((resolve, reject) => {
-        const req = db.transaction('mix').objectStore('mix').get('current');
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => {
+        const tx = db.transaction('mix');
+        const store = tx.objectStore('mix');
+        const req = store.get('current');
+        const version = store.get('revision');
+        tx.onabort = () => reject(tx.error);
+        tx.oncomplete = () => {
           try {
+            revision = version.result;
             resolve(
               (req.result as Saved[] | undefined)?.map(({ channels, rate, ...t }) => {
                 const audio = new AudioBuffer({
@@ -186,17 +196,119 @@ export async function openSession() {
     save: (list: Track[]) =>
       new Promise<void>((resolve, reject) => {
         const tx = db.transaction('mix', 'readwrite');
-        tx.oncomplete = () => resolve();
+        const store = tx.objectStore('mix');
+        const version = store.get('revision');
+        let next: number;
+        tx.oncomplete = () => {
+          revision = next;
+          resolve();
+        };
         tx.onabort = () => reject(tx.error);
-        tx.objectStore('mix').put(
-          list.map(({ audio, ...t }) => ({
-            ...t,
-            rate: audio.sampleRate,
-            channels: Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i)),
-          })),
-          'current',
-        );
+        version.onsuccess = () => {
+          if (version.result !== revision) {
+            reject(new MixConflict());
+            tx.abort();
+            return;
+          }
+          next = (revision ?? 0) + 1;
+          try {
+            store.put(
+              list.map(({ audio, ...t }) => ({
+                ...t,
+                rate: audio.sampleRate,
+                channels: Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i)),
+              })),
+              'current',
+            );
+            store.put(next, 'revision');
+          } catch (error) {
+            reject(error);
+            tx.abort();
+          }
+        };
       }),
     close: () => db.close(),
   };
+}
+
+// Float stems preserve very quiet content and peaks above unity. All stems
+// start at the project origin so they line up when dropped into another DAW.
+const rate = 44100;
+function floatWave(audio: AudioBuffer) {
+  const bytes = new Uint8Array(56 + audio.length * 8);
+  const view = new DataView(bytes.buffer);
+  const tag = (at: number, name: string) => bytes.set(new TextEncoder().encode(name), at);
+  tag(0, 'RIFF');
+  view.setUint32(4, bytes.length - 8, true);
+  tag(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 3, true);
+  view.setUint16(22, 2, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 8, true);
+  view.setUint16(32, 8, true);
+  view.setUint16(34, 32, true);
+  tag(36, 'fact');
+  view.setUint32(40, 4, true);
+  view.setUint32(44, audio.length, true);
+  tag(48, 'data');
+  view.setUint32(52, bytes.length - 56, true);
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = audio.getChannelData(channel);
+    for (let i = 0; i < samples.length; i++)
+      view.setFloat32(56 + i * 8 + channel * 4, samples[i]!, true);
+  }
+  return bytes;
+}
+
+// Store uncompressed WAVs in one ZIP to avoid multiple-download prompts.
+// Use Blob parts to release each render before starting the next track.
+export async function exportStems(tracks: Track[], duration: number) {
+  const solo = tracks.some(t => t.solo);
+  const lanes = tracks.map((track, i) => ({ track, i })).filter(({ track }) =>
+    !track.mute && (!solo || track.solo));
+  if (!lanes.length) throw new Error('Unmute a track or clear solos before exporting stems.');
+  const frames = Math.ceil(rate * duration);
+  if (!Number.isSafeInteger(frames) || frames <= 0 || lanes.length > 65535 ||
+      lanes.length * (frames * 8 + 1024) > 256 * 1024 * 1024)
+    throw new Error('Stems exceed 256 MB. Solo fewer tracks and export again.');
+  const files: Blob[] = [];
+  const directory: Blob[] = [];
+  let offset = 0;
+  for (const { track, i } of lanes) {
+    const ctx = new OfflineAudioContext(2, frames, rate);
+    mix(ctx, [track], 0);
+    const wave = floatWave(await ctx.startRendering());
+    const name = track.name.replace(/[\x00-\x1f\\/:*?"<>|]/g, '_').slice(0, 70);
+    const filename = new TextEncoder().encode(String(i + 1).padStart(2, '0') + ' ' + name + '.wav');
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x800, true); // UTF-8
+    local.setUint16(12, 33, true); // 1980-01-01
+    local.setUint32(14, crc32(wave), true);
+    local.setUint32(18, wave.length, true);
+    local.setUint32(22, wave.length, true);
+    local.setUint16(26, filename.length, true);
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, 20, true);
+    new Uint8Array(central.buffer, 6, 26).set(new Uint8Array(local.buffer, 4));
+    central.setUint32(42, offset, true);
+    directory.push(new Blob([central, filename]));
+    const file = new Blob([local, filename, wave]);
+    files.push(file);
+    offset += file.size;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, directory.reduce((size, item) => size + item.size, 0), true);
+  end.setUint32(16, offset, true);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([...files, ...directory, end], { type: 'application/zip' }));
+  link.download = 'Night transit stems.zip';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }

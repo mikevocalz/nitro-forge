@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 export async function verifyProduction(browser, base, route = '#/apps/') {
   for (const id of ['folio', 'cadence', 'splice']) {
-    const page = await browser.newPage({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
+    const context = await browser.newContext({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
+    const page = await context.newPage();
     const errors = [];
     page.setDefaultTimeout(60000);
     page.on('pageerror', e => errors.push(e.message));
@@ -58,7 +59,15 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await click('Undo');
           await selectedNote('Select C4 beat 1');
           assert.equal(await page.getByLabel('Note length in beats').inputValue(), '1');
+          await click('Redo');
+          await selectedNote('Select D5 beat 6');
+          await page.keyboard.press('Control+z');
+          await selectedNote('Select C4 beat 1');
+          await page.keyboard.press('Control+Shift+z');
+          await selectedNote('Select D5 beat 6');
+          await click('Undo');
           await click('Add D4 step 5');
+          assert.equal(await button('Redo').isDisabled(), true);
           await click('Delete note');
           await selectedNote('Select C4 beat 1');
           await click('Undo');
@@ -66,16 +75,86 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await click('Duplicate track');
           await click('Undo');
           await selectedNote('Select D4 beat 2');
+          await click('Redo');
+          await selectedNote('Select C4 beat 1');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
           await click('Piano roll');
+          const level = page.getByRole('slider', { name: 'Low kick level' });
+          await level.press('ArrowRight');
+          assert.equal(await level.inputValue(), '76');
+          assert.equal(await button('Redo').isDisabled(), true);
+          await page.keyboard.press('Control+z');
+          assert.equal(await level.inputValue(), '75');
+          await page.keyboard.press('Control+y');
+          assert.equal(await level.inputValue(), '76');
+          const rect = await level.boundingBox();
+          const y = rect.y + rect.height / 2;
+          await page.mouse.move(rect.x + 10, y);
+          await page.mouse.down();
+          await page.mouse.move(rect.x + rect.width / 2, y, { steps: 10 });
+          await page.mouse.up();
+          assert.notEqual(await level.inputValue(), '76');
+          await click('Undo');
+          assert.equal(await level.inputValue(), '76');
           await click('Mute Low kick');
           await click('Duplicate track');
           await click('Undo');
           await page.getByText('Saved locally', { exact: true }).first().waitFor();
           await download('Export WAV', 'RIFF');
+          await (await import("./verify-stems.mjs")).verifyStems({ download, click, button });
+          await page.getByText('Saved locally', { exact: true }).first().waitFor();
           await page.reload();
           await button('Mute Low kick').waitFor();
           assert.equal(await tempo.inputValue(), '132');
           assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'true');
+          assert.equal(await level.inputValue(), '76');
+          // A second window may export its unsaved mix, never replace the newer edit.
+          const stale = await page.context().newPage();
+          try {
+            await stale.goto(base + route + id);
+            await stale.getByText('Saved locally', { exact: true }).first().waitFor();
+            await page.bringToFront();
+            await click('Mute Low kick');
+            await page.getByText('Saved locally', { exact: true }).first().waitFor();
+            await stale.bringToFront();
+            await stale.getByRole('button', { name: 'Solo Low kick', exact: true }).click();
+            await stale.getByRole('alert').filter({ hasText: 'Another tab saved this mix' }).waitFor();
+            assert.equal(await stale.getByRole('button', { name: 'Export WAV', exact: true }).isEnabled(), true);
+          } finally {
+            await stale.close();
+          }
+          await page.reload();
+          assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'false');
+          assert.equal(await button('Solo Low kick').getAttribute('aria-pressed'), 'false');
+          if (route === '#/apps/') {
+            // The preview keeps hidden editors mounted. Use generated audio
+            // through the real recorder and decoder without microphone access.
+            await page.evaluate(() => {
+              navigator.mediaDevices.getUserMedia = async () => {
+                const ctx = new AudioContext();
+                const tone = ctx.createOscillator();
+                const output = ctx.createMediaStreamDestination();
+                tone.connect(output);
+                tone.start();
+                await ctx.resume();
+                window.testMic = { ctx, stream: output.stream };
+                return output.stream;
+              };
+            });
+            await click('Record microphone');
+            await button('Stop recording').filter({ hasText: /[1-9]\d*s/ }).waitFor();
+            await page.evaluate(() => { location.hash = '#/'; });
+            await page.waitForFunction(() => window.testMic.stream.getTracks().every(t => t.readyState === 'ended'));
+            await page.evaluate(async () => {
+              await window.testMic.ctx.close();
+              location.hash = '#/apps/cadence';
+            });
+            await button('Select Take 8').waitFor();
+            await page.getByText('Saved locally', { exact: true }).first().waitFor();
+            await page.reload();
+            await button('Select Take 8').waitFor();
+          }
         } else {
           // Start from a known interior frame, independent of playback speed.
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('Home');
@@ -112,7 +191,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
       assert.deepEqual(errors, [], id);
       console.log(id + ' playback or navigation, edits, export and mobile width passed');
     } finally {
-      await page.close();
+      await context.close();
     }
   }
 }

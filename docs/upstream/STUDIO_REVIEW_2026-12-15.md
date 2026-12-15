@@ -42,3 +42,41 @@ The nine editor queues contain 13,255 commit records, including 1,002 new record
 - **General review** · PDFCraft [`3af595e9fe`](https://github.com/storytold/pdfcraft/commit/3af595e9fe54378c66d6917ab60352921aeba6e4) concerns XMP namespace handling. Splice has no equivalent to FilmCraft reverse shuttle processing [`273c1fe0aa`](https://github.com/storytold/filmcraft/commit/273c1fe0aac46fd56b0655297d76cd2980efba46). The unclassified backlog remains open.
 
 The new SoundCraft, FilmCraft and EffectCraft releases were nightlies. Their source commits are in the scanned graphs. EffectCraft's media dependency alignment, LoopCraft plugin controls, CraftLibs localization, Vietnamese glyph coverage in Craft Fonts and Brazilian Portuguese strings in Craft i18n remain unported. Neither Android variant nor AniCraft added commits. CapCraft Android stays behind the opt-in AGPL boundary. No upstream implementation files, fonts or translations were copied.
+
+## Follow-up review
+
+The second scan compared each previous observed head above with the new main branch on the complete Git graph. It also rechecked release tags and GitHub releases. No new release appeared. The table lists sources that moved. All seven other heads were unchanged. These are observations only.
+
+| Source | Examined through | Additional records | Still queued |
+| --- | --- | ---: | ---: |
+| craft-libs | [`c4f911fac3`](https://github.com/storytold/craft-libs/commit/c4f911fac3e9d62edffca41c03d566525b181edc) | 21 | 6,719 |
+| filmcraft | [`a53b098bdd`](https://github.com/storytold/filmcraft/commit/a53b098bdd6aca9c8ed7616fed538e5e462843ee) | 2 | 4,280 |
+| loopcraft | [`e19a83bbcc`](https://github.com/storytold/loopcraft/commit/e19a83bbcc22a5e9294683f3a04b4c01f0e2b069) | 7 | 104 |
+| pdfcraft | [`fe69d663a4`](https://github.com/storytold/pdfcraft/commit/fe69d663a423d817c08add7eed7a6e5135e55e30) | 12 | 5,388 |
+| soundcraft | [`8cc7ea758f`](https://github.com/storytold/soundcraft/commit/8cc7ea758f58852cb7512bfa86077efd68e03db2) | 27 | 1,063 |
+
+The studio queue grew by 48 records to 13,303. The shared queue grew by 21 to 7,051. These totals include merges and documentation. No review cursor moved.
+
+| Review area | Additional records | Review outcome |
+| --- | ---: | --- |
+| Recovery and file integrity | 0 | [Splice #157](https://github.com/mikevocalz/nitro-forge/pull/157) adds local versions with media. Folder-based projects remain open. [Cadence #156](https://github.com/mikevocalz/nitro-forge/pull/156) protects stale mixes and preserves a recording when the mounted studio hides. |
+| Editing | 6 | [Folio #155](https://github.com/mikevocalz/nitro-forge/pull/155) keeps typed signatures until placement, protects signed PDFs and handles primary-button ink. Cadence adds Redo. Shift-selection in upstream waveform ranges needs a matching range editor. |
+| Playback and timing | 6 | Preserve quiet samples and track start offsets in float WAV stems. LoopCraft playlist-to-mixer routing remains separate from Cadence’s one-channel-per-track design. |
+| Import and export | 2 | Cadence renders one stereo WAV per included track. Rendered synth tracks remain audio. MIDI event files are outside this export. |
+| Interaction and accessibility | 2 | The LoopCraft insert-menu changes need a matching insert picker. Cadence provides an accessible Clear all solos action with Undo. |
+| General review | 32 | Folio Find folds full-width digits and dashes within numbers. This does not redact content. FilmCraft source timecode consolidation, SoundCraft comments and translation changes remain open. |
+
+Shared CraftLibs entries covered swatches, dialog focus and test selection. The implementations and dependencies were not imported. The unclassified backlog remains open.
+
+### Source references
+
+- [loopcraft `b6107c1cd5`](https://github.com/storytold/loopcraft/commit/b6107c1cd542cf31cb12d69b36073697fd20bf6a) fix: Reveal the focused mixer choice when reopening the menu
+- [loopcraft `b0e3ec24c3`](https://github.com/storytold/loopcraft/commit/b0e3ec24c3e8fb954e350584a8a234fd0794ad42) fix: Preserve quiet playlist stems and reject MIDI lane splits
+- [pdfcraft `b5497af25f`](https://github.com/storytold/pdfcraft/commit/b5497af25fae853bd38ef3e12a857e840766ad5e) fix(fill-sign): preserve text drafts when placement fails
+- [loopcraft `e19a83bbcc`](https://github.com/storytold/loopcraft/commit/e19a83bbcc22a5e9294683f3a04b4c01f0e2b069) feat: Link a playlist track to a mixer track
+- [loopcraft `ade830adfa`](https://github.com/storytold/loopcraft/commit/ade830adfa40dbb87315711f1447b8b1538b596a) feat: Split exports into one stem per playlist track
+- [filmcraft `0197548766`](https://github.com/storytold/filmcraft/commit/0197548766b56674bf40b73572e362d130649475) #6138 Preserve source timecode when consolidating duplicates
+- [pdfcraft `bba02bbf3e`](https://github.com/storytold/pdfcraft/commit/bba02bbf3e48db470897119ab4443892fc182f97) redact: a dash variant set off by spaces no longer joins two groups of digits
+- [pdfcraft `53d6286c3f`](https://github.com/storytold/pdfcraft/commit/53d6286c3f5057e1cf3efa477cadc068f4f73ad5) Fill & Sign: a primary press joining a right-button drag starts its own stroke
+- [pdfcraft `90c6254ee5`](https://github.com/storytold/pdfcraft/commit/90c6254ee585d513509168db6a0181639fd30950) Fill & Sign: only the primary button draws in the signature pad
+- [soundcraft `408624ba5f`](https://github.com/storytold/soundcraft/commit/408624ba5f43240af23a882782ec1738ae25dcaa) Counters: a solo key that shows a solo and clears every solo

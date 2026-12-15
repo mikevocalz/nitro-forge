@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Note } from './cadence-midi.web';
 
@@ -11,7 +11,7 @@ export function PianoRoll({ notes, selected, select, save, close }: {
   notes: Note[];
   selected: number;
   select: (index: number) => void;
-  save: (notes: Note[], next: number) => void;
+  save: (notes: Note[], next: number, remember?: boolean) => void;
   close: () => void;
 }) {
   const current = notes[selected];
@@ -28,8 +28,8 @@ export function PianoRoll({ notes, selected, select, save, close }: {
   const visible = notes
     .map((n, i) => ({ ...n, i }))
     .filter((n) => n.pitch >= low && n.pitch < low + 12 && n.start < from + 4 && n.end > from);
-  function update(patch: Partial<Note>) {
-    save(notes.map((n, i) => (i === selected ? { ...n, ...patch } : n)), selected);
+  function update(patch: Partial<Note>, remember = true) {
+    save(notes.map((n, i) => (i === selected ? { ...n, ...patch } : n)), selected, remember);
   }
   return (
     <section className="cd-roll" aria-label="Piano roll">
@@ -62,12 +62,11 @@ export function PianoRoll({ notes, selected, select, save, close }: {
             </label>
             <label>
               Velocity{' '}
-              <input
-                type="range"
+              <MixRange
                 min={1}
                 max={127}
                 value={current.velocity}
-                onChange={(e) => update({ velocity: e.currentTarget.valueAsNumber })}
+                change={(velocity, remember) => update({ velocity }, remember)}
               />
             </label>
             <Button
@@ -119,5 +118,30 @@ export function PianoRoll({ notes, selected, select, save, close }: {
           ))}
       </div>
     </section>
+  );
+}
+
+// One Undo entry per drag, including velocity edits that regenerate a buffer.
+// Keyboard and assistive input should work without a preceding pointer event.
+export function MixRange({ change, ...props }: Omit<ComponentProps<'input'>, 'type' | 'onChange'> & {
+  change: (value: number, remember: boolean) => void;
+}) {
+  const drag = useRef<'idle' | 'pressed' | 'edited'>('idle');
+  const end = () => { drag.current = 'idle'; };
+  return (
+    <input
+      {...props}
+      type="range"
+      onPointerDown={() => { drag.current = 'pressed'; }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+      onBlur={end}
+      onKeyDown={end}
+      onChange={(event) => {
+        change(event.currentTarget.valueAsNumber, drag.current !== 'edited');
+        if (drag.current !== 'idle') drag.current = 'edited';
+      }}
+    />
   );
 }
