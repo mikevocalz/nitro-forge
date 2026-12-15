@@ -50,7 +50,14 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await expect(page.getByLabel('Page number')).toHaveValue('2');
   assert.deepEqual(await download('Export PDF', '%PDF-'), signed);
   field.delete(PDFName.of('V'));
-  await upload('unsigned.pdf', Buffer.from(await doc.save()));
+  doc.setTitle('Proof sheet');
+  doc.setCreationDate(new Date('2022-04-05T10:30:00Z'));
+  doc.setModificationDate(new Date('2024-12-09T16:40:00Z'));
+  const unsigned = Buffer.from(await doc.save());
+  await upload('unsigned.pdf', unsigned);
+  await page.getByText('PDF properties', { exact: true }).click();
+  for (const value of ['Proof sheet', '2022-04-05T10:30:00.000Z', '2024-12-09T16:40:00.000Z'])
+    await expect(page.getByText(value, { exact: true })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Signature' })).toBeVisible();
   await page.getByRole('radio', { name: 'Ink', exact: true }).click();
   await paper.hover();
@@ -69,7 +76,24 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await move(40);
   await page.mouse.up({ button: 'right' });
   await expect(stroke).toHaveAttribute('points', finished);
+  await page.getByRole('radio', { name: 'Eraser', exact: true }).click();
+  await paper.hover();
+  const at = await paper.boundingBox();
+  await page.mouse.click(at.x + at.width / 2 + 15, at.y + at.height / 2);
+  await expect(stroke).toHaveCount(0);
   await click('Undo');
+  await expect(stroke).toHaveAttribute('points', finished);
+  await click('Redo');
+  await savedFolioRevision(page, 'unsigned.pdf', 1, 2, 0, 1);
+  assert.deepEqual(await download('Export PDF', '%PDF-'), unsigned);
+  await page.reload();
+  await click('Local drafts');
+  await click('Restore unsigned.pdf');
+  await expect(paper).toBeVisible();
+  await expect(stroke).toHaveCount(0);
+  await click('Undo');
+  await expect(stroke).toHaveCount(1);
+  await click('Redo');
   await expect(stroke).toHaveCount(0);
 
   // Search folded text while showing the actual characters in the PDF.

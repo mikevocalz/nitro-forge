@@ -3,13 +3,13 @@ import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
-import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type Edit, type Source } from './folio-document.web';
+import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
 import { inspectSignatures, type SignatureReport } from './folio-document.web';
 import { Paper, type Tool } from './folio-page.web';
 
 import { listDrafts, readDraft, deleteDraft, draftWriter } from './folio-drafts.web';
 
-const toolOptions = (['Read', 'Ink', 'Highlight', 'Text', 'Signature', 'Watermark'] as const)
+const toolOptions = (['Read', 'Ink', 'Highlight', 'Eraser', 'Text', 'Signature', 'Watermark'] as const)
   .map(value => ({ value, label: value }));
 
 const styles = `
@@ -66,7 +66,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const [drafts, setDrafts] = useState<Awaited<ReturnType<typeof listDrafts>>>([]);
   const library = useRef<HTMLDialogElement>(null);
   const [saveState, setSaveState] = useState('Local AutoSave');
-  const [checkpoint, setCheckpoint] = useState<{ edits: Edit[]; cursor: number }>();
+  const [checkpoint, setCheckpoint] = useState<{ edits: HistoryEntry[]; cursor: number }>();
   const [tracking, setTracking] = useState(true);
   const [conflict, setConflict] = useState(false);
   const [savedView, setSavedView] = useState<{ page: number; zoom: number }>();
@@ -74,7 +74,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(false);
   const [history, setHistory] = useState(false);
-  const [edits, setEdits] = useState<Edit[]>([]);
+  const [edits, setEdits] = useState<HistoryEntry[]>([]);
   const [cursor, setCursor] = useState(0);
   const [saved, setSaved] = useState(0);
   const [tool, setTool] = useState<Tool>('Read');
@@ -94,7 +94,8 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   // Do not skip an undo back to the previous checkpoint while a newer write
   // is in flight. The queued undo must become the last committed revision.
   const unconfirmed = useRef<ReturnType<typeof draftWriter> | null>(null);
-  const active = edits.slice(0, cursor);
+  const applied = edits.slice(0, cursor);
+  const active = visibleEdits(applied);
   const dirty = saved !== cursor;
   const atRisk = dirty && (checkpoint?.edits !== edits || checkpoint.cursor !== cursor);
   useEffect(() => {
@@ -218,14 +219,14 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     return () => window.removeEventListener('beforeunload', guard);
   }, [atRisk]);
 
-  function add(edit: Edit) {
+  function add(edit: HistoryEntry) {
     if (locked) return;
     if (edit.kind === 'Signature') {
       setLabel('');
       setTool('Read');
     }
     if (saved > cursor) setSaved(-1);
-    setEdits([...active, edit]);
+    setEdits([...applied, edit]);
     setCursor(cursor + 1);
   }
   function jump(n: number) {
@@ -352,10 +353,10 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
             {[-45, -30, 0, 30, 45, 90].map(deg => <option key={deg} value={deg}>{deg}°</option>)}
           </select>
         </label>}
-        <div className="nf-group">
+        {tool === 'Eraser' ? <span>Tap an ink stroke or highlight to erase it.</span> : <div className="nf-group">
           <input type="color" className="folio-color" aria-label="Stroke color" value={color} onChange={e => setColor(e.target.value)} />
           <label><input type="range" min={isLabel ? 6 : 1} max={isLabel ? 90 : 40} aria-label={isLabel ? "Text size" : "Stroke width"} value={width} onChange={e => setWidth(+e.target.value)} />{width} pt</label>
-        </div>
+        </div>}
         {isLabel && <span role="status">{!supported ? 'Use Western Latin characters.' : tool === 'Signature'
           ? 'Tap to place your name. This visual mark has no digital certificate.' : tool === 'Text' ? 'Type a note, then tap to place it.' : 'Tap the page to stamp its center.'}</span>}
       </div>}
@@ -373,13 +374,26 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
             </Button>)}
         </aside>}
         <main key={source.pdf.loadingTask.docId + ':' + page} className="nf-stage">
-          <Paper pdf={source.pdf} page={page} edits={active} zoom={zoom} tool={tool} text={supported ? label : ""} angle={angle} color={color} width={width} onMark={add} />
+          <Paper pdf={source.pdf} page={page} edits={active} zoom={zoom} tool={tool} text={supported ? label : ""} angle={angle} color={color} width={width} onMark={add}
+            onErase={mark => {
+              const target = applied.indexOf(mark);
+              if (target >= 0) add({ kind: 'Erase', target, page });
+            }} />
         </main>
         {history && <aside className="nf-panel folio-history">
           <h3>Document</h3>
           <strong>{total} {total === 1 ? 'page' : 'pages'}</strong>
           <p>{(source.bytes.length / 1024).toFixed(1)} KB · Original PDF</p>
-          <p>{tool === 'Read' ? 'Use the arrow keys to turn pages.' : isLabel ? 'Tap the page to place text.' : 'Drag on the page to mark it. Choose Read to scroll.'}</p>
+          <details>
+            <summary>PDF properties</summary>
+            {Object.entries({
+              Title: source.signatures.title, Author: source.signatures.author,
+              Created: source.signatures.created, Modified: source.signatures.modified,
+            }).map(([key, value]) => <p key={key} style={{ overflowWrap: 'anywhere' }}>
+              <strong>{key}</strong><br /><bdi>{value || 'Unavailable'}</bdi>
+            </p>)}
+          </details>
+          <p>{tool === 'Eraser' ? 'Only strokes added in this draft can be erased.' : tool === 'Read' ? 'Use the arrow keys to turn pages.' : isLabel ? 'Tap the page to place text.' : 'Drag on the page to mark it. Choose Read to scroll.'}</p>
           {source.signatures.names.length > 0 && <>
             <h3>Digital signatures</h3>
             <p>Names from the PDF. Folio has not verified these identities or checked for changes after signing.</p>

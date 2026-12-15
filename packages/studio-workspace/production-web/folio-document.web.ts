@@ -38,6 +38,20 @@ export type Label = Point & {
 };
 export type Edit = { page: number } & (Mark | Label | { kind: 'Rotate' } | { kind: 'Move'; to: number });
 
+// Erasures refer to earlier entries in the same immutable history prefix.
+// Discarding a redo branch never renumbers the entries it retains.
+export type HistoryEntry = Edit | { kind: 'Erase'; page: number; target: number };
+export function visibleEdits(history: HistoryEntry[]): Edit[] {
+  const removed = new Set<number>();
+  history.forEach((entry, i) => {
+    if (entry.kind !== 'Erase' || entry.target >= i) return;
+    const mark = history[entry.target];
+    if (mark?.page === entry.page && (mark.kind === 'Ink' || mark.kind === 'Highlight'))
+      removed.add(entry.target);
+  });
+  return history.filter((entry, i): entry is Edit => entry.kind !== 'Erase' && !removed.has(i));
+}
+
 // Edits always address original sheet IDs, even after reordering or undo.
 export function pageOrder(count: number, edits: Edit[]) {
   const order = Array.from({ length: count }, (_, i) => i + 1);
@@ -143,7 +157,20 @@ export function downloadPdf(bytes: Uint8Array, name: string, suffix: string) {
 }
 
 const name = PDFName.of;
-export type SignatureReport = { names: string[]; unreadable: boolean };
+export type SignatureReport = {
+  names: string[];
+  unreadable: boolean;
+  created?: string | undefined;
+  modified?: string | undefined;
+  title?: string | undefined;
+  author?: string | undefined;
+};
+
+// Metadata belongs to the original PDF. Bad dates must never prevent opening
+// or override a signature detection result.
+function metadata(read: () => string | undefined) {
+  try { return read()?.trim().slice(0, 500); } catch { return undefined; }
+}
 
 // Signature values may be direct dictionaries, unattached to a page, or
 // embedded in object streams. Do not rely on the visible widget list or
@@ -175,7 +202,13 @@ export async function inspectSignatures(bytes: Uint8Array): Promise<SignatureRep
       return (signer instanceof PDFString || signer instanceof PDFHexString) && signer.decodeText().trim()
         ? signer.decodeText().slice(0, 200) : 'Name unavailable';
     });
-    return { names, unreadable: false };
+    return {
+      names, unreadable: false,
+      title: metadata(() => doc.getTitle()),
+      author: metadata(() => doc.getAuthor()),
+      created: metadata(() => doc.getCreationDate()?.toISOString()),
+      modified: metadata(() => doc.getModificationDate()?.toISOString()),
+    };
   } catch {
     return { names: [], unreadable: true };
   }

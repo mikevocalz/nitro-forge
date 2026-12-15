@@ -4,7 +4,7 @@ import type { Mark, Edit, Point, Label } from './folio-document.web';
 
 import { signaturePlacement } from './folio-document.web';
 
-export type Tool = 'Read' | Mark['kind'] | Label['kind'];
+export type Tool = 'Read' | 'Eraser' | Mark['kind'] | Label['kind'];
 type PageProps = {
   pdf: PDFDocumentProxy;
   page: number;
@@ -16,9 +16,10 @@ type PageProps = {
   text?: string;
   angle?: number;
   onMark?(edit: Edit): void;
+  onErase?(edit: Edit): void;
 };
 
-export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a', width = 3, text = '', angle = 0, onMark }: PageProps) {
+export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a', width = 3, text = '', angle = 0, onMark, onErase }: PageProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [sheet, setSheet] = useState<PDFPageProxy>();
@@ -87,6 +88,26 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
       style={{ touchAction: tool === 'Read' ? 'auto' : 'none', cursor: tool === 'Read' ? 'inherit' : 'crosshair' }}
       onPointerDown={e => {
         if (tool === 'Read' || !e.isPrimary || e.button !== 0) return;
+        if (tool === 'Eraser') {
+          // Hit-test the actual displayed strokes, newest first, using a
+          // screen-space tolerance that stays usable on zoomed-out pages.
+          const matrix = e.currentTarget.querySelector('g')?.getScreenCTM();
+          if (!matrix) return;
+          const p = point(e);
+          const radius = 10 / Math.hypot(matrix.a, matrix.b);
+          for (let i = marks.length - 1; i >= 0; i--) {
+            const mark = marks[i]!;
+            if (mark.kind !== 'Ink' && mark.kind !== 'Highlight') continue;
+            const hit = mark.points.some((a, j) => {
+              const b = mark.points[j + 1] ?? a;
+              const x = b.x - a.x, y = b.y - a.y;
+              const t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x*x + y*y || 1)));
+              return Math.hypot(p.x - a.x - t*x, p.y - a.y - t*y) <= radius + mark.width / 2;
+            });
+            if (hit) return onErase?.(mark);
+          }
+          return;
+        }
         if (tool === 'Signature') {
           if (!text.trim() || !sheet) return;
           const rect = e.currentTarget.getBoundingClientRect();

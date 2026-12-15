@@ -5,11 +5,11 @@ import { verifyFolioSignatures } from './verify-folio-signatures.mjs';
 
 // A status label can still describe the previous save. Read the committed
 // history and the revision used by the delete dialog in a single transaction.
-async function savedFolioRevision(page, name, zoom, cursor, after = 0) {
+async function savedFolioRevision(page, name, zoom, cursor, after = 0, pageNumber = 2) {
   await page.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
   // Poll the resolved number. An async predicate can return a truthy Promise
   // before the autosave debounce has even started its transaction.
-  const read = () => page.evaluate(({ name, zoom, cursor, after }) =>
+  const read = () => page.evaluate(({ name, zoom, cursor, after, pageNumber }) =>
     new Promise((resolve, reject) => {
       const open = indexedDB.open('forge.folio.drafts');
       open.onerror = () => reject(open.error);
@@ -21,13 +21,13 @@ async function savedFolioRevision(page, name, zoom, cursor, after = 0) {
         tx.onabort = () => reject(tx.error);
         tx.oncomplete = () => {
           const draft = history.result.find(d => d.name === name && d.zoom === zoom &&
-            d.page === 2 && d.cursor === cursor && d.updated > after);
+            d.page === pageNumber && d.cursor === cursor && d.updated > after);
           const entry = draft && index.result.find(i => i.id === draft.id && i.updated === draft.updated);
           resolve(entry?.updated ?? 0);
         };
         db.close();
       };
-    }), { name, zoom, cursor, after });
+    }), { name, zoom, cursor, after, pageNumber });
   let revision;
   await expect.poll(async () => {
     revision = await read();

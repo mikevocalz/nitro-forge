@@ -1,6 +1,6 @@
-import type { Edit } from './folio-document.web';
+import type { HistoryEntry } from './folio-document.web';
 
-export type Draft = { id: string; name: string; edits: Edit[]; cursor: number; updated: number; page: number; zoom?: number };
+export type Draft = { id: string; name: string; edits: HistoryEntry[]; cursor: number; updated: number; page: number; zoom?: number };
 type RecordSummary = Pick<Draft, 'id' | 'name' | 'updated'>;
 
 // Persist the input PDF once. Subsequent edits update only its history and compact index.
