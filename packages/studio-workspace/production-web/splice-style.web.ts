@@ -49,8 +49,8 @@ export const spliceCss = `
 .sp-ruler { display:flex;justify-content:space-between;padding-bottom:12px; font:11px monospace;color:var(--nf-muted);background:repeating-linear-gradient(90deg,#858999 0 1px,transparent 1px 2.5%) left bottom/100% 6px no-repeat }
 .sp-reel {display:flex;margin-top:5px}
 .sp-reel>div {min-width:0}
-.sp-reel .sp-shot {position:relative;overflow:hidden;padding:0; width:100%;height:clamp(52px,11vh,120px);background:#253850;border:2px solid var(--nf-well)}
-.sp-reel .sp-shot[aria-pressed=true] {border:2px solid var(--accent)}
+.sp .sp-reel .sp-shot {min-width:0;position:relative;overflow:hidden;padding:0; width:100%;height:clamp(52px,11vh,120px);background:#253850;border:2px solid var(--nf-well)}
+.sp .sp-reel .sp-shot[aria-pressed=true] {border:2px solid var(--accent)}
 .sp-shot :is(video,canvas) {width:100%;height:100%;object-fit:cover}
 .sp-shot span {position:absolute;inset:auto 0 0;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:white;background:#123355de; font-size:12px}
 .sp-line i {position:absolute;top:18px;bottom:-4px;border-left:2px solid white;pointer-events:none;box-shadow:0 0 4px #0006}

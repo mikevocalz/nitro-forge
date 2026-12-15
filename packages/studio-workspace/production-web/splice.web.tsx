@@ -25,28 +25,44 @@ function clock(t: number) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
-async function readVideo(file: File) {
+async function readVideo(file: File, cuts?: Shot[]) {
   const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const video = document.createElement('video');
-    video.preload = 'metadata';
+    video.preload = cuts ? 'auto' : 'metadata';
     await new Promise<void>((resolve, reject) => {
+      const fail = () => reject(new Error('Unsupported media'));
+      timeout = setTimeout(fail, 20000);
+      video.onerror = fail;
+      const check = () => {
+        if (!video.videoWidth || !Number.isFinite(video.duration) || video.duration < 0.1)
+          return fail();
+        if (!cuts || cuts.some(s => s.end > video.duration)) return resolve();
+        // Check every distinct in-point before replacing any of the cuts.
+        const starts = [...new Set(cuts.map(s => s.start))].sort((a, b) => b - a);
+        const next = () => {
+          const start = starts.pop();
+          if (start === undefined) return resolve();
+          video.onseeked = () => video.readyState >= 2 ? next() : fail();
+          video.currentTime = start;
+        };
+        next();
+      };
       video.onloadedmetadata = () => {
         // MediaRecorder WebM files can omit duration until a seek reaches EOF.
-        if (video.duration !== Infinity) {
-          resolve();
-          return;
-        }
-        video.onseeked = () => resolve();
+        if (video.duration !== Infinity) return check();
+        video.onseeked = check;
         video.currentTime = Number.MAX_SAFE_INTEGER;
       };
-      video.onerror = () => reject(new Error('Unsupported media'));
       video.src = url;
     });
-    if (!video.videoWidth || !Number.isFinite(video.duration) || video.duration < 0.1)
-      throw new Error('Invalid video');
     return shot(file, file.name, video.duration);
   } finally {
+    clearTimeout(timeout);
+    video.onloadedmetadata = video.onerror = video.onseeked = null;
+    video.removeAttribute('src');
+    video.load();
     URL.revokeObjectURL(url);
   }
 }
@@ -104,6 +120,14 @@ export function Splice({
   const [status, setStatus] = useState('Opening…');
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const playhead = useRef(time);
+  useEffect(() => { playhead.current = time; }, [time]);
+  const replacement = useRef<HTMLInputElement>(null);
+  const relinkRun = useRef(0);
+  useEffect(() => {
+    if (!active) relinkRun.current++;
+    return () => { relinkRun.current++; };
+  }, [active]);
   const [failed, setFailed] = useState<File>();
   const [busy, setBusy] = useState(false);
   const db = useRef<IDBDatabase | null>(null);
@@ -302,7 +326,19 @@ export function Splice({
     setFailed(undefined);
     v.style.visibility = 'hidden';
     v.src = url;
+    const source = item.source;
+    v.onloadeddata = () => {
+      v.style.visibility = 'visible';
+      setFailed(undefined);
+    };
+    v.onerror = () => {
+      v.style.visibility = 'hidden';
+      setFailed(source);
+      setError('Could not decode ' + source.name + '. Use Relink to choose a supported video.');
+      play(false);
+    };
     return () => {
+      v.onloadeddata = v.onerror = null;
       v.pause();
       v.removeAttribute('src');
       URL.revokeObjectURL(url);
@@ -358,6 +394,36 @@ export function Splice({
       change([...existing, ...list], existing.length ? total : 0);
     } catch {
       setError('Could not import this selection. Choose playable video files.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function relink(file: File) {
+    if (busy || !active || !item || typeof item.source === 'number') return;
+    // Splits and duplicates share the same File. Never match on a filename,
+    // which could identify an unrelated file imported from another folder.
+    const original = item.source;
+    const uses = shots.filter(s => s.source === original);
+    if (uses.length > 1 && !confirm('Relink all ' + uses.length + ' shots using ' +
+      item.source.name + ' to ' + file.name + '? Your trims and edits will be kept.')) return;
+    const run = ++relinkRun.current;
+    setBusy(true);
+    setError('');
+    play(false);
+    try {
+      const media = await readVideo(file, uses);
+      if (run !== relinkRun.current) return;
+      if (uses.some(s => s.end > media.duration)) {
+        setError('This file is shorter than a saved cut. Choose a longer source. No shots changed.');
+        return;
+      }
+      change(shots.map(s => s.source !== item.source ? s : {
+        ...s, source: file, duration: media.duration,
+        name: s.name === original.name ? file.name : s.name,
+      }), playhead.current);
+    } catch {
+      if (run === relinkRun.current)
+        setError('Could not decode the replacement. No shots changed.');
     } finally {
       setBusy(false);
     }
@@ -491,6 +557,17 @@ export function Splice({
             onPress={() => history(false)}
           />
         </div>
+        <input ref={replacement} type="file" accept="video/*" hidden onChange={e => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (file) void relink(file);
+        }} />
+        {item && typeof item.source !== 'number' && (
+          <Button label="Relink video" icon="folder" disabled={!ready || busy} onPress={() => {
+            play(false);
+            replacement.current?.click();
+          }}>Relink</Button>
+        )}
         {ready && !busy && shots.length > 0 && (
           <ShotLog shots={shots} index={index} active={active} pause={() => play(false)} change={change} />
         )}
@@ -621,16 +698,6 @@ export function Splice({
                   <video
                     playsInline
                     ref={video}
-                    onLoadedData={(event) => {
-                      event.currentTarget.style.visibility = 'visible';
-                      setFailed(undefined);
-                    }}
-                    onError={(event) => {
-                      event.currentTarget.style.visibility = 'hidden';
-                      if (typeof item.source !== 'number') setFailed(item.source);
-                      setError('Could not decode ' + item.name + '. Choose a supported video.');
-                      play(false);
-                    }}
                   />
                 )}
               </div>

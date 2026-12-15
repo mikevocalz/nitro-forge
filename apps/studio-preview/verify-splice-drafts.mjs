@@ -116,6 +116,86 @@ export async function verifySpliceDrafts(browser, base, route) {
     await button(first, 'Edit shot metadata').click();
     await log.getByLabel('Clear Scene').check();
     assert.deepEqual(await apply(), [{}, logged[1]]);
+    // Two cuts of one unavailable file, plus an unrelated same-name file.
+    const clip = await first.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 90;
+      const c = canvas.getContext('2d');
+      const stream = canvas.captureStream(24);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
+      const chunks = [];
+      recorder.ondataavailable = e => chunks.push(e.data);
+      const done = new Promise(resolve => { recorder.onstop = resolve; });
+      recorder.start();
+      for (let i = 1; i <= 14; i++) {
+        c.fillStyle = 'rgb(10, 220, ' + i + ')';
+        c.fillRect(0, 0, 160, 90);
+        await new Promise(r => setTimeout(r, 60));
+      }
+      recorder.stop();
+      await done;
+      stream.getTracks().forEach(t => t.stop());
+      const missing = () => new File(['missing'], 'rush.webm', { type: 'video/webm' });
+      const source = missing();
+      const shot = { name: 'rush.webm', source, duration: 12, start: 0.05, end: 0.2,
+        gain: 0.4, saturation: 1, exposure: 1, title: 'Existing', log: { Take: 'A' } };
+      const shots = [shot, { ...shot, start: 0.2, end: 0.4 }, { ...shot, source: missing(), end: 12 }];
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.open('nf.splice.reel.v1', 1);
+        req.onsuccess = () => {
+          const tx = req.result.transaction('projects', 'readwrite');
+          tx.objectStore('projects').put({ shots, soundtrack: null }, 'current');
+          tx.oncomplete = () => { req.result.close(); resolve(); };
+          tx.onabort = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+      return [...new Uint8Array(await new Blob(chunks).arrayBuffer())];
+    });
+    await first.reload();
+    const unavailable = first.getByText('Video unavailable', { exact: true });
+    await unavailable.waitFor();
+    const relink = async buffer => {
+      const [picker] = await Promise.all([
+        first.waitForEvent('filechooser'), button(first, 'Relink video').click(),
+      ]);
+      const accept = d => d.accept();
+      first.on('dialog', accept);
+      await picker.setFiles({ name: 'replacement.webm', mimeType: 'video/webm', buffer });
+      first.off('dialog', accept);
+    };
+    // A sub-second cut must stay inside its timeline slot on a phone.
+    assert.ok(await button(first, 'Go to shot 1').evaluate(el =>
+      el.getBoundingClientRect().width <= el.parentElement.getBoundingClientRect().width + 1));
+    const beforeRelink = (await read()).revision;
+    await relink(Buffer.from('invalid'));
+    await first.getByText(/Could not decode the replacement/).waitFor();
+    assert.equal((await read()).revision, beforeRelink);
+    await button(first, 'Go to shot 3').click();
+    await relink(Buffer.from(clip));
+    await first.getByText(/shorter than a saved cut/).waitFor();
+    assert.equal((await read()).revision, beforeRelink);
+    await button(first, 'Go to shot 1').click();
+    await relink(Buffer.from(clip));
+    await unavailable.waitFor({ state: 'hidden' });
+    const names = async () => {
+      await first.getByText('Saved locally', { exact: true }).waitFor();
+      return (await read()).value.shots.map(s => s.name);
+    };
+    const replaced = ['replacement.webm', 'replacement.webm', 'rush.webm'];
+    assert.deepEqual(await names(), replaced);
+    assert.deepEqual((await read()).value.shots.map(s => [s.start, s.end, s.gain, s.log.Take]),
+      [[0.05, 0.2, 0.4, 'A'], [0.2, 0.4, 0.4, 'A'], [0.05, 12, 0.4, 'A']]);
+    await button(first, 'Undo').click();
+    await unavailable.waitFor();
+    assert.deepEqual(await names(), Array(3).fill('rush.webm'));
+    await button(first, 'Redo').click();
+    await unavailable.waitFor({ state: 'hidden' });
+    assert.deepEqual(await names(), replaced);
+    await first.reload();
+    await first.waitForFunction(() => document.querySelector('.sp-view video')?.readyState >= 2);
+    assert.deepEqual(await names(), replaced);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
