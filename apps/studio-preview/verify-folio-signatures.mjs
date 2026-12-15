@@ -96,6 +96,10 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await click('Redo');
   await expect(stroke).toHaveCount(0);
 
+  // Redo can race the auto-save after restoring the erased draft. Wait
+  // for its checkpoint so opening a new file cannot prompt for discard.
+  await savedFolioRevision(page, 'unsigned.pdf', 1, 2, 0, 1);
+
   // Search folded text while showing the actual characters in the PDF.
   const numbers = await PDFDocument.create();
   for (const text of ['12 – 34', '12–34', '12-34']) numbers.addPage().drawText(text);
