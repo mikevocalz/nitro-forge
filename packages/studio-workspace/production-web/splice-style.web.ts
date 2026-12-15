@@ -17,6 +17,13 @@ export const spliceCss = `
 .sp .sp-add,.sp .sp-play { background:var(--accent); color:#101820; font-weight:650 }
 .sp .sp-add,.sp .nf-tools>.qf-btn:last-child { margin-left:auto }
 .sp .nf-panel { padding:15px }
+.sp-versions {width:min(490px,94%);max-height:80dvh;overflow:auto;color:inherit;background:var(--nf-panel);border:1px solid var(--nf-line);border-radius:var(--radius-sm);white-space:normal}
+.sp-versions::backdrop {background:#080a10bd}
+.sp-versions :is(header,section) {display:flex;gap:6px;align-items:center;justify-content:space-between}
+.sp-versions section {border-top:1px solid var(--nf-line);padding:9px 0}
+.sp-versions section div {min-width:0;flex:1;overflow-wrap:anywhere}
+.sp-versions small {display:block}
+.sp-versions p {color:var(--nf-muted)}
 .sp h3 { margin:0 0 15px;font-size:13px;overflow-wrap:anywhere; }
 .sp-list .qf-btn { width:100%;justify-content:flex-start;height:auto; padding:7px;gap:10px;margin-bottom:6px }
 .sp-list .qf-btn span { text-align:left;overflow:hidden; white-space:nowrap; text-overflow:ellipsis }

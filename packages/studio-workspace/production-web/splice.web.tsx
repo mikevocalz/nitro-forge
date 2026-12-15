@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { ReelVersions } from './splice-versions.web';
 import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
 import {
   type Project,
@@ -197,7 +198,7 @@ export function Splice({
       redo.current = [];
     }
     edited.current = true;
-    if (db.current) setStatus('Saving…');
+    if (db.current && status !== 'Draft conflict') setStatus('Saving…');
     setTrack(next);
     setShots(list);
     seek(
@@ -242,11 +243,8 @@ export function Splice({
         const saved = await storeDraft(connection);
         if (live) {
           if (saved) {
-            if (Array.isArray(saved)) setShots(saved);
-            else {
-              setShots(saved.shots);
-              setTrack(saved.soundtrack);
-            }
+            setShots(saved.shots);
+            setTrack(saved.soundtrack);
           }
           setStatus(saved ? 'Saved locally' : 'Demo reel');
         }
@@ -268,7 +266,7 @@ export function Splice({
     };
   }, []);
   useEffect(() => {
-    if (!ready || !db.current || !edited.current) return;
+    if (!ready || !db.current || !edited.current || status === 'Draft conflict') return;
     let live = true;
     setStatus('Saving…');
     storeDraft(db.current, { shots, soundtrack })
@@ -278,8 +276,6 @@ export function Splice({
       .catch((reason) => {
         if (!live) return;
         if (reason instanceof DraftConflict) {
-          db.current?.close();
-          db.current = null;
           setStatus('Draft conflict');
         } else setStatus('Save failed');
       });
@@ -356,7 +352,7 @@ export function Splice({
     try {
       const list: Shot[] = [];
       for (const file of files) list.push(await readVideo(file));
-      const existing = shots.every((s) => typeof s.source === 'number') ? [] : shots;
+      const existing = shots === sample ? [] : shots;
       change([...existing, ...list], existing.length ? total : 0);
     } catch {
       setError('Could not import this selection. Choose playable video files.');
@@ -493,6 +489,17 @@ export function Splice({
             onPress={() => history(false)}
           />
         </div>
+        {ready && db.current && !busy && status !== 'Saving…' && (
+          <ReelVersions db={db.current} current={{ shots, soundtrack }} active={active}
+            canRestore={!atRisk} pause={() => play(false)}
+            restore={project => {
+              change(project.shots, 0, true, project.soundtrack);
+              // The restore already committed. Avoid a second AutoSave.
+              edited.current = false;
+              setStatus('Saved locally');
+            }}
+            conflict={() => setStatus('Draft conflict')} />
+        )}
         <div className="nf-group">
           <Button
             label="Split at playhead"
@@ -577,8 +584,7 @@ export function Splice({
         </div>
       )}
       {status === 'Draft conflict' && (
-        <div role="alert">Another tab saved a newer reel. AutoSave stopped.{' '}
-          {shots.length ? 'Export a movie before leaving to keep this cut.' : 'Undo the removal to export this cut.'}</div>
+        <div role="alert">Another tab saved a newer reel. AutoSave stopped. Save this cut in Versions before reloading.</div>
       )}
       <div className="nf-body">
         {showShots && (

@@ -54,6 +54,35 @@ export async function verifySpliceDrafts(browser, base, route) {
     await button(second, 'Go to shot 1').waitFor();
     assert.equal(await button(second, 'Export movie').isEnabled(), true);
     assert.deepEqual(await read(), saved);
+    // The stale cut can still be kept without touching the shared current key.
+    await button(second, 'Reel versions').click();
+    await button(second, 'Save version').click();
+    await second.getByText('Version saved in this browser.').waitFor();
+    assert.equal(await button(second, 'Restore version 1').isEnabled(), false);
+    await button(second, 'Close versions').click();
+    assert.deepEqual(await read(), saved);
+
+    await first.reload();
+    await first.setViewportSize({ width: 390, height: 844 });
+    await button(first, 'Reel versions').click();
+    const dialog = first.getByRole('dialog', { name: 'Reel versions' });
+    await dialog.getByText(/Automatic ·/).waitFor();
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await button(first, 'Restore version 1').click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal((await read()).value.shots.length, 1);
+    await button(first, 'Undo').click();
+    await first.getByText('Saved locally', { exact: true }).waitFor();
+    assert.equal((await read()).value.shots.length, 2);
+    // The automatic copy taken before restore survives a reload.
+    await first.reload();
+    await button(first, 'Reel versions').click();
+    await dialog.getByText(/2 shots · Original/).waitFor();
+    first.once('dialog', d => d.accept());
+    await button(first, 'Delete version 1').click();
+    await dialog.getByText(/2 shots · Original/).waitFor({ state: 'hidden' });
+    await button(first, 'Close versions').click();
+    assert.equal((await read()).value.shots.length, 2);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
