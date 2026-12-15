@@ -79,8 +79,15 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await other.getByRole('button', { name: 'Delete Field Notes.pdf', exact: true }).waitFor();
           await click('Zoom in');
           await savedFolioRevision(page, 'Field Notes.pdf', 1.5, 1, firstRevision);
-          other.once('dialog', dialog => dialog.accept());
+          // Chromium can suppress a native confirmation in a background tab.
+          await other.bringToFront();
+          let confirmation;
+          other.once('dialog', dialog => {
+            confirmation = [dialog.type(), dialog.message()];
+            return dialog.accept();
+          });
           await action('Delete Field Notes.pdf');
+          assert.deepEqual(confirmation, ['confirm', 'Delete this local draft and its history?']);
           await other.getByRole('alert').filter({ hasText: 'The draft changed' }).waitFor();
           await action('Rotate page clockwise');
           await other.getByRole('alert').filter({ hasText: 'Another tab' }).waitFor();
