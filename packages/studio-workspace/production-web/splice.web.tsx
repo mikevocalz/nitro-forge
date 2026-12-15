@@ -16,7 +16,7 @@ import {
 import { MotionOverlay, MotionPanel } from './splice-motion.web';
 import { ColorPanel, DeliverPanel, Workspaces, initialMode, type Mode } from './splice-workspaces.web';
 import { Monitor } from './splice-monitor.web';
-import { movie, paint, download } from './splice-export.web';
+import { movie, offlineMovie, paint, download } from './splice-export.web';
 import { spliceCss } from './splice-style.web';
 
 function clock(t: number) {
@@ -131,16 +131,18 @@ export function Splice({
     window.addEventListener('forge:motion', open);
     return () => window.removeEventListener('forge:motion', open);
   }, []);
-  async function renderMovie() {
+  const [offline, setOffline] = useState(false);
+  async function renderMovie(frameByFrame = false) {
     if (recording.current || busy || !shots.length) return;
     const controller = new AbortController();
     recording.current = controller;
     play(false);
+    setOffline(frameByFrame);
     setProgress(0);
     setBusy(true);
     setError('');
     try {
-      await movie(shots, controller, setProgress, soundtrack, height);
+      await (frameByFrame ? offlineMovie : movie)(shots, controller, setProgress, soundtrack, height);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError'))
         setError(err instanceof Error ? err.message : 'Could not export this movie.');
@@ -499,7 +501,7 @@ export function Splice({
       </header>
       {progress !== undefined && (
         <div className="sp-progress" role="status">
-          {height}p · Real-time export {progress}% · Keep this tab visible
+          {height}p · {offline ? "Offline render" : "Real-time export"} {progress}%{!offline && " · Keep this tab visible"}
           <Button label="Cancel export" onPress={() => recording.current?.abort()}>
             Cancel
           </Button>
@@ -683,7 +685,7 @@ export function Splice({
             {mode === 'Deliver' ? (
               <fieldset disabled={busy || !ready}>
                 <DeliverPanel height={height} change={setHeight} frame={saveFrame}
-                  movie={() => void renderMovie()} duration={clock(total)} count={shots.length}
+                  movie={() => void renderMovie()} offline={() => void renderMovie(true)} duration={clock(total)} count={shots.length}
                   disabled={!item || item.source === failed || busy || !ready} />
               </fieldset>
             ) : mode === 'Audio' ? (

@@ -204,3 +204,260 @@ export async function movie(
     void audio?.close();
   }
 }
+
+// Offline delivery uses a single sequence clock for trimmed media, graphics
+// and the mix. WebCodecs emits elementary streams. Package only the two
+// codecs we produce in a seekable WebM, without an external muxer.
+type Packet = { track: 1 | 2; ms: number; key: boolean; bytes: Uint8Array<ArrayBuffer> };
+
+function uint(value: number) {
+  const bytes = [];
+  do {
+    bytes.unshift(value & 255);
+    value = Math.floor(value / 256);
+  } while (value);
+  return Uint8Array.from(bytes);
+}
+
+function float(value: number) {
+  const bytes = new ArrayBuffer(8);
+  new DataView(bytes).setFloat64(0, value);
+  return bytes;
+}
+
+function element(id: number, ...parts: BlobPart[]) {
+  const body = new Blob(parts);
+  // EBML variable-length size. The all-ones value is reserved.
+  let marker = 128;
+  while (body.size >= marker - 1) marker *= 128;
+  return new Blob([uint(id), uint(marker + body.size), body]);
+}
+
+function webm(width: number, height: number, frames: number, packets: Packet[], color: VideoColorSpaceInit | undefined, opus?: Uint8Array<ArrayBuffer>) {
+  const number = (id: number, n: number) => element(id, uint(n));
+  const header = element(0x1a45dfa3, number(0x4286, 1), number(0x42f7, 1),
+    number(0x42f2, 4), number(0x42f3, 8), element(0x4282, 'webm'), number(0x4287, 4), number(0x4285, 2));
+  const info = element(0x1549a966, number(0x2ad7b1, 1_000_000), element(0x4d80, 'Splice'),
+    element(0x5741, 'Splice'), element(0x4489, float(frames * 1000 / 30)));
+  // VP8 canvas encoders can produce limited-range BT.601 even at HD.
+  // Without Colour, HD decoders may guess BT.709 and alter every generation.
+  const codes: Record<string, number> = { bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13 };
+  const colour = [];
+  if (color) {
+    for (const [id, name] of [[0x55b1, color.matrix], [0x55ba, color.transfer], [0x55bb, color.primaries]] as const) {
+      if (name && codes[name] !== undefined) colour.push(number(id, codes[name]));
+    }
+    if (color.fullRange != null) colour.push(number(0x55b9, color.fullRange ? 2 : 1));
+  }
+  const tracks = [element(0xae, number(0xd7, 1), number(0x73c5, 1), number(0x83, 1),
+    element(0x86, 'V_VP8'), number(0x23e383, 33_333_333),
+    element(0xe0, number(0xb0, width), number(0xba, height),
+      ...(colour.length ? [element(0x55b0, ...colour)] : [])))];
+  if (opus) {
+    const preSkip = opus[10]! + opus[11]! * 256;
+    tracks.push(element(0xae, number(0xd7, 2), number(0x73c5, 2), number(0x83, 2),
+      element(0x86, 'A_OPUS'), element(0x63a2, opus), number(0x56aa, Math.round(preSkip * 1e9 / 48000)),
+      number(0x56bb, 80_000_000), element(0xe1, element(0xb5, float(48000)), number(0x9f, 2))));
+  }
+  const segment = [info, element(0x1654ae6b, ...tracks)];
+  let position = segment[0]!.size + segment[1]!.size;
+  const cues: Blob[] = [];
+  let blocks: Blob[] = [];
+  let start = 0;
+  const finishCluster = () => {
+    if (!blocks.length) return;
+    cues.push(element(0xbb, number(0xb3, start), element(0xb7, number(0xf7, 1), number(0xf1, position))));
+    const cluster = element(0x1f43b675, number(0xe7, start), ...blocks);
+    segment.push(cluster);
+    position += cluster.size;
+    blocks = [];
+  };
+  packets.sort((a, b) => a.ms - b.ms || a.track - b.track);
+  for (const p of packets) {
+    if (p.track === 1 && p.key) {
+      finishCluster();
+      start = p.ms;
+    }
+    const delta = p.ms - start;
+    blocks.push(element(0xa3, Uint8Array.of(128 + p.track, delta >> 8, delta, p.key ? 128 : 0), p.bytes));
+  }
+  finishCluster();
+  return new Blob([header, element(0x18538067, ...segment, element(0x1c53bb6b, ...cues))], { type: 'video/webm' });
+}
+
+async function encodeMix(
+  shots: Shot[], track: Soundtrack | null, total: number, controller: AbortController, packets: Packet[],
+) {
+  // Decoding reads the whole file, even for a one-frame trim. Count
+  // split clips once and guard both compressed and decoded allocations.
+  const inputs = new Map<File, number>();
+  for (const s of shots)
+    if (typeof s.source !== 'number' && s.gain) inputs.set(s.source, s.duration);
+  if (track && !track.mute && track.gain) inputs.set(track.source, track.duration);
+  if (!inputs.size) return;
+  let seconds = 0, bytes = 0;
+  for (const [file, duration] of inputs) {
+    seconds += duration;
+    bytes += file.size;
+  }
+  if (!(seconds <= 300 && bytes <= 128 * 1024 * 1024))
+    throw new Error('Audio sources exceed 5 minutes or 128 MB before trimming. Use Render sequence.');
+  if (typeof AudioEncoder === 'undefined') throw new Error('Offline audio unavailable. Use Render sequence.');
+  const ctx = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000);
+  const { signal } = controller;
+  let offset = 0;
+  const clips = new Map<File, AudioBuffer>();
+  for (const s of shots) {
+    signal.throwIfAborted();
+    if (typeof s.source !== 'number' && s.gain) {
+      const source = ctx.createBufferSource();
+      try {
+        // Keep imported movie audio local to this render. The soundtrack
+        // cache otherwise retains full decoded video audio across renders.
+        source.buffer = clips.get(s.source) ?? await ctx.decodeAudioData(await s.source.arrayBuffer());
+        clips.set(s.source, source.buffer);
+      } catch {
+        throw new Error('Cannot read audio from ' + s.name + '. Mute this clip or use Render sequence.');
+      }
+      const gain = ctx.createGain();
+      gain.gain.value = s.gain;
+      source.connect(gain).connect(ctx.destination);
+      source.start(offset, s.start, length(s));
+    }
+    offset += length(s);
+  }
+  if (track && !track.mute && track.gain)
+    soundtrackPlayer(ctx, ctx.destination, track, await decodeTrack(track.source), total).sync(0);
+  signal.throwIfAborted();
+  const mix = await ctx.startRendering();
+  let opus: Uint8Array<ArrayBuffer> | undefined;
+  let time = 0;
+  const encoder = new AudioEncoder({
+    error: e => controller.abort(e),
+    output(chunk, meta) {
+      const header = meta?.decoderConfig?.description;
+      if (header) opus = new Uint8Array(ArrayBuffer.isView(header)
+        ? new Uint8Array(header.buffer, header.byteOffset, header.byteLength) : new Uint8Array(header));
+      const bytes = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(bytes);
+      packets.push({ track: 2, bytes, ms: time, key: true });
+      time += 20;
+    },
+  });
+  try {
+    encoder.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 });
+    for (let i = 0; i < mix.length; i += 960) {
+      signal.throwIfAborted();
+      const data = new Float32Array(1920);
+      for (let side = 0; side < 2; side++)
+        data.set(mix.getChannelData(side).subarray(i, i + 960), side * 960);
+      const audio = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfChannels: 2,
+        numberOfFrames: 960, timestamp: Math.round(i * 1e6 / 48000), data });
+      try { encoder.encode(audio); } finally { audio.close(); }
+      while (encoder.encodeQueueSize > 48) {
+        signal.throwIfAborted();
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+    await encoder.flush();
+    if (!opus || opus.length < 19 || !time) throw new Error('Offline audio encoding failed. Use Render sequence.');
+    return opus;
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
+  }
+}
+
+function decodeFrame(video: HTMLVideoElement, signal: AbortSignal, load: () => void) {
+  return new Promise<void>((resolve, reject) => {
+    const finish = (error?: unknown) => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+      video.onloadeddata = video.onseeked = video.onerror = null;
+      if (error) reject(error);
+      else resolve();
+    };
+    const cancel = () => finish(signal.reason);
+    const fail = () => finish(new Error('Cannot decode this frame. Try Render sequence.'));
+    const timer = setTimeout(fail, 15000);
+    signal.addEventListener('abort', cancel, { once: true });
+    video.onerror = fail;
+    video.onloadeddata = video.onseeked = () => finish();
+    load();
+  });
+}
+
+export async function offlineMovie(
+  shots: Shot[], controller: AbortController, progress: (n: number) => void,
+  soundtrack: Soundtrack | null, height: 720 | 1080,
+) {
+  const { signal } = controller;
+  const total = shots.reduce((n, s) => n + length(s), 0);
+  const frames = Math.ceil(total * 30 - 1e-8);
+  if (!(frames > 0 && frames <= 9000 && shots.every(s => length(s) > 0))) throw new Error('Offline render supports up to 5 minutes. Try Render sequence.');
+  const canvas = document.createElement('canvas');
+  canvas.width = height * 16 / 9;
+  canvas.height = height;
+  const c = canvas.getContext('2d')!;
+  if (!('filter' in c) && shots.some(s => grade(s) !== grade()))
+    throw new Error('This browser cannot export color adjustments.');
+  const config: VideoEncoderConfig = { codec: 'vp8', width: canvas.width, height,
+    bitrate: height === 1080 ? 10_000_000 : 5_000_000, framerate: 30, hardwareAcceleration: 'prefer-software' };
+  if (!(await VideoEncoder.isConfigSupported(config)).supported)
+    throw new Error('Offline VP8 unavailable. Use Render sequence.');
+  const packets: Packet[] = [];
+  const opus = await encodeMix(shots, soundtrack, total, controller, packets);
+  let size = 0, count = 0;
+  let color: VideoColorSpaceInit | undefined;
+  const encoder = new VideoEncoder({
+    error: e => controller.abort(e),
+    output(chunk, meta) {
+      color ??= meta?.decoderConfig?.colorSpace;
+      size += chunk.byteLength;
+      if (size > 256 * 1024 * 1024) {
+        controller.abort(new Error('Offline video exceeded 256 MB. Use Render sequence.'));
+        return;
+      }
+      const bytes = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(bytes);
+      packets.push({ track: 1, ms: Math.round(chunk.timestamp / 1000), key: chunk.type === 'key', bytes });
+      count++;
+    },
+  });
+  try {
+    encoder.configure(config);
+    let offset = 0, i = 0;
+    const stamp = (index: number) => Math.round(index * 1e6 / 30);
+    for (const s of shots) {
+      signal.throwIfAborted();
+      const v = typeof s.source === 'number' ? undefined : document.createElement('video');
+      const end = offset + length(s);
+      try {
+        if (v) await decodeFrame(v, signal, () => { v.src = URL.createObjectURL(s.source as File); });
+        // Round the cumulative boundary, never individual shot durations.
+        for (; i < Math.ceil(end * 30 - 1e-8); i++) {
+          signal.throwIfAborted();
+          const t = s.start + Math.max(0, i / 30 - offset);
+          if (v) await decodeFrame(v, signal, () => { v.currentTime = t; });
+          paint(c, s, t, v);
+          const frame = new VideoFrame(canvas, { timestamp: stamp(i), duration: stamp(i + 1) - stamp(i) });
+          try { encoder.encode(frame, { keyFrame: i % 30 === 0 }); } finally { frame.close(); }
+          if (i % 10 === 9) await encoder.flush();
+          progress(Math.floor(i * 100 / frames));
+        }
+      } finally {
+        if (v) {
+          URL.revokeObjectURL(v.src);
+          v.removeAttribute('src');
+          v.load();
+        }
+      }
+      offset = end;
+    }
+    await encoder.flush();
+    signal.throwIfAborted();
+    if (count !== frames) throw new Error('Incomplete video. Try Render sequence.');
+    download(webm(canvas.width, height, frames, packets, color, opus), 'Splice.webm');
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
+  }
+}
