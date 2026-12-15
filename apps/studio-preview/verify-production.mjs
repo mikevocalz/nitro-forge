@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import { expect } from 'playwright/test';
 import { readFile } from 'node:fs/promises';
 
 // A status label can still describe the previous save. Read the committed
 // history and the revision used by the delete dialog in a single transaction.
 async function savedFolioRevision(page, name, zoom, cursor, after = 0) {
   await page.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
-  const revision = await page.waitForFunction(({ name, zoom, cursor, after }) =>
+  // Poll the resolved number. An async predicate can return a truthy Promise
+  // before the autosave debounce has even started its transaction.
+  const read = () => page.evaluate(({ name, zoom, cursor, after }) =>
     new Promise((resolve, reject) => {
       const open = indexedDB.open('forge.folio.drafts');
       open.onerror = () => reject(open.error);
@@ -19,12 +22,17 @@ async function savedFolioRevision(page, name, zoom, cursor, after = 0) {
           const draft = history.result.find(d => d.name === name && d.zoom === zoom &&
             d.page === 2 && d.cursor === cursor && d.updated > after);
           const entry = draft && index.result.find(i => i.id === draft.id && i.updated === draft.updated);
-          resolve(entry?.updated);
+          resolve(entry?.updated ?? 0);
         };
         db.close();
       };
     }), { name, zoom, cursor, after });
-  return revision.jsonValue();
+  let revision;
+  await expect.poll(async () => {
+    revision = await read();
+    return revision;
+  }, { timeout: 15000, message: 'Waiting for committed ' + name + ' at zoom ' + zoom }).toBeGreaterThan(after);
+  return revision;
 }
 
 export async function verifyProduction(browser, base, route = '#/apps/') {
