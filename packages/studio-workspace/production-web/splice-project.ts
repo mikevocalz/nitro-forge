@@ -2,6 +2,7 @@ export type Shot = {
   name: string;
   source: File | number;
   duration: number;
+  log?: Partial<Record<"Scene" | "Take" | "Camera" | "Notes", string>>;
   start: number;
   end: number;
   gain: number;

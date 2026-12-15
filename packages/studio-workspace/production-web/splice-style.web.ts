@@ -24,6 +24,10 @@ export const spliceCss = `
 .sp-versions section div {min-width:0;flex:1;overflow-wrap:anywhere}
 .sp-versions small {display:block}
 .sp-versions p {color:var(--nf-muted)}
+.sp .sp-log label {display:flex;gap:8px;align-items:center;overflow-wrap:anywhere;margin:0;min-height:36px}
+.sp .sp-log section label:first-child {flex:1;min-width:0;display:block}
+.sp .sp-log input[type=checkbox] {width:16px;flex:none;margin:0;accent-color:var(--accent)}
+.sp .sp-log-list {max-height:24dvh;overflow:auto;margin:8px 0}
 .sp h3 { margin:0 0 15px;font-size:13px;overflow-wrap:anywhere; }
 .sp-list .qf-btn { width:100%;justify-content:flex-start;height:auto; padding:7px;gap:10px;margin-bottom:6px }
 .sp-list .qf-btn span { text-align:left;overflow:hidden; white-space:nowrap; text-overflow:ellipsis }

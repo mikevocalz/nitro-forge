@@ -491,6 +491,9 @@ export function Splice({
             onPress={() => history(false)}
           />
         </div>
+        {ready && !busy && shots.length > 0 && (
+          <ShotLog shots={shots} index={index} active={active} pause={() => play(false)} change={change} />
+        )}
         {ready && db.current && !busy && status !== 'Saving…' && (
           <ReelVersions db={db.current} current={{ shots, soundtrack }} active={active}
             canRestore={!atRisk} pause={() => play(false)}
@@ -867,6 +870,93 @@ function ReelVersions({ db, current, canRestore, pause, restore, conflict, activ
             onPress={() => { if (confirm('Delete this local version?')) void update({ remove: version }); }} />
         </section>;
       })}
+    </dialog>
+  </>;
+}
+
+const logFields = ['Scene', 'Take', 'Camera', 'Notes'] as const;
+
+function ShotLog({ shots, index, active, pause, change }: {
+  shots: Shot[];
+  index: number;
+  active: boolean;
+  pause: () => void;
+  change: (list: Shot[]) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, select] = useState<number[]>([]);
+  const [open, setOpen] = useState(false);
+  const [values, edit] = useState<Shot['log']>({});
+  const [clear, remove] = useState<string[]>([]);
+  // An index only identifies a shot while the original list is current.
+  useEffect(() => { dialog.current?.close(); }, [shots, active]);
+
+  const batch = selected.map(i => shots[i]).filter((s): s is Shot => !!s);
+  const bytes = new TextEncoder().encode(Object.values(values ?? {}).join('')).length * batch.length;
+  const tooLarge = bytes > 16 * 1024 * 1024;
+  function updated(s: Shot) {
+    const log = { ...s.log };
+    let changed = false;
+    for (const key of logFields) {
+      const value = values?.[key]?.trim();
+      if (clear.includes(key)) {
+        if (log[key] !== undefined) {
+          delete log[key];
+          changed = true;
+        }
+      } else if (value && value !== log[key]) {
+        log[key] = value;
+        changed = true;
+      }
+    }
+    return changed ? { ...s, log } : s;
+  }
+  return <>
+    <Button label="Edit shot metadata" onPress={() => {
+      pause();
+      setOpen(true);
+      select([index]);
+      edit({});
+      remove([]);
+      dialog.current?.showModal();
+    }}>Log</Button>
+    <dialog className="sp-versions sp-log" ref={dialog} aria-label="Shot metadata"
+      onKeyDown={e => e.stopPropagation()} onClose={() => { setOpen(false); select([]); }}>
+      <header>
+        <strong>Shot metadata · {batch.length} selected</strong>
+        <Button label="Close metadata" icon="close" onPress={() => dialog.current?.close()} />
+      </header>
+      <div className="sp-log-list">
+        {open ? shots.map((s, i) => (
+          <label key={i}>
+            <input type="checkbox" checked={selected.includes(i)} onChange={e =>
+              select(e.target.checked ? [...selected, i] : selected.filter(j => j !== i))} />
+            {i + 1} · {s.name}
+          </label>
+        )) : null}
+      </div>
+      <p>Blank fields keep existing values. Changes apply only to this reel.</p>
+      {logFields.map(key => {
+        const current = batch[0]?.log?.[key];
+        const mixed = batch.some(s => s.log?.[key] !== current);
+        return <section key={key}>
+          <label>{key}
+            <input type="text" value={values?.[key] ?? (mixed ? '' : current ?? '')} disabled={clear.includes(key)}
+              maxLength={key === 'Notes' ? 4096 : 256}
+              placeholder={mixed ? 'Mixed values' : 'Empty'}
+              onChange={e => edit({ ...values, [key]: e.target.value })} />
+          </label>
+          <label><input type="checkbox" aria-label={'Clear ' + key} checked={clear.includes(key)}
+            onChange={e => remove(e.target.checked ? [...clear, key] : clear.filter(k => k !== key))} />Clear</label>
+        </section>;
+      })}
+      {tooLarge && <p role="alert">Select fewer shots or shorten the text to stay under 16 MiB.</p>}
+      <Button label="Apply metadata" disabled={tooLarge || !batch.some(s => updated(s) !== s)}
+        onPress={() => {
+          const targets = new Set(selected);
+          change(shots.map((s, i) => targets.has(i) ? updated(s) : s));
+          dialog.current?.close();
+        }}>Apply</Button>
     </dialog>
   </>;
 }

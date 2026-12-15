@@ -83,6 +83,39 @@ export async function verifySpliceDrafts(browser, base, route) {
     await dialog.getByText(/2 shots · Original/).waitFor({ state: 'hidden' });
     await button(first, 'Close versions').click();
     assert.equal((await read()).value.shots.length, 2);
+    // Shot names can repeat. Change just the second Take before a batch edit.
+    const log = first.getByRole('dialog', { name: 'Shot metadata' });
+    const apply = async () => {
+      await button(first, 'Apply metadata').click();
+      await first.getByText('Saved locally', { exact: true }).waitFor();
+      return (await read()).value.shots.map(s => s.log);
+    };
+    await button(first, 'Go to shot 2').click();
+    await button(first, 'Edit shot metadata').click();
+    await log.getByLabel('Take', { exact: true }).fill('3B');
+    assert.deepEqual(await apply(), [undefined, { Take: '3B' }]);
+    await button(first, 'Edit shot metadata').click();
+    await log.getByRole('checkbox', { name: /1 · Legacy/ }).check();
+    assert.equal(await log.getByLabel('Take', { exact: true }).getAttribute('placeholder'), 'Mixed values');
+    assert.ok(await button(first, 'Apply metadata').isDisabled());
+    await log.getByLabel('Scene', { exact: true }).fill('12');
+    assert.ok(await log.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const logged = [{ Scene: '12' }, { Scene: '12', Take: '3B' }];
+    assert.deepEqual(await apply(), logged);
+    await button(first, 'Undo').click();
+    await first.getByText('Saved locally', { exact: true }).waitFor();
+    assert.deepEqual((await read()).value.shots.map(s => s.log), [undefined, { Take: '3B' }]);
+    await button(first, 'Redo').click();
+    await first.getByText('Saved locally', { exact: true }).waitFor();
+    await first.reload();
+    await button(first, 'Edit shot metadata').click();
+    assert.equal(await log.getByLabel('Scene', { exact: true }).inputValue(), '12');
+    await log.getByLabel('Clear Scene').check();
+    await first.keyboard.press('Escape');
+    assert.deepEqual((await read()).value.shots.map(s => s.log), logged);
+    await button(first, 'Edit shot metadata').click();
+    await log.getByLabel('Clear Scene').check();
+    assert.deepEqual(await apply(), [{}, logged[1]]);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
