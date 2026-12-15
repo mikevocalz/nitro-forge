@@ -9,7 +9,7 @@ import {
   projectBpm as defaultTempo,
   retime,
   bounce,
-  mix, MixConflict, exportStems,
+  mix, MixConflict, exportStems, busNames, type Bus,
   openSession,
   session,
   track,
@@ -95,8 +95,11 @@ export function Cadence({
     async (blob) => {
       const decoded = await getAudio().decodeAudioData(await blob.arrayBuffer());
       const list = latest.current;
-      const take = track('Take ' + (list.length + 1), decoded, list.length, Math.round(pos / beat));
-      replace([...list, { ...take, bpm: projectBpm }]);
+      const names = new Set(list.map((t) => t.name));
+      let number = list.length + 1;
+      while (names.has('Take ' + number)) number++;
+      const take = track('Take ' + number, decoded, list.length, Math.round(pos / beat));
+      replace([...list, { ...take, bpm: projectBpm, output: list[selected]?.output }]);
       select(list.length);
     },
     setError,
@@ -330,7 +333,17 @@ export function Cadence({
     }
   }
 
-  function fader(t: Track, i: number, k: 'pan' | 'level') {
+  const buses = new Map<Bus['name'], Bus>();
+  for (const t of tracks) if (t.output) buses.set(t.output.name, t.output);
+  function route(i: number, value: string) {
+    const name = busNames.find((key) => key === value);
+    change(i, { output: name ? buses.get(name) ?? { name, level: 100, pan: 0, mute: false } : undefined });
+  }
+  function changeBus(bus: Bus, patch: Partial<Omit<Bus, 'name'>>, remember = true) {
+    const output = { ...bus, ...patch };
+    edit(tracks.map((t) => t.output?.name === bus.name ? { ...t, output } : t), remember);
+  }
+  function fader(t: Track | Bus, k: 'pan' | 'level', i?: number) {
     const v = t[k];
     return (
       <label>
@@ -342,7 +355,10 @@ export function Cadence({
           max={100}
           value={v}
           aria-label={t.name + ' ' + k}
-          change={(value, remember) => change(i, { [k]: value }, remember)}
+          change={(value, remember) => {
+            if ('audio' in t) change(i!, { [k]: value }, remember);
+            else changeBus(t, { [k]: value }, remember);
+          }}
         />
       </label>
     );
@@ -487,7 +503,7 @@ export function Cadence({
               </Button>
             )}
             <Button icon="export" label="Export WAV stems"
-              title="One aligned 32-bit float WAV per track in a ZIP. Respects mute, solo, level and pan."
+              title="One aligned 32-bit float WAV per track in a ZIP. Includes track and bus levels, pan, mute and track solos."
               disabled={busy}
               onPress={() => {
                 setBusy(true);
@@ -587,7 +603,7 @@ export function Cadence({
                   style={{ '--hue': t.color } as React.CSSProperties}
                 >
                   <div className="cd-name">
-                    <Button label={'Select ' + t.name} className="cd-title-btn" onPress={() => select(i)}>
+                    <Button label={'Select ' + t.name} className="cd-title-btn" pressed={selected === i} onPress={() => select(i)}>
                       <span>{t.name}</span>
                     </Button>
                     <Button
@@ -617,7 +633,7 @@ export function Cadence({
                       style={{
                         left: ((t.start * beat) / duration) * 100 + '%',
                         width: (t.audio.duration / duration) * 100 + '%',
-                        opacity: t.mute || (tracks.some((r) => r.solo) && !t.solo) ? 0.42 : 1,
+                        opacity: t.mute || t.output?.mute || (tracks.some((r) => r.solo) && !t.solo) ? 0.42 : 1,
                       }}
                     >
                       <b>{t.name}</b>
@@ -710,8 +726,34 @@ export function Cadence({
                     onFocus={() => select(i)}
                   >
                     <b>{t.name}</b>
-                    {fader(t, i, 'pan')}
-                    {fader(t, i, 'level')}
+                    <select
+                      aria-label={t.name + ' output'}
+                      title="Route to master or a shared mix bus"
+                      disabled={busy}
+                      value={t.output?.name ?? ''}
+                      onChange={(e) => route(i, e.currentTarget.value)}
+                    >
+                      <option value="">Master</option>
+                      {busNames.map((name) => <option key={name}>{name}</option>)}
+                    </select>
+                    {fader(t, 'pan', i)}
+                    {fader(t, 'level', i)}
+                  </div>
+                ))}
+                {busNames.map((name) => buses.get(name)).map((bus) => bus && (
+                  <div className="cd-bus" key={bus.name}>
+                    <b>{bus.name}</b>
+                    <Button
+                      className="cd-m"
+                      label={'Mute ' + bus.name}
+                      pressed={bus.mute}
+                      disabled={busy}
+                      onPress={() => changeBus(bus, { mute: !bus.mute })}
+                    >
+                      Mute
+                    </Button>
+                    {fader(bus, 'pan')}
+                    {fader(bus, 'level')}
                   </div>
                 ))}
               </div>

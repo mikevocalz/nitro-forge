@@ -33,7 +33,7 @@ export const cadenceCss = `
 .cd-name .cd-title-btn{width:100%;height:28px;justify-content:flex-start;padding:0}
 .cd-title-btn span,.cd-mix b,.cd-edit strong,.cd-region b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cd-name .cd-s,.cd-name .cd-m{background:#15171b;min-width:34px;height:28px;font-size:11px;font-weight:700}
-.cd .cd-s[aria-pressed=true]{background:#ffcf71;color:#222;box-shadow:none}
+.cd .cd-s[aria-pressed=true]{background:#ffcf71;color:#222;box-shadow:none;text-decoration:underline;text-underline-offset:2px}
 .cd .cd-m[aria-pressed=true]{background:#87c1ec;color:#222;box-shadow:none}
 .cd-sheet .cd-scale{position:sticky;top:0;z-index:4;flex:0 0 36px;background:#272a32;color:#c2c8d1;font-size:12px}
 .cd-bars,.cd-lane{flex:1;position:relative;display:flex}
@@ -53,6 +53,8 @@ export const cadenceCss = `
 .cd-edit{border-top:1px solid var(--nf-line)}
 .cd-mix{display:flex;overflow:auto;background:#191b22;flex:none;max-height:28dvh}
 .cd-mix>div{flex:1;min-width:140px;border-right:1px solid #fff2;border-bottom:4px solid var(--hue);padding:12px 16px;accent-color:var(--hue)}
+.cd-mix select,.cd-mix .cd-m{width:100%;height:28px;margin-top:6px;background:#15171b;color:var(--hue);border:1px solid #fff2;border-radius:var(--radius-sm);font:inherit}
+.cd-mix .cd-bus{--hue:#ffc573;background:#292830}
 .cd-mix b{display:block;color:var(--hue)}
 .cd-mix label{display:block;font-size:11px;color:#d7d9e0;margin-top:8px}
 .cd-mix input{display:block;width:100%;margin:3px 0;height:22px}

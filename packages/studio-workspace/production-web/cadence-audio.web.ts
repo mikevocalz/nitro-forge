@@ -3,7 +3,12 @@ import { crc32 } from '../src/rgba-png';
 export const projectBpm = 104;
 export const beat = 60 / projectBpm;
 const colors = ['#62c6f9', '#77dfc1', '#ffc573', '#b598ff', '#f998ae', '#81d8ed'];
+export const busNames = ['Bus A', 'Bus B', 'Bus C', 'Bus D'] as const;
+export type Bus = { name: (typeof busNames)[number]; level: number; pan: number; mute: boolean };
 export type Track = {
+  // Members share one immutable strip, so history, storage and single-track
+  // stem renders always include the matching bus settings. Absent = master.
+  output?: Bus | undefined;
   bpm?: number;
   stem?: number;
   notes?: Note[];
@@ -86,22 +91,42 @@ export function retime(tracks: Track[], bpm: number) {
 export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number) {
   const beat = 60 / (tracks[0]?.bpm ?? projectBpm);
   const anchor = ctx.currentTime;
+  const buses = new Map<Bus['name'], { gain: GainNode; pan: StereoPannerNode }>();
+  function destination(bus?: Bus): AudioNode {
+    if (!bus) return ctx.destination;
+    let strip = buses.get(bus.name);
+    if (!strip) {
+      strip = { gain: ctx.createGain(), pan: ctx.createStereoPanner() };
+      strip.gain.connect(strip.pan).connect(ctx.destination);
+      buses.set(bus.name, strip);
+    }
+    strip.gain.gain.value = bus.mute ? 0 : bus.level / 100;
+    strip.pan.pan.value = bus.pan / 100;
+    return strip.gain;
+  }
   const nodes = tracks.map((t) => {
     const source = ctx.createBufferSource(),
       gain = ctx.createGain(),
       pan = ctx.createStereoPanner();
     source.buffer = t.audio;
-    source.connect(gain).connect(pan).connect(ctx.destination);
+    const output = destination(t.output);
+    source.connect(gain).connect(pan).connect(output);
     const delay = t.start * beat - offset;
     const started = delay + t.audio.duration > 0;
     if (started) source.start(anchor + Math.max(delay, 0), Math.max(0, -delay));
-    return { source, gain, pan, started };
+    return { source, gain, pan, started, output };
   });
   function update(list: Track[]) {
     const solo = list.some((t) => t.solo);
     list.forEach((t, i) => {
       const node = nodes[i];
       if (!node) return;
+      const output = destination(t.output);
+      if (node.output !== output) {
+        node.pan.disconnect();
+        node.pan.connect(output);
+        node.output = output;
+      }
       node.gain.gain.value = t.mute || (solo && !t.solo) ? 0 : t.level / 100;
       node.pan.pan.value = t.pan / 100;
     });
@@ -110,11 +135,14 @@ export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number) {
   return {
     anchor,
     update,
-    stop: () =>
+    stop: () => {
       nodes.forEach((n) => {
         if (n.started) n.source.stop();
         n.source.disconnect();
-      }),
+        n.pan.disconnect();
+      });
+      buses.forEach(({ pan }) => pan.disconnect());
+    },
   };
 }
 
@@ -266,8 +294,8 @@ function floatWave(audio: AudioBuffer) {
 export async function exportStems(tracks: Track[], duration: number) {
   const solo = tracks.some(t => t.solo);
   const lanes = tracks.map((track, i) => ({ track, i })).filter(({ track }) =>
-    !track.mute && (!solo || track.solo));
-  if (!lanes.length) throw new Error('Unmute a track or clear solos before exporting stems.');
+    !track.mute && !track.output?.mute && (!solo || track.solo));
+  if (!lanes.length) throw new Error('Unmute a track or bus, or clear solos before exporting stems.');
   const frames = Math.ceil(rate * duration);
   if (!Number.isSafeInteger(frames) || frames <= 0 || lanes.length > 65535 ||
       lanes.length * (frames * 8 + 1024) > 256 * 1024 * 1024)

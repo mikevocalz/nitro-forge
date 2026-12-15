@@ -142,6 +142,8 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
                 return output.stream;
               };
             });
+            await click('Select Paper hats');
+            assert.equal(await button('Select Paper hats').getAttribute('aria-pressed'), 'true');
             await click('Record microphone');
             await button('Stop recording').filter({ hasText: /[1-9]\d*s/ }).waitFor();
             await page.evaluate(() => { location.hash = '#/'; });
@@ -151,9 +153,11 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
               location.hash = '#/apps/cadence';
             });
             await button('Select Take 8').waitFor();
+            assert.equal(await button('Select Take 8').getAttribute('aria-pressed'), 'true');
             await page.getByText('Saved locally', { exact: true }).first().waitFor();
             await page.reload();
             await button('Select Take 8').waitFor();
+            assert.equal(await page.getByLabel('Take 8 output').inputValue(), 'Bus A');
           }
         } else {
           // Start from a known interior frame, independent of playback speed.

@@ -80,3 +80,50 @@ Shared CraftLibs entries covered swatches, dialog focus and test selection. The 
 - [pdfcraft `53d6286c3f`](https://github.com/storytold/pdfcraft/commit/53d6286c3f5057e1cf3efa477cadc068f4f73ad5) Fill & Sign: a primary press joining a right-button drag starts its own stroke
 - [pdfcraft `90c6254ee5`](https://github.com/storytold/pdfcraft/commit/90c6254ee585d513509168db6a0181639fd30950) Fill & Sign: only the primary button draws in the signature pad
 - [soundcraft `408624ba5f`](https://github.com/storytold/soundcraft/commit/408624ba5f43240af23a882782ec1738ae25dcaa) Counters: a solo key that shows a solo and clears every solo
+
+## Follow-up on routing, scanned pages and shot metadata
+
+Master remains at `c72dbbb6`. Integration PR #149 is merged and its 34 workflows passed. Splice Motion #154 at `0f74f026` passed 34 workflows including iOS acceptance. The following observations extend the previous table without changing a review cursor. Counts include direct commits, merge commits and merged branch history. A commit count is not a count of missing features.
+
+| Source | Observed head | New records | Since cursor |
+| --- | --- | ---: | ---: |
+| anicraft | [`3466648aa8061c1be02d08f400b600b4163254fd`](https://github.com/storytold/anicraft/commit/3466648aa8061c1be02d08f400b600b4163254fd) | 0 | 0 |
+| capcraft-android | [`31b4109dbee216612c5416eb400532e4d01a8a16`](https://github.com/bearcraft-studios/capcraft-android/commit/31b4109dbee216612c5416eb400532e4d01a8a16) | 0 | 27 |
+| craft-fonts | [`dd4b94f3b77678c8ac6ac405a2965f2aa5265b74`](https://github.com/storytold/craft-fonts/commit/dd4b94f3b77678c8ac6ac405a2965f2aa5265b74) | 5 | 38 |
+| craft-i18n | [`4a57ceb456943c399609afad91dc8673f3afc30e`](https://github.com/storytold/craft-i18n/commit/4a57ceb456943c399609afad91dc8673f3afc30e) | 0 | 299 |
+| craft-libs | [`db013a4f3d6e979754aefd80bd824c42394fd58a`](https://github.com/storytold/craft-libs/commit/db013a4f3d6e979754aefd80bd824c42394fd58a) | 9 | 6728 |
+| effectcraft | [`40a9e70bf3cf69671cec237faa132309f650643c`](https://github.com/storytold/effectcraft/commit/40a9e70bf3cf69671cec237faa132309f650643c) | 0 | 2424 |
+| filmcraft-android | [`c41b58467edd28d098336286528159b24c5203b5`](https://github.com/bearcraft-studios/filmcraft-android/commit/c41b58467edd28d098336286528159b24c5203b5) | 0 | 0 |
+| filmcraft | [`c9d6063ca0a0eb11d5a06d5bda08471d5b80c075`](https://github.com/storytold/filmcraft/commit/c9d6063ca0a0eb11d5a06d5bda08471d5b80c075) | 25 | 4305 |
+| loopcraft | [`5ba3685fa16db9fbe5cce5663c9cf6943f13da29`](https://github.com/storytold/loopcraft/commit/5ba3685fa16db9fbe5cce5663c9cf6943f13da29) | 4 | 108 |
+| pdfcraft-android | [`6873a87e0acecae61c0ac02422deb99e890abdf7`](https://github.com/bearcraft-studios/pdfcraft-android/commit/6873a87e0acecae61c0ac02422deb99e890abdf7) | 0 | 17 |
+| pdfcraft | [`100bfd1d02f1db7c76885950894ff7a2de8c6a29`](https://github.com/storytold/pdfcraft/commit/100bfd1d02f1db7c76885950894ff7a2de8c6a29) | 4 | 5392 |
+| soundcraft | [`a460e9cb954b1d41f538d8eaf7f289b550e70b15`](https://github.com/storytold/soundcraft/commit/a460e9cb954b1d41f538d8eaf7f289b550e70b15) | 50 | 1113 |
+
+No new release IDs appeared across the 12 release feeds. Rechecked Git tags. CraftLibs OpenType handling and CraftFonts Vietnamese coverage remain shared review items. The runtime pins and isolated Android routes are unchanged. CapCraft remains opt-in. No ArtCraft code was imported.
+
+### Area review
+
+The studio report contains 13,386 records. The following dispositions describe pending Forge changes and work still open.
+
+| Area | Since cursor | New | Disposition |
+| --- | ---: | ---: | --- |
+| Recovery and file integrity | 886 | 1 | FilmCraft #6361 concerns VHS desaturation, despite the classification. Review the effect separately. Filesystem take cleanup is outside the browser draft store. |
+| Playback and timing | 905 | 24 | Cadence group levels, mute and pan affect playback, stems and mixdown. Camera dissolve timing, marker bands and rotated PDF text layout still require review. |
+| Editing | 1619 | 11 | FilmCraft #6313 informed Splice project-only metadata editing. Mixed selections preserve untouched fields in one history entry. Circular PDF text and nested mix folders remain open. |
+| Import and export | 1547 | 4 | Splice Motion has a separate offline WebM change under test. MCC sidecar export and SoundCraft filesystem references across imports and undo remain open. |
+| Interaction and accessibility | 450 | 0 | No new entries. Earlier insert picker and keyboard navigation issues remain queued. The shot editor uses a named modal with explicit clearing. |
+| General review | 7979 | 43 | Includes unclassified titles. Folio adds local English OCR for finding scanned text. No searchable PDF rewriting or redaction. Cadence adds routing, inherited take output and unique take numbering. Plugin parameter automation, proxy relinking and Plateau Wipe remain open. |
+
+### Changes informing this pass
+
+- [filmcraft `b96f2f675b`](https://github.com/storytold/filmcraft/commit/b96f2f675bc25c11f94583ca09f1dfe0d00ee5be) #6361: Adjust VHS Damage desaturation without changing the noise
+- [loopcraft `90bf98a686`](https://github.com/storytold/loopcraft/commit/90bf98a686eb352ac287b7a8626b95e11e8c3bdc) fix(automation): start a curve at the plugin's own normalized default, and keep a replaced plugin's copy out of it (#162)
+- [filmcraft `0f0d4a70f4`](https://github.com/storytold/filmcraft/commit/0f0d4a70f44c09a0149c40bd22fc2d71d22cb3c5) #6391: Move the Motion Camera dissolve without retiming the camera
+- [filmcraft `caa4d83012`](https://github.com/storytold/filmcraft/commit/caa4d830121bf82ea8f5b16d5abdb88207918a60) #6308: edit selected clips’ log fields in one undo step
+- [filmcraft `e31a15f24d`](https://github.com/storytold/filmcraft/commit/e31a15f24d16b4b522a32597ebe87ba49df1725e) #6308: edit selected clips’ log fields in one undo step
+- [filmcraft `e1e6253110`](https://github.com/storytold/filmcraft/commit/e1e62531109d42f2b4bbe1b61ba3020b3d878da1) #4024: MCC export can write a packet on every frame
+- [pdfcraft `a2996d31c2`](https://github.com/storytold/pdfcraft/commit/a2996d31c2dcf2e8ed883649247bdb40a62ed29f) M5: edited text boxes fit in their displayed orientation on turned pages (#7700)
+- [soundcraft `70c45bbb68`](https://github.com/storytold/soundcraft/commit/70c45bbb683a3993a78a29a266e44d22611255d3) Keep take files the saved session names
+- [soundcraft `f89c32d481`](https://github.com/storytold/soundcraft/commit/f89c32d481499bec31dbbec717e06e73b3ab768c) Keep take files that Undo or an import still names
+- [soundcraft `63a00df0fd`](https://github.com/storytold/soundcraft/commit/63a00df0fd430f72d1c861807959f4220f7ba5d0) Mix: the strip name plate reports whether its track is selected
