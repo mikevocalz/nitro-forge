@@ -77,6 +77,8 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           buffer.writeUInt16LE(16, 34);
           buffer.write('data', 36);
           buffer.writeUInt32LE(16000, 40);
+          const { verifySpliceDrafts } = await import('./verify-splice-drafts.mjs');
+          await verifySpliceDrafts(browser, base, route);
           const [chooser] = await Promise.all([page.waitForEvent('filechooser'), click('Soundtrack')]);
           await chooser.setFiles({ name: 'soundtrack.wav', mimeType: 'audio/wav', buffer });
           await click('Mute soundtrack');

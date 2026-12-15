@@ -52,12 +52,36 @@ export type Soundtrack = {
   fade: number;
 };
 export type Project = { shots: Shot[]; soundtrack: Soundtrack | null };
+// Each open editor owns a connection. Keep the revision separate from the
+// existing reel format so legacy arrays and projects remain readable.
+const revisions = new WeakMap<IDBDatabase, string | undefined>();
+export class DraftConflict extends Error {}
+
 export function storeDraft(db: IDBDatabase, save?: Project) {
   return new Promise<Project | Shot[] | undefined>((resolve, reject) => {
     const tx = db.transaction('projects', save ? 'readwrite' : 'readonly');
     const store = tx.objectStore('projects');
-    const request = save ? store.put(save, 'current') : store.get('current');
-    tx.oncomplete = () => resolve(save || request.result);
+    const revision = store.get('revision');
+    const request = save ? undefined : store.get('current');
+    const next = save ? Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-") : undefined;
+    let conflict = false;
+    if (save) {
+      // IDB serializes overlapping readwrite transactions. Compare here, after
+      // earlier saves on this connection have had a chance to commit.
+      revision.onsuccess = () => {
+        if (!revisions.has(db) || revisions.get(db) !== revision.result) {
+          conflict = true;
+          return;
+        }
+        store.put(save, 'current');
+        store.put(next, 'revision');
+      };
+    }
+    tx.oncomplete = () => {
+      if (conflict) return reject(new DraftConflict());
+      revisions.set(db, next ?? revision.result);
+      resolve(save ?? request?.result);
+    };
     tx.onabort = () => reject(tx.error);
   });
 }

@@ -7,6 +7,7 @@ import {
   length,
   locate,
   openDraft,
+  DraftConflict,
   sample,
   shot,
   storeDraft,
@@ -76,7 +77,7 @@ function Frame({ item }: { item: Shot }) {
 }
 
 export function Splice({
-  onExit,
+  onExit: exit,
   exitLabel,
   active = true,
 }: {
@@ -103,6 +104,11 @@ export function Splice({
   const [failed, setFailed] = useState<File>();
   const [busy, setBusy] = useState(false);
   const db = useRef<IDBDatabase | null>(null);
+  const edited = useRef(false);
+  const atRisk = busy || status === 'Saving…' || status === 'Save failed' || status === 'Session only' || status === 'Draft conflict';
+  function onExit() {
+    if (!atRisk || confirm('Leave without saving this version of the reel?')) exit();
+  }
   const video = useRef<HTMLVideoElement>(null);
   const recording = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState<number>();
@@ -190,6 +196,8 @@ export function Splice({
       undo.current = [...undo.current.slice(-19), { shots, soundtrack }];
       redo.current = [];
     }
+    edited.current = true;
+    if (db.current) setStatus('Saving…');
     setTrack(next);
     setShots(list);
     seek(
@@ -260,29 +268,34 @@ export function Splice({
     };
   }, []);
   useEffect(() => {
-    if (!ready || !db.current || (shots === sample && !soundtrack && !redo.current.length)) return;
+    if (!ready || !db.current || !edited.current) return;
     let live = true;
     setStatus('Saving…');
     storeDraft(db.current, { shots, soundtrack })
       .then(() => {
         if (live) setStatus('Saved locally');
       })
-      .catch(() => {
-        if (live) setStatus('Save failed');
+      .catch((reason) => {
+        if (!live) return;
+        if (reason instanceof DraftConflict) {
+          db.current?.close();
+          db.current = null;
+          setStatus('Draft conflict');
+        } else setStatus('Save failed');
       });
     return () => {
       live = false;
     };
   }, [shots, soundtrack, ready]);
   useEffect(() => {
-    if (!busy && status !== 'Saving…' && status !== 'Save failed' && status !== 'Session only') return;
+    if (!atRisk) return;
     const guard = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = true;
     };
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
-  }, [status, busy]);
+  }, [atRisk]);
 
   useEffect(() => {
     const v = video.current;
@@ -562,6 +575,10 @@ export function Splice({
           {error}
           <Button label="Dismiss error" icon="close" onPress={() => setError('')} />
         </div>
+      )}
+      {status === 'Draft conflict' && (
+        <div role="alert">Another tab saved a newer reel. AutoSave stopped.{' '}
+          {shots.length ? 'Export a movie before leaving to keep this cut.' : 'Undo the removal to export this cut.'}</div>
       )}
       <div className="nf-body">
         {showShots && (
