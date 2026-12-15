@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { Mark, Edit, Point, Label } from './folio-document.web';
 
+import { signaturePlacement } from './folio-signatures.web';
+
 export type Tool = 'Read' | Mark['kind'] | Label['kind'];
 type PageProps = {
   pdf: PDFDocumentProxy;
@@ -59,6 +61,17 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
       (e.clientY - r.top) * view!.height / r.height);
     return { x: x!, y: y! };
   }
+  function startStroke(e: PointerEvent<SVGSVGElement>) {
+    if (tool !== 'Ink' && tool !== 'Highlight') return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDraft({ kind: tool, color, width, points: [point(e)] });
+  }
+  function endStroke(e: PointerEvent<SVGSVGElement>) {
+    if (!draft || !e.isPrimary) return;
+    onMark?.({ ...draft, page, points: [...draft.points, point(e)] });
+    setDraft(undefined);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  }
   return <div ref={frame} className="folio-paper" style={{
     aspectRatio: view ? view.width + ' / ' + view.height : '3 / 4',
     width: zoom ? 'min(' + (zoom * 100) + '%, ' + (zoom * 780) + 'px)' : '100%',
@@ -69,6 +82,18 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
       style={{ touchAction: tool === 'Read' ? 'auto' : 'none', cursor: tool === 'Read' ? 'inherit' : 'crosshair' }}
       onPointerDown={e => {
         if (tool === 'Read' || !e.isPrimary || e.button !== 0) return;
+        if (tool === 'Signature') {
+          if (!text.trim() || !sheet) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const unit = sheet.userUnit;
+          const stamp = signaturePlacement(text.trim(), width,
+            (e.clientX - rect.left) * view.width / rect.width / unit,
+            (e.clientY - rect.top) * view.height / rect.height / unit,
+            view.width / unit, view.height / unit);
+          const [x, y] = view.convertToPdfPoint(stamp.x * unit, stamp.y * unit);
+          onMark?.({ ...stamp, x: x!, y: y!, kind: tool, page, text: text.trim(), color, angle: sheet.rotate + turn });
+          return;
+        }
         if (tool === 'Text' || tool === 'Watermark') {
           if (!text.trim() || !sheet) return;
           const location = point(e);
@@ -81,23 +106,26 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
             angle: sheet.rotate + turn + (tool === 'Watermark' ? angle : 0) });
           return;
         }
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setDraft({ kind: tool, color, width, points: [point(e)] });
+        startStroke(e);
       }}
       onPointerMove={e => {
-        if (!draft || !e.isPrimary) return;
+        if (!e.isPrimary) return;
+        // During a mouse chord only the first down and final up get their
+        // own events. Intermediate button changes arrive as pointermove.
+        if (e.pointerType === 'mouse') {
+          if (!(e.buttons & 1)) return endStroke(e);
+          if (!draft && e.button === 0) return startStroke(e);
+        }
+        if (!draft) return;
         const p = point(e);
         setDraft(mark => mark && { ...mark, points: [...mark.points, p] });
       }}
-      onPointerUp={e => {
-        if (!draft || !e.isPrimary) return;
-        onMark?.({ ...draft, page, points: [...draft.points, point(e)] });
-        setDraft(undefined);
-      }}
+      onPointerUp={endStroke}
       onPointerCancel={() => setDraft(undefined)}>
       <g transform={'matrix(' + view.transform.join(' ') + ')'}>
         {[...marks, draft].map((mark, i) => !mark || mark.kind === 'Rotate' || mark.kind === 'Move' ? null :
-          'text' in mark ? <text key={i} fontFamily="Helvetica, Arial, sans-serif" fontSize={mark.size} fill={mark.color}
+          'text' in mark ? <text key={i} fontFamily={mark.kind === 'Signature' ? 'Times New Roman, serif' : 'Helvetica, Arial, sans-serif'}
+            fontStyle={mark.kind === 'Signature' ? 'italic' : undefined} textLength={mark.length} lengthAdjust="spacingAndGlyphs" fontSize={mark.size} fill={mark.color}
             textAnchor={mark.kind === 'Watermark' ? 'middle' : 'start'}
             opacity={mark.kind === 'Watermark' ? 0.32 : 1}
             transform={`translate(${mark.x} ${mark.y}) rotate(${mark.angle}) scale(1 -1)`}>{mark.text}</text> :

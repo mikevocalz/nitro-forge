@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { expect } from 'playwright/test';
+
+const workspace = createRequire(new URL('../../packages/studio-workspace/package.json', import.meta.url));
+
+export async function verifyFolioSignatures(page, click, download, savedFolioRevision) {
+  const upload = async (name, buffer) => {
+    await page.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/pdf', buffer });
+    await page.getByText(name, { exact: true }).first().waitFor();
+  };
+  const paper = page.locator('.nf-stage .folio-paper svg');
+  const name = 'Ada Example';
+  await page.getByRole('radio', { name: 'Signature', exact: true }).click();
+  const input = page.getByLabel('Signature name');
+  await input.fill(name);
+  await paper.click({ button: 'right' });
+  await expect(input).toHaveValue(name);
+  await expect(paper.locator('text')).toHaveCount(0);
+  await paper.click({ position: { x: 2, y: 2 } });
+  await expect(paper.locator('text')).toHaveText(name);
+  await click('Undo');
+  await expect(paper.locator('text')).toHaveCount(0);
+  await click('Redo');
+  await savedFolioRevision(page, 'reviewed.pdf', 1, 1);
+  await page.reload();
+  await click('Local drafts');
+  await click('Restore reviewed.pdf');
+  await expect(paper.locator('text')).toHaveText(name);
+  const copy = await download('Export PDF', '%PDF-');
+  await upload('marked.pdf', copy);
+  await click('Find in PDF');
+  await page.getByLabel('Find text', { exact: true }).fill(name);
+  await expect(page.getByLabel('Page number')).toHaveValue('2');
+
+  // Simulate an existing signature dictionary in an object stream. This is
+  // metadata detection only, never a cryptographic validity assertion.
+  const { PDFDocument, PDFName, PDFString } = workspace('pdf-lib');
+  const doc = await PDFDocument.load(copy);
+  const value = doc.context.obj({ Type: 'Sig', Name: PDFString.of('Fixture signer'), ByteRange: [0, 50, 100, 25] });
+  const field = doc.context.obj({ FT: 'Sig', T: PDFString.of('Approval'), V: value });
+  doc.catalog.set(PDFName.of('AcroForm'), doc.context.obj({ Fields: [doc.context.register(field)] }));
+  const signed = Buffer.from(await doc.save());
+  await upload('protected.pdf', signed);
+  await expect(page.getByText('Fixture signer', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fill form' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Move page later' })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Signature' })).toHaveCount(0);
+  await click('Next page');
+  await expect(page.getByLabel('Page number')).toHaveValue('2');
+  assert.deepEqual(await download('Export PDF', '%PDF-'), signed);
+  field.delete(PDFName.of('V'));
+  await upload('unsigned.pdf', Buffer.from(await doc.save()));
+  await expect(page.getByRole('radio', { name: 'Signature' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Ink', exact: true }).click();
+  await paper.hover();
+  const box = await paper.boundingBox();
+  const move = dx => page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2);
+  await page.mouse.down({ button: 'right' });
+  await move(10);
+  const stroke = paper.locator('polyline');
+  await expect(stroke).toHaveCount(0);
+  await page.mouse.down({ button: 'left' });
+  await move(20);
+  await page.mouse.up({ button: 'left' });
+  await expect(stroke).toHaveCount(1);
+  const finished = await stroke.getAttribute('points');
+  await move(40);
+  await page.mouse.up({ button: 'right' });
+  await expect(stroke).toHaveAttribute('points', finished);
+  await click('Undo');
+  await expect(stroke).toHaveCount(0);
+}

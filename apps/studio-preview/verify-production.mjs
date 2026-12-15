@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { readFile } from 'node:fs/promises';
+import { verifyFolioSignatures } from './verify-folio-signatures.mjs';
 
 // A status label can still describe the previous save. Read the committed
 // history and the revision used by the delete dialog in a single transaction.
@@ -109,6 +110,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await page.locator('input[type=file]').setInputFiles({ name: 'reviewed.pdf', mimeType: 'application/pdf', buffer });
         await page.getByText('reviewed.pdf', { exact: true }).first().waitFor();
         await click('Next page');
+        await verifyFolioSignatures(page, click, download, savedFolioRevision);
       } else {
         await click('Play');
         await page.waitForFunction(() => Number(document.querySelector('[aria-label="Playhead"]')?.value) > .2);

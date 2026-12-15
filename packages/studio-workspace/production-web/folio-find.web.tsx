@@ -1,3 +1,4 @@
+import { searchKey } from './folio-search';
 import { useEffect, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Edit, Source } from './folio-document.web';
@@ -15,7 +16,7 @@ export function FolioFind({ source, edits, order, jump, close }: {
   const revision = JSON.stringify(edits.filter(e => 'text' in e || e.kind === 'Move'));
   useEffect(() => {
     let cancelled = false;
-    const needle = query.toLowerCase().trim();
+    const needle = searchKey(query);
     setResults([]);
     setAt(0);
     if (!needle) { setStatus(''); return; }
@@ -30,8 +31,8 @@ export function FolioFind({ source, edits, order, jump, close }: {
           const content = await sheet.getTextContent();
           const text = content.items.map(item => 'str' in item ? item.str : '').join(' ') + ' ' +
             edits.map(e => e.page === id && 'text' in e ? e.text : '').join(' ');
-          const line = text.replace(/\s+/g, ' ');
-          const index = line.toLowerCase().indexOf(needle);
+          const line = text.trim().replace(/\s+/g, ' ');
+          const index = searchKey(line).indexOf(needle);
           if (index >= 0) hits.push({ id, excerpt: line.slice(Math.max(0, index - 25), index + needle.length + 35) });
         } catch { skipped++; }
       }

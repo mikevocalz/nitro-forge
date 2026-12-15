@@ -4,11 +4,12 @@ import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
 import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type Edit, type Source } from './folio-document.web';
+import { inspectSignatures, type SignatureReport } from './folio-signatures.web';
 import { Paper, type Tool } from './folio-page.web';
 
 import { listDrafts, readDraft, deleteDraft, draftWriter } from './folio-drafts.web';
 
-const toolOptions = (['Read', 'Ink', 'Highlight', 'Text', 'Watermark'] as const)
+const toolOptions = (['Read', 'Ink', 'Highlight', 'Text', 'Signature', 'Watermark'] as const)
   .map(value => ({ value, label: value }));
 
 const styles = `
@@ -60,7 +61,8 @@ const compact = () => window.innerWidth <= 760;
 const confirmLoss = () => window.confirm('Discard unexported changes to this PDF?');
 
 export function Folio({ onExit, exitLabel, base, active: focused = true }: { active?: boolean; onExit(): void; exitLabel: string; base: string }) {
-  const [source, setSource] = useState<Source & { id: string; save: ReturnType<typeof draftWriter> }>();
+  const [source, setSource] = useState<Source & { signatures: SignatureReport; id: string; save: ReturnType<typeof draftWriter> }>();
+  const locked = source && (source.signatures.unreadable || source.signatures.names.length > 0);
   const [drafts, setDrafts] = useState<Awaited<ReturnType<typeof listDrafts>>>([]);
   const library = useRef<HTMLDialogElement>(null);
   const [saveState, setSaveState] = useState('Local AutoSave');
@@ -79,7 +81,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const [find, setFind] = useState(false);
   const [label, setLabel] = useState('');
   const [angle, setAngle] = useState(30);
-  const isLabel = tool === 'Text' || tool === 'Watermark';
+  const isLabel = tool === 'Text' || tool === 'Watermark' || tool === 'Signature';
   // Standard PDF Helvetica uses WinAnsi encoding. Reject unsupported text before placement.
   const supported = /^[ -~\u00a1-\u00ff€‘’“”–—…•]*$/.test(label);
   const [color, setColor] = useState('#fa4826');
@@ -171,12 +173,13 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       if (draft && (!draft.bytes || !draft.changes)) throw new Error();
       const [lib, bytes] = await Promise.all([loadPdf(base), draft ? draft.bytes : file ? file.arrayBuffer().then(b => new Uint8Array(b)) : samplePdf()]);
       if (ticket !== generation.current) return;
-      const pdf = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false, cMapUrl: base + 'folio/cmaps/', cMapPacked: true, standardFontDataUrl: base + 'folio/standard_fonts/', wasmUrl: base + 'folio/wasm/' }).promise;
+      const [signatures, pdf] = await Promise.all([inspectSignatures(bytes),
+        lib.getDocument({ data: bytes.slice(), isEvalSupported: false, cMapUrl: base + 'folio/cmaps/', cMapPacked: true, standardFontDataUrl: base + 'folio/standard_fonts/', wasmUrl: base + 'folio/wasm/' }).promise]);
       if (generation.current !== ticket) return void pdf.destroy();
       const draftId = id ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
       unconfirmed.current = null;
       setConflict(false);
-      setSource({ id: draftId, save: draftWriter(draftId, bytes, draft?.changes.updated), name: draft?.changes.name ?? file?.name ?? 'Field Notes.pdf', bytes, pdf });
+      setSource({ signatures, id: draftId, save: draftWriter(draftId, bytes, draft?.changes.updated), name: draft?.changes.name ?? file?.name ?? 'Field Notes.pdf', bytes, pdf });
       if (compact()) { setPages(false); setHistory(false); }
       setPage(draft?.changes.page ?? 1);
       setCursor(draft?.changes.cursor ?? 0);
@@ -216,6 +219,11 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   }, [atRisk]);
 
   function add(edit: Edit) {
+    if (locked) return;
+    if (edit.kind === 'Signature') {
+      setLabel('');
+      setTool('Read');
+    }
     if (saved > cursor) setSaved(-1);
     setEdits([...active, edit]);
     setCursor(cursor + 1);
@@ -233,6 +241,9 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   }
   async function download() {
     if (!source || busy) return;
+    // Older Folio versions may have saved annotations over a signed PDF.
+    // Never silently rewrite that file or strand those existing draft edits.
+    if (locked && active.length && !window.confirm('Export the existing draft edits as a separate PDF? The copy may invalidate digital signatures. Choose Original in History to export unchanged bytes.')) return;
     setBusy(true);
     setError('');
     try {
@@ -308,25 +319,32 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           <Button label="Undo" icon="undo" disabled={!cursor} onPress={() => step(-1)} />
           <Button label="Redo" icon="redo" disabled={cursor === edits.length} onPress={() => step(1)} />
         </div>
+        {locked ? <div role="status">
+          {source.signatures.unreadable ? 'Read only · Could not check digital signatures.' :
+            'Read only · Digital signatures detected. Identity and validity are unverified.'}
+        </div> : <>
         <div className="nf-group folio-modes">
           <SegmentedControl aria-label="Folio tool" options={toolOptions} value={tool}
             onChange={value => {
               const next = toolOptions.find(option => option.value === value)?.value;
               if (!next || next === tool) return;
               setTool(next);
-              setWidth(next === 'Ink' ? 3 : next === 'Watermark' ? 40 : 18);
+              setWidth(next === 'Ink' ? 3 : next === 'Watermark' ? 40 : next === 'Signature' ? 24 : 18);
               setLabel(next === 'Watermark' ? 'DRAFT' : '');
-              setColor(next === 'Highlight' ? '#ffcd00' : '#fa4826');
+              setColor(next === 'Highlight' ? '#ffcd00' : next === 'Signature' ? '#183866' : '#fa4826');
               if (compact()) { setHistory(false); setPages(false); }
             }} />
         </div>
         <FillCopy source={source} edits={active} />
         <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>
+        </>}
       </div>
       {find && <FolioFind source={source} edits={active} order={order} jump={jump} close={() => setFind(false)} />}
       {tool !== 'Read' && <div className="nf-tools" inert={busy}>
         {isLabel && <label>{tool}
-          <input type="text" aria-label="Annotation text" placeholder="Type a note" maxLength={150}
+          <input type="text" aria-label={tool === 'Signature' ? 'Signature name' : 'Annotation text'}
+            style={tool === 'Signature' ? { font: 'italic 18px "Times New Roman", serif' } : undefined}
+            placeholder={tool === 'Signature' ? 'Type your name' : 'Type a note'} maxLength={150}
             value={label} onChange={e => setLabel(e.target.value)} />
         </label>}
         {tool === 'Watermark' && <label>Angle
@@ -338,14 +356,15 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           <input type="color" className="folio-color" aria-label="Stroke color" value={color} onChange={e => setColor(e.target.value)} />
           <label><input type="range" min={isLabel ? 6 : 1} max={isLabel ? 90 : 40} aria-label={isLabel ? "Text size" : "Stroke width"} value={width} onChange={e => setWidth(+e.target.value)} />{width} pt</label>
         </div>
-        {isLabel && <span role="status">{!supported ? 'Use Western Latin characters.' : tool === 'Text' ? 'Type a note, then tap to place it.' : 'Tap the page to stamp its center.'}</span>}
+        {isLabel && <span role="status">{!supported ? 'Use Western Latin characters.' : tool === 'Signature'
+          ? 'Tap to place your name. This visual mark has no digital certificate.' : tool === 'Text' ? 'Type a note, then tap to place it.' : 'Tap the page to stamp its center.'}</span>}
       </div>}
       <div className="nf-body" inert={busy}>
         {pages && <aside className="nf-panel" aria-label="Page thumbnails">
           <h3>Pages · {total}</h3>
           <div className="nf-group">
-            <Button icon="back" label="Move page earlier" disabled={position === 0} onPress={() => add({ kind: 'Move', page, to: position - 1 })} />
-            <Button icon="next" label="Move page later" disabled={position === total - 1} onPress={() => add({ kind: 'Move', page, to: position + 1 })} />
+            <Button icon="back" label="Move page earlier" disabled={locked || position === 0} onPress={() => add({ kind: 'Move', page, to: position - 1 })} />
+            <Button icon="next" label="Move page later" disabled={locked || position === total - 1} onPress={() => add({ kind: 'Move', page, to: position + 1 })} />
           </div>
           {order.map((id, i) =>
             <Button key={id} label={'Page ' + (i + 1)} className="folio-thumb" pressed={page === id} onPress={() => jump(id)}>
@@ -361,6 +380,11 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           <strong>{total} {total === 1 ? 'page' : 'pages'}</strong>
           <p>{(source.bytes.length / 1024).toFixed(1)} KB · Original PDF</p>
           <p>{tool === 'Read' ? 'Use the arrow keys to turn pages.' : isLabel ? 'Tap the page to place text.' : 'Drag on the page to mark it. Choose Read to scroll.'}</p>
+          {source.signatures.names.length > 0 && <>
+            <h3>Digital signatures</h3>
+            <p>Names from the PDF. Folio has not verified these identities or checked for changes after signing.</p>
+            {source.signatures.names.map((name, i) => <p key={i} style={{ overflowWrap: 'anywhere' }}>{i + 1}. <bdi>{name}</bdi></p>)}
+          </>}
           <hr />
           <h3>History</h3>
           <Button label="Restore original" className="qf-text" pressed={cursor === 0} icon="file" onPress={() => setCursor(0)}>Original</Button>

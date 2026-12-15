@@ -29,7 +29,8 @@ export type Source = { pdf: PDFDocumentProxy; bytes: Uint8Array; name: string };
 export type Point = { x: number; y: number };
 export type Mark = { kind: 'Ink' | 'Highlight'; points: Point[]; width: number; color: string };
 export type Label = Point & {
-  kind: 'Text' | 'Watermark';
+  kind: 'Text' | 'Watermark' | 'Signature';
+  length?: number;
   text: string;
   size: number;
   color: string;
@@ -58,7 +59,8 @@ export async function exportPdf(source: Source, edits: Edit[]) {
   const doc = await PDFDocument.load(source.bytes);
   const pages = doc.getPages();
   const order = pageOrder(pages.length, []);
-  const labelFont = edits.some(edit => 'text' in edit) ? await doc.embedFont(StandardFonts.Helvetica) : undefined;
+  const signatureFont = edits.some(edit => edit.kind === 'Signature') ? await doc.embedFont(StandardFonts.TimesRomanItalic) : undefined;
+  const labelFont = edits.some(edit => 'text' in edit && edit.kind !== 'Signature') ? await doc.embedFont(StandardFonts.Helvetica) : undefined;
   for (const edit of edits) {
     const page = pages[edit.page - 1]!;
     if (edit.kind === 'Move') {
@@ -73,7 +75,7 @@ export async function exportPdf(source: Source, edits: Edit[]) {
       page.setRotation(degrees((page.getRotation().angle + 90) % 360));
     } else if ('text' in edit) {
       const centered = edit.kind === 'Watermark';
-      const font = labelFont!;
+      const font = edit.kind === 'Signature' ? signatureFont! : labelFont!;
       const offset = centered ? font.widthOfTextAtSize(edit.text, edit.size) / 2 : 0;
       const radians = edit.angle * Math.PI / 180;
       page.drawText(edit.text, {
