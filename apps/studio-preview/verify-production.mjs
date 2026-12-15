@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
+// A status label can still describe the previous save. Read the committed
+// history and the revision used by the delete dialog in a single transaction.
+async function savedFolioRevision(page, name, zoom, cursor, after = 0) {
+  await page.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
+  const revision = await page.waitForFunction(({ name, zoom, cursor, after }) =>
+    new Promise((resolve, reject) => {
+      const open = indexedDB.open('forge.folio.drafts');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction(['history', 'index'], 'readonly');
+        const history = tx.objectStore('history').getAll();
+        const index = tx.objectStore('index').getAll();
+        tx.onabort = () => reject(tx.error);
+        tx.oncomplete = () => {
+          const draft = history.result.find(d => d.name === name && d.zoom === zoom &&
+            d.page === 2 && d.cursor === cursor && d.updated > after);
+          const entry = draft && index.result.find(i => i.id === draft.id && i.updated === draft.updated);
+          resolve(entry?.updated);
+        };
+        db.close();
+      };
+    }), { name, zoom, cursor, after });
+  return revision.jsonValue();
+}
+
 export async function verifyProduction(browser, base, route = '#/apps/') {
   for (const id of ['folio', 'cadence', 'splice']) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
@@ -32,9 +58,10 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await click('Undo');
         await click('Redo');
         await click('Zoom in');
-        await page.getByText('Saved locally', { exact: true }).first().waitFor();
+        const firstRevision = await savedFolioRevision(page, 'Field Notes.pdf', 1.25, 1);
         const other = await page.context().newPage();
         try {
+          other.on('pageerror', e => errors.push(e.message));
           await other.goto(base + route + id);
           const action = name => other.getByRole('button', { name, exact: true }).click();
           const restore = async () => {
@@ -48,15 +75,17 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           assert.equal((await scale.innerText()).trim(), '125%');
           assert.equal(await other.getByLabel('Page number').inputValue(), '2');
           await action('Local drafts');
+          // Capture the old revision before the first tab starts the new save.
+          await other.getByRole('button', { name: 'Delete Field Notes.pdf', exact: true }).waitFor();
           await click('Zoom in');
-          await page.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
+          await savedFolioRevision(page, 'Field Notes.pdf', 1.5, 1, firstRevision);
           other.once('dialog', dialog => dialog.accept());
           await action('Delete Field Notes.pdf');
           await other.getByRole('alert').filter({ hasText: 'The draft changed' }).waitFor();
           await action('Rotate page clockwise');
           await other.getByRole('alert').filter({ hasText: 'Another tab' }).waitFor();
           await action('Save separate draft');
-          await other.locator('.folio-status').filter({ hasText: 'Saved locally' }).waitFor();
+          await savedFolioRevision(other, 'Field Notes (copy).pdf', 1.25, 2);
           await other.getByText('Field Notes (copy).pdf •', { exact: true }).waitFor();
           await restore();
           assert.equal((await scale.innerText()).trim(), '150%');
