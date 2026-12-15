@@ -106,4 +106,47 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await expect(page.getByText('1 / 2 pages', { exact: true })).toBeVisible();
   await click('Next matching page');
   await expect(page.getByLabel('Page number')).toHaveValue('3');
+  await verifyFolioOcr(page, click, upload, PDFDocument);
+}
+
+// This fixture contains only pixels on its second page. PDF.js text extraction
+// cannot satisfy the query. Run the bundled WASM recognizer without a mock.
+export async function verifyFolioOcr(page, click, upload, PDFDocument) {
+  const scanned = await PDFDocument.create();
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 900, 400);
+    ctx.fillStyle = 'black';
+    ctx.font = 'bold 88px sans-serif';
+    ctx.fillText('NITRO FORGE', 50, 220);
+    return canvas.toDataURL().split(',')[1];
+  });
+  scanned.addPage([900, 400]);
+  scanned.addPage([900, 400]).drawImage(await scanned.embedPng(Buffer.from(png, 'base64')));
+  await upload('scanned.pdf', Buffer.from(await scanned.save()));
+  await click('Find in PDF');
+  const query = page.getByLabel('Find text', { exact: true });
+  await query.fill('nitro');
+  const empty = page.getByText('No matching pages', { exact: true });
+  await expect(empty).toBeVisible();
+  await click('Recognize text');
+  await click('Cancel OCR');
+  await expect(page.getByText('OCR cancelled')).toBeVisible();
+  await click('Recognize text');
+  await click('Rotate page clockwise');
+  await expect(page.getByRole('button', { name: 'Cancel OCR' })).toHaveCount(0);
+  await click('Undo');
+  await click('Recognize text');
+  await expect(page.getByText('NITRO FORGE', { exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByLabel('Page number')).toHaveValue('2');
+  await query.fill('forge');
+  await expect(page.getByText('1 / 1 pages', { exact: true })).toBeVisible();
+  await click('Close search');
+  await click('Find in PDF');
+  await query.fill('forge');
+  await expect(empty).toBeVisible();
 }

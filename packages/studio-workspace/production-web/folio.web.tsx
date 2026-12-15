@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
@@ -94,8 +94,8 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   // Do not skip an undo back to the previous checkpoint while a newer write
   // is in flight. The queued undo must become the last committed revision.
   const unconfirmed = useRef<ReturnType<typeof draftWriter> | null>(null);
-  const applied = edits.slice(0, cursor);
-  const active = visibleEdits(applied);
+  const applied = useMemo(() => edits.slice(0, cursor), [edits, cursor]);
+  const active = useMemo(() => visibleEdits(applied), [applied]);
   const dirty = saved !== cursor;
   const atRisk = dirty && (checkpoint?.edits !== edits || checkpoint.cursor !== cursor);
   useEffect(() => {
@@ -340,7 +340,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
         <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>
         </>}
       </div>
-      {find && <FolioFind source={source} edits={active} order={order} jump={jump} close={() => setFind(false)} />}
+      {find && focused && <FolioFind base={base} source={source} edits={active} order={order} jump={jump} close={() => setFind(false)} />}
       {tool !== 'Read' && <div className="nf-tools" inert={busy}>
         {isLabel && <label>{tool}
           <input type="text" aria-label={tool === 'Signature' ? 'Signature name' : 'Annotation text'}
