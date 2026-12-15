@@ -9,8 +9,11 @@ import { Paper, type Tool } from './folio-page.web';
 
 import { listDrafts, readDraft, deleteDraft, draftWriter } from './folio-drafts.web';
 
-const toolOptions = (['Read', 'Ink', 'Highlight', 'Eraser', 'Text', 'Signature', 'Watermark'] as const)
+const toolOptions = (['Read', 'Ink', 'Highlight', 'Eraser', 'Text', 'Signature', 'Stamp', 'Watermark'] as const)
   .map(value => ({ value, label: value }));
+
+const stamps = ['Approved', 'Draft', 'For review', 'Confidential']
+  .map(label => ({ label, value: label.toUpperCase() }));
 
 const styles = `
 .nf-desk.folio { --accent:#ff987a; --qf-accent:var(--accent); --qf-selected:#57342c; --qf-on-accent:#241411; }
@@ -81,7 +84,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const [find, setFind] = useState(false);
   const [label, setLabel] = useState('');
   const [angle, setAngle] = useState(30);
-  const isLabel = tool === 'Text' || tool === 'Watermark' || tool === 'Signature';
+  const isLabel = tool === 'Stamp' || tool === 'Text' || tool === 'Watermark' || tool === 'Signature';
   // Standard PDF Helvetica uses WinAnsi encoding. Reject unsupported text before placement.
   const supported = /^[ -~\u00a1-\u00ff€‘’“”–—…•]*$/.test(label);
   const [color, setColor] = useState('#fa4826');
@@ -331,7 +334,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
               if (!next || next === tool) return;
               setTool(next);
               setWidth(next === 'Ink' ? 3 : next === 'Watermark' ? 40 : next === 'Signature' ? 24 : 18);
-              setLabel(next === 'Watermark' ? 'DRAFT' : '');
+              setLabel(next === 'Watermark' ? 'DRAFT' : next === 'Stamp' ? stamps[0]!.value : '');
               setColor(next === 'Highlight' ? '#ffcd00' : next === 'Signature' ? '#183866' : '#fa4826');
               if (compact()) { setHistory(false); setPages(false); }
             }} />
@@ -342,7 +345,16 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       </div>
       {find && focused && <FolioFind base={base} source={source} edits={active} order={order} jump={jump} close={() => setFind(false)} />}
       {tool !== 'Read' && <div className="nf-tools" inert={busy}>
-        {isLabel && <label>{tool}
+        {tool === 'Stamp' ? <div className="nf-group folio-modes" onKeyDownCapture={e => {
+          if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+          const option = (e.target as Element).closest<HTMLElement>('[role=radio]');
+          if (!option) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) option.click();
+        }}>
+          <SegmentedControl aria-label="Stamp text" options={stamps} value={label} onChange={setLabel} />
+        </div> : isLabel && <label>{tool}
           <input type="text" aria-label={tool === 'Signature' ? 'Signature name' : 'Annotation text'}
             style={tool === 'Signature' ? { font: 'italic 18px "Times New Roman", serif' } : undefined}
             placeholder={tool === 'Signature' ? 'Type your name' : 'Type a note'} maxLength={150}
@@ -357,7 +369,8 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           <input type="color" className="folio-color" aria-label="Stroke color" value={color} onChange={e => setColor(e.target.value)} />
           <label><input type="range" min={isLabel ? 6 : 1} max={isLabel ? 90 : 40} aria-label={isLabel ? "Text size" : "Stroke width"} value={width} onChange={e => setWidth(+e.target.value)} />{width} pt</label>
         </div>}
-        {isLabel && <span role="status">{!supported ? 'Use Western Latin characters.' : tool === 'Signature'
+        {isLabel && <span role="status">{!supported ? 'Use Western Latin characters.' : tool === 'Stamp'
+          ? 'Tap to place the stamp or focus the page and press Enter to center it.' : tool === 'Signature'
           ? 'Tap to place your name. This visual mark has no digital certificate.' : tool === 'Text' ? 'Type a note, then tap to place it.' : 'Tap the page to stamp its center.'}</span>}
       </div>}
       <div className="nf-body" inert={busy}>

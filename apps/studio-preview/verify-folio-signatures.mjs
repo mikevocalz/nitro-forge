@@ -46,6 +46,7 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await expect(page.getByRole('button', { name: 'Fill form' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Move page later' })).toBeDisabled();
   await expect(page.getByRole('radio', { name: 'Signature' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Stamp' })).toHaveCount(0);
   await click('Next page');
   await expect(page.getByLabel('Page number')).toHaveValue('2');
   assert.deepEqual(await download('Export PDF', '%PDF-'), signed);
@@ -110,6 +111,7 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await expect(page.getByText('1 / 2 pages', { exact: true })).toBeVisible();
   await click('Next matching page');
   await expect(page.getByLabel('Page number')).toHaveValue('3');
+  await verifyStamps(page, click, upload, download);
   await verifyFolioOcr(page, click, upload, PDFDocument);
 }
 
@@ -153,4 +155,53 @@ export async function verifyFolioOcr(page, click, upload, PDFDocument) {
   await click('Find in PDF');
   await query.fill('forge');
   await expect(empty).toBeVisible();
+}
+
+// The rotated crop box is shorter than the long edge label at its default size.
+export async function verifyStamps(page, click, upload, download) {
+  const { PDFDocument, PDFName } = workspace('pdf-lib');
+  const original = await PDFDocument.create();
+  const sheet = original.addPage([300, 460]);
+  sheet.setCropBox(10, 20, 256, 408);
+  sheet.node.set(PDFName.of('UserUnit'), original.context.obj(2));
+  await upload('stamp.pdf', Buffer.from(await original.save()));
+  await click('Rotate page clockwise');
+  const tool = name => page.getByRole('radio', { name, exact: true });
+  await tool('Stamp').click();
+  const confidential = tool('Confidential');
+  await confidential.focus();
+  await page.keyboard.press('Enter');
+  await expect(confidential).toHaveAttribute('aria-checked', 'true');
+  const paper = page.locator('.nf-stage .folio-paper svg');
+  const text = paper.locator('text');
+  await expect(text).toHaveCount(0);
+  await paper.press('Enter');
+  await expect(text).toHaveText('CONFIDENTIAL');
+  await expect(paper.locator('rect')).toHaveCount(1);
+  await click('Undo');
+  await expect(text).toHaveCount(0);
+  await click('Redo');
+  await expect(text).toHaveCount(1);
+
+  await tool('Text').click();
+  const label = 'LONG NOTE '.repeat(10).trim();
+  await page.getByLabel('Annotation text').fill(label);
+  const { width } = await paper.boundingBox();
+  await paper.click({ position: { x: width - 2, y: 2 } });
+  await expect(text.last()).toHaveText(label);
+  const inside = await paper.evaluate(svg => {
+    const bounds = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll('rect, text')].every(el => {
+      const box = el.getBoundingClientRect();
+      return box.left >= bounds.left - 1 && box.right <= bounds.right + 1 &&
+        box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1;
+    });
+  });
+  assert.ok(inside, 'rotated labels and frame fit inside the visible crop');
+  const copy = await download('Export PDF', '%PDF-');
+  await upload('proof.pdf', copy);
+  await click('Find in PDF');
+  await page.getByLabel('Find text', { exact: true }).fill('CONFIDENTIAL');
+  await expect(page.getByText('1 / 1 pages', { exact: true })).toBeVisible();
+  await click('Close search');
 }

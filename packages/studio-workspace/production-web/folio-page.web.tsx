@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { Mark, Edit, Point, Label } from './folio-document.web';
 
-import { signaturePlacement } from './folio-document.web';
+import { labelPlacement, stampFrame } from './folio-document.web';
 
 export type Tool = 'Read' | 'Eraser' | Mark['kind'] | Label['kind'];
 type PageProps = {
@@ -62,6 +62,16 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
       (e.clientY - r.top) * view!.height / r.height);
     return { x: x!, y: y! };
   }
+  function placeLabel(x: number, y: number) {
+    if (!sheet || !view || !text.trim() ||
+      (tool !== 'Stamp' && tool !== 'Signature' && tool !== 'Text' && tool !== 'Watermark')) return;
+    const unit = sheet.userUnit;
+    const tilt = tool === 'Watermark' ? angle : 0;
+    const label = labelPlacement(tool, text.trim(), width, x / unit, y / unit,
+      view.width / unit, view.height / unit, tilt);
+    const [px, py] = view.convertToPdfPoint(label.x * unit, label.y * unit);
+    onMark?.({ ...label, x: px!, y: py!, kind: tool, page, text: text.trim(), color, angle: sheet.rotate + turn + tilt });
+  }
   function startStroke(e: PointerEvent<SVGSVGElement>) {
     if (tool !== 'Ink' && tool !== 'Highlight') return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -86,6 +96,14 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
     {visible && <canvas ref={canvas} aria-label={'PDF page ' + page} />}
     {view && visible && <svg viewBox={'0 0 ' + view.width + ' ' + view.height}
       style={{ touchAction: tool === 'Read' ? 'auto' : 'none', cursor: tool === 'Read' ? 'inherit' : 'crosshair' }}
+      {...(tool === 'Stamp' && {
+        role: 'button', tabIndex: 0, 'aria-label': 'Place ' + text + ' stamp in center',
+        onKeyDown: (e: React.KeyboardEvent<SVGSVGElement>) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) placeLabel(view.width / 2, view.height / 2);
+        },
+      })}
       onPointerDown={e => {
         if (tool === 'Read' || !e.isPrimary || e.button !== 0) return;
         if (tool === 'Eraser') {
@@ -108,28 +126,10 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
           }
           return;
         }
-        if (tool === 'Signature') {
-          if (!text.trim() || !sheet) return;
+        if (tool !== 'Ink' && tool !== 'Highlight') {
           const rect = e.currentTarget.getBoundingClientRect();
-          const unit = sheet.userUnit;
-          const stamp = signaturePlacement(text.trim(), width,
-            (e.clientX - rect.left) * view.width / rect.width / unit,
-            (e.clientY - rect.top) * view.height / rect.height / unit,
-            view.width / unit, view.height / unit);
-          const [x, y] = view.convertToPdfPoint(stamp.x * unit, stamp.y * unit);
-          onMark?.({ ...stamp, x: x!, y: y!, kind: tool, page, text: text.trim(), color, angle: sheet.rotate + turn });
-          return;
-        }
-        if (tool === 'Text' || tool === 'Watermark') {
-          if (!text.trim() || !sheet) return;
-          const location = point(e);
-          if (tool === 'Watermark') {
-            const [x, y] = view.convertToPdfPoint(view.width / 2, view.height / 2);
-            location.x = x!;
-            location.y = y!;
-          }
-          onMark?.({ ...location, kind: tool, page, size: width, text: text.trim(), color,
-            angle: sheet.rotate + turn + (tool === 'Watermark' ? angle : 0) });
+          placeLabel((e.clientX - rect.left) * view.width / rect.width,
+            (e.clientY - rect.top) * view.height / rect.height);
           return;
         }
         startStroke(e);
@@ -150,14 +150,21 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
       onPointerCancel={() => setDraft(undefined)}>
       <g transform={'matrix(' + view.transform.join(' ') + ')'}>
         {[...marks, draft].map((mark, i) => !mark || mark.kind === 'Rotate' || mark.kind === 'Move' ? null :
-          'text' in mark ? <text key={i} fontFamily={mark.kind === 'Signature' ? 'Times New Roman, serif' : 'Helvetica, Arial, sans-serif'}
+          'text' in mark ? <g key={i} transform={`translate(${mark.x} ${mark.y}) rotate(${mark.angle})`}>
+            {mark.kind === 'Stamp' && <StampFrame mark={mark} />}
+            <text fontWeight={mark.kind === 'Stamp' ? 'bold' : undefined} fontFamily={mark.kind === 'Signature' ? 'Times New Roman, serif' : 'Helvetica, Arial, sans-serif'}
             fontStyle={mark.kind === 'Signature' ? 'italic' : undefined} textLength={mark.length} lengthAdjust="spacingAndGlyphs" fontSize={mark.size} fill={mark.color}
             textAnchor={mark.kind === 'Watermark' ? 'middle' : 'start'}
             opacity={mark.kind === 'Watermark' ? 0.32 : 1}
-            transform={`translate(${mark.x} ${mark.y}) rotate(${mark.angle}) scale(1 -1)`}>{mark.text}</text> :
+            transform="scale(1 -1)">{mark.text}</text></g> :
           <polyline key={i} stroke={mark.color} strokeWidth={mark.width} strokeLinecap="round" fill="none"
             opacity={mark.kind === 'Ink' ? 1 : 0.38} points={mark.points.map(p => p.x + ',' + p.y).join(' ')} />)}
       </g>
     </svg>}
   </div>;
+}
+
+function StampFrame({ mark }: { mark: Label }) {
+  const { borderWidth, ...box } = stampFrame(mark);
+  return <rect {...box} fill="none" stroke={mark.color} strokeWidth={borderWidth} />;
 }
