@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Note } from './cadence-midi.web';
 
@@ -7,18 +7,29 @@ function pitch(n: number) {
   return pitches[n % 12]! + (Math.floor(n / 12) - 1);
 }
 
-export function PianoRoll({ notes, save, close }: { notes: Note[]; save: (notes: Note[]) => void; close: () => void }) {
-  const [bar, jump] = useState(Math.floor((notes[0]?.start ?? 0) / 4));
-  const [octave, move] = useState(Math.floor((notes[0]?.pitch ?? 60) / 12));
-  const [selected, select] = useState(0);
+export function PianoRoll({ notes, selected, select, save, close }: {
+  notes: Note[];
+  selected: number;
+  select: (index: number) => void;
+  save: (notes: Note[], next: number) => void;
+  close: () => void;
+}) {
   const current = notes[selected];
+  const [bar, jump] = useState(() => Math.floor((current?.start ?? 0) / 4));
+  const [octave, move] = useState(() => Math.floor((current?.pitch ?? 60) / 12));
+  // Follow the restored selection without snapping back on manual navigation.
+  useLayoutEffect(() => {
+    if (!current) return;
+    move(Math.floor(current.pitch / 12));
+    jump(at => current.start < (at + 1) * 4 && current.end > at * 4 ? at : Math.floor(current.start / 4));
+  }, [current]);
   const from = bar * 4;
   const low = octave * 12;
   const visible = notes
     .map((n, i) => ({ ...n, i }))
     .filter((n) => n.pitch >= low && n.pitch < low + 12 && n.start < from + 4 && n.end > from);
   function update(patch: Partial<Note>) {
-    save(notes.map((n, i) => (i === selected ? { ...n, ...patch } : n)));
+    save(notes.map((n, i) => (i === selected ? { ...n, ...patch } : n)), selected);
   }
   return (
     <section className="cd-roll" aria-label="Piano roll">
@@ -29,7 +40,7 @@ export function PianoRoll({ notes, save, close }: { notes: Note[]; save: (notes:
         <Button icon="minus" label="Lower octave" disabled={!octave} onPress={() => move(octave - 1)} />
         {pitch(low)}
         <Button icon="plus" label="Higher octave" disabled={octave === 10} onPress={() => move(octave + 1)} />
-        {current && (
+        {current && visible.some(n => n.i === selected) && (
           <>
             <b>
               {pitch(current.pitch)} · {(current.start + 1).toFixed(2)}
@@ -62,8 +73,7 @@ export function PianoRoll({ notes, save, close }: { notes: Note[]; save: (notes:
             <Button
               label="Delete note"
               onPress={() => {
-                save(notes.filter((_, i) => i !== selected));
-                select(0);
+                save(notes.filter((_, i) => i !== selected), Math.max(0, Math.min(selected, notes.length - 2)));
               }}
             >
               Delete
@@ -85,8 +95,7 @@ export function PianoRoll({ notes, save, close }: { notes: Note[]; save: (notes:
                     aria-label={'Add ' + pitch(p) + ' step ' + (j + 1)}
                     onClick={() => {
                       const start = from + j / 4;
-                      save([...notes, { start, end: start + 0.25, pitch: p, velocity: 96 }]);
-                      select(notes.length);
+                      save([...notes, { start, end: start + 0.25, pitch: p, velocity: 96 }], notes.length);
                     }}
                   />
                 ))}

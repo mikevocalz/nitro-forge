@@ -59,8 +59,13 @@ export function Cadence({
   active?: boolean;
 }) {
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [history, setHistory] = useState<{ tracks: Track[]; selected: number }[]>([]);
-  const [selected, select] = useState(0);
+  const [history, setHistory] = useState<{ tracks: Track[]; selected: number; note: number }[]>([]);
+  const [selected, selectTrack] = useState(0);
+  const [note, selectNote] = useState(0);
+  function select(index: number) {
+    if (index !== selected) selectNote(0);
+    selectTrack(index);
+  }
   const [mixer, setMixer] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [playing, play] = useState(false);
@@ -230,7 +235,7 @@ export function Cadence({
   function edit(list: Track[], remember = true) {
     if (remember) {
       const before = latest.current;
-      setHistory((h) => [{ tracks: before, selected }, ...h].slice(0, 12));
+      setHistory((h) => [{ tracks: before, selected, note }, ...h].slice(0, 12));
     }
     run.current?.update(list);
     setTracks(list);
@@ -246,7 +251,12 @@ export function Cadence({
     setPos(0);
     select(undo ? history[0]!.selected : Math.min(selected, list.length - 1));
     edit(list, !undo);
-    if (undo) setHistory(history.slice(1));
+    if (undo) {
+      selectNote(history[0]!.note);
+      setHistory(history.slice(1));
+    } else if (list[selected]?.notes !== tracks[selected]?.notes) {
+      selectNote(0);
+    }
   }
   async function add(file: File) {
     if (busy) return;
@@ -295,7 +305,7 @@ export function Cadence({
           max={100}
           value={v}
           aria-label={t.name + ' ' + k}
-          onPointerDown={() => setHistory((h) => [{ tracks, selected }, ...h].slice(0, 12))}
+          onPointerDown={() => setHistory((h) => [{ tracks, selected, note }, ...h].slice(0, 12))}
           onChange={(e) => change(i, { [k]: Number(e.currentTarget.value) }, false)}
         />
       </label>
@@ -613,13 +623,16 @@ export function Cadence({
             <PianoRoll
               key={selected}
               notes={current.notes}
+              selected={note}
+              select={selectNote}
               close={() => showRoll(false)}
-              save={(notes) => {
+              save={(notes, next) => {
                 try {
                   const audio = renderNotes(notes, projectBpm);
                   stop();
                   setPos(0);
                   change(selected, { notes, audio });
+                  selectNote(next);
                   setError('');
                 } catch {
                   setError('Cannot render notes beyond the five-minute or polyphony limit.');

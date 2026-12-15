@@ -44,6 +44,28 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await tempo.press('Enter');
           await click('New MIDI track');
           await page.locator('.cd-roll').waitFor();
+          // Undoing insertion must not leave a dangling index. Undoing deletion
+          // must restore the previous note, even after changing tracks.
+          const selectedNote = async name => {
+            assert.equal(await button(name).getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.locator('.cd-note[aria-pressed=true]').count(), 1);
+          };
+          await click('Next bar');
+          await click('Higher octave');
+          assert.equal(await button('Delete note').count(), 0);
+          await click('Add D5 step 5');
+          await selectedNote('Select D5 beat 6');
+          await click('Undo');
+          await selectedNote('Select C4 beat 1');
+          assert.equal(await page.getByLabel('Note length in beats').inputValue(), '1');
+          await click('Add D4 step 5');
+          await click('Delete note');
+          await selectedNote('Select C4 beat 1');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
+          await click('Duplicate track');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
           await click('Piano roll');
           await click('Mute Low kick');
           await click('Duplicate track');
