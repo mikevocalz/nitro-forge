@@ -79,6 +79,35 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await selectedNote('Select C4 beat 1');
           await click('Undo');
           await selectedNote('Select D4 beat 2');
+          // Exercise the actual key + native clipboard event pair. Pasting
+          // in an inspector field must not create notes or consume Undo.
+          await click('Select D4 beat 2');
+          await page.keyboard.press('Control+c');
+          const length = page.getByLabel('Note length in beats');
+          await length.press('Control+v');
+          assert.equal(await page.locator('.cd-note').count(), 2);
+          await button('Select D4 beat 2').evaluate(el => {
+            const data = new DataTransfer();
+            data.setData('text/plain', 'Cadence note v1 {"pitch":67,"velocity":90,"length":1e-30}');
+            el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
+          });
+          assert.equal(await page.locator('.cd-note').count(), 2);
+          await button('Select D4 beat 2').focus();
+          await page.keyboard.press('Control+v');
+          await selectedNote('Select D4 beat 2.25');
+          assert.equal(await page.locator('.cd-note').count(), 3);
+          assert.equal(await length.inputValue(), '0.25');
+          await page.keyboard.press('Control+x');
+          assert.equal(await page.locator('.cd-note').count(), 2);
+          await button('Add D4 step 9').focus();
+          await page.keyboard.press('Control+Shift+v');
+          await selectedNote('Select D4 beat 3');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2.25');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
           await click('Piano roll');
           const level = page.getByRole('slider', { name: 'Low kick level' });
           await level.press('ArrowRight');

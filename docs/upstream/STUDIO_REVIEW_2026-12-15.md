@@ -127,3 +127,54 @@ The studio report contains 13,386 records. The following dispositions describe p
 - [soundcraft `70c45bbb68`](https://github.com/storytold/soundcraft/commit/70c45bbb683a3993a78a29a266e44d22611255d3) Keep take files the saved session names
 - [soundcraft `f89c32d481`](https://github.com/storytold/soundcraft/commit/f89c32d481499bec31dbbec717e06e73b3ab768c) Keep take files that Undo or an import still names
 - [soundcraft `63a00df0fd`](https://github.com/storytold/soundcraft/commit/63a00df0fd430f72d1c861807959f4220f7ba5d0) Mix: the strip name plate reports whether its track is selected
+
+## Focused stamps, mixer stems and source recovery
+
+Continuing from the PDFCraft signature review through `37648990` in #158 and the other eleven heads above, the queue found 24 additional studio commits and seven shared commits. Direct commits and merged history are included. All twelve tag and release inventories were rechecked. No new tag or release ID appeared. Master remained at `c72dbbb6`. #149 and #154 passed 34 workflows each.
+
+| Source | Examined through | New | Since cursor |
+| --- | --- | ---: | ---: |
+| anicraft | [`3466648aa8061c1be02d08f400b600b4163254fd`](https://github.com/storytold/anicraft/commit/3466648aa8061c1be02d08f400b600b4163254fd) | 0 | 0 |
+| capcraft-android | [`31b4109dbee216612c5416eb400532e4d01a8a16`](https://github.com/bearcraft-studios/capcraft-android/commit/31b4109dbee216612c5416eb400532e4d01a8a16) | 0 | 27 |
+| craft-fonts | [`dd4b94f3b77678c8ac6ac405a2965f2aa5265b74`](https://github.com/storytold/craft-fonts/commit/dd4b94f3b77678c8ac6ac405a2965f2aa5265b74) | 0 | 38 |
+| craft-i18n | [`4a57ceb456943c399609afad91dc8673f3afc30e`](https://github.com/storytold/craft-i18n/commit/4a57ceb456943c399609afad91dc8673f3afc30e) | 0 | 299 |
+| craft-libs | [`b9bdb0b8777077dcbd47b1211b0720722db7278c`](https://github.com/storytold/craft-libs/commit/b9bdb0b8777077dcbd47b1211b0720722db7278c) | 7 | 6735 |
+| effectcraft | [`40a9e70bf3cf69671cec237faa132309f650643c`](https://github.com/storytold/effectcraft/commit/40a9e70bf3cf69671cec237faa132309f650643c) | 0 | 2424 |
+| filmcraft-android | [`c41b58467edd28d098336286528159b24c5203b5`](https://github.com/bearcraft-studios/filmcraft-android/commit/c41b58467edd28d098336286528159b24c5203b5) | 0 | 0 |
+| filmcraft | [`c9d6063ca0a0eb11d5a06d5bda08471d5b80c075`](https://github.com/storytold/filmcraft/commit/c9d6063ca0a0eb11d5a06d5bda08471d5b80c075) | 0 | 4305 |
+| loopcraft | [`e380fb35f531c67ee14cfbe85d5d4acbcc4ae478`](https://github.com/storytold/loopcraft/commit/e380fb35f531c67ee14cfbe85d5d4acbcc4ae478) | 22 | 130 |
+| pdfcraft-android | [`6873a87e0acecae61c0ac02422deb99e890abdf7`](https://github.com/bearcraft-studios/pdfcraft-android/commit/6873a87e0acecae61c0ac02422deb99e890abdf7) | 0 | 17 |
+| pdfcraft | [`93219b022284a9a6302c164b7d6f7c4890a7001a`](https://github.com/storytold/pdfcraft/commit/93219b022284a9a6302c164b7d6f7c4890a7001a) | 2 | 5401 |
+| soundcraft | [`a460e9cb954b1d41f538d8eaf7f289b550e70b15`](https://github.com/storytold/soundcraft/commit/a460e9cb954b1d41f538d8eaf7f289b550e70b15) | 0 | 1113 |
+
+The studio report contains 13,417 records, including 7,993 under General review. These counts describe history. They do not measure completed features or confirmed defects. The following are changes in open PRs and their limits.
+
+| Area | New | Outcome |
+| --- | ---: | --- |
+| Recovery and file integrity | 0 | #157 revisits earlier FilmCraft and EffectCraft relink cases. Reject corrupt and short media before changing any cut. Keep edits, positions and same-name imports separate. Proxy matching across folders remains open. |
+| Editing | 8 | #156 scopes copy, cut and paste to one selected piano-roll note. Multi-note selection and a playlist clipboard remain open. |
+| Playback and timing | 4 | #156 separates channels and track identities for MIDI releases and handles sustain during tempo changes. Program changes and editable automation remain open. |
+| Interaction and accessibility | 3 | #155 supports selecting a stamp and placing it with Enter. The page crop and orientation constrain placement. #156 protects inspector fields from note clipboard commands. |
+| Import and export | 2 | #156 preserves the individual stems option and adds aligned post-fader bus WAVs. Direct tracks are separate and the optional master is a reference mix. |
+| General review | 7 | Unclassified work included wrapped peaks, delayed effect tails, merge housekeeping and UI framework changes. The browser does not implement LoopCraft’s send effects or loop wrapping. Stem rendering preserves a late entrance after silence. |
+
+The seven CraftLibs records concern APP13 bounds, PSD paths and Lab color controls. No shared decoder or upstream implementation was imported. Android routes remain isolated. CapCraft stays opt-in. AniCraft stays within Splice Motion. Review cursors have not moved.
+
+### Selected source evidence
+
+- [loopcraft `1c03abcb43`](https://github.com/storytold/loopcraft/commit/1c03abcb434dfcfeada7c5a312f2a7534bbfa8a6) fix: Preserve master echoes and limit wrapped stem peaks
+- [loopcraft `83bb71277b`](https://github.com/storytold/loopcraft/commit/83bb71277b5238a39d895d6391225e1c68389bae) fix: Preserve delayed stem tails and limit insert output
+- [loopcraft `dd8005ed24`](https://github.com/storytold/loopcraft/commit/dd8005ed248392c313a6af30f092f21422fc874a) fix: Capture mixer stems at each insert’s post-fader output
+- [loopcraft `672649a3e5`](https://github.com/storytold/loopcraft/commit/672649a3e53be56a3b62a0b189467d2797be7fd9) fix: Check that a shifted paste pastes time, once
+- [loopcraft `95d91a8148`](https://github.com/storytold/loopcraft/commit/95d91a814804675007b7abfc0fd03897caab83b7) fix: Route each clipboard gesture by its own pointer; keep field cuts out of the audio editor
+- [loopcraft `e380fb35f5`](https://github.com/storytold/loopcraft/commit/e380fb35f531c67ee14cfbe85d5d4acbcc4ae478) feat: Render mixer-track stems from each insert's own output
+- [loopcraft `fbe3e303bb`](https://github.com/storytold/loopcraft/commit/fbe3e303bb7dad6450c801585dfec7c1c3c8d88f) Let Ctrl/Cmd+C, X and V copy, cut and paste notes from the keyboard
+- [pdfcraft `73b5c25ed3`](https://github.com/storytold/pdfcraft/commit/73b5c25ed3cc604885c5695745196a26775c1c97) M5: choose focused stamps with Enter (#8308)
+- [soundcraft `6a87da9cf7`](https://github.com/storytold/soundcraft/commit/6a87da9cf75a9f5ad1bc0bff9d7d47b682c29de8) io: check a MIDI file in full before the session changes (#911) (#1157)
+- [effectcraft `b7e848a629`](https://github.com/storytold/effectcraft/commit/b7e848a629763907a7c0e10dfbc9b1dec0802b2b) Import, Relink: index sequence runs and folder listings; probe relink candidates once (#3000)
+- [filmcraft `125c5b988f`](https://github.com/storytold/filmcraft/commit/125c5b988f2ab52e909c48982941532e3484daf1) Keep relinked media portable and skip disabled folder projects on startup
+- [filmcraft `ed246b162b`](https://github.com/storytold/filmcraft/commit/ed246b162ba8ab9322beff2f2de2809d666f10a6) #5735: Media: a job started before a clip was relinked doesn't mark it unreadable
+- [filmcraft `004f12337a`](https://github.com/storytold/filmcraft/commit/004f12337abb84124e4cfc04aac0fd02b40d9c63) #5735: Media: a source kept from before a replacement can't mark the clip unreadable
+- [pdfcraft `a2996d31c2`](https://github.com/storytold/pdfcraft/commit/a2996d31c2dcf2e8ed883649247bdb40a62ed29f) M5: edited text boxes fit in their displayed orientation on turned pages (#7700)
+- [soundcraft `af7c16b570`](https://github.com/storytold/soundcraft/commit/af7c16b570fe898b8f1fcd79f2ffa698ebb57820) Release MIDI notes whose note-off lands on the clip end (#1562)
+- [soundcraft `2688ccac88`](https://github.com/storytold/soundcraft/commit/2688ccac8859c45cc0830fb193c5979952507b16) io: import a MIDI file with stray bytes after its last track (#1528) (#1540)

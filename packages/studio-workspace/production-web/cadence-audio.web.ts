@@ -88,8 +88,8 @@ export function retime(tracks: Track[], bpm: number) {
   }));
 }
 
-export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number) {
-  const beat = 60 / (tracks[0]?.bpm ?? projectBpm);
+export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number, bpm = tracks[0]?.bpm ?? projectBpm) {
+  const beat = 60 / bpm;
   const anchor = ctx.currentTime;
   const buses = new Map<Bus['name'], { gain: GainNode; pan: StereoPannerNode }>();
   function destination(bus?: Bus): AudioNode {
@@ -289,13 +289,33 @@ function floatWave(audio: AudioBuffer) {
   return bytes;
 }
 
-// Store uncompressed WAVs in one ZIP to avoid multiple-download prompts.
-// Use Blob parts to release each render before starting the next track.
-export async function exportStems(tracks: Track[], duration: number) {
+// Filter once, before splitting into buses. Otherwise an isolated group could
+// leak non-soloed clips into the archive when another bus owns all the solos.
+function stemGroups(tracks: Track[], buses?: { includeMaster: boolean }) {
   const solo = tracks.some(t => t.solo);
   const lanes = tracks.map((track, i) => ({ track, i })).filter(({ track }) =>
     !track.mute && !track.output?.mute && (!solo || track.solo));
   if (!lanes.length) throw new Error('Unmute a track or bus, or clear solos before exporting stems.');
+  if (!buses) return lanes.map(({ track, i }) => ({
+    name: String(i + 1).padStart(2, '0') + ' ' + track.name,
+    members: [track],
+  }));
+
+  // Each routed clip feeds exactly one bus. Keep direct tracks separate so
+  // adding the stems recreates the mix without counting the master twice.
+  const groups = [...busNames, undefined].map(output => ({
+    name: output ?? 'Direct',
+    members: lanes.filter(({ track }) => track.output?.name === output).map(({ track }) => track),
+  })).filter(group => group.members.length);
+  if (buses.includeMaster) groups.push({ name: 'Master', members: tracks });
+  return groups;
+}
+
+// Store uncompressed WAVs in one ZIP to avoid multiple-download prompts.
+// Render complete groups through the playback graph, always to the project
+// end so even a long silent gap before a late entrance survives.
+export async function exportStems(tracks: Track[], duration: number, buses?: { includeMaster: boolean }) {
+  const lanes = stemGroups(tracks, buses);
   const frames = Math.ceil(rate * duration);
   if (!Number.isSafeInteger(frames) || frames <= 0 || lanes.length > 65535 ||
       lanes.length * (frames * 8 + 1024) > 256 * 1024 * 1024)
@@ -303,12 +323,12 @@ export async function exportStems(tracks: Track[], duration: number) {
   const files: Blob[] = [];
   const directory: Blob[] = [];
   let offset = 0;
-  for (const { track, i } of lanes) {
+  for (const { name, members } of lanes) {
     const ctx = new OfflineAudioContext(2, frames, rate);
-    mix(ctx, [track], 0);
+    mix(ctx, members, 0, tracks[0]?.bpm ?? projectBpm);
     const wave = floatWave(await ctx.startRendering());
-    const name = track.name.replace(/[\x00-\x1f\\/:*?"<>|]/g, '_').slice(0, 70);
-    const filename = new TextEncoder().encode(String(i + 1).padStart(2, '0') + ' ' + name + '.wav');
+    const safe = name.replace(/[\x00-\x1f\\/:*?"<>|]/g, '_').slice(0, 73);
+    const filename = new TextEncoder().encode(safe + '.wav');
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true);
@@ -336,7 +356,7 @@ export async function exportStems(tracks: Track[], duration: number) {
   end.setUint32(16, offset, true);
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([...files, ...directory, end], { type: 'application/zip' }));
-  link.download = 'Night transit stems.zip';
+  link.download = buses ? 'Night transit bus stems.zip' : 'Night transit stems.zip';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }

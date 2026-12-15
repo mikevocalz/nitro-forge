@@ -1,4 +1,4 @@
-import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
+import { type ClipboardEvent, type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Note } from './cadence-midi.web';
 
@@ -7,7 +7,26 @@ function pitch(n: number) {
   return pitches[n % 12]! + (Math.floor(n / 12) - 1);
 }
 
-export function PianoRoll({ notes, selected, select, save, close }: {
+const notePrefix = 'Cadence note v1 ';
+type Clip = Pick<Note, 'pitch' | 'velocity'> & { length: number };
+
+function readClip(text: string): Clip | undefined {
+  if (!text.startsWith(notePrefix) || text.length > 160) return;
+  try {
+    const { pitch, velocity, length } = JSON.parse(text.slice(notePrefix.length));
+    if (Number.isInteger(pitch) && pitch >= 0 && pitch <= 127 &&
+        Number.isInteger(velocity) && velocity >= 1 && velocity <= 127 &&
+        Number.isFinite(length) && length > 0 && length <= 1200) return { pitch, velocity, length };
+  } catch { /* Ignore malformed or foreign clipboard contents. */ }
+}
+
+function editingText(target: EventTarget) {
+  return target instanceof HTMLElement && (target.isContentEditable ||
+    !!target.closest('input,textarea,select,[role=textbox]'));
+}
+
+export function PianoRoll({ notes, selected, select, save, close, bpm }: {
+  bpm: number;
   notes: Note[];
   selected: number;
   select: (index: number) => void;
@@ -15,6 +34,7 @@ export function PianoRoll({ notes, selected, select, save, close }: {
   close: () => void;
 }) {
   const current = notes[selected];
+  const copied = useRef<Clip | undefined>(undefined);
   const [bar, jump] = useState(() => Math.floor((current?.start ?? 0) / 4));
   const [octave, move] = useState(() => Math.floor((current?.pitch ?? 60) / 12));
   // Follow the restored selection without snapping back on manual navigation.
@@ -28,11 +48,52 @@ export function PianoRoll({ notes, selected, select, save, close }: {
   const visible = notes
     .map((n, i) => ({ ...n, i }))
     .filter((n) => n.pitch >= low && n.pitch < low + 12 && n.start < from + 4 && n.end > from);
+  const selectedHere = current && visible.some(n => n.i === selected);
+  function erase() {
+    save(notes.filter((_, i) => i !== selected), Math.max(0, Math.min(selected, notes.length - 2)));
+  }
+  // One command per native event. Browsers can dispatch both a key press
+  // and a clipboard event for one gesture, including Shift+Insert.
+  function clipboard(event: ClipboardEvent<HTMLElement>) {
+    if (event.defaultPrevented || editingText(event.target) || window.getSelection()?.isCollapsed === false) return;
+    if (event.type === 'paste') {
+      const text = event.clipboardData.getData('text/plain');
+      const clip = text ? readClip(text) : copied.current;
+      if (!clip) return;
+      event.preventDefault();
+      const step = event.target instanceof HTMLElement ? event.target.dataset.step : undefined;
+      const beat = step === undefined ? undefined : from + Number(step) / 4;
+      const start = beat !== undefined && (!selectedHere || beat !== current.start)
+        ? beat : selectedHere ? current.end : from;
+      // A pasted note must survive rounding to the synth's sample grid.
+      const frame = (beat: number) => Math.round(beat * 60 / bpm * 44100);
+      if (frame(start + clip.length) - frame(start) < 2) return;
+      if (notes.some(n => n.pitch === clip.pitch && n.start === start)) return;
+      const note = { start, end: start + clip.length, pitch: clip.pitch, velocity: clip.velocity };
+      save([...notes, note], notes.length);
+      event.currentTarget.focus({ preventScroll: true });
+    } else if (selectedHere) {
+      const clip = { pitch: current.pitch, velocity: current.velocity, length: current.end - current.start };
+      event.clipboardData.setData('text/plain', notePrefix + JSON.stringify(clip));
+      event.preventDefault();
+      copied.current = clip;
+      if (event.type === 'cut') {
+        event.currentTarget.focus({ preventScroll: true });
+        erase();
+      }
+    }
+  }
   function update(patch: Partial<Note>, remember = true) {
     save(notes.map((n, i) => (i === selected ? { ...n, ...patch } : n)), selected, remember);
   }
   return (
-    <section className="cd-roll" aria-label="Piano roll">
+    <section className="cd-roll" aria-label="Piano roll" tabIndex={-1}
+      title="Copy or cut the selected note. Paste after it or at a focused step."
+      onCopy={clipboard} onCut={clipboard} onPaste={clipboard}
+      onKeyDown={event => {
+        if (event.repeat && (event.ctrlKey || event.metaKey) && !event.altKey &&
+          !editingText(event.target) && ['c', 'x', 'v'].includes(event.key.toLowerCase())) event.preventDefault();
+      }}>
       <div className="nf-tools">
         <Button icon="chevronLeft" label="Previous bar" disabled={bar === 0} onPress={() => jump(bar - 1)} />
         Bar {bar + 1}
@@ -40,7 +101,7 @@ export function PianoRoll({ notes, selected, select, save, close }: {
         <Button icon="minus" label="Lower octave" disabled={!octave} onPress={() => move(octave - 1)} />
         {pitch(low)}
         <Button icon="plus" label="Higher octave" disabled={octave === 10} onPress={() => move(octave + 1)} />
-        {current && visible.some(n => n.i === selected) && (
+        {selectedHere && (
           <>
             <b>
               {pitch(current.pitch)} · {(current.start + 1).toFixed(2)}
@@ -71,9 +132,7 @@ export function PianoRoll({ notes, selected, select, save, close }: {
             </label>
             <Button
               label="Delete note"
-              onPress={() => {
-                save(notes.filter((_, i) => i !== selected), Math.max(0, Math.min(selected, notes.length - 2)));
-              }}
+              onPress={erase}
             >
               Delete
             </Button>
@@ -91,8 +150,10 @@ export function PianoRoll({ notes, selected, select, save, close }: {
                 {Array.from({ length: 16 }, (_, j) => (
                   <button
                     key={j}
+                    data-step={j}
                     aria-label={'Add ' + pitch(p) + ' step ' + (j + 1)}
-                    onClick={() => {
+                    onClick={event => {
+                      event.currentTarget.focus({ preventScroll: true });
                       const start = from + j / 4;
                       save([...notes, { start, end: start + 0.25, pitch: p, velocity: 96 }], notes.length);
                     }}
@@ -106,7 +167,10 @@ export function PianoRoll({ notes, selected, select, save, close }: {
                       key={n.i}
                       aria-pressed={n.i === selected}
                       aria-label={'Select ' + pitch(p) + ' beat ' + (1 + n.start)}
-                      onClick={() => select(n.i)}
+                      onClick={event => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        select(n.i);
+                      }}
                       style={{
                         left: Math.max(0, n.start - from) * 25 + '%',
                         width: (Math.min(n.end, from + 4) - Math.max(n.start, from)) * 25 + '%',

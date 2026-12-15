@@ -70,6 +70,7 @@ export function Cadence({
     selectTrack(index);
   }
   const [mixer, setMixer] = useState(true);
+  const [includeMaster, setIncludeMaster] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [playing, play] = useState(false);
   const [loop, setLoop] = useState(false);
@@ -335,6 +336,13 @@ export function Cadence({
 
   const buses = new Map<Bus['name'], Bus>();
   for (const t of tracks) if (t.output) buses.set(t.output.name, t.output);
+  function downloadStems(grouped: boolean) {
+    setBusy(true);
+    setError('');
+    void exportStems(tracks, end, grouped ? { includeMaster } : undefined)
+      .catch(e => setError(e instanceof Error ? e.message : 'Could not export stems.'))
+      .finally(() => setBusy(false));
+  }
   function route(i: number, value: string) {
     const name = busNames.find((key) => key === value);
     change(i, { output: name ? buses.get(name) ?? { name, level: 100, pan: 0, mute: false } : undefined });
@@ -504,20 +512,26 @@ export function Cadence({
             )}
             <Button icon="export" label="Export WAV stems"
               title="One aligned 32-bit float WAV per track in a ZIP. Includes track and bus levels, pan, mute and track solos."
-              disabled={busy}
-              onPress={() => {
-                setBusy(true);
-                setError('');
-                void exportStems(tracks, end)
-                  .catch(e => setError(e instanceof Error ? e.message : 'Could not export stems.'))
-                  .finally(() => setBusy(false));
-              }}>
-              Stems
+              disabled={busy} onPress={() => downloadStems(false)}>
+              {buses.size ? 'Track stems' : 'Stems'}
             </Button>
+            {buses.size > 0 && (
+              <div className="nf-group" role="group" aria-label="Bus stem export">
+                <Button icon="export" label="Export bus stems" disabled={busy}
+                  title="One 32-bit float WAV per bus after level and pan. Unrouted tracks share Direct.wav."
+                  onPress={() => downloadStems(true)}>
+                  Bus stems
+                </Button>
+                <label title="Also export the full mix as Master.wav for reference">
+                  <input type="checkbox" disabled={busy} checked={includeMaster}
+                    onChange={e => setIncludeMaster(e.currentTarget.checked)} /> Include master
+                </label>
+              </div>
+            )}
             <Button
               icon="plus"
               label="Import audio"
-              title="Import audio or MIDI notes as one synth track. Instruments and controllers are ignored."
+              title="Import audio or MIDI notes. Sustain extends note lengths on one synth track. Instrument changes and automation are omitted."
               disabled={busy}
               onPress={() => input.current?.click()}
             >
@@ -699,6 +713,7 @@ export function Cadence({
             <PianoRoll
               key={selected}
               notes={current.notes}
+              bpm={projectBpm}
               selected={note}
               select={selectNote}
               close={() => showRoll(false)}
