@@ -62,12 +62,24 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await expect(stroke).toHaveCount(0);
   await page.mouse.down({ button: 'left' });
   await move(20);
+  await expect(stroke).toHaveAttribute('points', /\S+ \S+/);
+  const finished = await stroke.getAttribute('points');
   await page.mouse.up({ button: 'left' });
   await expect(stroke).toHaveCount(1);
-  const finished = await stroke.getAttribute('points');
   await move(40);
   await page.mouse.up({ button: 'right' });
   await expect(stroke).toHaveAttribute('points', finished);
   await click('Undo');
   await expect(stroke).toHaveCount(0);
+
+  // Search folded text while showing the actual characters in the PDF.
+  const numbers = await PDFDocument.create();
+  for (const text of ['12 – 34', '12–34', '12-34']) numbers.addPage().drawText(text);
+  await upload('numbers.pdf', Buffer.from(await numbers.save()));
+  await click('Find in PDF');
+  await page.getByLabel('Find text', { exact: true }).fill('１２-３４');
+  await expect(page.getByLabel('Page number')).toHaveValue('2');
+  await expect(page.getByText('1 / 2 pages', { exact: true })).toBeVisible();
+  await click('Next matching page');
+  await expect(page.getByLabel('Page number')).toHaveValue('3');
 }

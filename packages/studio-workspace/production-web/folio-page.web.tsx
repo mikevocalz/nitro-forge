@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { Mark, Edit, Point, Label } from './folio-document.web';
 
-import { signaturePlacement } from './folio-signatures.web';
+import { signaturePlacement } from './folio-document.web';
 
 export type Tool = 'Read' | Mark['kind'] | Label['kind'];
 type PageProps = {
@@ -68,7 +68,12 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
   }
   function endStroke(e: PointerEvent<SVGSVGElement>) {
     if (!draft || !e.isPrimary) return;
-    onMark?.({ ...draft, page, points: [...draft.points, point(e)] });
+    // A coalesced right-only move may be the first indication of a left
+    // release. Its position is already outside the stroke.
+    const points = e.pointerType === 'mouse' && (e.type === 'pointermove' || e.button !== 0)
+      ? draft.points
+      : [...draft.points, point(e)];
+    onMark?.({ ...draft, page, points });
     setDraft(undefined);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   }

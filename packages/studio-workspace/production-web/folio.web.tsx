@@ -4,7 +4,7 @@ import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
 import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type Edit, type Source } from './folio-document.web';
-import { inspectSignatures, type SignatureReport } from './folio-signatures.web';
+import { inspectSignatures, type SignatureReport } from './folio-document.web';
 import { Paper, type Tool } from './folio-page.web';
 
 import { listDrafts, readDraft, deleteDraft, draftWriter } from './folio-drafts.web';

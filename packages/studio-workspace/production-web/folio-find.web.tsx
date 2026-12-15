@@ -1,4 +1,3 @@
-import { searchKey } from './folio-search';
 import { useEffect, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Edit, Source } from './folio-document.web';
@@ -60,4 +59,13 @@ export function FolioFind({ source, edits, order, jump, close }: {
     <Button label="Close search" icon="close" onPress={close} />
     <span>{results[at]?.excerpt}</span>
   </div>;
+}
+
+// Match printed numbers without changing the PDF or the displayed excerpt.
+// Only fold dashes between adjacent digits. Spaces may separate distinct IDs.
+function searchKey(value: string) {
+  return value.trim().replace(/\s+/g, ' ')
+    .replace(/[０-９]/g, digit => String(digit.charCodeAt(0) - 0xff10))
+    .replace(/(\d)[‐‑‒–—−﹣－](?=\d)/g, '$1-')
+    .toLowerCase();
 }
