@@ -11,7 +11,8 @@ const groups = [
 export function studioReview(queues) {
   const rows = [];
   for (const [source, q] of Object.entries(queues)) {
-    const studio = /^(Folio|Cadence|Splice)\b/.exec(q.target)?.[1];
+    const routed = /^(Folio|Cadence|Splice|Motion)\b/.exec(q.target)?.[1];
+    const studio = routed === 'Motion' ? 'Splice' : routed;
     if (!studio) continue;
     const fresh = new Set(q.newSinceObservation);
     for (const c of q.commits) {
