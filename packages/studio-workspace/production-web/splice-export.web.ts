@@ -393,15 +393,6 @@ async function encodeMix(
   }
 }
 
-function hasAscii(bytes: Uint8Array, text: string) {
-  const needle = new TextEncoder().encode(text);
-  outer: for (let i = 0; i <= bytes.length - needle.length; i++) {
-    for (let j = 0; j < needle.length; j++) if (bytes[i + j] !== needle[j]) continue outer;
-    return true;
-  }
-  return false;
-}
-
 type Ebml = { id: number; data: number; size?: number };
 
 function ebml(bytes: Uint8Array, offset: number): Ebml | undefined {
@@ -431,28 +422,32 @@ async function fileEbml(file: File, offset: number) {
 }
 
 function webmTracks(bytes: Uint8Array): boolean | undefined {
-  let cursor = 0, video = false;
+  let cursor = 0, video = false, entries = 0;
   while (cursor < bytes.length) {
     const track = ebml(bytes, cursor);
     if (!track?.size || track.data + track.size > bytes.length) return;
     if (track.id === 0xae) {
+      entries++;
       const end = track.data + track.size;
-      let childAt = track.data;
+      let childAt = track.data, types = 0, value = 0;
       while (childAt < end) {
         const child = ebml(bytes, childAt);
         if (!child?.size || child.data + child.size > end) return;
         if (child.id === 0x83 && child.size <= 8) {
+          types++;
           let type = 0;
           for (let i = 0; i < child.size; i++) type = type * 256 + bytes[child.data + i]!;
-          if (type === 2) return true;
-          if (type === 1) video = true;
+          value = type;
         }
         childAt = child.data + child.size;
       }
+      if (types !== 1) return;
+      if (value === 2) return true;
+      if (value === 1) video = true;
     }
     cursor = track.data + track.size;
   }
-  return video ? false : undefined;
+  return entries && video ? false : undefined;
 }
 
 async function webmHasAudio(file: File): Promise<boolean | undefined> {
@@ -481,6 +476,60 @@ async function webmHasAudio(file: File): Promise<boolean | undefined> {
   return undefined;
 }
 
+type Mp4 = { type: string; data: number; end: number };
+
+function mp4(bytes: Uint8Array, offset: number, limit = bytes.length): Mp4 | undefined {
+  if (offset + 8 > limit) return;
+  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, Math.min(16, limit - offset));
+  let size = view.getUint32(0), header = 8;
+  const type = String.fromCharCode(...bytes.slice(offset + 4, offset + 8));
+  if (size === 1) {
+    if (offset + 16 > limit) return;
+    const large = view.getBigUint64(8);
+    if (large > BigInt(Number.MAX_SAFE_INTEGER)) return;
+    size = Number(large);
+    header = 16;
+  } else if (size === 0) size = limit - offset;
+  if (size < header || offset + size > limit) return;
+  return { type, data: offset + header, end: offset + size };
+}
+
+function mp4Children(bytes: Uint8Array, start: number, end: number) {
+  const children: Mp4[] = [];
+  let cursor = start;
+  while (cursor < end) {
+    const child = mp4(bytes, cursor, end);
+    if (!child) return;
+    children.push(child);
+    cursor = child.end;
+  }
+  return children;
+}
+
+function mp4Tracks(bytes: Uint8Array): boolean | undefined {
+  const root = mp4(bytes, 0);
+  if (!root || root.type !== 'moov' || root.end !== bytes.length) return;
+  const top = mp4Children(bytes, root.data, root.end);
+  if (!top) return;
+  let tracks = 0, video = false;
+  for (const trak of top.filter(box => box.type === 'trak')) {
+    tracks++;
+    const track = mp4Children(bytes, trak.data, trak.end);
+    if (!track) return;
+    const media = track.filter(box => box.type === 'mdia');
+    if (media.length !== 1) return;
+    const children = mp4Children(bytes, media[0]!.data, media[0]!.end);
+    if (!children) return;
+    const handlers = children.filter(box => box.type === 'hdlr');
+    if (handlers.length !== 1 || handlers[0]!.data + 12 > handlers[0]!.end) return;
+    const at = handlers[0]!.data + 8;
+    const handler = String.fromCharCode(...bytes.slice(at, at + 4));
+    if (handler === 'soun') return true;
+    if (handler === 'vide') video = true;
+  }
+  return tracks && video ? false : undefined;
+}
+
 // Read only container metadata. Unknown or malformed containers fail closed;
 // they never become silent merely because the Web Audio decoder rejected them.
 async function containerHasAudio(file: File): Promise<boolean | undefined> {
@@ -505,8 +554,7 @@ async function containerHasAudio(file: File): Promise<boolean | undefined> {
     if (type === 'moov') {
       if (size > 32 * 1024 * 1024) return undefined;
       const metadata = new Uint8Array(await file.slice(offset, offset + size).arrayBuffer());
-      if (hasAscii(metadata, 'soun')) return true;
-      return hasAscii(metadata, 'vide') ? false : undefined;
+      return mp4Tracks(metadata);
     }
     offset += size;
   }
