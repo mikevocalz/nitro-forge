@@ -146,7 +146,7 @@ export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number, bpm 
   };
 }
 
-export async function bounce(tracks: Track[], duration: number) {
+export async function renderWav(tracks: Track[], duration: number) {
   const rate = 44100;
   const ctx = new OfflineAudioContext(2, Math.ceil(rate * duration), rate);
   mix(ctx, tracks, 0);
@@ -173,8 +173,13 @@ export async function bounce(tracks: Track[], duration: number) {
     for (let i = 0; i < samples.length; i++)
       data.setInt16(44 + 4 * i + ch * 2, 32767 * Math.max(-1, Math.min(1, samples[i]!)), true);
   }
+  return new File([bytes], 'Night transit.wav', { type: 'audio/wav' });
+}
+
+export async function bounce(tracks: Track[], duration: number) {
+  const file = await renderWav(tracks, duration);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+  a.href = URL.createObjectURL(file);
   a.download = 'Night transit.wav';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
