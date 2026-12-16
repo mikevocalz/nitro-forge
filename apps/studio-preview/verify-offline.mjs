@@ -122,5 +122,59 @@ export async function verifyOffline(browser, base, route) {
     const again = await inspect(await load(await render()));
     assert.deepEqual(again.frames, result.frames);
     assert.ok(Math.abs(again.music[1] / result.music[1] - 0.5) < 0.1);
+
+    // A movie with no audio track is valid media, not a failed audio decode.
+    // Keep it silent instead of requiring the user to mute it before export.
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 180;
+      const paint = canvas.getContext('2d');
+      paint.fillStyle = '#ff00ff';
+      paint.fillRect(0, 0, canvas.width, canvas.height);
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
+      const chunks = [];
+      recorder.ondataavailable = event => chunks.push(event.data);
+      const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+      recorder.start();
+      await new Promise(resolve => setTimeout(resolve, 250));
+      recorder.stop();
+      await stopped;
+      stream.getTracks().forEach(track => track.stop());
+      const source = new File(chunks, 'silent-video.webm', { type: 'video/webm' });
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.open('nf.splice.reel.v1', 1);
+        req.onsuccess = () => {
+          const tx = req.result.transaction('projects', 'readwrite');
+          const shots = [{ name: 'Silent movie', source, duration: 0.2, start: 0, end: 0.2,
+            gain: 1, exposure: 1, saturation: 1, title: '' }];
+          tx.objectStore('projects').put({shots, soundtrack: null}, 'current');
+          tx.oncomplete = () => { req.result.close(); resolve(); };
+          tx.onabort = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Deliver', exact: true }).click();
+    const silent = await load(await render());
+    const silentResult = await silent.evaluate(async input => {
+      const video = document.createElement('video');
+      video.muted = true;
+      const url = URL.createObjectURL(input.files[0]);
+      try {
+        await new Promise((resolve, reject) => {
+          video.onloadeddata = resolve;
+          video.onerror = () => reject(video.error);
+          video.src = url;
+        });
+        const bytes = new Uint8Array(await input.files[0].arrayBuffer());
+        const text = new TextDecoder('latin1').decode(bytes);
+        return { duration: video.duration, hasOpus: text.includes('A_OPUS') };
+      } finally { URL.revokeObjectURL(url); }
+    });
+    assert.ok(silentResult.duration > 0.1);
+    assert.equal(silentResult.hasOpus, false);
   } finally { await context.close(); }
 }
