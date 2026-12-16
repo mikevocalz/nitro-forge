@@ -295,43 +295,62 @@ async function encodeMix(
     if (typeof s.source !== 'number' && s.gain) inputs.set(s.source, s.duration);
   if (track && !track.mute && track.gain) inputs.set(track.source, track.duration);
   if (!inputs.size) return;
-  let seconds = 0, bytes = 0;
-  for (const [file, duration] of inputs) {
-    seconds += duration;
-    bytes += file.size;
-  }
-  if (!(seconds <= 300 && bytes <= 128 * 1024 * 1024))
-    throw new Error('Audio sources exceed 5 minutes or 128 MB before trimming. Use Render sequence.');
-  if (typeof AudioEncoder === 'undefined') throw new Error('Offline audio unavailable. Use Render sequence.');
   const ctx = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000);
   const { signal } = controller;
   let offset = 0;
-  const clips = new Map<File, AudioBuffer>();
+  const clips = new Map<File, AudioBuffer | null>();
+  let hasAudio = false;
+  let seconds = 0, bytes = 0;
+  const reserve = (file: File, duration: number) => {
+    seconds += duration;
+    bytes += file.size;
+    if (!(seconds <= 300 && bytes <= 128 * 1024 * 1024))
+      throw new Error('Audio sources exceed 5 minutes or 128 MB before trimming. Use Render sequence.');
+  };
   for (const s of shots) {
     signal.throwIfAborted();
     if (typeof s.source !== 'number' && s.gain) {
-      const source = ctx.createBufferSource();
-      try {
-        // Keep imported movie audio local to this render. The soundtrack
-        // cache otherwise retains full decoded video audio across renders.
-        source.buffer = clips.get(s.source) ?? await ctx.decodeAudioData(await s.source.arrayBuffer());
-        clips.set(s.source, source.buffer);
-      } catch {
-        throw new Error('Cannot read audio from ' + s.name + '. Mute this clip or use Render sequence.');
+      let audio = clips.get(s.source);
+      if (audio === undefined) {
+        const containsAudio = await containerHasAudio(s.source);
+        if (containsAudio === false) audio = null;
+        else {
+          reserve(s.source, inputs.get(s.source)!);
+          try {
+            // Keep imported movie audio local to this render. The soundtrack
+            // cache otherwise retains full decoded video audio across renders.
+            audio = await ctx.decodeAudioData(await s.source.arrayBuffer());
+          } catch {
+            // An unsupported audio codec must fail safely instead of silently
+            // changing the movie. Only parsed containers can prove no audio.
+            throw new Error('Cannot read audio from ' + s.name + '. Mute this clip or use Render sequence.');
+          }
+        }
+        clips.set(s.source, audio);
       }
-      const gain = ctx.createGain();
-      gain.gain.value = s.gain;
-      source.connect(gain).connect(ctx.destination);
-      source.start(offset, s.start, length(s));
+      if (audio) {
+        const source = ctx.createBufferSource();
+        source.buffer = audio;
+        const gain = ctx.createGain();
+        gain.gain.value = s.gain;
+        source.connect(gain).connect(ctx.destination);
+        source.start(offset, s.start, length(s));
+        hasAudio = true;
+      }
     }
     offset += length(s);
   }
-  if (track && !track.mute && track.gain)
+  if (track && !track.mute && track.gain) {
+    reserve(track.source, track.duration);
     soundtrackPlayer(ctx, ctx.destination, track, await decodeTrack(track.source), total).sync(0);
+    hasAudio = true;
+  }
+  if (!hasAudio) return;
+  if (typeof AudioEncoder === 'undefined') throw new Error('Offline audio unavailable. Use Render sequence.');
   signal.throwIfAborted();
   const mix = await ctx.startRendering();
   let opus: Uint8Array<ArrayBuffer> | undefined;
-  let time = 0;
+  let encoded = 0;
   const encoder = new AudioEncoder({
     error: e => controller.abort(e),
     output(chunk, meta) {
@@ -340,8 +359,8 @@ async function encodeMix(
         ? new Uint8Array(header.buffer, header.byteOffset, header.byteLength) : new Uint8Array(header));
       const bytes = new Uint8Array(chunk.byteLength);
       chunk.copyTo(bytes);
-      packets.push({ track: 2, bytes, ms: time, key: true });
-      time += 20;
+      packets.push({ track: 2, bytes, ms: Math.max(0, Math.round(chunk.timestamp / 1000)), key: true });
+      encoded++;
     },
   });
   try {
@@ -360,11 +379,57 @@ async function encodeMix(
       }
     }
     await encoder.flush();
-    if (!opus || opus.length < 19 || !time) throw new Error('Offline audio encoding failed. Use Render sequence.');
+    if (!opus || opus.length < 19 || !encoded) throw new Error('Offline audio encoding failed. Use Render sequence.');
     return opus;
   } finally {
     if (encoder.state !== 'closed') encoder.close();
   }
+}
+
+function hasAscii(bytes: Uint8Array, text: string) {
+  const needle = new TextEncoder().encode(text);
+  outer: for (let i = 0; i <= bytes.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) if (bytes[i + j] !== needle[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+
+// Read only container metadata. Unknown or malformed containers fail closed;
+// they never become silent merely because the Web Audio decoder rejected them.
+async function containerHasAudio(file: File): Promise<boolean | undefined> {
+  const kind = (file.type + ' ' + file.name).toLowerCase();
+  if (/webm|matroska|\.mkv\b/.test(kind)) {
+    const head = new Uint8Array(await file.slice(0, Math.min(file.size, 4 * 1024 * 1024)).arrayBuffer());
+    if (hasAscii(head, 'A_')) return true;
+    if (hasAscii(head, 'V_')) return false;
+    return undefined;
+  }
+  if (!/mp4|quicktime|m4v|mov/.test(kind)) return undefined;
+  let offset = 0;
+  for (let boxes = 0; boxes < 4096 && offset + 8 <= file.size; boxes++) {
+    const header = new Uint8Array(await file.slice(offset, Math.min(file.size, offset + 16)).arrayBuffer());
+    const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
+    let size = view.getUint32(0);
+    const type = String.fromCharCode(...header.slice(4, 8));
+    let headerSize = 8;
+    if (size === 1) {
+      if (header.length < 16) return undefined;
+      const large = view.getBigUint64(8);
+      if (large > BigInt(Number.MAX_SAFE_INTEGER)) return undefined;
+      size = Number(large);
+      headerSize = 16;
+    } else if (size === 0) size = file.size - offset;
+    if (size < headerSize || offset + size > file.size) return undefined;
+    if (type === 'moov') {
+      if (size > 32 * 1024 * 1024) return undefined;
+      const metadata = new Uint8Array(await file.slice(offset, offset + size).arrayBuffer());
+      if (hasAscii(metadata, 'soun')) return true;
+      return hasAscii(metadata, 'vide') ? false : undefined;
+    }
+    offset += size;
+  }
+  return undefined;
 }
 
 function decodeFrame(video: HTMLVideoElement, signal: AbortSignal, load: () => void) {
