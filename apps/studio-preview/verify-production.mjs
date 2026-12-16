@@ -56,6 +56,11 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
       await page.goto(base + route + id);
       await page.locator('.nf-desk').waitFor();
       if (id === 'folio') {
+        await click('Find in PDF');
+        const find = page.getByRole('searchbox', { name: 'Find text' });
+        await find.fill('field');
+        await find.press('Escape');
+        assert.equal(await find.count(), 0);
         await click('Next page');
         assert.equal(await page.getByLabel('Page number').inputValue(), '2');
         await page.getByRole('radio', { name: 'Ink', exact: true }).click();
