@@ -295,10 +295,17 @@ async function encodeMix(
     if (typeof s.source !== 'number' && s.gain) inputs.set(s.source, s.duration);
   if (track && !track.mute && track.gain) inputs.set(track.source, track.duration);
   if (!inputs.size) return;
-  const ctx = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000);
   const { signal } = controller;
-  let offset = 0;
   const clips = new Map<File, AudioBuffer | null>();
+  let needsAudio = Boolean(track && !track.mute && track.gain);
+  for (const file of new Set(shots.flatMap(s => typeof s.source !== 'number' && s.gain ? [s.source] : []))) {
+    signal.throwIfAborted();
+    if (await containerHasAudio(file) === false) clips.set(file, null);
+    else needsAudio = true;
+  }
+  if (!needsAudio) return;
+  const ctx = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000);
+  let offset = 0;
   let hasAudio = false;
   let seconds = 0, bytes = 0;
   const reserve = (file: File, duration: number) => {
@@ -395,16 +402,90 @@ function hasAscii(bytes: Uint8Array, text: string) {
   return false;
 }
 
+type Ebml = { id: number; data: number; size?: number };
+
+function ebml(bytes: Uint8Array, offset: number): Ebml | undefined {
+  const width = (first: number) => {
+    for (let n = 1; n <= 8; n++) if (first & (0x100 >> n)) return n;
+    return 0;
+  };
+  if (offset >= bytes.length) return;
+  const idWidth = width(bytes[offset]!);
+  if (!idWidth || idWidth > 4 || offset + idWidth >= bytes.length) return;
+  let id = 0;
+  for (let i = 0; i < idWidth; i++) id = id * 256 + bytes[offset + i]!;
+  const sizeAt = offset + idWidth;
+  const sizeWidth = width(bytes[sizeAt]!);
+  if (!sizeWidth || sizeAt + sizeWidth > bytes.length) return;
+  let size = BigInt(bytes[sizeAt]! & (0xff >> sizeWidth));
+  for (let i = 1; i < sizeWidth; i++) size = size * 256n + BigInt(bytes[sizeAt + i]!);
+  const unknown = size === (1n << BigInt(7 * sizeWidth)) - 1n;
+  if (!unknown && size > BigInt(Number.MAX_SAFE_INTEGER)) return;
+  return unknown ? { id, data: sizeAt + sizeWidth } : { id, data: sizeAt + sizeWidth, size: Number(size) };
+}
+
+async function fileEbml(file: File, offset: number) {
+  const bytes = new Uint8Array(await file.slice(offset, Math.min(file.size, offset + 16)).arrayBuffer());
+  const entry = ebml(bytes, 0);
+  return entry && { ...entry, data: offset + entry.data };
+}
+
+function webmTracks(bytes: Uint8Array): boolean | undefined {
+  let cursor = 0, video = false;
+  while (cursor < bytes.length) {
+    const track = ebml(bytes, cursor);
+    if (!track?.size || track.data + track.size > bytes.length) return;
+    if (track.id === 0xae) {
+      const end = track.data + track.size;
+      let childAt = track.data;
+      while (childAt < end) {
+        const child = ebml(bytes, childAt);
+        if (!child?.size || child.data + child.size > end) return;
+        if (child.id === 0x83 && child.size <= 8) {
+          let type = 0;
+          for (let i = 0; i < child.size; i++) type = type * 256 + bytes[child.data + i]!;
+          if (type === 2) return true;
+          if (type === 1) video = true;
+        }
+        childAt = child.data + child.size;
+      }
+    }
+    cursor = track.data + track.size;
+  }
+  return video ? false : undefined;
+}
+
+async function webmHasAudio(file: File): Promise<boolean | undefined> {
+  let cursor = 0;
+  let segment: Ebml | undefined;
+  for (let n = 0; n < 64 && cursor < file.size; n++) {
+    const item = await fileEbml(file, cursor);
+    if (!item) return;
+    if (item.id === 0x18538067) { segment = item; break; }
+    if (item.size === undefined) return;
+    cursor = item.data + item.size;
+  }
+  if (!segment) return;
+  cursor = segment.data;
+  const end = segment.size === undefined ? file.size : Math.min(file.size, segment.data + segment.size);
+  for (let n = 0; n < 4096 && cursor < end; n++) {
+    const item = await fileEbml(file, cursor);
+    if (!item || item.data > end) return;
+    if (item.id === 0x1654ae6b) {
+      if (item.size === undefined || item.size > 32 * 1024 * 1024 || item.data + item.size > end) return;
+      return webmTracks(new Uint8Array(await file.slice(item.data, item.data + item.size).arrayBuffer()));
+    }
+    if (item.size === undefined || item.data + item.size > end) return;
+    cursor = item.data + item.size;
+  }
+  return undefined;
+}
+
 // Read only container metadata. Unknown or malformed containers fail closed;
 // they never become silent merely because the Web Audio decoder rejected them.
 async function containerHasAudio(file: File): Promise<boolean | undefined> {
   const kind = (file.type + ' ' + file.name).toLowerCase();
-  if (/webm|matroska|\.mkv\b/.test(kind)) {
-    const head = new Uint8Array(await file.slice(0, Math.min(file.size, 4 * 1024 * 1024)).arrayBuffer());
-    if (hasAscii(head, 'A_')) return true;
-    if (hasAscii(head, 'V_')) return false;
-    return undefined;
-  }
+  if (/webm|matroska|\.mkv\b/.test(kind)) return webmHasAudio(file);
   if (!/mp4|quicktime|m4v|mov/.test(kind)) return undefined;
   let offset = 0;
   for (let boxes = 0; boxes < 4096 && offset + 8 <= file.size; boxes++) {
