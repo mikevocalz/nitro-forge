@@ -155,6 +155,11 @@ export function PianoRoll({ notes, selected, select, save, close, bpm }: {
                     onClick={event => {
                       event.currentTarget.focus({ preventScroll: true });
                       const start = from + j / 4;
+                      const existing = notes.findIndex(note => note.pitch === p && note.start === start);
+                      if (existing >= 0) {
+                        select(existing);
+                        return;
+                      }
                       save([...notes, { start, end: start + 0.25, pitch: p, velocity: 96 }], notes.length);
                     }}
                   />

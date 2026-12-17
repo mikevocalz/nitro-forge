@@ -108,6 +108,14 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await selectedNote('Select D4 beat 2.25');
           await click('Undo');
           await selectedNote('Select D4 beat 2');
+          const beforeAdd = await page.locator('.cd-note').count();
+          const addStep = button('Add D4 step 9');
+          await addStep.click();
+          const afterAdd = await page.locator('.cd-note').count();
+          assert.equal(afterAdd, beforeAdd + 1);
+          await addStep.press('Enter');
+          assert.equal(await page.locator('.cd-note').count(), afterAdd);
+          await click('Undo');
           await click('Piano roll');
           const level = page.getByRole('slider', { name: 'Low kick level' });
           await level.press('ArrowRight');
