@@ -87,7 +87,9 @@ export async function verifySpliceDrafts(browser, base, route) {
     await first.setViewportSize({ width: 390, height: 844 });
     await button(first, 'Reel versions').click();
     const dialog = first.getByRole('dialog', { name: 'Reel versions' });
-    await dialog.getByText(/Automatic ·/).waitFor();
+    // More than one destructive edit may legitimately create an automatic
+    // recovery point; the assertion only requires that at least one exists.
+    await dialog.getByText(/Automatic ·/).first().waitFor();
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await button(first, 'Restore version 1').click();
     await dialog.waitFor({ state: 'hidden' });
