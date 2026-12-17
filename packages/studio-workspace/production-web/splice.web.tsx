@@ -3,6 +3,7 @@ import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
 import {
   grade,
+  DraftConflict,
   type Project,
   type Soundtrack,
   length,
@@ -102,10 +103,12 @@ export function Splice({
     typeof window !== 'undefined' && window.innerWidth > 860 ? 'both' : mode === 'Motion' ? 'edit' : 'none',
   );
   const [status, setStatus] = useState('Opening…');
+  const edited = useRef(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [failed, setFailed] = useState<File>();
   const [busy, setBusy] = useState(false);
+  const atRisk = busy || status === 'Saving…' || status === 'Save failed' || status === 'Session only' || status === 'Draft conflict';
   const db = useRef<IDBDatabase | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const recording = useRef<AbortController | null>(null);
@@ -237,6 +240,8 @@ export function Splice({
       undo.current = [...undo.current.slice(-19), { shots, soundtrack }];
       redo.current = [];
     }
+    edited.current = true;
+    if (db.current && status !== 'Draft conflict') setStatus('Saving…');
     setTrack(next);
     setShots(list);
     seek(
@@ -282,11 +287,8 @@ export function Splice({
         const saved = await storeDraft(connection);
         if (live) {
           if (saved) {
-            if (Array.isArray(saved)) setShots(saved);
-            else {
-              setShots(saved.shots);
-              setTrack(saved.soundtrack);
-            }
+            setShots(saved.shots);
+            setTrack(saved.soundtrack);
           }
           setStatus(saved ? 'Saved locally' : 'Demo reel');
         }
@@ -308,29 +310,30 @@ export function Splice({
     };
   }, []);
   useEffect(() => {
-    if (!ready || !db.current || (shots === sample && !soundtrack && !redo.current.length)) return;
+    if (!ready || !db.current || !edited.current || status === 'Draft conflict') return;
     let live = true;
     setStatus('Saving…');
     storeDraft(db.current, { shots, soundtrack })
       .then(() => {
         if (live) setStatus('Saved locally');
       })
-      .catch(() => {
-        if (live) setStatus('Save failed');
+      .catch(reason => {
+        if (!live) return;
+        setStatus(reason instanceof DraftConflict ? 'Draft conflict' : 'Save failed');
       });
     return () => {
       live = false;
     };
   }, [shots, soundtrack, ready]);
   useEffect(() => {
-    if (!busy && status !== 'Saving…' && status !== 'Save failed' && status !== 'Session only') return;
+    if (!atRisk) return;
     const guard = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = true;
     };
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
-  }, [status, busy]);
+  }, [atRisk]);
 
   useEffect(() => {
     const v = video.current;
@@ -433,6 +436,7 @@ export function Splice({
   useEffect(() => {
     if (!active || !ready || busy || !item || item.source === failed) return;
     const keys = (e: KeyboardEvent) => {
+      if (document.querySelector('.sp dialog[open]')) return;
       if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable],[role=radio],[role=slider],summary'))
         return;
       if (e.altKey || e.defaultPrevented) return;
@@ -458,7 +462,9 @@ export function Splice({
     <div className="nf-desk sp" style={{ '--accent': {Edit:'#73caff', Motion:'#cfafff', Color:'#ffc780', Audio:'#74e0ba', Deliver:'#95ceff'}[mode] } as CSSProperties}>
       <style>{spliceCss}</style>
       <header className="nf-head">
-        <Button label={exitLabel} icon="back" onPress={onExit} />
+        <Button label={exitLabel} icon="back" onPress={() => {
+          if (!atRisk || confirm('Leave without saving this version of the reel?')) onExit();
+        }} />
         <strong>Splice</strong>
         <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>
         <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>

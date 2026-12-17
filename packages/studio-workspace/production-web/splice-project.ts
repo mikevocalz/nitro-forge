@@ -56,12 +56,38 @@ export type Soundtrack = {
   fade: number;
 };
 export type Project = { shots: Shot[]; soundtrack: Soundtrack | null };
+type Session = { revision?: string; project?: Project };
+const sessions = new WeakMap<IDBDatabase, Session>();
+export class DraftConflict extends Error {}
+
 export function storeDraft(db: IDBDatabase, save?: Project) {
-  return new Promise<Project | Shot[] | undefined>((resolve, reject) => {
+  return new Promise<Project | undefined>((resolve, reject) => {
     const tx = db.transaction('projects', save ? 'readwrite' : 'readonly');
     const store = tx.objectStore('projects');
-    const request = save ? store.put(save, 'current') : store.get('current');
-    tx.oncomplete = () => resolve(save || request.result);
+    const revision = store.get('revision');
+    const request = save ? undefined : store.get('current');
+    const next = save ? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-') : undefined;
+    let conflict = false;
+    if (save) {
+      // Compare after earlier writes commit. IndexedDB serializes read/write
+      // transactions, so a stale tab cannot replace a newer reel silently.
+      revision.onsuccess = () => {
+        const session = sessions.get(db);
+        if (!session || session.revision !== revision.result) {
+          conflict = true;
+          return;
+        }
+        store.put(save, 'current');
+        store.put(next, 'revision');
+      };
+    }
+    tx.oncomplete = () => {
+      if (conflict) return reject(new DraftConflict());
+      const raw = save ?? request?.result;
+      const project = Array.isArray(raw) ? { shots: raw, soundtrack: null } : raw;
+      sessions.set(db, { revision: next ?? revision.result, project });
+      resolve(project);
+    };
     tx.onabort = () => reject(tx.error);
   });
 }

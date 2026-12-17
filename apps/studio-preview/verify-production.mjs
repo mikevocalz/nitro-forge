@@ -55,9 +55,20 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           assert.equal(await tempo.inputValue(), '132');
           assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'true');
         } else {
+          const { verifySpliceConflict } = await import('./verify-splice-conflict.mjs');
+          await verifySpliceConflict(browser, base, route);
           // Start from a known interior frame, independent of playback speed.
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('Home');
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('ArrowRight');
+          await page.evaluate(() => {
+            const dialog = document.createElement('dialog');
+            dialog.className = 'shortcut-test';
+            dialog.open = true;
+            document.querySelector('.sp')?.append(dialog);
+          });
+          await page.keyboard.press('s');
+          assert.equal(await button('Go to shot 4').count(), 0);
+          await page.locator('.shortcut-test').evaluate(element => element.remove());
           await click('Split at playhead');
           await button('Go to shot 4').waitFor();
           await click('Undo');
