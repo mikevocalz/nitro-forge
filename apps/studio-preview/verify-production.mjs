@@ -63,8 +63,10 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await page.evaluate(() => {
             const dialog = document.createElement('dialog');
             dialog.className = 'shortcut-test';
+            dialog.tabIndex = -1;
             dialog.open = true;
             document.querySelector('.sp')?.append(dialog);
+            dialog.focus();
           });
           await page.keyboard.press('s');
           assert.equal(await button('Go to shot 4').count(), 0);
