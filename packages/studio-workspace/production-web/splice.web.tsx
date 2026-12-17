@@ -9,6 +9,9 @@ import {
   length,
   locate,
   openDraft,
+  versionLimit,
+  versions,
+  type ReelVersion,
   sample,
   shot,
   storeDraft,
@@ -25,28 +28,44 @@ function clock(t: number) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
-async function readVideo(file: File) {
+async function readVideo(file: File, cuts?: Shot[]) {
   const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const video = document.createElement('video');
-    video.preload = 'metadata';
+    video.preload = cuts ? 'auto' : 'metadata';
     await new Promise<void>((resolve, reject) => {
+      const fail = () => reject(new Error('Unsupported media'));
+      timeout = setTimeout(fail, 20000);
+      video.onerror = fail;
+      const check = () => {
+        if (!video.videoWidth || !Number.isFinite(video.duration) || video.duration < 0.1)
+          return fail();
+        if (!cuts || cuts.some(s => s.end > video.duration)) return resolve();
+        // Check every distinct in-point before replacing any of the cuts.
+        const starts = [...new Set(cuts.map(s => s.start))].sort((a, b) => b - a);
+        const next = () => {
+          const start = starts.pop();
+          if (start === undefined) return resolve();
+          video.onseeked = () => video.readyState >= 2 ? next() : fail();
+          video.currentTime = start;
+        };
+        next();
+      };
       video.onloadedmetadata = () => {
         // MediaRecorder WebM files can omit duration until a seek reaches EOF.
-        if (video.duration !== Infinity) {
-          resolve();
-          return;
-        }
-        video.onseeked = () => resolve();
+        if (video.duration !== Infinity) return check();
+        video.onseeked = check;
         video.currentTime = Number.MAX_SAFE_INTEGER;
       };
-      video.onerror = () => reject(new Error('Unsupported media'));
       video.src = url;
     });
-    if (!video.videoWidth || !Number.isFinite(video.duration) || video.duration < 0.1)
-      throw new Error('Invalid video');
     return shot(file, file.name, video.duration);
   } finally {
+    clearTimeout(timeout);
+    video.onloadedmetadata = video.onerror = video.onseeked = null;
+    video.removeAttribute('src');
+    video.load();
     URL.revokeObjectURL(url);
   }
 }
@@ -80,7 +99,7 @@ function Frame({ item }: { item: Shot }) {
 }
 
 export function Splice({
-  onExit,
+  onExit: exit,
   exitLabel,
   active = true,
 }: {
@@ -106,10 +125,21 @@ export function Splice({
   const edited = useRef(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const playhead = useRef(time);
+  useEffect(() => { playhead.current = time; }, [time]);
+  const replacement = useRef<HTMLInputElement>(null);
+  const relinkRun = useRef(0);
+  useEffect(() => {
+    if (!active) relinkRun.current++;
+    return () => { relinkRun.current++; };
+  }, [active]);
   const [failed, setFailed] = useState<File>();
   const [busy, setBusy] = useState(false);
   const atRisk = busy || status === 'Saving…' || status === 'Save failed' || status === 'Session only' || status === 'Draft conflict';
   const db = useRef<IDBDatabase | null>(null);
+  function onExit() {
+    if (!atRisk || confirm('Leave without saving this version of the reel?')) exit();
+  }
   const video = useRef<HTMLVideoElement>(null);
   const recording = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState<number>();
@@ -342,7 +372,19 @@ export function Splice({
     setFailed(undefined);
     v.style.visibility = 'hidden';
     v.src = url;
+    const source = item.source;
+    v.onloadeddata = () => {
+      v.style.visibility = 'visible';
+      setFailed(undefined);
+    };
+    v.onerror = () => {
+      v.style.visibility = 'hidden';
+      setFailed(source);
+      setError('Could not decode ' + source.name + '. Use Relink to choose a supported video.');
+      play(false);
+    };
     return () => {
+      v.onloadeddata = v.onerror = null;
       v.pause();
       v.removeAttribute('src');
       URL.revokeObjectURL(url);
@@ -398,6 +440,36 @@ export function Splice({
       change([...existing, ...list], existing.length ? total : 0);
     } catch {
       setError('Could not import this selection. Choose playable video files.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function relink(file: File) {
+    if (busy || !active || !item || typeof item.source === 'number') return;
+    // Splits and duplicates share the same File. Never match on a filename,
+    // which could identify an unrelated file imported from another folder.
+    const original = item.source;
+    const uses = shots.filter(s => s.source === original);
+    if (uses.length > 1 && !confirm('Relink all ' + uses.length + ' shots using ' +
+      item.source.name + ' to ' + file.name + '? Your trims and edits will be kept.')) return;
+    const run = ++relinkRun.current;
+    setBusy(true);
+    setError('');
+    play(false);
+    try {
+      const media = await readVideo(file, uses);
+      if (run !== relinkRun.current) return;
+      if (uses.some(s => s.end > media.duration)) {
+        setError('This file is shorter than a saved cut. Choose a longer source. No shots changed.');
+        return;
+      }
+      change(shots.map(s => s.source !== item.source ? s : {
+        ...s, source: file, duration: media.duration,
+        name: s.name === original.name ? file.name : s.name,
+      }), playhead.current);
+    } catch {
+      if (run === relinkRun.current)
+        setError('Could not decode the replacement. No shots changed.');
     } finally {
       setBusy(false);
     }
@@ -462,9 +534,7 @@ export function Splice({
     <div className="nf-desk sp" style={{ '--accent': {Edit:'#73caff', Motion:'#cfafff', Color:'#ffc780', Audio:'#74e0ba', Deliver:'#95ceff'}[mode] } as CSSProperties}>
       <style>{spliceCss}</style>
       <header className="nf-head">
-        <Button label={exitLabel} icon="back" onPress={() => {
-          if (!atRisk || confirm('Leave without saving this version of the reel?')) onExit();
-        }} />
+        <Button label={exitLabel} icon="back" onPress={onExit} />
         <strong>Splice</strong>
         <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>
         <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>
@@ -544,6 +614,31 @@ export function Splice({
             onPress={() => history(false)}
           />
         </div>
+        <input ref={replacement} type="file" accept="video/*" hidden onChange={e => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (file) void relink(file);
+        }} />
+        {item && typeof item.source !== 'number' && (
+          <Button label="Relink video" icon="folder" disabled={!ready || busy} onPress={() => {
+            play(false);
+            replacement.current?.click();
+          }}>Relink</Button>
+        )}
+        {ready && !busy && shots.length > 0 && (
+          <ShotLog shots={shots} index={index} active={active} pause={() => play(false)} change={change} />
+        )}
+        {ready && db.current && !busy && status !== 'Saving…' && (
+          <ReelVersions db={db.current} current={{ shots, soundtrack }} active={active}
+            canRestore={!atRisk} pause={() => play(false)}
+            restore={project => {
+              change(project.shots, 0, true, project.soundtrack);
+              // The restore already committed. Avoid a second AutoSave.
+              edited.current = false;
+              setStatus('Saved locally');
+            }}
+            conflict={() => setStatus('Draft conflict')} />
+        )}
         <div className="nf-group">
           <Button
             label="Split at playhead"
@@ -627,6 +722,9 @@ export function Splice({
           <Button label="Dismiss error" icon="close" onPress={() => setError('')} />
         </div>
       )}
+      {status === 'Draft conflict' && (
+        <div role="alert">Another tab saved a newer reel. AutoSave stopped. Save this cut in Versions before reloading.</div>
+      )}
       <div className="nf-body">
         {showShots && (
           <aside className="nf-panel sp-list">
@@ -657,16 +755,6 @@ export function Splice({
                   <video
                     playsInline
                     ref={video}
-                    onLoadedData={(event) => {
-                      event.currentTarget.style.visibility = 'visible';
-                      setFailed(undefined);
-                    }}
-                    onError={(event) => {
-                      event.currentTarget.style.visibility = 'hidden';
-                      if (typeof item.source !== 'number') setFailed(item.source);
-                      setError('Could not decode ' + item.name + '. Choose a supported video.');
-                      play(false);
-                    }}
                   />
                 )}
               </div>
@@ -848,4 +936,175 @@ export function Splice({
       </section>
     </div>
   );
+}
+
+function ReelVersions({ db, current, canRestore, pause, restore, conflict, active }: {
+  db: IDBDatabase;
+  current: Project;
+  canRestore: boolean;
+  pause: () => void;
+  restore: (project: Project) => void;
+  conflict: () => void;
+  active: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [list, setList] = useState<ReelVersion[]>([]);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (!active) dialog.current?.close();
+  }, [active]);
+
+  async function update(action?: Parameters<typeof versions>[1]) {
+    setPending(true);
+    setMessage('');
+    try {
+      setList(await versions(db, action));
+      if (action && 'save' in action) setMessage('Version saved in this browser.');
+    } catch {
+      setMessage('Could not update versions. Check browser storage and try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function apply(project: Project) {
+    setPending(true);
+    try {
+      // The displaced cut, replacement and revision must commit together.
+      await storeDraft(db, project, true);
+      restore(project);
+      dialog.current?.close();
+    } catch (e) {
+      if (e instanceof DraftConflict) {
+        conflict();
+        setMessage('Another tab changed this reel. Save a version here before reloading.');
+      } else setMessage('Could not restore this version. Your reel is unchanged.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const full = list.filter(v => v.kind === 'Saved').length >= versionLimit;
+  return <>
+    <Button label="Reel versions" icon="save" onPress={() => {
+      pause();
+      dialog.current?.showModal();
+      void update();
+    }}><span className="sp-wide">Versions</span></Button>
+    <dialog ref={dialog} aria-label="Reel versions" className="sp-versions"
+      onKeyDown={e => e.stopPropagation()}
+      onCancel={e => { if (pending) e.preventDefault(); }} onClose={() => setList([])}>
+      <header>
+        <strong>Reel versions</strong>
+        <Button label="Close versions" icon="close" disabled={pending} onPress={() => dialog.current?.close()} />
+      </header>
+      <p>This browser keeps the last {versionLimit} automatic backups and up to {versionLimit} saved versions with media. Restoring backs up the current reel.</p>
+      <Button label="Save version" icon="save" disabled={pending || full}
+        onPress={() => void update({ save: current })}>Save version</Button>
+      <p role="status">{pending ? 'Updating…' : message || (full ? 'Delete a saved version to make room.' : '')}</p>
+      {list.map((version, i) => {
+        const { kind, time, project } = version;
+        const count = project.shots.length;
+        return <section key={kind + time}>
+          <div>
+            {kind} · {new Date(time).toLocaleString()}
+            <small>{count} {count === 1 ? 'shot' : 'shots'} · {project.shots[0]?.title || project.shots[0]?.name || 'Empty reel'}
+              {project.soundtrack && ' · ' + project.soundtrack.source.name}</small>
+          </div>
+          <Button label={'Restore version ' + (i + 1)} disabled={pending || !canRestore}
+            onPress={() => void apply(project)}>Restore</Button>
+          <Button label={'Delete version ' + (i + 1)} icon="close" disabled={pending}
+            onPress={() => { if (confirm('Delete this local version?')) void update({ remove: version }); }} />
+        </section>;
+      })}
+    </dialog>
+  </>;
+}
+
+const logFields = ['Scene', 'Take', 'Camera', 'Notes'] as const;
+
+function ShotLog({ shots, index, active, pause, change }: {
+  shots: Shot[];
+  index: number;
+  active: boolean;
+  pause: () => void;
+  change: (list: Shot[]) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, select] = useState<number[]>([]);
+  const [open, setOpen] = useState(false);
+  const [values, edit] = useState<Shot['log']>({});
+  const [clear, remove] = useState<string[]>([]);
+  // An index only identifies a shot while the original list is current.
+  useEffect(() => { dialog.current?.close(); }, [shots, active]);
+
+  const batch = selected.map(i => shots[i]).filter((s): s is Shot => !!s);
+  const bytes = new TextEncoder().encode(Object.values(values ?? {}).join('')).length * batch.length;
+  const tooLarge = bytes > 16 * 1024 * 1024;
+  function updated(s: Shot) {
+    const log = { ...s.log };
+    let changed = false;
+    for (const key of logFields) {
+      const value = values?.[key]?.trim();
+      if (clear.includes(key)) {
+        if (log[key] !== undefined) {
+          delete log[key];
+          changed = true;
+        }
+      } else if (value && value !== log[key]) {
+        log[key] = value;
+        changed = true;
+      }
+    }
+    return changed ? { ...s, log } : s;
+  }
+  return <>
+    <Button label="Edit shot metadata" onPress={() => {
+      pause();
+      setOpen(true);
+      select([index]);
+      edit({});
+      remove([]);
+      dialog.current?.showModal();
+    }}>Log</Button>
+    <dialog className="sp-versions sp-log" ref={dialog} aria-label="Shot metadata"
+      onKeyDown={e => e.stopPropagation()} onClose={() => { setOpen(false); select([]); }}>
+      <header>
+        <strong>Shot metadata · {batch.length} selected</strong>
+        <Button label="Close metadata" icon="close" onPress={() => dialog.current?.close()} />
+      </header>
+      <div className="sp-log-list">
+        {open ? shots.map((s, i) => (
+          <label key={i}>
+            <input type="checkbox" checked={selected.includes(i)} onChange={e =>
+              select(e.target.checked ? [...selected, i] : selected.filter(j => j !== i))} />
+            {i + 1} · {s.name}
+          </label>
+        )) : null}
+      </div>
+      <p>Blank fields keep existing values. Changes apply only to this reel.</p>
+      {logFields.map(key => {
+        const current = batch[0]?.log?.[key];
+        const mixed = batch.some(s => s.log?.[key] !== current);
+        return <section key={key}>
+          <label>{key}
+            <input type="text" value={values?.[key] ?? (mixed ? '' : current ?? '')} disabled={clear.includes(key)}
+              maxLength={key === 'Notes' ? 4096 : 256}
+              placeholder={mixed ? 'Mixed values' : 'Empty'}
+              onChange={e => edit({ ...values, [key]: e.target.value })} />
+          </label>
+          <label><input type="checkbox" aria-label={'Clear ' + key} checked={clear.includes(key)}
+            onChange={e => remove(e.target.checked ? [...clear, key] : clear.filter(k => k !== key))} />Clear</label>
+        </section>;
+      })}
+      {tooLarge && <p role="alert">Select fewer shots or shorten the text to stay under 16 MiB.</p>}
+      <Button label="Apply metadata" disabled={tooLarge || !batch.some(s => updated(s) !== s)}
+        onPress={() => {
+          const targets = new Set(selected);
+          change(shots.map((s, i) => targets.has(i) ? updated(s) : s));
+          dialog.current?.close();
+        }}>Apply</Button>
+    </dialog>
+  </>;
 }

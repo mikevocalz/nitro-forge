@@ -3,6 +3,7 @@ export type Shot = {
   name: string;
   source: File | number;
   duration: number;
+  log?: Partial<Record<"Scene" | "Take" | "Camera" | "Notes", string>>;
   start: number;
   end: number;
   gain: number;
@@ -56,11 +57,51 @@ export type Soundtrack = {
   fade: number;
 };
 export type Project = { shots: Shot[]; soundtrack: Soundtrack | null };
-type Session = { revision?: string; project?: Project };
+// Each open editor owns a connection. Keep the revision separate from the
+// existing reel format so legacy arrays and projects remain readable.
+type Session = { revision?: string; project?: Project; firstEdit: boolean };
 const sessions = new WeakMap<IDBDatabase, Session>();
 export class DraftConflict extends Error {}
 
-export function storeDraft(db: IDBDatabase, save?: Project) {
+export const versionLimit = 5;
+type Kind = 'Automatic' | 'Saved';
+export type ReelVersion = { kind: Kind; time: number; project: Project };
+const range = (kind: Kind) => IDBKeyRange.bound([kind, 0], [kind, Infinity]);
+
+// Array keys are separate from the original string keys. Query just the keys
+// when pruning so large video files are never read back on ordinary edits.
+function appendVersion(store: IDBObjectStore, kind: Kind, project: Project) {
+  const keys = store.getAllKeys(range(kind));
+  keys.onsuccess = () => {
+    const rows = keys.result as [Kind, number][];
+    if (rows.length >= versionLimit) {
+      if (kind === 'Saved') {
+        store.transaction.abort();
+        return;
+      }
+      store.delete(rows[0]!);
+    }
+    const time = Math.max(Date.now(), (rows.at(-1)?.[1] ?? 0) + 1);
+    store.add({ kind, time, project }, [kind, time]);
+  };
+}
+
+export function versions(db: IDBDatabase, action?: { save: Project } | { remove: ReelVersion }) {
+  return new Promise<ReelVersion[]>((resolve, reject) => {
+    const tx = db.transaction('projects', action ? 'readwrite' : 'readonly');
+    const store = tx.objectStore('projects');
+    if (action && 'save' in action) appendVersion(store, 'Saved', action.save);
+    if (action && 'remove' in action) store.delete([action.remove.kind, action.remove.time]);
+    // Wait for the append's keys callback to queue its write before listing.
+    const automatic = store.getAll(range('Automatic'));
+    let saved: IDBRequest<ReelVersion[]>;
+    automatic.onsuccess = () => { saved = store.getAll(range('Saved')); };
+    tx.oncomplete = () => resolve([...saved.result, ...automatic.result].sort((a, b) => b.time - a.time));
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+export function storeDraft(db: IDBDatabase, save?: Project, restoring = false) {
   return new Promise<Project | undefined>((resolve, reject) => {
     const tx = db.transaction('projects', save ? 'readwrite' : 'readonly');
     const store = tx.objectStore('projects');
@@ -69,13 +110,17 @@ export function storeDraft(db: IDBDatabase, save?: Project) {
     const next = save ? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-') : undefined;
     let conflict = false;
     if (save) {
-      // Compare after earlier writes commit. IndexedDB serializes read/write
-      // transactions, so a stale tab cannot replace a newer reel silently.
+      // IDB serializes overlapping writes. Compare here after earlier saves commit.
       revision.onsuccess = () => {
         const session = sessions.get(db);
         if (!session || session.revision !== revision.result) {
           conflict = true;
           return;
+        }
+        const prev = session.project;
+        if (prev && (session.firstEdit || restoring || prev.shots.length > save.shots.length ||
+            (prev.soundtrack && prev.soundtrack.source !== save.soundtrack?.source))) {
+          appendVersion(store, 'Automatic', prev);
         }
         store.put(save, 'current');
         store.put(next, 'revision');
@@ -85,7 +130,7 @@ export function storeDraft(db: IDBDatabase, save?: Project) {
       if (conflict) return reject(new DraftConflict());
       const raw = save ?? request?.result;
       const project = Array.isArray(raw) ? { shots: raw, soundtrack: null } : raw;
-      sessions.set(db, { revision: next ?? revision.result, project });
+      sessions.set(db, { revision: next ?? revision.result, project, firstEdit: !save });
       resolve(project);
     };
     tx.onabort = () => reject(tx.error);
