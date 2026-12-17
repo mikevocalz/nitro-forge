@@ -35,6 +35,13 @@ export async function verifySpliceDrafts(browser, base, route) {
       assert.equal(await button(page, 'Go to shot 2').count(), 0);
       assert.deepEqual(await read(), original);
     }
+    const playhead = first.getByRole('slider', { name: 'Playhead', exact: true });
+    await playhead.press('Home');
+    await playhead.press('ArrowRight');
+    await button(first, 'Reel versions').click();
+    await first.keyboard.press('s');
+    assert.equal(await button(first, 'Go to shot 2').count(), 0);
+    await button(first, 'Close versions').click();
     await button(first, 'Duplicate shot').click();
     await button(first, 'Go to shot 2').waitFor();
     await first.getByText('Saved locally', { exact: true }).waitFor();

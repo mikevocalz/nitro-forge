@@ -457,6 +457,7 @@ export function Splice({
   useEffect(() => {
     if (!active || !ready || busy || !item || item.source === failed) return;
     const keys = (e: KeyboardEvent) => {
+      if (document.querySelector('.sp dialog[open]')) return;
       if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
         return;
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
