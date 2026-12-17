@@ -36,7 +36,7 @@ jobs:
       - name: Check source coverage and exercise the three editors
         run: |
           node --test packages/studio-workspace/production-web/*.test.mjs
-          node --test tooling/upstream/{queue,watch,studio-review}.test.mjs
+          node --test tooling/upstream/{queue,watch,studio-review}.test.mjs tooling/upstream/studio-review-motion.test.mjs
           node tooling/upstream/watch.mjs --validate
           corepack enable
           corepack pnpm install --frozen-lockfile --ignore-scripts

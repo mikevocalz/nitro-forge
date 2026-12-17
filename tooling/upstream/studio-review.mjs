@@ -1,7 +1,7 @@
 // Keep unreviewed work visible even after an observation PR updates a source head.
 // Only classify for routing. The cursor and license status are independent.
 const groups = [
-  ['Recovery and file integrity', /corrupt|data loss|lost|restore|recover|autosave|crash|hang|panic|overflow|truncat|out.of.bounds|invalid|malformed|permission|leak|deadlock/i],
+  ['Recovery and file integrity', /corrupt|data loss|lost|restore|recover|autosave|crash|\bhang(?:s|ing)?\b|\bhung\b|panic|overflow|truncat|out.of.bounds|invalid|malformed|permission|leak|deadlock/i],
   ['Import and export', /export|import|codec|decode|encode|mux|\.pdf|round.trip|open file|save as|render|serialization/i],
   ['Playback and timing', /play|frame|seek|speed|offset|sample.rate|tempo|timing|midi|duration|latency|sync|fade/i],
   ['Editing', /timeline|undo|redo|trim|annotation|edit|form field|rotate|text|layer|cut|paste|selection/i],

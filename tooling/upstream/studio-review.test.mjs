@@ -18,18 +18,3 @@ test('new direct work and older regressions stay visible and license routes surv
   assert.ok(rows.every(r => r.scope === q.target && r.source === 'capcraft-android'));
   assert.equal(commits[0].id, 'a');
 });
-
-test('AniCraft Motion work is reviewed as part of Splice', () => {
-  const commits = [
-    { id: 'motion-a', title: 'restore animation keyframes', kind: 'fix' },
-    { id: 'motion-b', title: 'Merge branch', kind: 'other' },
-  ];
-  const q = { target: 'Motion', commits, newSinceObservation: ['motion-a'],
-    repository: 'storytold/anicraft' };
-
-  const rows = studioReview({ anicraft: q });
-
-  assert.deepEqual(rows.map(row => row.id), ['motion-a', 'motion-b']);
-  assert.ok(rows.every(row => row.studio === 'Splice' && row.source === 'anicraft'));
-  assert.equal(rows[0].area, 'Recovery and file integrity');
-});
