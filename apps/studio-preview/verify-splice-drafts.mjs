@@ -38,10 +38,24 @@ export async function verifySpliceDrafts(browser, base, route) {
     const playhead = first.getByRole('slider', { name: 'Playhead', exact: true });
     await playhead.press('Home');
     await playhead.press('ArrowRight');
-    await button(first, 'Reel versions').click();
+    await first.evaluate(() => {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'shortcut-test';
+      dialog.open = true;
+      const focus = document.createElement('button');
+      focus.textContent = 'Dialog action';
+      dialog.append(focus);
+      document.querySelector('.sp')?.append(dialog);
+      focus.focus();
+    });
     await first.keyboard.press('s');
     assert.equal(await button(first, 'Go to shot 2').count(), 0);
-    await button(first, 'Close versions').click();
+    await first.locator('.shortcut-test').evaluate(element => element.remove());
+    await first.keyboard.press('s');
+    await button(first, 'Go to shot 2').waitFor();
+    await button(first, 'Undo').click();
+    await button(first, 'Go to shot 2').waitFor({ state: 'hidden' });
+    await first.getByText('Saved locally', { exact: true }).waitFor();
     await button(first, 'Duplicate shot').click();
     await button(first, 'Go to shot 2').waitFor();
     await first.getByText('Saved locally', { exact: true }).waitFor();
