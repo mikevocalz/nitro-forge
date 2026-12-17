@@ -3,7 +3,7 @@ import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
-import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
+import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, validatePdfCopy, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
 import { inspectSignatures, type SignatureReport } from './folio-document.web';
 import { Paper, type Tool } from './folio-page.web';
 
@@ -252,6 +252,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     setError('');
     try {
       const bytes = await exportPdf(source, active);
+      if (active.length) await validatePdfCopy(bytes);
       downloadPdf(bytes, source.name, 'folio');
       setSaved(cursor);
     } catch { setError('PDF export failed. Keep this tab open to preserve your edits.'); }

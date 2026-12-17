@@ -101,6 +101,18 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   // for its checkpoint so opening a new file cannot prompt for discard.
   await savedFolioRevision(page, 'unsigned.pdf', 1, 2, 0, 1);
 
+  const formDoc = await PDFDocument.create();
+  const formPage = formDoc.addPage();
+  const form = formDoc.getForm();
+  const customer = form.createTextField('Customer');
+  customer.addToPage(formPage, { x: 40, y: 650, width: 220, height: 30 });
+  await upload('fillable.pdf', Buffer.from(await formDoc.save()));
+  await click('Fill form');
+  await page.getByRole('textbox', { name: 'Customer' }).fill('Ada Example');
+  const filled = await download('Export filled PDF', '%PDF-');
+  const reopened = await PDFDocument.load(filled);
+  assert.equal(reopened.getForm().getTextField('Customer').getText(), 'Ada Example');
+
   // Search folded text while showing the actual characters in the PDF.
   const numbers = await PDFDocument.create();
   for (const text of ['12 – 34', '12–34', '12-34']) numbers.addPage().drawText(text);

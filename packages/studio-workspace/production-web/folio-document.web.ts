@@ -118,6 +118,13 @@ export async function exportPdf(source: Source, edits: Edit[]) {
   return doc.save();
 }
 
+// A generated copy is not considered saved until the same bounded parser can
+// reopen it. Keep the editor dirty when serialization returns unusable bytes.
+export async function validatePdfCopy(bytes: Uint8Array) {
+  await PDFDocument.load(bytes, { updateMetadata: false });
+  return bytes;
+}
+
 export async function samplePdf() {
   const doc = await PDFDocument.create();
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
