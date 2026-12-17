@@ -25,6 +25,15 @@ export function loadPdf(base: string) {
   });
 }
 
+export async function openPdf(base: string, bytes: Uint8Array) {
+  const lib = await loadPdf(base);
+  return lib.getDocument({
+    data: bytes.slice(), isEvalSupported: false,
+    cMapUrl: base + 'folio/cmaps/', cMapPacked: true,
+    standardFontDataUrl: base + 'folio/standard_fonts/', wasmUrl: base + 'folio/wasm/',
+  }).promise;
+}
+
 export type Source = { pdf: PDFDocumentProxy; bytes: Uint8Array; name: string };
 export type Point = { x: number; y: number };
 export type Mark = { kind: 'Ink' | 'Highlight'; points: Point[]; width: number; color: string };
@@ -120,9 +129,15 @@ export async function exportPdf(source: Source, edits: Edit[]) {
 
 // A generated copy is not considered saved until the same bounded parser can
 // reopen it. Keep the editor dirty when serialization returns unusable bytes.
-export async function validatePdfCopy(bytes: Uint8Array) {
-  await PDFDocument.load(bytes, { updateMetadata: false });
-  return bytes;
+export async function validatePdfCopy(base: string, bytes: Uint8Array) {
+  const pdf = await openPdf(base, bytes);
+  try {
+    if (!pdf.numPages) throw new Error('The exported PDF has no pages.');
+    await pdf.getPage(1);
+    return bytes;
+  } finally {
+    await pdf.destroy();
+  }
 }
 
 export async function samplePdf() {

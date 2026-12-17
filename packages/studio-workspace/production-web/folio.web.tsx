@@ -3,7 +3,7 @@ import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
-import { downloadPdf, pageOrder, exportPdf, loadPdf, samplePdf, validatePdfCopy, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
+import { downloadPdf, pageOrder, exportPdf, openPdf, samplePdf, validatePdfCopy, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
 import { inspectSignatures, type SignatureReport } from './folio-document.web';
 import { Paper, type Tool } from './folio-page.web';
 
@@ -175,10 +175,9 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     try {
       const draft = id ? await readDraft(id) : undefined;
       if (draft && (!draft.bytes || !draft.changes)) throw new Error();
-      const [lib, bytes] = await Promise.all([loadPdf(base), draft ? draft.bytes : file ? file.arrayBuffer().then(b => new Uint8Array(b)) : samplePdf()]);
+      const bytes = await (draft ? draft.bytes : file ? file.arrayBuffer().then(b => new Uint8Array(b)) : samplePdf());
       if (ticket !== generation.current) return;
-      const [signatures, pdf] = await Promise.all([inspectSignatures(bytes),
-        lib.getDocument({ data: bytes.slice(), isEvalSupported: false, cMapUrl: base + 'folio/cmaps/', cMapPacked: true, standardFontDataUrl: base + 'folio/standard_fonts/', wasmUrl: base + 'folio/wasm/' }).promise]);
+      const [signatures, pdf] = await Promise.all([inspectSignatures(bytes), openPdf(base, bytes)]);
       if (generation.current !== ticket) return void pdf.destroy();
       const draftId = id ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
       unconfirmed.current = null;
@@ -252,7 +251,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     setError('');
     try {
       const bytes = await exportPdf(source, active);
-      if (active.length) await validatePdfCopy(bytes);
+      if (active.length) await validatePdfCopy(base, bytes);
       downloadPdf(bytes, source.name, 'folio');
       setSaved(cursor);
     } catch { setError('PDF export failed. Keep this tab open to preserve your edits.'); }
@@ -340,7 +339,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
               if (compact()) { setHistory(false); setPages(false); }
             }} />
         </div>
-        <FillCopy source={source} edits={active} />
+        <FillCopy base={base} source={source} edits={active} />
         <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>
         </>}
       </div>

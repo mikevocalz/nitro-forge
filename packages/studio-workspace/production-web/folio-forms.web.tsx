@@ -4,7 +4,7 @@ import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { downloadPdf, exportPdf, validatePdfCopy, type Edit, type Source } from './folio-document.web';
 
 // Form values are isolated from draft storage. Only the downloaded copy receives them.
-export function FillCopy({ source, edits }: { source: Source; edits: Edit[] }) {
+export function FillCopy({ base, source, edits }: { base: string; source: Source; edits: Edit[] }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [fields, setFields] = useState<(PDFTextField | PDFCheckBox)[]>([]);
   const [values, setValues] = useState<(string | boolean)[]>([]);
@@ -44,7 +44,7 @@ export function FillCopy({ source, edits }: { source: Source; edits: Edit[] }) {
           form.getTextField(field.getName()).setText(value);
         }
       });
-      const bytes = await validatePdfCopy(await doc.save());
+      const bytes = await validatePdfCopy(base, await doc.save());
       downloadPdf(bytes, source.name, 'filled');
       modal.current?.close();
     } catch { setMessage('Could not fill this PDF. Check the field lengths and use Western Latin text.'); }
