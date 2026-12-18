@@ -55,9 +55,22 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           assert.equal(await tempo.inputValue(), '132');
           assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'true');
         } else {
+          const { verifySpliceConflict } = await import('./verify-splice-conflict.mjs');
+          await verifySpliceConflict(browser, base, route);
           // Start from a known interior frame, independent of playback speed.
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('Home');
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('ArrowRight');
+          await page.evaluate(() => {
+            const dialog = document.createElement('dialog');
+            dialog.className = 'shortcut-test';
+            dialog.tabIndex = -1;
+            dialog.open = true;
+            document.querySelector('.sp')?.append(dialog);
+            dialog.focus();
+          });
+          await page.keyboard.press('s');
+          assert.equal(await button('Go to shot 4').count(), 0);
+          await page.locator('.shortcut-test').evaluate(element => element.remove());
           await click('Split at playhead');
           await button('Go to shot 4').waitFor();
           await click('Undo');
@@ -115,8 +128,23 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           buffer.writeUInt16LE(16, 34);
           buffer.write('data', 36);
           buffer.writeUInt32LE(16000, 40);
+          const { verifySpliceDrafts } = await import('./verify-splice-drafts.mjs');
+          await verifySpliceDrafts(browser, base, route);
           const [chooser] = await Promise.all([page.waitForEvent('filechooser'), click('Soundtrack')]);
           await chooser.setFiles({ name: 'soundtrack.wav', mimeType: 'audio/wav', buffer });
+          await click('Reel versions');
+          await click('Save version');
+          await page.getByText('Version saved in this browser.').waitFor();
+          await click('Close versions');
+          await click('Mute soundtrack');
+          await page.getByText('Saved locally', { exact: true }).waitFor();
+          await page.reload();
+          await click('Reel versions');
+          await click('Restore version 1');
+          await page.getByRole('dialog', { name: 'Reel versions' }).waitFor({ state: 'hidden' });
+          await page.reload();
+          await click('Soundtrack');
+          assert.equal(await button('Mute soundtrack').getAttribute('aria-pressed'), 'false');
           await click('Mute soundtrack');
           await click('Undo');
           assert.equal(await button('Mute soundtrack').getAttribute('aria-pressed'), 'false');
@@ -166,6 +194,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
             } finally { URL.revokeObjectURL(url); }
           });
           assert.deepEqual(size, [1920, 1080]);
+          await (await import('./verify-offline.mjs')).verifyOffline(browser, base, route);
         }
       }
       await page.setViewportSize({ width: 390, height: 844 });
