@@ -100,10 +100,14 @@ export async function verifySpliceDrafts(browser, base, route) {
     // The automatic copy taken before restore survives a reload.
     await first.reload();
     await button(first, 'Reel versions').click();
-    await dialog.getByText(/2 shots · Original/).waitFor();
+    const twoShotVersions = dialog.getByText(/2 shots · Original/);
+    await twoShotVersions.first().waitFor();
+    const beforeDelete = await twoShotVersions.count();
     first.once('dialog', d => d.accept());
     await button(first, 'Delete version 1').click();
-    await dialog.getByText(/2 shots · Original/).waitFor({ state: 'hidden' });
+    for (let attempt = 0; attempt < 50 && await twoShotVersions.count() === beforeDelete; attempt++)
+      await first.waitForTimeout(20);
+    assert.equal(await twoShotVersions.count(), beforeDelete - 1);
     await button(first, 'Close versions').click();
     assert.equal((await read()).value.shots.length, 2);
     // Shot names can repeat. Change just the second Take before a batch edit.
