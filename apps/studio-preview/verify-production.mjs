@@ -142,6 +142,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           const mono = await download('Export WAV', 'RIFF');
           assert.equal(mono.readUInt16LE(22), 1);
           assert.equal(mono.readUInt16LE(32), 2);
+          await page.getByLabel('WAV channels').selectOption('stereo');
           await (await import("./verify-stems.mjs")).verifyStems({ download, click, button });
           await page.getByText('Saved locally', { exact: true }).first().waitFor();
           await page.reload();
