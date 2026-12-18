@@ -9,7 +9,7 @@ import {
   projectBpm as defaultTempo,
   retime,
   bounce,
-  mix, MixConflict, exportStems, busNames, type Bus,
+  mix, MixConflict, exportStems, busNames, type Bus, type WavChannels,
   openSession,
   session,
   track,
@@ -71,6 +71,7 @@ export function Cadence({
   }
   const [mixer, setMixer] = useState(true);
   const [includeMaster, setIncludeMaster] = useState(false);
+  const [wavChannels, setWavChannels] = useState<WavChannels>('stereo');
   const [zoom, setZoom] = useState(1);
   const [playing, play] = useState(false);
   const [loop, setLoop] = useState(false);
@@ -394,13 +395,23 @@ export function Cadence({
           onPress={() => {
             setBusy(true);
             setError('');
-            void bounce(tracks, end)
+            void bounce(tracks, end, wavChannels)
               .catch(() => setError('Could not export this mix.'))
               .finally(() => setBusy(false));
           }}
         >
           WAV
         </Button>
+        <label className="cd-wav-channels">
+          <span>Channels</span>
+          <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
+            onChange={e => setWavChannels(e.currentTarget.value as WavChannels)}>
+            <option value="stereo">Stereo</option>
+            <option value="mono">Mono mix</option>
+            <option value="left">Left only</option>
+            <option value="right">Right only</option>
+          </select>
+        </label>
       </header>
       {conflict && (
         <div role="alert">

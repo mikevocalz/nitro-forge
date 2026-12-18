@@ -138,7 +138,10 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await click('Duplicate track');
           await click('Undo');
           await page.getByText('Saved locally', { exact: true }).first().waitFor();
-          await download('Export WAV', 'RIFF');
+          await page.getByLabel('WAV channels').selectOption('mono');
+          const mono = await download('Export WAV', 'RIFF');
+          assert.equal(mono.readUInt16LE(22), 1);
+          assert.equal(mono.readUInt16LE(32), 2);
           await (await import("./verify-stems.mjs")).verifyStems({ download, click, button });
           await page.getByText('Saved locally', { exact: true }).first().waitFor();
           await page.reload();

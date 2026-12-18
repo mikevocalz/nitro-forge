@@ -146,12 +146,16 @@ export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number, bpm 
   };
 }
 
-export async function renderWav(tracks: Track[], duration: number) {
+export type WavChannels = 'stereo' | 'mono' | 'left' | 'right';
+
+export async function renderWav(tracks: Track[], duration: number, layout: WavChannels = 'stereo') {
   const rate = 44100;
   const ctx = new OfflineAudioContext(2, Math.ceil(rate * duration), rate);
   mix(ctx, tracks, 0);
   const audio = await ctx.startRendering();
-  const bytes = new ArrayBuffer(44 + audio.length * 4),
+  const channels = layout === 'stereo' ? 2 : 1;
+  const frameBytes = channels * 2;
+  const bytes = new ArrayBuffer(44 + audio.length * frameBytes),
     data = new DataView(bytes);
   function tag(i: number, s: string) {
     for (const c of s) data.setUint8(i++, c.charCodeAt(0));
@@ -161,23 +165,28 @@ export async function renderWav(tracks: Track[], duration: number) {
   tag(8, 'WAVEfmt ');
   data.setUint32(16, 16, true);
   data.setUint16(20, 1, true);
-  data.setUint16(22, 2, true);
+  data.setUint16(22, channels, true);
   data.setUint32(24, rate, true);
-  data.setUint32(28, rate * 4, true);
-  data.setUint16(32, 4, true);
+  data.setUint32(28, rate * frameBytes, true);
+  data.setUint16(32, frameBytes, true);
   data.setUint16(34, 16, true);
   tag(36, 'data');
   data.setUint32(40, bytes.byteLength - 44, true);
-  for (let ch = 0; ch < 2; ch++) {
-    const samples = audio.getChannelData(ch);
-    for (let i = 0; i < samples.length; i++)
-      data.setInt16(44 + 4 * i + ch * 2, 32767 * Math.max(-1, Math.min(1, samples[i]!)), true);
+  const left = audio.getChannelData(0), right = audio.getChannelData(1);
+  for (let i = 0; i < audio.length; i++) {
+    if (layout === 'stereo') {
+      data.setInt16(44 + frameBytes * i, 32767 * Math.max(-1, Math.min(1, left[i]!)), true);
+      data.setInt16(46 + frameBytes * i, 32767 * Math.max(-1, Math.min(1, right[i]!)), true);
+    } else {
+      const sample = layout === 'left' ? left[i]! : layout === 'right' ? right[i]! : (left[i]! + right[i]!) / 2;
+      data.setInt16(44 + frameBytes * i, 32767 * Math.max(-1, Math.min(1, sample)), true);
+    }
   }
   return new File([bytes], 'Night transit.wav', { type: 'audio/wav' });
 }
 
-export async function bounce(tracks: Track[], duration: number) {
-  const file = await renderWav(tracks, duration);
+export async function bounce(tracks: Track[], duration: number, layout: WavChannels = 'stereo') {
+  const file = await renderWav(tracks, duration, layout);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
   a.download = 'Night transit.wav';
