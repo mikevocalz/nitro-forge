@@ -40,6 +40,16 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await page.waitForFunction(() => Number(document.querySelector('[aria-label="Playhead"]')?.value) > .2);
         await click('Pause');
         if (id === 'cadence') {
+          await click('Return to start');
+          const countIn = page.getByLabel('Count-in bars');
+          await countIn.selectOption('1');
+          await click('Play');
+          assert.equal(await button('Cancel count-in').count(), 1);
+          await page.waitForTimeout(120);
+          assert.equal(Number(await page.getByLabel('Playhead').inputValue()), 0);
+          await click('Cancel count-in');
+          assert.equal(await button('Play').count(), 1);
+          await countIn.selectOption('0');
           const tempo = page.getByLabel('Project tempo');
           await tempo.fill('132');
           await tempo.press('Enter');

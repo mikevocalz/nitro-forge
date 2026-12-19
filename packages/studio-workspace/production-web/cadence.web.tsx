@@ -75,6 +75,8 @@ export function Cadence({
   const [zoom, setZoom] = useState(1);
   const [playing, play] = useState(false);
   const [loop, setLoop] = useState(false);
+  const [countIn, setCountIn] = useState(0);
+  const [counting, setCounting] = useState(0);
   const [pos, setPos] = useState(0);
   const [status, setStatus] = useState('Opening…');
   const [conflict, setConflict] = useState(false);
@@ -84,6 +86,7 @@ export function Cadence({
   const input = useRef<HTMLInputElement>(null);
   const audio = useRef<AudioContext | null>(null);
   const run = useRef<ReturnType<typeof mix> | null>(null);
+  const countTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [roll, showRoll] = useState(false);
   const current = tracks[selected];
   const projectBpm = tracks[0]?.bpm ?? defaultTempo;
@@ -150,6 +153,8 @@ export function Cadence({
     })();
     return () => {
       dead = true;
+      countTimers.current.forEach(clearTimeout);
+      countTimers.current = [];
       storage.current?.close();
       storage.current = null;
       void audio.current?.close();
@@ -193,7 +198,13 @@ export function Cadence({
   }, [dirty]);
 
   const getAudio = () => (audio.current ??= new AudioContext());
+  function clearCountIn() {
+    countTimers.current.forEach(clearTimeout);
+    countTimers.current = [];
+    setCounting(0);
+  }
   function stop() {
+    clearCountIn();
     run.current?.stop();
     run.current = null;
     play(false);
@@ -201,7 +212,7 @@ export function Cadence({
   useEffect(() => {
     if (!active) stop();
   }, [active]);
-  function start(from: number) {
+  function begin(from: number) {
     try {
       const ctx = getAudio();
       void ctx.resume().catch(() => {
@@ -217,13 +228,53 @@ export function Cadence({
       setError('Playback unavailable');
     }
   }
+  function start(from: number, leadIn = false) {
+    clearCountIn();
+    if (!leadIn || !countIn) {
+      begin(from);
+      return;
+    }
+    try {
+      const ctx = getAudio();
+      void ctx.resume().catch(() => {
+        stop();
+        setError('Playback unavailable');
+      });
+      run.current?.stop();
+      run.current = null;
+      const clicks = countIn * 4;
+      setCounting(clicks);
+      play(true);
+      for (let i = 0; i < clicks; i++) {
+        countTimers.current.push(setTimeout(() => {
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.frequency.value = i % 4 ? 880 : 1320;
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.045);
+          oscillator.connect(gain).connect(ctx.destination);
+          oscillator.start();
+          oscillator.stop(ctx.currentTime + 0.05);
+          setCounting(clicks - i);
+        }, Math.round(i * beat * 1000)));
+      }
+      countTimers.current.push(setTimeout(() => {
+        countTimers.current = [];
+        setCounting(0);
+        begin(from);
+      }, Math.round(clicks * beat * 1000)));
+    } catch {
+      stop();
+      setError('Playback unavailable');
+    }
+  }
   function seek(to: number) {
     setPos(to);
     if (playing) start(to);
   }
   function toggle() {
     if (playing) stop();
-    else start(pos >= duration ? 0 : pos);
+    else start(pos >= duration ? 0 : pos, true);
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -433,7 +484,7 @@ export function Cadence({
                   <path d="M3 3h2v14H3zm14 0L6 10l11 7z" />
                 </svg>
               </Button>
-              <Button label={playing ? 'Pause' : 'Play'} className="cd-play" onPress={toggle}>
+              <Button label={counting ? 'Cancel count-in' : playing ? 'Pause' : 'Play'} className="cd-play" onPress={toggle}>
                 <svg viewBox="0 0 20 20">
                   <path d={playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M4 2l14 8-14 8z'} />
                 </svg>
@@ -473,8 +524,25 @@ export function Cadence({
                   />
                 </svg>
               </Button>
+              <label className="cd-count-in">
+                <span>Count-in</span>
+                <select aria-label="Count-in bars" value={countIn} disabled={playing || busy}
+                  onChange={e => setCountIn(Number(e.currentTarget.value))}>
+                  <option value="0">Off</option>
+                  <option value="1">1 bar</option>
+                  <option value="2">2 bars</option>
+                  <option value="3">3 bars</option>
+                  <option value="4">4 bars</option>
+                </select>
+              </label>
             </div>
             <div className="cd-lcd">
+              {counting > 0 && (
+                <span aria-live="polite">
+                  {Math.floor((counting - 1) / 4) + 1} · {1 + ((4 - (counting % 4 || 4)) % 4)}
+                  <small>Count in</small>
+                </span>
+              )}
               <span>
                 {String(1 + Math.floor(pos / beat / 4)).padStart(2, '0')} · {1 + (Math.floor(pos / beat) % 4)}
                 <small>Bar · Beat</small>

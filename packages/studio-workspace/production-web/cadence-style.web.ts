@@ -21,6 +21,8 @@ export const cadenceCss = `
 .cd .nf-head b{color:var(--accent);font-size:16px}
 .cd-wav-channels{display:grid;grid-template-columns:auto auto;align-items:center;gap:5px;color:var(--nf-muted);font-size:11px}
 .cd-wav-channels select{height:30px;max-width:104px;background:#15171b;color:inherit;border:1px solid var(--nf-line);border-radius:var(--radius-sm)}
+.cd-count-in{display:grid;align-items:center;gap:2px;color:var(--nf-muted);font-size:10px}
+.cd-count-in select{height:28px;max-width:80px;background:#15171b;color:inherit;border:1px solid var(--nf-line);border-radius:var(--radius-sm)}
 .cd small,.cd-title{color:var(--nf-muted)}
 .cd .qf-btn{padding-inline:8px}
 .cd .nf-group svg:not([stroke]){fill:currentColor}
@@ -61,6 +63,6 @@ export const cadenceCss = `
 .cd-mix label{display:block;font-size:11px;color:#d7d9e0;margin-top:8px}
 .cd-mix input{display:block;width:100%;margin:3px 0;height:22px}
 .cd-mix output{float:right}
-@media(max-width:700px){.cd-title,.cd-wav-channels>span{display:none}.cd-wav-channels{grid-template-columns:1fr}.cd-wav-channels select{max-width:88px}.cd .cd-lcd{padding:5px 9px;gap:10px;font-size:14px}.cd-row{flex-basis:90px}.cd-edit strong{max-width:96px}.cd-mix>div{min-width:145px}}
+@media(max-width:700px){.cd-title,.cd-wav-channels>span,.cd-count-in>span{display:none}.cd-wav-channels{grid-template-columns:1fr}.cd-wav-channels select{max-width:88px}.cd .cd-lcd{padding:5px 9px;gap:10px;font-size:14px}.cd-row{flex-basis:90px}.cd-edit strong{max-width:96px}.cd-mix>div{min-width:145px}}
 @media(max-height:500px){.cd .nf-stage{min-height:130px}.cd{overflow-y:auto}}
 `;
