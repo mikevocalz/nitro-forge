@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
-import test from 'node:test';
+const test = process.env.VITEST ? (await import('vitest')).test : (await import('node:test')).default;
 import { createCore } from '../embedding/core.web.ts';
 import { project, page, layer } from '../embedding/model.ts';
 
