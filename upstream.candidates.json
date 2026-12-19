@@ -42,7 +42,7 @@
       "name": "pdfcraft",
       "repository": "storytold/pdfcraft",
       "baseRef": "main",
-      "lastObservedSha": "640fe6651272a9624b33e842ccef125039d1862f",
+      "lastObservedSha": "062efe5250c405a5c6269da1f3fa37324c4133af",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -105,7 +105,7 @@
       "name": "lightcraft",
       "repository": "storytold/lightcraft",
       "baseRef": "main",
-      "lastObservedSha": "1e14fd7b57d8486c066fd92f70d35fbc6ead6320",
+      "lastObservedSha": "ad93b9a01ae8515287d9ddcf9f9fceb47e90fce5",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -150,7 +150,7 @@
       "name": "craft-libs",
       "repository": "storytold/craft-libs",
       "baseRef": "main",
-      "lastObservedSha": "9a3c1058c89ce865e0e55185cc0cb990620f7886",
+      "lastObservedSha": "9445575783d0144db44cc12f3ef4500e03ee5e4c",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"

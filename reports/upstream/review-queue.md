@@ -10,7 +10,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 | Prism · Vector | [vectorcraft](https://github.com/storytold/vectorcraft) | 26460 | 5739 | [401008a07b](https://github.com/storytold/vectorcraft/compare/4ee0ef231aa31f50192f0072554fa390957532bf...401008a07b2281c2b5a3ae8d1a09b1e8452be41b) |
 | Prism · Layout | [designcraft](https://github.com/storytold/designcraft) | 4066 | 918 | [58b1d397bb](https://github.com/storytold/designcraft/compare/cc3c70d4be5092262b61c43b607e26b4a0b82fc6...58b1d397bb12eb22a1366a1055531961c60d0155) |
 | Prism · Interchange / Design | [figcraft](https://github.com/storytold/figcraft) | 4503 | 1561 | [f533b99c42](https://github.com/storytold/figcraft/compare/e65ce42000ea2bd3c31d14f6c7e47d14bc6ab164...f533b99c4247a59361053dc99c989ff48f6e2281) |
-| Prism · Color / Photo | [lightcraft](https://github.com/storytold/lightcraft) | 2814 | 498 | [1e14fd7b57](https://github.com/storytold/lightcraft/compare/433c2bc38c3501c16358a931254bcd4ba8174c1d...1e14fd7b57d8486c066fd92f70d35fbc6ead6320) |
+| Prism · Color / Photo | [lightcraft](https://github.com/storytold/lightcraft) | 2871 | 503 | [ad93b9a01a](https://github.com/storytold/lightcraft/compare/433c2bc38c3501c16358a931254bcd4ba8174c1d...ad93b9a01ae8515287d9ddcf9f9fceb47e90fce5) |
 | Prism · Brushes | [procraft](https://github.com/bearcraft-studios/procraft) | 1036 | 272 | [75efef4bb0](https://github.com/bearcraft-studios/procraft/compare/c2f7518d03141c746a365f90d8df05a44ddef002...75efef4bb0ba4152d9fc2b178a44b42acd32ced0) |
 | Prism · Color / Photo | [lightcraft-android](https://github.com/bearcraft-studios/lightcraft-android) | 0 | 0 | [0378c7ee5a](https://github.com/bearcraft-studios/lightcraft-android/commit/0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf) |
 | Quill · Embedded web / document engine | [wordcraft](https://github.com/storytold/wordcraft) | 5036 | 2121 | [24735d4837](https://github.com/storytold/wordcraft/compare/242e850aaad6bf38e1cd2be4122cc7cb9e5a15a8...24735d4837dda050dfe69352d37c4ce652b5b063) |
@@ -18,10 +18,10 @@ The daily run attaches every commit as JSON per source. The examples below use t
 | Pitch · Embedded web / slide engine | [deckcraft](https://github.com/storytold/deckcraft) | 1571 | 448 | [3944129aa3](https://github.com/storytold/deckcraft/compare/0d45a64db23baa0a4c8f9f7ac14c59c91b40fec9...3944129aa32bad7a8759c9ac90933d0610f9851e) |
 | Quill · Native controls | [wordcraft-android](https://github.com/bearcraft-studios/wordcraft-android) | 0 | 0 | [b2b7cf913c](https://github.com/bearcraft-studios/wordcraft-android/commit/b2b7cf913c6f61604062e2db30962f32ec921b11) |
 | Tally · Native controls | [gridcraft-android](https://github.com/bearcraft-studios/gridcraft-android) | 0 | 0 | [72d5bfc072](https://github.com/bearcraft-studios/gridcraft-android/commit/72d5bfc0729d0966e9bd966c2eabaa0312eea3ff) |
-| Shared · Document and rendering libraries | [craft-libs](https://github.com/storytold/craft-libs) | 9354 | 1490 | [9a3c1058c8](https://github.com/storytold/craft-libs/compare/476e89cae7da3095924a405860d376087ea8b6b2...9a3c1058c89ce865e0e55185cc0cb990620f7886) |
+| Shared · Document and rendering libraries | [craft-libs](https://github.com/storytold/craft-libs) | 9359 | 1492 | [9445575783](https://github.com/storytold/craft-libs/compare/476e89cae7da3095924a405860d376087ea8b6b2...9445575783d0144db44cc12f3ef4500e03ee5e4c) |
 | Shared · Fonts / licenses | [craft-fonts](https://github.com/storytold/craft-fonts) | 42 | 16 | [0a3de2629c](https://github.com/storytold/craft-fonts/compare/b076417b5880bd4154bd22f00695b1d28c6bea83...0a3de2629c4138c3afc0edba320e4cd3748d5300) |
 | Shared · Localization | [craft-i18n](https://github.com/storytold/craft-i18n) | 347 | 74 | [f6bf38b473](https://github.com/storytold/craft-i18n/compare/217f4130d7d3dbb21a160f23f6b0021918906cc0...f6bf38b4737a2ad98b571baa2f33fa7904981c2b) |
-| Folio | [pdfcraft](https://github.com/storytold/pdfcraft) | 6033 | 1365 | [640fe66512](https://github.com/storytold/pdfcraft/compare/1303684851f45b0d798d34bfed78a90880516ef5...640fe6651272a9624b33e842ccef125039d1862f) |
+| Folio | [pdfcraft](https://github.com/storytold/pdfcraft) | 6034 | 1366 | [062efe5250](https://github.com/storytold/pdfcraft/compare/1303684851f45b0d798d34bfed78a90880516ef5...062efe5250c405a5c6269da1f3fa37324c4133af) |
 | Folio · Native controls | [pdfcraft-android](https://github.com/bearcraft-studios/pdfcraft-android) | 17 | 10 | [6873a87e0a](https://github.com/bearcraft-studios/pdfcraft-android/compare/c643244e0e00c1f0b746ceaff4661a91921e907e...6873a87e0acecae61c0ac02422deb99e890abdf7) |
 | Splice | [filmcraft](https://github.com/storytold/filmcraft) | 4824 | 843 | [202fd7dbe1](https://github.com/storytold/filmcraft/compare/68919ed87aa6a097a4d21414ec7c438883f5fe22...202fd7dbe1f40cdc6bba9f208e689f46ffd58259) |
 | Splice · Native controls | [filmcraft-android](https://github.com/bearcraft-studios/filmcraft-android) | 0 | 0 | [c41b58467e](https://github.com/bearcraft-studios/filmcraft-android/commit/c41b58467edd28d098336286528159b24c5203b5) |
@@ -63,7 +63,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 - fix [e025a35c3](https://github.com/storytold/lightcraft/commit/e025a35c38e87fa9383ffe253709180e716ca8d8) [PR 3960](https://github.com/storytold/lightcraft/pull/3960) `Restore import choices after a deferred destination error (#3960)`
 - feature [789dab790](https://github.com/storytold/lightcraft/commit/789dab790cc2022602ded34e03b61675670d32af) [PR 5060](https://github.com/storytold/lightcraft/pull/5060) `Adding a collapsed stack to an album adds all its photos (#4977)`
-- other [1e14fd7b5](https://github.com/storytold/lightcraft/commit/1e14fd7b57d8486c066fd92f70d35fbc6ead6320) [PR 5993](https://github.com/storytold/lightcraft/pull/5993) `Edit and Info panel text takes its size and weight from the framework's type roles`
+- other [ad93b9a01](https://github.com/storytold/lightcraft/commit/ad93b9a01ae8515287d9ddcf9f9fceb47e90fce5) [PR 5653](https://github.com/storytold/lightcraft/pull/5653) `With AutoCraft's conflict resolution f476c8b3.`
 
 ### Prism · Brushes (procraft)
 
@@ -93,7 +93,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 - fix [ad4262c58](https://github.com/storytold/craft-libs/commit/ad4262c58b95e5859d661611a214caf60f7e74a2) [PR 9984](https://github.com/storytold/craft-libs/pull/9984) `fix(machine): reuse initialized BLE adapters and report silent cutter queries`
 - feature [0ff9a39b9](https://github.com/storytold/craft-libs/commit/0ff9a39b9088b8d63e1d5b2af563e59d0e0072b2) [PR 9999](https://github.com/storytold/craft-libs/pull/9999) `Add bounded ambientCG material source client`
-- other [9a3c1058c](https://github.com/storytold/craft-libs/commit/9a3c1058c89ce865e0e55185cc0cb990620f7886) [PR 10033](https://github.com/storytold/craft-libs/pull/10033) `Swatches panel: a host can set the thumbnail zoom range`
+- other [944557578](https://github.com/storytold/craft-libs/commit/9445575783d0144db44cc12f3ef4500e03ee5e4c) [PR 9938](https://github.com/storytold/craft-libs/pull/9938) `ui-contract: a TopRow stands its children on a line as tall as its room (floating options bar clipped)`
 
 ### Shared · Fonts / licenses (craft-fonts)
 
@@ -111,7 +111,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 - fix [08917a6dd](https://github.com/storytold/pdfcraft/commit/08917a6dda212a9df4afeec1ed58f48a45ed33fc) [PR 7159](https://github.com/storytold/pdfcraft/pull/7159) `fix(ui): the quick bar's Fill colour reaches the selected shape (#7159)`
 - feature [6e8ff1908](https://github.com/storytold/pdfcraft/commit/6e8ff1908bf0f1951e9d37ef7fb6f8fddf0366e6) [PR 10500](https://github.com/storytold/pdfcraft/pull/10500) `comments: Colour > Other colour... sets the colour new comments get, as a swatch does (#10500)`
-- other [04ff001e7](https://github.com/storytold/pdfcraft/commit/04ff001e7fe01e62ef227a9e5e886ed1a36dfab8) [PR 10488](https://github.com/storytold/pdfcraft/pull/10488) `canvas: sign tabs carry their field's index from the one pass over the form (#10488)`
+- other [062efe525](https://github.com/storytold/pdfcraft/commit/062efe5250c405a5c6269da1f3fa37324c4133af) [PR 9840](https://github.com/storytold/pdfcraft/pull/9840) `test(ui): synchronize comparison script completion (#9840)`
 
 ### Folio · Native controls (pdfcraft-android)
 
