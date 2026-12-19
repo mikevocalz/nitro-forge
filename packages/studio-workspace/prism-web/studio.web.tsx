@@ -1,0 +1,504 @@
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createCore } from '../../prism/embedding/core.web';
+import { example } from '../../prism/embedding/sample.web';
+import { Desk, duplicate, hint, keys, report, tools, type Tool } from './desk.web';
+import { Btn, Glyph, Tabs } from './controls.web';
+import { Rail, Toolbar, align, deleteNode } from './toolbar.web';
+import { Canvas } from './canvas.web';
+import { Inspector } from './inspector.web';
+import { Dialogs, type Command } from './dialogs.web';
+import './prism.css';
+
+type Props = { base: string; onExit: () => void; exitLabel?: string };
+
+function setTool(d: Desk, t: Tool) {
+  if (!tools[d.studio].includes(t)) d.setStudio(tools.pixel.includes(t) ? 'pixel' : 'vector');
+  d.setTool(t);
+}
+function actions(d: Desk) {
+  const commands: Command[] = [];
+  function add(group: string, label: string, run: () => void, shortcut?: string, disabled?: boolean) {
+    commands.push({ group, label, run, ...(shortcut ? { shortcut } : {}), ...(disabled ? { disabled } : {}) });
+  }
+  add('File', 'New project', () => d.show('New project'), 'Mod+Shift+N');
+  add('File', 'Open file', () => d.pick(), 'Mod+O');
+  add('File', 'Place artwork', () => d.pick(true), 'Mod+Shift+P');
+  add('File', 'Save .prism copy', () => d.save(), 'Mod+S');
+  add('File', 'Export', () => d.show('Export'), 'Mod+Shift+S');
+  add('File', 'Rename project', () => d.rename('Project'));
+  add('File', 'Version history', () => d.show('Version history'));
+  add('File', d.auto ? 'Turn off AutoSave' : 'Turn on AutoSave', () => d.toggleAuto());
+  add('Edit', 'Undo ' + d.core.undoLabel, () => d.undo(), 'Mod+Z', !d.core.undoLabel);
+  add('Edit', 'Redo ' + d.core.redoLabel, () => d.undo(true), 'Mod+Shift+Z', !d.core.redoLabel);
+  add(
+    'Edit',
+    'Select all layers',
+    () => {
+      d.selection = d.layers.filter((l) => !l.locked && l.visible).map((l) => l.id);
+      d.refresh();
+    },
+    'Mod+A'
+  );
+  add('Edit', 'Duplicate layers', () => d.add(duplicate(d.chosen), 'Duplicate layers'), 'Mod+D', !d.selected);
+  add(
+    'Edit',
+    'Copy layers',
+    () => {
+      d.clipboard = d.chosen;
+      d.tell('Layers copied in Prism');
+    },
+    'Mod+C',
+    !d.selected
+  );
+  add(
+    'Edit',
+    'Cut layers',
+    () => {
+      d.clipboard = d.chosen.filter((l) => !l.locked);
+      d.remove();
+    },
+    'Mod+X',
+    !d.canEdit
+  );
+  add('Edit', 'Paste layers', () => d.add(duplicate(d.clipboard), 'Paste layers'), 'Mod+V', !d.clipboard.length);
+  add('Edit', 'Delete layers', () => d.remove(), 'Delete', !d.chosen.some((l) => !l.locked));
+  add('Edit', 'Edit text', () => d.show('Edit text'), 'Enter', !d.canEdit || d.selected?.kind !== 'text');
+  add(
+    'Layer',
+    'Convert to curves',
+    () => d.convert(),
+    undefined,
+    !d.canEdit || ['image', 'text', 'path'].includes(d.selected!.kind)
+  );
+  add(
+    'Layer',
+    'New pixel layer',
+    () => {
+      d.setStudio('pixel');
+      d.blank();
+    },
+    'Mod+Shift+L'
+  );
+  add('Layer', 'Rasterize', () => d.rasterize(), undefined, !d.canEdit);
+  add('Layer', 'Rename layer', () => d.rename('Layer'), 'F2', !d.canEdit);
+  for (const side of ['left', 'center', 'right'])
+    add('Arrange', 'Align ' + side, () => align(d, side), undefined, !d.canEdit);
+  add('Layout', 'Page setup', () => d.show('Page setup'));
+  add('Layout', 'Preflight', () => d.show('Preflight'));
+  add('Layout', 'Add page', () => d.insertPage('blank'));
+  add('Layout', 'Duplicate page', () => d.insertPage('duplicate'));
+  add('View', 'Fit to window', () => d.fitView(), 'Mod+0');
+  add('View', 'Actual size', () => d.zoomBy(1 / d.scale), 'Mod+1');
+  add(
+    'View',
+    'Focus mode',
+    () => {
+      d.focus = !d.focus;
+      d.refresh();
+    },
+    'F'
+  );
+  add(
+    'View',
+    'Toggle inspector',
+    () => {
+      d.dock = !d.dock;
+      d.refresh();
+    },
+    'Mod+I'
+  );
+  add(
+    'View',
+    'Toggle grid',
+    () => {
+      d.grid = !d.grid;
+      d.refresh();
+    },
+    "Mod+'"
+  );
+  add(
+    'View',
+    'Toggle rulers',
+    () => {
+      d.rulers = !d.rulers;
+      d.refresh();
+    },
+    'Shift+R'
+  );
+  for (const v of ['vector', 'pixel', 'layout'] as const)
+    add('Studio', v[0]!.toUpperCase() + v.slice(1) + ' studio', () => d.setStudio(v));
+  for (const t of Object.keys(hint) as Tool[]) add('Tools', hint[t], () => setTool(d, t), keys[t]);
+  return commands;
+}
+
+function keyboard(d: Desk, e: KeyboardEvent) {
+  if (
+    d.panel ||
+    d.busy ||
+    e.defaultPrevented ||
+    (e.target as HTMLElement)?.closest?.(
+      'input,select,textarea,[contenteditable=true],dialog,[role=slider],[role=radio],.ps-wheel'
+    )
+  )
+    return;
+  const k = e.key.toUpperCase(),
+    mod = e.metaKey || e.ctrlKey;
+  const shortcut = (mod ? 'Mod+' : '') + (e.shiftKey ? 'Shift+' : '') + (k === 'BACKSPACE' ? 'DELETE' : k);
+  const code = shortcut === 'Mod+Y' ? 'Mod+Shift+Z' : shortcut;
+  const step = e.shiftKey ? 10 : 1;
+  const execute = () => {
+    if ((e.altKey && k === 'Q') || (mod && k === 'K')) return d.show('Commands');
+    if (e.altKey) return false;
+    if (k === 'ESCAPE') {
+      if (d.focus) d.focus = false;
+      else if (d.dock && d.compact) d.dock = false;
+      else if (d.points.length || d.tool !== 'move') d.setTool('move');
+      else {
+        d.area = undefined;
+        d.select();
+      }
+      return d.refresh();
+    }
+    if (k === 'ENTER' && d.tool === 'pen') return d.finishPath(false);
+    if ((k === 'ENTER' || k.startsWith('ARROW')) && (e.target as HTMLElement)?.closest?.('button,[role=tab]'))
+      return false;
+    if ((k === 'BACKSPACE' || k === 'DELETE') && d.tool === 'node' && d.node >= 0) return deleteNode(d);
+    if (k === '+' || k === '=') return d.zoomBy(1.25);
+    if (k === '-') return d.zoomBy(0.8);
+    if (k === 'ARROWLEFT') return d.nudge(-step, 0);
+    if (k === 'ARROWRIGHT') return d.nudge(step, 0);
+    if (k === 'ARROWUP') return d.nudge(0, -step);
+    if (k === 'ARROWDOWN') return d.nudge(0, step);
+    const hit = actions(d).find((c) => c.shortcut?.toUpperCase() === code.toUpperCase());
+    if (!hit) return false;
+    if (hit.disabled && k === 'V' && mod) return false;
+    if (!hit.disabled) hit.run();
+  };
+  if (execute() !== false) e.preventDefault();
+}
+
+function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props, 'base'>) {
+  return (
+    <header className="ps-studio-bar">
+      <Btn
+        label={exitLabel}
+        className="ps-brand"
+        disabled={!!d.busy}
+        onClick={async () => {
+          await d.flush();
+          if (d.pending && !confirm('Leave Prism with unsaved edits? Cancel to stay and download a .prism copy.'))
+            return;
+          // A full-page Expo navigation would otherwise prompt a second time.
+          d.exiting = true;
+          window.setTimeout(() => {
+            d.exiting = false;
+          }, 0);
+          onExit();
+        }}
+      >
+        <svg aria-hidden viewBox="0 0 32 32">
+          <path fill="#47f3da" d="M1 27 16 2l7 12-7-3-9 16z" />
+          <path fill="#479aff" d="M16 2 31 27H18l5-6z" />
+          <path fill="#c18cff" d="M7 27 16 11l4 7-2 3h9l4 6z" />
+          <path fill="#f0edff" d="m7 27 11-6 9 0 4 6z" />
+        </svg>
+        <b>Prism</b>
+      </Btn>
+      <Btn label="File" className="ps-file" onClick={() => d.show('File')}>
+        File
+        <Glyph name="chevron" />
+      </Btn>
+      <Tabs
+        label="Studio"
+        current={d.studio}
+        items={['vector', 'pixel', 'layout'] as const}
+        icons
+        change={(v) => d.setStudio(v)}
+      />
+      <div className="ps-title">
+        <Btn label="Rename project" onClick={() => d.rename('Project')}>
+          <span>{d.doc.title}</span>
+          <Glyph name="chevron" />
+        </Btn>
+        <button title="Version history" aria-label="Version history" onClick={() => d.show('Version history')}>
+          {d.status}
+        </button>
+      </div>
+      <Btn
+        label="AutoSave"
+        className="ps-auto"
+        active={d.auto}
+        title={d.auto ? 'AutoSave in this browser is on' : 'AutoSave is off'}
+        onClick={() => d.toggleAuto()}
+      >
+        AutoSave
+        <i className="rounded-md" />
+      </Btn>
+      <Btn
+        label="Search commands"
+        title="Search commands (Alt+Q)"
+        icon="find"
+        onClick={() => d.show('Commands')}
+      />
+      <div className="ps-quick">
+        <Btn
+          label="Undo"
+          title={'Undo ' + d.core.undoLabel}
+          icon="undo"
+          disabled={!d.core.undoLabel}
+          onClick={() => d.undo()}
+        />
+        <Btn
+          label="Redo"
+          title={'Redo ' + d.core.redoLabel}
+          icon="redo"
+          disabled={!d.core.redoLabel}
+          onClick={() => d.undo(true)}
+        />
+        <Btn label="Save a copy" icon="save" onClick={() => d.save()} />
+      </div>
+      <Btn label="Export" icon="export" className="ps-export" onClick={() => d.show('Export')}>
+        <span>Export</span>
+      </Btn>
+      <Btn
+        label="Toggle inspector"
+        icon="inspector"
+        active={d.dock}
+        onClick={() => {
+          d.dock = !d.dock;
+          d.refresh();
+        }}
+      />
+    </header>
+  );
+}
+const tips: Partial<Record<Tool, string>> = {
+  move: 'Drag to move   ·   Shift to select multiple   ·   Space to pan',
+  node: 'Select a shape to edit its nodes',
+  pen: 'Click for a corner   ·   Drag for a curve   ·   Enter to finish',
+  brush: 'Paint on a pixel layer   ·   Pen pressure supported',
+  clone: 'Tap a source, then paint   ·   Alt-click to change source',
+  selection: 'Drag to limit painting to a region',
+  crop: 'Drag to crop the page',
+  gradient: 'Select a shape and drag to set the angle',
+  dropper: 'Click to sample a color',
+  zoom: 'Click to zoom in   ·   Alt-click to zoom out',
+  text: 'Drag to create a text frame',
+  hand: 'Drag to pan',
+};
+function Footer({ d }: { d: Desk }) {
+  const i = d.doc.pages.indexOf(d.page),
+    pages = d.doc.pages;
+  return (
+    <footer className="ps-footer">
+      <Btn label="Previous page" icon="chevronLeft" disabled={i <= 0} onClick={() => d.go(pages[i - 1]!.id)} />
+      <Btn
+        label="Page navigator"
+        onClick={() => {
+          d.dock = true;
+          d.inspector = 'Pages';
+          d.refresh();
+        }}
+      >
+        {d.master ? 'Master' : i + 1 + ' / ' + pages.length}
+        <span>{d.page.name}</span>
+      </Btn>
+      <Btn
+        label="Next page"
+        icon="chevronRight"
+        disabled={i === pages.length - 1}
+        onClick={() => d.go(pages[i + 1]!.id)}
+      />
+      <span className="ps-dim">
+        {d.page.width} × {d.page.height} px
+      </span>
+      <span className="ps-tip">{tips[d.tool] ?? 'Drag to draw   ·   Hold Shift for equal sides'}</span>
+      <div className="ps-mobile-actions">
+        <Btn label="Undo" icon="undo" disabled={!d.core.undoLabel} onClick={() => d.undo()} />
+        <Btn label="Redo" icon="redo" disabled={!d.core.redoLabel} onClick={() => d.undo(true)} />
+      </div>
+      <Btn label="Zoom out" icon="minus" onClick={() => d.zoomBy(0.8)} />
+      <Btn label="Actual size" onClick={() => d.zoomBy(1 / d.scale)}>
+        {Math.round(d.scale * 100)}%
+      </Btn>
+      <Btn label="Zoom in" icon="plus" onClick={() => d.zoomBy(1.25)} />
+      <Btn label="Fit to window" onClick={() => d.fitView()}>
+        Fit
+      </Btn>
+    </footer>
+  );
+}
+
+function Workspace({ d, ...props }: { d: Desk } & Props) {
+  const root = useRef<HTMLDivElement>(null);
+  useSyncExternalStore(d.subscribe, d.snapshot, d.snapshot);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const w = entry?.contentRect.width;
+      if (!w || d.compact === w < 880) return;
+      d.compact = w < 880;
+      d.dock = !d.compact;
+      d.refresh();
+    });
+    observer.observe(root.current!);
+    return () => observer.disconnect();
+  }, [d]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (root.current?.getClientRects().length) keyboard(d, e);
+    };
+    const flush = () => {
+      void d.flush();
+    };
+    const unload = (e: BeforeUnloadEvent) => {
+      if (d.pending && !d.exiting) {
+        flush();
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    const paste = (e: ClipboardEvent) => {
+      if (!root.current?.getClientRects().length || d.panel || d.busy) return;
+      const file = e.clipboardData?.files[0];
+      if (file?.type.startsWith('image/')) {
+        e.preventDefault();
+        d.open(file, true);
+      }
+    };
+    window.addEventListener('keydown', key);
+    window.addEventListener('beforeunload', unload);
+    window.addEventListener('paste', paste);
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('hashchange', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('beforeunload', unload);
+      window.removeEventListener('paste', paste);
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('hashchange', flush);
+      document.removeEventListener('visibilitychange', flush);
+      flush();
+    };
+  }, [d]);
+  return (
+    <div
+      ref={root}
+      className="ps-app prism-app"
+      data-studio={d.studio}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const file = e.dataTransfer.files[0];
+        if (file && !d.panel) d.open(file, !/\.(prism|psd)$/i.test(file.name));
+      }}
+    >
+      <input
+        hidden
+        type="file"
+        ref={(el) => {
+          d.fileInput = el;
+        }}
+        onChange={(e) => {
+          const f = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (f) d.open(f, d.place);
+        }}
+      />
+      {!d.focus && (
+        <>
+          <Header d={d} {...props} />
+          <Toolbar d={d} />
+        </>
+      )}
+      <div className="ps-body">
+        {!d.focus && <Rail d={d} />}
+        <Canvas d={d} />
+        {!d.focus && d.dock && (
+          <>
+            {d.compact && (
+              <button
+                className="ps-cover"
+                aria-label="Dismiss inspector"
+                onClick={() => {
+                  d.dock = false;
+                  d.refresh();
+                }}
+              />
+            )}
+            <Inspector d={d} />
+          </>
+        )}
+      </div>
+      {d.focus ? (
+        <Btn
+          label="Exit focus"
+          className="ps-exit"
+          icon="focus"
+          onClick={() => {
+            d.focus = false;
+            d.refresh();
+          }}
+        >
+          Exit focus
+        </Btn>
+      ) : (
+        <Footer d={d} />
+      )}
+      {!d.panel && (d.busy || d.error || d.notice) && (
+        <div className="ps-toast rounded-md" role={d.error ? 'alert' : 'status'}>
+          {d.error || d.busy || d.notice}
+          {!d.busy && (
+            <Btn
+              label="Dismiss"
+              icon="close"
+              onClick={() => {
+                d.notice = d.error = '';
+                d.refresh();
+              }}
+            />
+          )}
+        </div>
+      )}
+      {d.panel && <Dialogs d={d} commands={actions(d)} />}
+    </div>
+  );
+}
+export function PrismStudio(props: Props) {
+  const [desk, setDesk] = useState<Desk>();
+  const [failure, setFailure] = useState('');
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setFailure('');
+    void createCore(props.base.replace(/\/$/, '') + '/engines/prism/core.wasm', example())
+      .then((core) => {
+        if (active) setDesk(new Desk(core));
+      })
+      .catch((e) => {
+        if (active) setFailure(report(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [props.base, attempt]);
+  return desk ? (
+    <Workspace d={desk} {...props} />
+  ) : (
+    <div className="ps-app" role="status">
+      <div style={{ margin: 'auto' }}>
+        {failure || 'Opening Prism…'}
+        {failure && (
+          <>
+            <Btn label="Retry" onClick={() => retry(attempt + 1)}>
+              Retry
+            </Btn>
+            <Btn label="Back" onClick={props.onExit}>
+              Back
+            </Btn>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -67,14 +67,14 @@
       ]
     }
   ],
-  "reachableFiles": 269,
+  "reachableFiles": 287,
   "v1": {
     "platforms": [
       "ios",
       "android",
       "web"
     ],
-    "rowCount": 60,
+    "rowCount": 62,
     "rows": [
       {
         "id": "A-12",
@@ -323,6 +323,34 @@
             "kind": "render",
             "binding": "ColorPickerDialog",
             "module": "@nitro-forge/editor-controls/color/ColorPickerDialog",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "C-02",
+        "name": "SVColorField",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:85",
+            "kind": "render",
+            "binding": "SVColorField",
+            "module": "@nitro-forge/editor-controls/color/SVColorField",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "C-03",
+        "name": "ColorWheel",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:82",
+            "kind": "render",
+            "binding": "ColorWheel",
+            "module": "@nitro-forge/editor-controls/color/ColorWheel",
             "mappedBy": "name"
           }
         ]
@@ -1164,11 +1192,28 @@
       "module": "@nitro-forge/editor-controls/color",
       "names": [
         "hsvToRgb",
-        "rgbToHsv"
+        "parseHexColor",
+        "rgbToHsv",
+        "rgbaToHex"
       ],
       "uses": [
         "apps/studio-preview/src/prism-detail-controls.tsx:90",
-        "apps/studio-preview/src/prism-detail-controls.tsx:160"
+        "apps/studio-preview/src/prism-detail-controls.tsx:160",
+        "packages/studio-workspace/prism-web/palette.web.tsx:11",
+        "packages/studio-workspace/prism-web/palette.web.tsx:48",
+        "packages/studio-workspace/prism-web/palette.web.tsx:58",
+        "packages/studio-workspace/prism-web/palette.web.tsx:61"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/color/channel-fields",
+      "names": [
+        "readChannels",
+        "writeChannel"
+      ],
+      "uses": [
+        "packages/studio-workspace/prism-web/palette.web.tsx:64",
+        "packages/studio-workspace/prism-web/palette.web.tsx:112"
       ]
     },
     {
@@ -1443,7 +1488,7 @@
         "FilePicker"
       ],
       "uses": [
-        "apps/studio-preview/src/main.tsx:95"
+        "apps/studio-preview/src/main.tsx:96"
       ]
     },
     {
@@ -1486,17 +1531,17 @@
         "apps/studio-preview/src/app-launcher.tsx:28",
         "apps/studio-preview/src/app-launcher.tsx:29",
         "apps/studio-preview/src/app-launcher.tsx:33",
-        "apps/studio-preview/src/main.tsx:89",
-        "apps/studio-preview/src/main.tsx:144",
-        "apps/studio-preview/src/main.tsx:200",
-        "apps/studio-preview/src/main.tsx:242",
-        "apps/studio-preview/src/main.tsx:251",
+        "apps/studio-preview/src/main.tsx:90",
+        "apps/studio-preview/src/main.tsx:145",
+        "apps/studio-preview/src/main.tsx:201",
+        "apps/studio-preview/src/main.tsx:244",
         "apps/studio-preview/src/main.tsx:253",
-        "apps/studio-preview/src/main.tsx:254",
-        "apps/studio-preview/src/main.tsx:257",
-        "apps/studio-preview/src/main.tsx:260",
-        "apps/studio-preview/src/main.tsx:261",
-        "apps/studio-preview/src/main.tsx:266"
+        "apps/studio-preview/src/main.tsx:255",
+        "apps/studio-preview/src/main.tsx:256",
+        "apps/studio-preview/src/main.tsx:259",
+        "apps/studio-preview/src/main.tsx:262",
+        "apps/studio-preview/src/main.tsx:263",
+        "apps/studio-preview/src/main.tsx:269"
       ]
     },
     {
@@ -1604,7 +1649,7 @@
       "pico"
     ],
     "platformsApplyTo": "every ledger row, including the v1 rows above",
-    "rowCount": 286,
+    "rowCount": 284,
     "rows": [
       "A-01",
       "A-02",
@@ -1657,8 +1702,6 @@
       "B-32",
       "B-33",
       "B-34",
-      "C-02",
-      "C-03",
       "C-04",
       "C-05",
       "C-06",

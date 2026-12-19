@@ -73,6 +73,7 @@ function withForgeBrand(config, props = {}) {
     const { expoServesWeb } = require('../upstream/wordcraft-web.cjs');
     if (expoServesWeb(process.argv.slice(2))) {
       const { prepareOfficeWeb } = require('../upstream/office-web.cjs');
+      if (!brand.engine || brand.engine === 'prism') require('../upstream/prism-web.cjs').preparePrism(path.join(projectRoot, 'public/engines/prism'));
       prepareOfficeWeb(path.join(projectRoot, 'public/engines'), brand.engine);
     }
   }

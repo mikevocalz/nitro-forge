@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
 import { verifyOffice } from './verify-office.mjs';
+import { verifyPrismStudio } from './verify-prism-studio.mjs';
 import { verifyFullQuill } from './verify-quill-writing.mjs';
 
 // Loads the Studio in Chromium and fails when the shell does not render.
@@ -63,6 +64,10 @@ try {
     try { await verifyQuillRecovery(recovery, base); } finally { await recovery.close(); }
     assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
     await page.close();
+    const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+    prism.on('pageerror', error => pageErrors.push(error.message));
+    try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
+    assert.deepEqual(pageErrors, [], 'no uncaught errors in Prism');
     for (const id of ['tally', 'pitch']) {
       const sheet = await browser.newPage({ viewport: { width: 850, height: 600 }, acceptDownloads: true });
       sheet.setDefaultTimeout(60000);

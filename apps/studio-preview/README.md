@@ -42,6 +42,52 @@ snapshots and its supported DOCX subset. That surface uses the loopback Vite bri
 The corresponding development routes for the Rust spreadsheet and slide editors are
 `#/apps/tally/nfd` and `#/apps/pitch/nfd`.
 
+### Prism in the browser
+
+Open `#/apps/prism` in Studio Preview or `/editor/prism` in the Expo web suite.
+The editable Chroma sample opens on first use. Choose **File → New project** for
+a blank page or **File → Open file** for artwork. Switch between **Vector**,
+**Pixel** and **Layout** without converting the document. **Alt+Q** opens
+command search. Press **F** to focus on the canvas and **Esc** to return.
+Pinch to zoom or pan with two fingers. On narrow screens, swipe the bottom
+tool strip and open the inspector with the top-right button.
+
+- Vector supports shape tools, gradients, freehand paths and Bézier handles.
+  Select an object with Move, choose Node and convert a shape to edit points.
+  Hold Shift to select multiple layers. Hold Alt while dragging to bypass snapping.
+- In Pixel, use a new pixel layer to paint over existing artwork. Paint, erase,
+  fill and clone change pixels. The Adjust controls remain editable. Choose
+  a clone source with a tap and paint at the destination. Use a marquee to
+  limit a stroke. Crop changes the page bounds and keeps off-page content.
+- In Layout, edit master pages and counters, reorder pages, thread text
+  frames and run preflight for overset type, links, images and geometry.
+  Double-click a text frame to edit it, or use the typography panel.
+
+AutoSave keeps five versions per edited project in this browser and origin.
+**File → Version history** opens a saved version as an independent copy.
+Clearing site data removes these versions. **Ctrl+S** or **Cmd+S** downloads
+a self-contained `.prism` file with the artwork, pages and editable layers.
+Undo and redo history are session-only. Local recovery does not sync devices.
+
+Export the current page to PNG, JPEG, WebP, SVG or layered PSD. PSD stores
+rasterized layers. Unsupported Photoshop groups, masks and effects can open as
+a merged composite. See [image interchange](../../packages/prism/embedding/PSD.md).
+SVG supports common shapes, paths, text, linear gradients and embedded images.
+Complex paint, CSS, masks, symbols and external links can be omitted or differ.
+The PDF path exports all pages in RGB with optional bleed and trim marks.
+It substitutes standard PDF fonts and can rasterize complex text or effects.
+Inspect final type and artwork before sending a file to print.
+
+The browser host stages [the WebAssembly core](../../packages/prism/web-core/README.md)
+and notices from `tooling/vendor/prism`. Serve `engines/prism/` under the
+application base URL. The web project schema is separate from native NFD1.
+The existing CLI-backed developer surface remains at `#/apps/prism/nfd`
+in the dev server for native engine checks. The static build needs no CLI.
+
+The production browser check includes `verify-prism-studio.mjs`. It exercises
+the actual editor, version recovery, file rejection, all six exports and the
+responsive header. Rebuild the preview before running `test:render:build`.
+
 ### Tally and Pitch in the browser
 
 Open `#/apps/tally` or `#/apps/pitch` in the static build. The Expo suite uses
