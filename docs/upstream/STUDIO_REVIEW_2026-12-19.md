@@ -11,7 +11,7 @@ releases, shared dependencies and general/unclassified work.
 
 | Route | Examined head | New records | Outcome |
 | --- | --- | ---: | --- |
-| PDFCraft | `640fe6651272a9624b33e842ccef125039d1862f` | 79 | Quick-bar fill and page-scaling fixes remain queued; page scaling is not exposed by Folio's current browser contract. |
+| PDFCraft | `062efe5250c405a5c6269da1f3fa37324c4133af` | 80 | Quick-bar fill and page-scaling fixes remain queued; the late comparison-script test adds no Folio behavior. Page scaling is not exposed by Folio's current browser contract. |
 | PDFCraft Android | `6873a87e0acecae61c0ac02422deb99e890abdf7` | 0 | No new native-control work. |
 | SoundCraft | `66c48a5a9a1b9cde76df40a9943ab4ef10e64085` | 168 | Plug-in browser and preset recovery work is outside the current browser surface. |
 | LoopCraft | `05aad58a8444c2ebab34040d3ba48c9249339bc3` | 65 | The released one-to-four-bar count-in applies to Cadence and is implemented in PR #156. Piano-roll edge, MIDI-import and armed-track fixes remain queued for their matching surfaces. |
@@ -20,15 +20,15 @@ releases, shared dependencies and general/unclassified work.
 | EffectCraft | `ff8ec84680155b190bcb91974c21e422a0df00d8` | 501 | Cache-purge recovery, render arithmetic and text-path editing remain open for individual review. Browser downloads already preserve existing files on cancellation. |
 | AniCraft | `08ab8e5a1a36079f50d9495d9c62e12885091be3` | 14 | Motion remains routed through Splice. Native file replacement is outside the browser download contract; toolbar flyouts and legacy FLA scanning remain queued. |
 | CapCraft Android | `31b4109dbee216612c5416eb400532e4d01a8a16` | 0 | The opt-in AGPL boundary is unchanged. |
-| CraftLibs | `9a3c1058c89ce865e0e55185cc0cb990620f7886` | 367 | Shared media, text and UI work remains isolated pending individual review. |
+| CraftLibs | `9445575783d0144db44cc12f3ef4500e03ee5e4c` | 372 | Shared media, text and UI work remains isolated pending individual review. The late TopRow/window-title UI contracts are not imported by Forge. |
 | CraftFonts | `0a3de2629c4138c3afc0edba320e4cd3748d5300` | 2 | New font assets remain isolated pending licence review. |
 | CraftI18n | `f6bf38b4737a2ad98b571baa2f33fa7904981c2b` | 2 | Localization changes remain isolated pending review. |
 
-The incremental route review retained 832 studio records: 79 for Folio, 233
+The incremental route review retained 833 studio records: 80 for Folio, 233
 for Cadence and 520 for Splice including AniCraft Motion. Areas were 48 recovery
 and file-integrity, 111 import/export, 60 playback/timing, 94 editing, 19
-interaction/accessibility and 500 general/unclassified records. The broader
-required-source delta contained 1,203 records after shared sources were added.
+interaction/accessibility and 501 general/unclassified records. The broader
+required-source delta contained 1,209 records after shared sources were added.
 No category was discarded as irrelevant.
 
 ## Releases and verified Forge work
