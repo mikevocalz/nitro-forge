@@ -40,7 +40,7 @@ Start here: the provider prerequisite. Every studio component throws without Stu
 
 ## Engines and foundations (docs only, no registry item)
 
-- [@nitro-forge/prism](docs/engines/prism.md): Create an image Tested example (ops new, addRasterLayer, fillLayer, flatten).
+- [@nitro-forge/prism](docs/engines/prism.md): Design an artwork Tested example (ops new, addRasterLayer, fillLayer, flatten).
 - [@nitro-forge/cadence](docs/engines/cadence.md): Make an audio project Tested example (ops new, addTrack, addClip, addNote, project).
 - [@nitro-forge/splice](docs/engines/splice.md): Edit a video timeline Tested example (ops new, addSource, addTrack, addClip, duration).
 - [@nitro-forge/folio](docs/engines/folio.md): Work with a PDF Tested example (ops new, pageCount, addAnnotation, listAnnotations).
@@ -1964,7 +1964,7 @@ a11yStatus: "unverified"
 ## Purpose
 
 <!-- generated:begin purpose source=packages/prism/package.json,packages/studio-workspace/src/app-manifest.ts -->
-Nitro-Forge prism document API. Studio task line (APP_MANIFESTS): "Create an image". Not a registry item. Decision 3. The engine needs the Rust binary through @nitro-forge/ignition. The package is 0.1.0 in the monorepo and no tag, release or tarball has been cut for it. A source copy cannot carry the binary.
+Nitro-Forge prism document API. Studio task line (APP_MANIFESTS): "Design an artwork". Not a registry item. Decision 3. The engine needs the Rust binary through @nitro-forge/ignition. The package is 0.1.0 in the monorepo and no tag, release or tarball has been cut for it. A source copy cannot carry the binary.
 <!-- generated:end purpose -->
 
 ## Install
