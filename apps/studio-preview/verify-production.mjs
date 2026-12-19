@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 export async function verifyProduction(browser, base, route = '#/apps/') {
   for (const id of ['folio', 'cadence', 'splice']) {
-    const page = await browser.newPage({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
+    const context = await browser.newContext({ viewport: { width: 1366, height: 820 }, acceptDownloads: true });
+    const page = await context.newPage();
     const errors = [];
     page.setDefaultTimeout(60000);
     page.on('pageerror', e => errors.push(e.message));
@@ -39,21 +40,176 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await page.waitForFunction(() => Number(document.querySelector('[aria-label="Playhead"]')?.value) > .2);
         await click('Pause');
         if (id === 'cadence') {
+          await click('Return to start');
+          const countIn = page.getByLabel('Count-in bars');
+          await countIn.selectOption('1');
+          await click('Play');
+          assert.equal(await button('Cancel count-in').count(), 1);
+          await page.waitForTimeout(120);
+          assert.equal(Number(await page.getByLabel('Playhead').inputValue()), 0);
+          await click('Cancel count-in');
+          assert.equal(await button('Play').count(), 1);
+          await countIn.selectOption('0');
           const tempo = page.getByLabel('Project tempo');
           await tempo.fill('132');
           await tempo.press('Enter');
           await click('New MIDI track');
           await page.locator('.cd-roll').waitFor();
+          // Undoing insertion must not leave a dangling index. Undoing deletion
+          // must restore the previous note, even after changing tracks.
+          const selectedNote = async name => {
+            assert.equal(await button(name).getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.locator('.cd-note[aria-pressed=true]').count(), 1);
+          };
+          await click('Next bar');
+          await click('Higher octave');
+          assert.equal(await button('Delete note').count(), 0);
+          await click('Add D5 step 5');
+          await selectedNote('Select D5 beat 6');
+          await click('Undo');
+          await selectedNote('Select C4 beat 1');
+          assert.equal(await page.getByLabel('Note length in beats').inputValue(), '1');
+          await click('Redo');
+          await selectedNote('Select D5 beat 6');
+          await page.keyboard.press('Control+z');
+          await selectedNote('Select C4 beat 1');
+          await page.keyboard.press('Control+Shift+z');
+          await selectedNote('Select D5 beat 6');
+          await click('Undo');
+          await click('Add D4 step 5');
+          assert.equal(await button('Redo').isDisabled(), true);
+          await click('Delete note');
+          await selectedNote('Select C4 beat 1');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
+          await click('Duplicate track');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
+          await click('Redo');
+          await selectedNote('Select C4 beat 1');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
+          // Exercise the actual key + native clipboard event pair. Pasting
+          // in an inspector field must not create notes or consume Undo.
+          await click('Select D4 beat 2');
+          await page.keyboard.press('Control+c');
+          const length = page.getByLabel('Note length in beats');
+          await length.press('Control+v');
+          assert.equal(await page.locator('.cd-note').count(), 2);
+          await button('Select D4 beat 2').evaluate(el => {
+            const data = new DataTransfer();
+            data.setData('text/plain', 'Cadence note v1 {"pitch":67,"velocity":90,"length":1e-30}');
+            el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
+          });
+          assert.equal(await page.locator('.cd-note').count(), 2);
+          await button('Select D4 beat 2').focus();
+          await page.keyboard.press('Control+v');
+          await selectedNote('Select D4 beat 2.25');
+          assert.equal(await page.locator('.cd-note').count(), 3);
+          assert.equal(await length.inputValue(), '0.25');
+          await page.keyboard.press('Control+x');
+          assert.equal(await page.locator('.cd-note').count(), 2);
+          await button('Add D4 step 9').focus();
+          await page.keyboard.press('Control+Shift+v');
+          await selectedNote('Select D4 beat 3');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2.25');
+          await click('Undo');
+          await selectedNote('Select D4 beat 2');
+          const beforeAdd = await page.locator('.cd-note').count();
+          const addStep = button('Add D4 step 9');
+          await addStep.click();
+          const afterAdd = await page.locator('.cd-note').count();
+          assert.equal(afterAdd, beforeAdd + 1);
+          await addStep.press('Enter');
+          assert.equal(await page.locator('.cd-note').count(), afterAdd);
+          await click('Undo');
           await click('Piano roll');
+          const level = page.getByRole('slider', { name: 'Low kick level' });
+          await level.press('ArrowRight');
+          assert.equal(await level.inputValue(), '76');
+          assert.equal(await button('Redo').isDisabled(), true);
+          await page.keyboard.press('Control+z');
+          assert.equal(await level.inputValue(), '75');
+          await page.keyboard.press('Control+y');
+          assert.equal(await level.inputValue(), '76');
+          const rect = await level.boundingBox();
+          const y = rect.y + rect.height / 2;
+          await page.mouse.move(rect.x + 10, y);
+          await page.mouse.down();
+          await page.mouse.move(rect.x + rect.width / 2, y, { steps: 10 });
+          await page.mouse.up();
+          assert.notEqual(await level.inputValue(), '76');
+          await click('Undo');
+          assert.equal(await level.inputValue(), '76');
           await click('Mute Low kick');
           await click('Duplicate track');
           await click('Undo');
           await page.getByText('Saved locally', { exact: true }).first().waitFor();
-          await download('Export WAV', 'RIFF');
+          await page.getByLabel('WAV channels').selectOption('mono');
+          const mono = await download('Export WAV', 'RIFF');
+          assert.equal(mono.readUInt16LE(22), 1);
+          assert.equal(mono.readUInt16LE(32), 2);
+          await page.getByLabel('WAV channels').selectOption('stereo');
+          await (await import("./verify-stems.mjs")).verifyStems({ download, click, button });
+          await page.getByText('Saved locally', { exact: true }).first().waitFor();
           await page.reload();
           await button('Mute Low kick').waitFor();
           assert.equal(await tempo.inputValue(), '132');
           assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'true');
+          assert.equal(await level.inputValue(), '76');
+          // A second window may export its unsaved mix, never replace the newer edit.
+          const stale = await page.context().newPage();
+          try {
+            await stale.goto(base + route + id);
+            await stale.getByText('Saved locally', { exact: true }).first().waitFor();
+            await page.bringToFront();
+            await click('Mute Low kick');
+            await page.getByText('Saved locally', { exact: true }).first().waitFor();
+            await stale.bringToFront();
+            await stale.getByRole('button', { name: 'Solo Low kick', exact: true }).click();
+            await stale.getByRole('alert').filter({ hasText: 'Another tab saved this mix' }).waitFor();
+            assert.equal(await stale.getByRole('button', { name: 'Export WAV', exact: true }).isEnabled(), true);
+          } finally {
+            await stale.close();
+          }
+          await page.reload();
+          assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'false');
+          assert.equal(await button('Solo Low kick').getAttribute('aria-pressed'), 'false');
+          if (route === '#/apps/') {
+            // The preview keeps hidden editors mounted. Use generated audio
+            // through the real recorder and decoder without microphone access.
+            await page.evaluate(() => {
+              navigator.mediaDevices.getUserMedia = async () => {
+                const ctx = new AudioContext();
+                const tone = ctx.createOscillator();
+                const output = ctx.createMediaStreamDestination();
+                tone.connect(output);
+                tone.start();
+                await ctx.resume();
+                window.testMic = { ctx, stream: output.stream };
+                return output.stream;
+              };
+            });
+            await click('Select Paper hats');
+            assert.equal(await button('Select Paper hats').getAttribute('aria-pressed'), 'true');
+            await click('Record microphone');
+            await button('Stop recording').filter({ hasText: /[1-9]\d*s/ }).waitFor();
+            await page.evaluate(() => { location.hash = '#/'; });
+            await page.waitForFunction(() => window.testMic.stream.getTracks().every(t => t.readyState === 'ended'));
+            await page.evaluate(async () => {
+              await window.testMic.ctx.close();
+              location.hash = '#/apps/cadence';
+            });
+            await button('Select Take 8').waitFor();
+            assert.equal(await button('Select Take 8').getAttribute('aria-pressed'), 'true');
+            await page.getByText('Saved locally', { exact: true }).first().waitFor();
+            await page.reload();
+            await button('Select Take 8').waitFor();
+            assert.equal(await page.getByLabel('Take 8 output').inputValue(), 'Bus A');
+          }
         } else {
           // Start from a known interior frame, independent of playback speed.
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('Home');
@@ -90,7 +246,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
       assert.deepEqual(errors, [], id);
       console.log(id + ' playback or navigation, edits, export and mobile width passed');
     } finally {
-      await page.close();
+      await context.close();
     }
   }
 }
