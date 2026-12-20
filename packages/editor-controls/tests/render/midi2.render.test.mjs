@@ -275,6 +275,7 @@ test("channel picker: slider reads 1-16, commits once per key, clamps, disabled"
 test("piano roll: channel in labels only with several channels; picker for the selected note", () => {
   const h = harness();
   const { MIDIPianoRoll } = h.module("midi/MIDIPianoRoll.tsx");
+  assert.deepEqual(plain(MIDIPianoRoll.capabilities), {version:1,rationalTimeSignature:true,controlledScrollX:true,heldPitches:true});
   const base = { clipTicks: 3840, onNoteMove() {}, onNoteResize() {} };
   const one = h.render(MIDIPianoRoll, { ...base, notes });
   assert.ok(byLabel(one, "C4, beat 1, 0.50 beats long, velocity 100"));
@@ -291,4 +292,18 @@ test("piano roll: channel in labels only with several channels; picker for the s
   assert.equal(find(unselected, n => String(n.props?.accessibilityLabel ?? "").startsWith("MIDI channel")), undefined);
   const noProp = h.render(MIDIPianoRoll, { ...base, notes: mixed, selectedIndex: 0 });
   assert.equal(find(noProp, n => String(n.props?.accessibilityLabel ?? "").startsWith("MIDI channel")), undefined);
+});
+
+test("piano roll: live MIDI and typing-keyboard pitches light the matching keys", () => {
+  const h = harness();
+  const { MIDIPianoRoll } = h.module("midi/MIDIPianoRoll.tsx");
+  const base = { notes, clipTicks: 3840, onNoteMove() {}, onNoteResize() {}, onAudition() {} };
+  const tree = h.render(MIDIPianoRoll, { ...base, heldPitches: [60, 64] });
+  assert.equal(byLabel(tree, "Play C4").props.accessibilityState.selected, true);
+  assert.match(byLabel(tree, "Play C4").props.className, /bg-primary/);
+  assert.equal(byLabel(tree, "Play D4").props.accessibilityState.selected, false);
+  assert.doesNotMatch(byLabel(tree, "Play D4").props.className, /bg-primary/);
+  for (const heldPitches of [[-1], [128], [60.5], [60, 60], Array.from({length:129},(_,i)=>i)]) {
+    assert.throws(() => h.render(MIDIPianoRoll, { ...base, heldPitches }), /Invalid held MIDI pitches/);
+  }
 });

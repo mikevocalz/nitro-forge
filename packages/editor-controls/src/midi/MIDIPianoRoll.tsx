@@ -53,6 +53,12 @@ export interface MIDIPianoRollProps extends Omit<ViewProps, "children">,ScopedCo
   readonly height?: number;
   /** Highlighted note. */
   readonly selectedIndex?: number;
+  /**
+   * Pitches currently sounding from a live MIDI input or typing keyboard.
+   * This is display-only: the host remains responsible for audition audio and
+   * for clearing held pitches on note-off, blur, disconnect and panic.
+   */
+  readonly heldPitches?: readonly number[];
   readonly onSelect?: ((index: number) => void) | undefined;
   /** Once per finished body drag or arrow-key move: new start and pitch together. */
   readonly onNoteMove: (index: number, startTicks: number, pitch: number) => void | Promise<unknown>;
@@ -125,7 +131,7 @@ export function MIDIPianoRoll({scope='MIDIPianoRoll',revision=0,...props}:MIDIPi
 }
 function MIDIPianoRollBody({actionError,disabledReason,retained,interactionBoundary,
   notes, clipTicks, ppq = 960, beatsPerBar = 4, timeSignature, scrollX, lowestPitch = 48, highestPitch = 72,
-  snapTicks, pixelsPerTick = 0.1, rowHeight = 44, height = 352, selectedIndex, onSelect,
+  snapTicks, pixelsPerTick = 0.1, rowHeight = 44, height = 352, selectedIndex, heldPitches = [], onSelect,
   onNoteMove, onNoteResize, onNoteAdd, onNoteRemove, onAudition, onScrollX, onNoteChannel, disabled = false, label = "Piano roll",
   className, unstyled = false, ...rest
 }: MIDIPianoRollProps&{actionError?:string|null;interactionBoundary:string;retained:{x:number;y:number|null}}) {
@@ -139,6 +145,8 @@ function MIDIPianoRollBody({actionError,disabledReason,retained,interactionBound
   const size = gridSize(grid);
   const rows = visiblePitches(grid);
   const lines=midiGridLines(clipTicks,ppq,beatsPerBar,timeSignature,MAX_BEAT_LINES);
+  if(heldPitches.length>128||heldPitches.some(p=>!Number.isSafeInteger(p)||p<0||p>127)||new Set(heldPitches).size!==heldPitches.length)throw new RangeError('Invalid held MIDI pitches');
+  const held=new Set(heldPitches);
   if(scrollX!==undefined&&(!Number.isFinite(scrollX)||scrollX<0))throw new RangeError('Invalid MIDI scroll offset');
   const horizontal=useRef<ComponentRef<typeof ScrollView>|null>(null);
   const viewportWidth=useRef(0),dragging=useRef(false),actualX=useRef(0),acknowledgedX=useRef<number|null>(null),pendingScroll=useRef<number|null>(null),mounted=useRef(true);
@@ -193,12 +201,14 @@ function MIDIPianoRollBody({actionError,disabledReason,retained,interactionBound
         <View style={{ width: KEY_COLUMN }}>
           {rows.map(pitch => {
             const sharp = isSharp(pitch);
+            const sounding=held.has(pitch);
             const keyClass = joinClasses(styled && "justify-center border-b border-border",
-              styled && (sharp ? "bg-surface-sunken" : "bg-surface-raised"));
-            const text = <Text {...{ className: joinClasses(styled && (pitch % 12 === 0 ? "text-text font-semibold" : "text-text-muted")) }}
+              styled && (sounding ? "bg-primary" : sharp ? "bg-surface-sunken" : "bg-surface-raised"));
+            const text = <Text {...{ className: joinClasses(styled && (sounding ? "text-on-primary font-semibold" : pitch % 12 === 0 ? "text-text font-semibold" : "text-text-muted")) }}
               style={{ paddingHorizontal: tokens.spacing.off6, fontVariant: ["tabular-nums"] }}>{pitchName(pitch)}</Text>;
             return onAudition
               ? <Pressable key={pitch} accessibilityRole="button" accessibilityLabel={"Play " + pitchName(pitch)}
+                  accessibilityState={{selected:sounding}}
                   disabled={disabled} onPress={() => onAudition(pitch)}
                   {...{ className: joinClasses(keyClass, styled && "active:opacity-70 focus-visible:ring-2 focus-visible:ring-focus") }}
                   style={{ height: rowHeight }}>{text}</Pressable>
@@ -381,4 +391,4 @@ function NoteBox({ interactionBoundary, index, note, grid, ppq, withChannel, sel
 function sizeProduct(g:NoteGrid){return g.clipTicks*g.pixelsPerTick;}
 
 /** Optional runtime probe for hosts whose published dependency predates these props. */
-MIDIPianoRoll.capabilities = Object.freeze({version:1 as const,rationalTimeSignature:true as const,controlledScrollX:true as const});
+MIDIPianoRoll.capabilities = Object.freeze({version:1 as const,rationalTimeSignature:true as const,controlledScrollX:true as const,heldPitches:true as const});
