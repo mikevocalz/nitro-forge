@@ -3,13 +3,13 @@ import { decodedPeaks } from './cadence-peaks.web';
 import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { useRecording } from './cadence-record.web';
-import { PianoRoll } from './cadence-roll.web';
+import { MixRange, PianoRoll } from './cadence-roll.web';
 import { MidiError, pianoNotes, renderNotes } from './cadence-midi.web';
 import {
   projectBpm as defaultTempo,
   retime,
   bounce,
-  mix,
+  mix, MixConflict, exportStems, busNames, type Bus, type WavChannels,
   openSession,
   session,
   track,
@@ -50,6 +50,8 @@ const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
   );
 });
 
+type Snapshot = { tracks: Track[]; selected: number; note: number; roll: boolean };
+
 export function Cadence({
   onExit,
   exitLabel,
@@ -60,20 +62,32 @@ export function Cadence({
   active?: boolean;
 }) {
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [history, setHistory] = useState<{ tracks: Track[]; selected: number }[]>([]);
-  const [selected, select] = useState(0);
+  const [history, setHistory] = useState<Snapshot[]>([]);
+  const [future, setFuture] = useState<Snapshot[]>([]);
+  const [selected, selectTrack] = useState(0);
+  const [note, selectNote] = useState(0);
+  function select(index: number) {
+    if (index !== selected) selectNote(0);
+    selectTrack(index);
+  }
   const [mixer, setMixer] = useState(true);
+  const [includeMaster, setIncludeMaster] = useState(false);
+  const [wavChannels, setWavChannels] = useState<WavChannels>('stereo');
   const [zoom, setZoom] = useState(1);
   const [playing, play] = useState(false);
   const [loop, setLoop] = useState(false);
+  const [countIn, setCountIn] = useState(0);
+  const [counting, setCounting] = useState(0);
   const [pos, setPos] = useState(0);
   const [status, setStatus] = useState('Opening…');
+  const [conflict, setConflict] = useState(false);
   const [error, setError] = useState('');
   const [working, setBusy] = useState(false);
   const storage = useRef<Awaited<ReturnType<typeof openSession>> | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const audio = useRef<AudioContext | null>(null);
   const run = useRef<ReturnType<typeof mix> | null>(null);
+  const countTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [roll, showRoll] = useState(false);
   const current = tracks[selected];
   const projectBpm = tracks[0]?.bpm ?? defaultTempo;
@@ -87,8 +101,11 @@ export function Cadence({
     async (blob) => {
       const decoded = await getAudio().decodeAudioData(await blob.arrayBuffer());
       const list = latest.current;
-      const take = track('Take ' + (list.length + 1), decoded, list.length, Math.round(pos / beat));
-      replace([...list, { ...take, bpm: projectBpm }]);
+      const names = new Set(list.map((t) => t.name));
+      let number = list.length + 1;
+      while (names.has('Take ' + number)) number++;
+      const take = track('Take ' + number, decoded, list.length, Math.round(pos / beat));
+      replace([...list, { ...take, bpm: projectBpm, output: list[selected]?.output }]);
       select(list.length);
     },
     setError,
@@ -122,7 +139,10 @@ export function Cadence({
         }
         storage.current = db;
         const saved = await db.read();
-        if (!dead) setTracks(saved?.length ? saved : session());
+        if (!dead) {
+          setTracks(saved?.length ? saved : session());
+          setStatus(saved?.length ? 'Saved locally' : 'Ready');
+        }
       } catch {
         if (!dead) {
           storage.current?.close();
@@ -134,14 +154,17 @@ export function Cadence({
     })();
     return () => {
       dead = true;
+      countTimers.current.forEach(clearTimeout);
+      countTimers.current = [];
       storage.current?.close();
       storage.current = null;
       void audio.current?.close();
     };
   }, []);
 
-  useEffect(() => {
-    if (!tracks.length || !storage.current) return;
+  useLayoutEffect(() => {
+    // Hydrating an existing session (including a pre-revision mix) is read-only.
+    if ((!history.length && !future.length) || !storage.current || conflict) return;
     let active = true;
     setStatus('Saving…');
     const timer = setTimeout(() => {
@@ -149,8 +172,12 @@ export function Cadence({
         () => {
           if (active) setStatus('Saved locally');
         },
-        () => {
-          if (active) setStatus('Save failed');
+        (cause) => {
+          if (!active) return;
+          if (cause instanceof MixConflict) {
+            setStatus('Unsaved');
+            setConflict(true);
+          } else setStatus('Save failed');
         },
       );
     }, 240);
@@ -158,9 +185,9 @@ export function Cadence({
       active = false;
       clearTimeout(timer);
     };
-  }, [tracks]);
+  }, [tracks, history, future, conflict]);
 
-  const dirty = mic.phase !== 'idle' || (status !== 'Saved locally' && tracks.length > 0);
+  const dirty = mic.phase !== 'idle' || (status !== 'Saved locally' && status !== 'Ready' && tracks.length > 0);
   useEffect(() => {
     if (!dirty) return;
     function warn(e: BeforeUnloadEvent) {
@@ -172,7 +199,13 @@ export function Cadence({
   }, [dirty]);
 
   const getAudio = () => (audio.current ??= new AudioContext());
+  function clearCountIn() {
+    countTimers.current.forEach(clearTimeout);
+    countTimers.current = [];
+    setCounting(0);
+  }
   function stop() {
+    clearCountIn();
     run.current?.stop();
     run.current = null;
     play(false);
@@ -180,7 +213,7 @@ export function Cadence({
   useEffect(() => {
     if (!active) stop();
   }, [active]);
-  function start(from: number) {
+  function begin(from: number) {
     try {
       const ctx = getAudio();
       void ctx.resume().catch(() => {
@@ -196,16 +229,67 @@ export function Cadence({
       setError('Playback unavailable');
     }
   }
+  function start(from: number, leadIn = false) {
+    clearCountIn();
+    if (!leadIn || !countIn) {
+      begin(from);
+      return;
+    }
+    try {
+      const ctx = getAudio();
+      void ctx.resume().catch(() => {
+        stop();
+        setError('Playback unavailable');
+      });
+      run.current?.stop();
+      run.current = null;
+      const clicks = countIn * 4;
+      setCounting(clicks);
+      play(true);
+      for (let i = 0; i < clicks; i++) {
+        countTimers.current.push(setTimeout(() => {
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.frequency.value = i % 4 ? 880 : 1320;
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.045);
+          oscillator.connect(gain).connect(ctx.destination);
+          oscillator.start();
+          oscillator.stop(ctx.currentTime + 0.05);
+          setCounting(clicks - i);
+        }, Math.round(i * beat * 1000)));
+      }
+      countTimers.current.push(setTimeout(() => {
+        countTimers.current = [];
+        setCounting(0);
+        begin(from);
+      }, Math.round(clicks * beat * 1000)));
+    } catch {
+      stop();
+      setError('Playback unavailable');
+    }
+  }
   function seek(to: number) {
     setPos(to);
     if (playing) start(to);
   }
   function toggle() {
     if (playing) stop();
-    else start(pos >= duration ? 0 : pos);
+    else start(pos >= duration ? 0 : pos, true);
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.altKey) return;
+      if (e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.closest('textarea, select, input:not([type=range])'))) return;
+      if (e.ctrlKey || e.metaKey) {
+        const key = e.key.toLowerCase();
+        if (key === 'z' || (key === 'y' && !e.shiftKey)) {
+          e.preventDefault();
+          restore(key === 'y' || e.shiftKey);
+        }
+        return;
+      }
       if (e.code === 'Space' && !e.repeat && (e.target === document.body || e.target instanceof HTMLDivElement)) {
         e.preventDefault();
         toggle();
@@ -228,11 +312,29 @@ export function Cadence({
     return () => clearInterval(timer);
   }, [playing, duration, tracks, loop]);
 
-  function edit(list: Track[], remember = true) {
-    if (remember) {
-      const before = latest.current;
-      setHistory((h) => [{ tracks: before, selected }, ...h].slice(0, 12));
+  function snapshot(): Snapshot {
+    return { tracks: latest.current, selected, note, roll };
+  }
+  function restore(redo: boolean) {
+    const entry = (redo ? future : history)[0];
+    if (busy || !entry) return;
+    stop();
+    setPos(0);
+    if (redo) {
+      setHistory([snapshot(), ...history]);
+      setFuture(future.slice(1));
+    } else {
+      setFuture([snapshot(), ...future]);
+      setHistory(history.slice(1));
     }
+    setTracks(entry.tracks);
+    selectTrack(entry.selected);
+    selectNote(entry.note);
+    showRoll(entry.roll);
+  }
+  function edit(list: Track[], remember = true) {
+    if (remember) setHistory([snapshot(), ...history].slice(0, 12));
+    if (future.length) setFuture([]);
     run.current?.update(list);
     setTracks(list);
   }
@@ -242,12 +344,14 @@ export function Cadence({
       remember,
     );
   }
-  function replace(list: Track[], undo = false) {
+  function replace(list: Track[]) {
     stop();
     setPos(0);
-    select(undo ? history[0]!.selected : Math.min(selected, list.length - 1));
-    edit(list, !undo);
-    if (undo) setHistory(history.slice(1));
+    select(Math.min(selected, list.length - 1));
+    edit(list);
+    if (list[selected]?.notes !== tracks[selected]?.notes) {
+      selectNote(0);
+    }
   }
   async function add(file: File) {
     if (busy) return;
@@ -283,21 +387,39 @@ export function Cadence({
     }
   }
 
-  function fader(t: Track, i: number, k: 'pan' | 'level') {
+  const buses = new Map<Bus['name'], Bus>();
+  for (const t of tracks) if (t.output) buses.set(t.output.name, t.output);
+  function downloadStems(grouped: boolean) {
+    setBusy(true);
+    setError('');
+    void exportStems(tracks, end, grouped ? { includeMaster } : undefined)
+      .catch(e => setError(e instanceof Error ? e.message : 'Could not export stems.'))
+      .finally(() => setBusy(false));
+  }
+  function route(i: number, value: string) {
+    const name = busNames.find((key) => key === value);
+    change(i, { output: name ? buses.get(name) ?? { name, level: 100, pan: 0, mute: false } : undefined });
+  }
+  function changeBus(bus: Bus, patch: Partial<Omit<Bus, 'name'>>, remember = true) {
+    const output = { ...bus, ...patch };
+    edit(tracks.map((t) => t.output?.name === bus.name ? { ...t, output } : t), remember);
+  }
+  function fader(t: Track | Bus, k: 'pan' | 'level', i?: number) {
     const v = t[k];
     return (
       <label>
         {k === 'level' ? 'Level' : 'Pan'}{' '}
         <output>{k === 'level' ? v + '%' : !v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output>
-        <input
-          type="range"
+        <MixRange
           disabled={busy}
           min={k === 'pan' ? -100 : 0}
           max={100}
           value={v}
           aria-label={t.name + ' ' + k}
-          onPointerDown={() => setHistory((h) => [{ tracks, selected }, ...h].slice(0, 12))}
-          onChange={(e) => change(i, { [k]: Number(e.currentTarget.value) }, false)}
+          change={(value, remember) => {
+            if ('audio' in t) change(i!, { [k]: value }, remember);
+            else changeBus(t, { [k]: value }, remember);
+          }}
         />
       </label>
     );
@@ -325,14 +447,29 @@ export function Cadence({
           onPress={() => {
             setBusy(true);
             setError('');
-            void bounce(tracks, end)
+            void bounce(tracks, end, wavChannels)
               .catch(() => setError('Could not export this mix.'))
               .finally(() => setBusy(false));
           }}
         >
           WAV
         </Button>
+        <label className="cd-wav-channels">
+          <span>Channels</span>
+          <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
+            onChange={e => setWavChannels(e.currentTarget.value as WavChannels)}>
+            <option value="stereo">Stereo</option>
+            <option value="mono">Mono mix</option>
+            <option value="left">Left only</option>
+            <option value="right">Right only</option>
+          </select>
+        </label>
       </header>
+      {conflict && (
+        <div role="alert">
+          Another tab saved this mix. Your changes are still here. Export WAV before reloading to open the saved mix.
+        </div>
+      )}
       {error && (
         <div role="alert">
           {error}
@@ -348,7 +485,7 @@ export function Cadence({
                   <path d="M3 3h2v14H3zm14 0L6 10l11 7z" />
                 </svg>
               </Button>
-              <Button label={playing ? 'Pause' : 'Play'} className="cd-play" onPress={toggle}>
+              <Button label={counting ? 'Cancel count-in' : playing ? 'Pause' : 'Play'} className="cd-play" onPress={toggle}>
                 <svg viewBox="0 0 20 20">
                   <path d={playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M4 2l14 8-14 8z'} />
                 </svg>
@@ -388,8 +525,25 @@ export function Cadence({
                   />
                 </svg>
               </Button>
+              <label className="cd-count-in">
+                <span>Count-in</span>
+                <select aria-label="Count-in bars" value={countIn} disabled={playing || busy}
+                  onChange={e => setCountIn(Number(e.currentTarget.value))}>
+                  <option value="0">Off</option>
+                  <option value="1">1 bar</option>
+                  <option value="2">2 bars</option>
+                  <option value="3">3 bars</option>
+                  <option value="4">4 bars</option>
+                </select>
+              </label>
             </div>
             <div className="cd-lcd">
+              {counting > 0 && (
+                <span aria-live="polite">
+                  {Math.floor((counting - 1) / 4) + 1} · {1 + ((4 - (counting % 4 || 4)) % 4)}
+                  <small>Count in</small>
+                </span>
+              )}
               <span>
                 {String(1 + Math.floor(pos / beat / 4)).padStart(2, '0')} · {1 + (Math.floor(pos / beat) % 4)}
                 <small>Bar · Beat</small>
@@ -446,10 +600,34 @@ export function Cadence({
               </svg>
               Mixer
             </Button>
+            {tracks.some(t => t.solo) && (
+              <Button label="Clear all solos" pressed disabled={busy}
+                onPress={() => edit(tracks.map(t => t.solo ? { ...t, solo: false } : t))}>
+                Clear solos ({tracks.filter(t => t.solo).length})
+              </Button>
+            )}
+            <Button icon="export" label="Export WAV stems"
+              title="One aligned 32-bit float WAV per track in a ZIP. Includes track and bus levels, pan, mute and track solos."
+              disabled={busy} onPress={() => downloadStems(false)}>
+              {buses.size ? 'Track stems' : 'Stems'}
+            </Button>
+            {buses.size > 0 && (
+              <div className="nf-group" role="group" aria-label="Bus stem export">
+                <Button icon="export" label="Export bus stems" disabled={busy}
+                  title="One 32-bit float WAV per bus after level and pan. Unrouted tracks share Direct.wav."
+                  onPress={() => downloadStems(true)}>
+                  Bus stems
+                </Button>
+                <label title="Also export the full mix as Master.wav for reference">
+                  <input type="checkbox" disabled={busy} checked={includeMaster}
+                    onChange={e => setIncludeMaster(e.currentTarget.checked)} /> Include master
+                </label>
+              </div>
+            )}
             <Button
               icon="plus"
               label="Import audio"
-              title="Import audio or MIDI notes as one synth track. Instruments and controllers are ignored."
+              title="Import audio or MIDI notes. Sustain extends note lengths on one synth track. Instrument changes and automation are omitted."
               disabled={busy}
               onPress={() => input.current?.click()}
             >
@@ -491,8 +669,9 @@ export function Cadence({
               label="Undo"
               icon="undo"
               disabled={busy || !history.length}
-              onPress={() => replace(history[0]!.tracks, true)}
+              onPress={() => restore(false)}
             />
+            <Button label="Redo" icon="redo" disabled={busy || !future.length} onPress={() => restore(true)} />
             <div className="nf-group">
               <Button icon="zoomOut" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom(zoom / 2)} />
               <Button icon="zoomIn" label="Zoom in" disabled={zoom >= 4} onPress={() => setZoom(zoom * 2)} />
@@ -534,7 +713,7 @@ export function Cadence({
                   style={{ '--hue': t.color } as React.CSSProperties}
                 >
                   <div className="cd-name">
-                    <Button label={'Select ' + t.name} className="cd-title-btn" onPress={() => select(i)}>
+                    <Button label={'Select ' + t.name} className="cd-title-btn" pressed={selected === i} onPress={() => select(i)}>
                       <span>{t.name}</span>
                     </Button>
                     <Button
@@ -564,7 +743,7 @@ export function Cadence({
                       style={{
                         left: ((t.start * beat) / duration) * 100 + '%',
                         width: (t.audio.duration / duration) * 100 + '%',
-                        opacity: t.mute || (tracks.some((r) => r.solo) && !t.solo) ? 0.42 : 1,
+                        opacity: t.mute || t.output?.mute || (tracks.some((r) => r.solo) && !t.solo) ? 0.42 : 1,
                       }}
                     >
                       <b>{t.name}</b>
@@ -630,13 +809,17 @@ export function Cadence({
             <PianoRoll
               key={selected}
               notes={current.notes}
+              bpm={projectBpm}
+              selected={note}
+              select={selectNote}
               close={() => showRoll(false)}
-              save={(notes) => {
+              save={(notes, next, remember) => {
                 try {
                   const audio = renderNotes(notes, projectBpm);
                   stop();
                   setPos(0);
-                  change(selected, { notes, audio });
+                  change(selected, { notes, audio }, remember);
+                  selectNote(next);
                   setError('');
                 } catch {
                   setError('Cannot render notes beyond the five-minute or polyphony limit.');
@@ -654,8 +837,34 @@ export function Cadence({
                     onFocus={() => select(i)}
                   >
                     <b>{t.name}</b>
-                    {fader(t, i, 'pan')}
-                    {fader(t, i, 'level')}
+                    <select
+                      aria-label={t.name + ' output'}
+                      title="Route to master or a shared mix bus"
+                      disabled={busy}
+                      value={t.output?.name ?? ''}
+                      onChange={(e) => route(i, e.currentTarget.value)}
+                    >
+                      <option value="">Master</option>
+                      {busNames.map((name) => <option key={name}>{name}</option>)}
+                    </select>
+                    {fader(t, 'pan', i)}
+                    {fader(t, 'level', i)}
+                  </div>
+                ))}
+                {busNames.map((name) => buses.get(name)).map((bus) => bus && (
+                  <div className="cd-bus" key={bus.name}>
+                    <b>{bus.name}</b>
+                    <Button
+                      className="cd-m"
+                      label={'Mute ' + bus.name}
+                      pressed={bus.mute}
+                      disabled={busy}
+                      onPress={() => changeBus(bus, { mute: !bus.mute })}
+                    >
+                      Mute
+                    </Button>
+                    {fader(bus, 'pan')}
+                    {fader(bus, 'level')}
                   </div>
                 ))}
               </div>

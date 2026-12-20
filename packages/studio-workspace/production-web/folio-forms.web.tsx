@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { PDFCheckBox, PDFDocument, PDFTextField } from 'pdf-lib';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { fillableFields, fillFields, fieldValue, UnsupportedForm } from './folio-fields.web';
-import { downloadPdf, exportPdf, type Edit, type Source } from './folio-document.web';
+import { downloadPdf, exportPdf, validatePdfCopy, type Edit, type Source } from './folio-document.web';
 
 // Form values are isolated from draft storage. Only the downloaded copy receives them.
-export function FillCopy({ source, edits }: { source: Source; edits: Edit[] }) {
+export function FillCopy({ base, source, edits }: { base: string; source: Source; edits: Edit[] }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [fields, setFields] = useState<(PDFTextField | PDFCheckBox)[]>([]);
   const [values, setValues] = useState<(string | boolean)[]>([]);
@@ -30,11 +30,14 @@ export function FillCopy({ source, edits }: { source: Source; edits: Edit[] }) {
     finally { setBusy(false); }
   }
   async function save() {
+    const captured = [...values];
+    setMessage('');
     setBusy(true);
     try {
-      const doc = await PDFDocument.load(await exportPdf(source, edits));
-      fillFields(doc, values);
-      const bytes = await doc.save();
+      const exported = await exportPdf(source, edits);
+      const doc = await PDFDocument.load(exported);
+      fillFields(doc, captured);
+      const bytes = await validatePdfCopy(base, await doc.save());
       if (!modal.current?.open) return;
       downloadPdf(bytes, source.name, 'filled');
       modal.current?.close();
@@ -45,11 +48,13 @@ export function FillCopy({ source, edits }: { source: Source; edits: Edit[] }) {
   return <>
     <Button label="Fill form" disabled={busy} icon="review" className="qf-text" onPress={() => void inspect()}>Fill form</Button>
     <dialog ref={modal} aria-label="Fill PDF form" style={{ whiteSpace: 'normal' }}
+      onCancel={event => { if (busy) event.preventDefault(); }}
       onClose={() => { setFields([]); setValues([]); }}>
-      <section><strong>Fill a copy</strong><Button label="Close form" icon="close" onPress={() => modal.current?.close()} /></section>
+      <section><strong>Fill a copy</strong><Button label="Close form" icon="close" disabled={busy} onPress={() => modal.current?.close()} /></section>
       <p>Text fields and checkboxes are included only in the downloaded copy. Closing this window discards your entries.</p>
       {busy && <p role="status">Preparing form…</p>}
       {message && <p role="alert">{message}</p>}
+      <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       {fields.map((field, i) => <label key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', overflowWrap: 'anywhere', gap: 5, marginBottom: 12, whiteSpace: 'normal' }}>
         {field.getName()}
         {field instanceof PDFCheckBox ?
@@ -59,6 +64,7 @@ export function FillCopy({ source, edits }: { source: Source; edits: Edit[] }) {
             <input type="text" style={{ width: '100%' }} maxLength={field.getMaxLength()} value={String(values[i])} onChange={e => change(i, e.target.value)} />}
       </label>)}
       {fields.length > 0 && <Button label="Export filled PDF" className="qf-primary" disabled={busy} onPress={() => void save()}>Export filled PDF</Button>}
+      </fieldset>
     </dialog>
   </>;
 }
