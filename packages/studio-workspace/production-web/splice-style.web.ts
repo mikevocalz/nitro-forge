@@ -17,6 +17,17 @@ export const spliceCss = `
 .sp .sp-add,.sp .sp-play { background:var(--accent); color:#101820; font-weight:650 }
 .sp .sp-add,.sp .nf-tools>.qf-btn:last-child { margin-left:auto }
 .sp .nf-panel { padding:15px }
+.sp-versions {width:min(490px,94%);max-height:80dvh;overflow:auto;color:inherit;background:var(--nf-panel);border:1px solid var(--nf-line);border-radius:var(--radius-sm);white-space:normal}
+.sp-versions::backdrop {background:#080a10bd}
+.sp-versions :is(header,section) {display:flex;gap:6px;align-items:center;justify-content:space-between}
+.sp-versions section {border-top:1px solid var(--nf-line);padding:9px 0}
+.sp-versions section div {min-width:0;flex:1;overflow-wrap:anywhere}
+.sp-versions small {display:block}
+.sp-versions p {color:var(--nf-muted)}
+.sp .sp-log label {display:flex;gap:8px;align-items:center;overflow-wrap:anywhere;margin:0;min-height:36px}
+.sp .sp-log section label:first-child {flex:1;min-width:0;display:block}
+.sp .sp-log input[type=checkbox] {width:16px;flex:none;margin:0;accent-color:var(--accent)}
+.sp .sp-log-list {max-height:24dvh;overflow:auto;margin:8px 0}
 .sp h3 { margin:0 0 15px;font-size:13px;overflow-wrap:anywhere; }
 .sp-list .qf-btn { width:100%;justify-content:flex-start;height:auto; padding:7px;gap:10px;margin-bottom:6px }
 .sp-list .qf-btn span { text-align:left;overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
@@ -38,8 +49,8 @@ export const spliceCss = `
 .sp-ruler { display:flex;justify-content:space-between;padding-bottom:12px; font:11px monospace;color:var(--nf-muted);background:repeating-linear-gradient(90deg,#858999 0 1px,transparent 1px 2.5%) left bottom/100% 6px no-repeat }
 .sp-reel {display:flex;margin-top:5px}
 .sp-reel>div {min-width:0}
-.sp-reel .sp-shot {position:relative;overflow:hidden;padding:0; width:100%;height:clamp(52px,11vh,120px);background:#253850;border:2px solid var(--nf-well)}
-.sp-reel .sp-shot[aria-pressed=true] {border:2px solid var(--accent)}
+.sp .sp-reel .sp-shot {min-width:0;position:relative;overflow:hidden;padding:0; width:100%;height:clamp(52px,11vh,120px);background:#253850;border:2px solid var(--nf-well)}
+.sp .sp-reel .sp-shot[aria-pressed=true] {border:2px solid var(--accent)}
 .sp-shot :is(video,canvas) {width:100%;height:100%;object-fit:cover}
 .sp-shot span {position:absolute;inset:auto 0 0;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:white;background:#123355de; font-size:12px}
 .sp-line i {position:absolute;top:18px;bottom:-4px;border-left:2px solid white;pointer-events:none;box-shadow:0 0 4px #0006}
