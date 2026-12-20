@@ -163,7 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  react-native-nitro-modules: 1.0.0-alpha.nightly.138.g43e09c161101
+  react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887
 
 patchedDependencies:
   '@expo/ui@58.0.28': 31bc17a2705543809605aed1a85f8e0f3581c684d2d76eefc2d710336d39e282
@@ -221,8 +221,8 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
       react-native-nitro-modules:
-        specifier: 1.0.0-alpha.nightly.138.g43e09c161101
-        version: 1.0.0-alpha.nightly.138.g43e09c161101(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        specifier: 1.0.0-nightly.145.g8bde43445887
+        version: 1.0.0-nightly.145.g8bde43445887(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       zustand:
         specifier: 5.1.0
         version: 5.1.0(@types/react@19.3.0)(react@19.3.1)
@@ -241,7 +241,7 @@ importers:
         version: 19.3.0
       react-native-video:
         specifier: file:../../tooling/react-native-video-v1/experimental-build-v1.tgz
-        version: file:../../tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-alpha.nightly.138.g43e09c161101(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1))
+        version: file:../../tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1))
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -319,14 +319,14 @@ importers:
         specifier: workspace:*
         version: link:../editor-controls
       nitro-core:
-        specifier: 1.0.0-alpha.nightly.138.g43e09c161101
-        version: 1.0.0-alpha.nightly.138.g43e09c161101
+        specifier: 1.0.0-nightly.145.g8bde43445887
+        version: 1.0.0-nightly.145.g8bde43445887
       nitrogen:
-        specifier: 1.0.0-alpha.nightly.138.g43e09c161101
-        version: 1.0.0-alpha.nightly.138.g43e09c161101
+        specifier: 1.0.0-nightly.145.g8bde43445887
+        version: 1.0.0-nightly.145.g8bde43445887
       react-native-nitro-modules:
-        specifier: 1.0.0-alpha.nightly.138.g43e09c161101
-        version: 1.0.0-alpha.nightly.138.g43e09c161101(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        specifier: 1.0.0-nightly.145.g8bde43445887
+        version: 1.0.0-nightly.145.g8bde43445887(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -2885,11 +2885,11 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  nitro-core@1.0.0-alpha.nightly.138.g43e09c161101:
-    resolution: {integrity: sha512-PTOpc4jUIzfsyWUWJgXT+3of9xqbOBCenS6dkhrEmYPvHsZ+VKMK61RO+ph38UKVZLAd/zLij3uh2ZU0g1AtYQ==}
+  nitro-core@1.0.0-nightly.145.g8bde43445887:
+    resolution: {integrity: sha512-y/KY4fE1TkavViRy7EnQ4zf4M0I6BPHokm8PDCWf02wqrpyP9h/d+mjeaMYmsYWUYZaXBqQglh2xLPeiU4fZkw==}
 
-  nitrogen@1.0.0-alpha.nightly.138.g43e09c161101:
-    resolution: {integrity: sha512-cFf+u0MQqy7e1uipRBoipkYVHMxN8KaB2LUs/9G0BHQPMZJu7KjVt7t1moPicBtrMPfZPDW/aClpUylYfNDpkA==}
+  nitrogen@1.0.0-nightly.145.g8bde43445887:
+    resolution: {integrity: sha512-Z0BgQbbLAnvkDJZSWIYsAzU0X84IyHEULgnMSagWuZuHuzbxiUCGr7QaCsjce1f3LV/Ybelpt2dkgqTifjnaxA==}
     hasBin: true
 
   nocache@3.0.4:
@@ -3120,8 +3120,8 @@ packages:
       react: '*'
       react-native: '*'
 
-  react-native-nitro-modules@1.0.0-alpha.nightly.138.g43e09c161101:
-    resolution: {integrity: sha512-wMBTgHxy6WyzIVnccmXGjbQGTJWbix7kTYAP9BJWy6Cp6Dcdy0A+QWujGL/t6W/0smD1rYyLx1u7PQBJp8UjvA==}
+  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887:
+    resolution: {integrity: sha512-PCxzKc7odqtucH4Ju4tcvNMLp+9CfFofnMm3cMHIVVuirvnInjDitJ0uumZx6S5dLOVyy40O8FTKTL8BsKe/Hg==}
     peerDependencies:
       react: '*'
       react-native: '>=0.88.0'
@@ -3148,7 +3148,7 @@ packages:
     peerDependencies:
       react: '*'
       react-native: '>=0.88.0'
-      react-native-nitro-modules: 1.0.0-alpha.nightly.138.g43e09c161101
+      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887
       zustand: ^5.0.0
 
   react-native@0.88.1:
@@ -6989,12 +6989,12 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  nitro-core@1.0.0-alpha.nightly.138.g43e09c161101: {}
+  nitro-core@1.0.0-nightly.145.g8bde43445887: {}
 
-  nitrogen@1.0.0-alpha.nightly.138.g43e09c161101:
+  nitrogen@1.0.0-nightly.145.g8bde43445887:
     dependencies:
       chalk: 5.6.2
-      nitro-core: 1.0.0-alpha.nightly.138.g43e09c161101
+      nitro-core: 1.0.0-nightly.145.g8bde43445887
       ts-morph: 28.0.0
       yargs: 18.2.0
       zod: 4.6.7
@@ -7242,9 +7242,9 @@ snapshots:
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
 
-  react-native-nitro-modules@1.0.0-alpha.nightly.138.g43e09c161101(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
+  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:
-      nitro-core: 1.0.0-alpha.nightly.138.g43e09c161101
+      nitro-core: 1.0.0-nightly.145.g8bde43445887
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
 
@@ -7256,12 +7256,12 @@ snapshots:
     optionalDependencies:
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
 
-  react-native-video@file:../../tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-alpha.nightly.138.g43e09c161101(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)):
+  react-native-video@file:../../tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)):
     dependencies:
       '@videojs/react': 10.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
-      react-native-nitro-modules: 1.0.0-alpha.nightly.138.g43e09c161101(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)
     transitivePeerDependencies:
       - '@videojs/cloudflare-video'
