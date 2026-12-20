@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createAudition } from './cadence-audition.web.ts';
+import { createAudition } from './cadence-audition-core.ts';
 
 function host() {
   const oscillators = [], gains = [];

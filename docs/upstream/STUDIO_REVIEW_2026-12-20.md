@@ -140,8 +140,9 @@ not sources of this failure.
   browser tests. Reconcile the exact-chord resolver during integration with
   that branch's new undo/redo shortcuts and broader focus guards. Neither PR
   has been merged or counted as shipped by this review.
-- The final generated component-scope inventory grows from 314 to 317 reachable
-  files (native copy helper, audition host and shared shortcut resolver).
+- The final generated component-scope inventory grows from 314 to 318 reachable
+  files (native copy helper, audition hook and dependency-free voice core,
+  and shared shortcut resolver).
   All existing v1/post-v1/unmapped counts and acceptance statuses are preserved.
 
 Verification: 649 editor-controls tests, 192 workspace unit tests (including
@@ -157,3 +158,11 @@ input ownership, but remain pending CI execution on the new head. Physical
 MIDI devices and Rust engines are not locally available; the previous PR head's
 editor engine and browser workflows passed, which is not evidence for this new
 head.
+
+The first updated remote head (`d00a0eecbbeddd9b24985222dc520a46ec2fb6dd`)
+passed the v1 readiness gate but the production-web workflow stopped before
+dependency installation: its new Node audition test imported React. Split the
+voice core from the React hook so the dependency-free pre-install gate runs
+without React. Both voice tests passed in an isolated temporary directory
+with no installed packages; regenerated scope and all 10 scope tests passed.
+This does not bypass or weaken the production browser test.
