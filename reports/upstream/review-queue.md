@@ -6,19 +6,19 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 | Forge target | Source | Commits | Linked PRs | Range |
 | --- | --- | ---: | ---: | --- |
-| Prism · Pixel / Photo | [photocraft](https://github.com/storytold/photocraft) | 27231 | 5777 | [c5f05869d5](https://github.com/storytold/photocraft/compare/5d9c57e60db966382abda2638d0ccbb7489d8ee7...c5f05869d51186b0b4472dddcee272c0720317a9) |
-| Prism · Vector | [vectorcraft](https://github.com/storytold/vectorcraft) | 27695 | 5921 | [74226bb443](https://github.com/storytold/vectorcraft/compare/4ee0ef231aa31f50192f0072554fa390957532bf...74226bb443075db02929ee6d96d4aaaad644bfd6) |
+| Prism · Pixel / Photo | [photocraft](https://github.com/storytold/photocraft) | 27233 | 5778 | [1db00fb5fa](https://github.com/storytold/photocraft/compare/5d9c57e60db966382abda2638d0ccbb7489d8ee7...1db00fb5fab0bc5d4a39f18e9a59755727a32c5a) |
+| Prism · Vector | [vectorcraft](https://github.com/storytold/vectorcraft) | 27782 | 5927 | [7acff152bd](https://github.com/storytold/vectorcraft/compare/4ee0ef231aa31f50192f0072554fa390957532bf...7acff152bd9d679da1d8aecbf432923187a2f887) |
 | Prism · Layout | [designcraft](https://github.com/storytold/designcraft) | 4093 | 923 | [da4575d0de](https://github.com/storytold/designcraft/compare/cc3c70d4be5092262b61c43b607e26b4a0b82fc6...da4575d0dea8872ab2f16ef6c3f9b3828db8902e) |
 | Prism · Interchange / Design | [figcraft](https://github.com/storytold/figcraft) | 4548 | 1568 | [7de8638888](https://github.com/storytold/figcraft/compare/e65ce42000ea2bd3c31d14f6c7e47d14bc6ab164...7de86388882bf35b23fb5151ffa1d08aa4a15adb) |
-| Prism · Color / Photo | [lightcraft](https://github.com/storytold/lightcraft) | 3405 | 574 | [9fda79ce55](https://github.com/storytold/lightcraft/compare/433c2bc38c3501c16358a931254bcd4ba8174c1d...9fda79ce554a983b0f2d868d64d2f578765c81ca) |
+| Prism · Color / Photo | [lightcraft](https://github.com/storytold/lightcraft) | 3412 | 579 | [a5d48c4290](https://github.com/storytold/lightcraft/compare/433c2bc38c3501c16358a931254bcd4ba8174c1d...a5d48c42903b4ce4aff307fd289c05dc67eac694) |
 | Prism · Brushes | [procraft](https://github.com/bearcraft-studios/procraft) | 1054 | 276 | [2c7fcd1181](https://github.com/bearcraft-studios/procraft/compare/c2f7518d03141c746a365f90d8df05a44ddef002...2c7fcd11816ba69684456748ded87e5f87767bab) |
 | Prism · Color / Photo | [lightcraft-android](https://github.com/bearcraft-studios/lightcraft-android) | 0 | 0 | [0378c7ee5a](https://github.com/bearcraft-studios/lightcraft-android/commit/0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf) |
-| Quill · Embedded web / document engine | [wordcraft](https://github.com/storytold/wordcraft) | 5066 | 2127 | [bf362cf725](https://github.com/storytold/wordcraft/compare/242e850aaad6bf38e1cd2be4122cc7cb9e5a15a8...bf362cf7251d815eb000d6f8dc9a985c5353b980) |
+| Quill · Embedded web / document engine | [wordcraft](https://github.com/storytold/wordcraft) | 5068 | 2129 | [c0a849c3a8](https://github.com/storytold/wordcraft/compare/242e850aaad6bf38e1cd2be4122cc7cb9e5a15a8...c0a849c3a8041d7141425fb9fbb67d436bc60e86) |
 | Tally · Embedded web / workbook engine | [gridcraft](https://github.com/storytold/gridcraft) | 2637 | 601 | [894b418bf2](https://github.com/storytold/gridcraft/compare/488f9982ebf05be9bfe581489d0edc6e3918eec7...894b418bf24f4366c83e35a964567c876cfe6df1) |
 | Pitch · Embedded web / slide engine | [deckcraft](https://github.com/storytold/deckcraft) | 1574 | 449 | [f2a99ed8e3](https://github.com/storytold/deckcraft/compare/0d45a64db23baa0a4c8f9f7ac14c59c91b40fec9...f2a99ed8e3e3a8b9ad895ed28561eadcf8ce7d74) |
 | Quill · Native controls | [wordcraft-android](https://github.com/bearcraft-studios/wordcraft-android) | 0 | 0 | [b2b7cf913c](https://github.com/bearcraft-studios/wordcraft-android/commit/b2b7cf913c6f61604062e2db30962f32ec921b11) |
 | Tally · Native controls | [gridcraft-android](https://github.com/bearcraft-studios/gridcraft-android) | 0 | 0 | [72d5bfc072](https://github.com/bearcraft-studios/gridcraft-android/commit/72d5bfc0729d0966e9bd966c2eabaa0312eea3ff) |
-| Shared · Document and rendering libraries | [craft-libs](https://github.com/storytold/craft-libs) | 9618 | 1556 | [2b7a350b6d](https://github.com/storytold/craft-libs/compare/476e89cae7da3095924a405860d376087ea8b6b2...2b7a350b6de84b51ab0e53c720792906cbf7280b) |
+| Shared · Document and rendering libraries | [craft-libs](https://github.com/storytold/craft-libs) | 9627 | 1558 | [56fbb719a6](https://github.com/storytold/craft-libs/compare/476e89cae7da3095924a405860d376087ea8b6b2...56fbb719a63999d343ae590214bab7de69543740) |
 | Shared · Fonts / licenses | [craft-fonts](https://github.com/storytold/craft-fonts) | 42 | 16 | [0a3de2629c](https://github.com/storytold/craft-fonts/compare/b076417b5880bd4154bd22f00695b1d28c6bea83...0a3de2629c4138c3afc0edba320e4cd3748d5300) |
 | Shared · Localization | [craft-i18n](https://github.com/storytold/craft-i18n) | 347 | 74 | [f6bf38b473](https://github.com/storytold/craft-i18n/compare/217f4130d7d3dbb21a160f23f6b0021918906cc0...f6bf38b4737a2ad98b571baa2f33fa7904981c2b) |
 | Folio | [pdfcraft](https://github.com/storytold/pdfcraft) | 6057 | 1375 | [040569a384](https://github.com/storytold/pdfcraft/compare/1303684851f45b0d798d34bfed78a90880516ef5...040569a38491ff93ff07e872de38c54fc41402b6) |
@@ -28,7 +28,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 | Splice · Opt-in AGPL components only | [capcraft-android](https://github.com/bearcraft-studios/capcraft-android) | 27 | 8 | [31b4109dbe](https://github.com/bearcraft-studios/capcraft-android/compare/5aee26b887ec2383acb9769714613b9691135f66...31b4109dbee216612c5416eb400532e4d01a8a16) |
 | Splice / Motion | [effectcraft](https://github.com/storytold/effectcraft) | 3440 | 840 | [fac86c57d9](https://github.com/storytold/effectcraft/compare/9d7baea5cce3ddb4a1a33a0f1f6c3de439eddae3...fac86c57d9bf7a6ec4f546687be173db133785ed) |
 | Cadence | [soundcraft](https://github.com/storytold/soundcraft) | 2117 | 402 | [073a24ba36](https://github.com/storytold/soundcraft/compare/8444edf075eae24ad37b128675c939fd5d370a60...073a24ba363165a5a763d56e2235a578cd90f833) |
-| Cadence · Patterns | [loopcraft](https://github.com/storytold/loopcraft) | 557 | 147 | [a8f03bf63b](https://github.com/storytold/loopcraft/compare/7a36f4dfed99515c6a143f9cd46de58de30e08c3...a8f03bf63b1191e0b69f4b98cdef11c6f3462890) |
+| Cadence · Patterns | [loopcraft](https://github.com/storytold/loopcraft) | 573 | 152 | [7c9eba2ab7](https://github.com/storytold/loopcraft/compare/7a36f4dfed99515c6a143f9cd46de58de30e08c3...7c9eba2ab7494d8d1ecde9a2a974866fcab8bb55) |
 | Motion | [anicraft](https://github.com/storytold/anicraft) | 34 | 10 | [08ab8e5a1a](https://github.com/storytold/anicraft/compare/3466648aa8061c1be02d08f400b600b4163254fd...08ab8e5a1a36079f50d9495d9c62e12885091be3) |
 | Draft | [cadcraft](https://github.com/storytold/cadcraft) | 725 | 205 | [8ba4ac547b](https://github.com/storytold/cadcraft/compare/4eade05f6618c43f663a00420cdf6dc7255dcc87...8ba4ac547b9f402689344e457f9f43d288f834c4) |
 | Scene · Textures | [texturecraft](https://github.com/storytold/texturecraft) | 952 | 55 | [3102cd13e1](https://github.com/storytold/texturecraft/compare/fe53df88fb145a6206122a71fe7ab997b3df6fd0...3102cd13e1828bc3a70b91aeef8074f23febd781) |
@@ -39,13 +39,13 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 - fix [a23ebc86c](https://github.com/storytold/photocraft/commit/a23ebc86cedfa7c7d5ecda37a98743f3fa42acaf) [PR 26372](https://github.com/storytold/photocraft/pull/26372) `Batch bb-20261218-testrun: control port, CLI roots, Stroke, Paragraph lists and 8 more fixes`
 - feature [4b6b59167](https://github.com/storytold/photocraft/commit/4b6b5916722a6748b9b6f6a750791c37b724e9eb) [PR 25963](https://github.com/storytold/photocraft/pull/25963) `Add independent foreground composite cache preference (#25963)`
-- other [9815de098](https://github.com/storytold/photocraft/commit/9815de0981ed4b1e017cc8c163212b7f29a40db4) [PR 25469](https://github.com/storytold/photocraft/pull/25469) `Info: show the idle Move tool hint (#25469)`
+- other [1db00fb5f](https://github.com/storytold/photocraft/commit/1db00fb5fab0bc5d4a39f18e9a59755727a32c5a) [PR 26512](https://github.com/storytold/photocraft/pull/26512) `Revert #11832: the local subject model returns later via shared local models and a feature flag`
 
 ### Prism · Vector (vectorcraft)
 
 - fix [74226bb44](https://github.com/storytold/vectorcraft/commit/74226bb443075db02929ee6d96d4aaaad644bfd6) [PR 12913](https://github.com/storytold/vectorcraft/pull/12913) `Fix #12843: fill and stroke commands on a selected blend change its key objects`
-- feature [306549765](https://github.com/storytold/vectorcraft/commit/3065497651afa0990110494679cd1b4e9a89bc3c) [PR 12991](https://github.com/storytold/vectorcraft/pull/12991) `Text: test that a VVAR top side bearing adds to a varied glyph outline's top`
-- other [459e81160](https://github.com/storytold/vectorcraft/commit/459e81160cd9bae593ce6835205ed9cb37912a03) [PR 12999](https://github.com/storytold/vectorcraft/pull/12999) `Documents: the nesting limit covers graph designs and an edited pattern's original`
+- feature [7acff152b](https://github.com/storytold/vectorcraft/commit/7acff152bd9d679da1d8aecbf432923187a2f887) [PR 12975](https://github.com/storytold/vectorcraft/pull/12975) `Swatches: 'swatch.new' saves the color, gradient or pattern its 'paint' gives`
+- other [dd997f53f](https://github.com/storytold/vectorcraft/commit/dd997f53faa0ab759df9b9e7ee9747db7277d98a) [PR 12961](https://github.com/storytold/vectorcraft/pull/12961) `Object › Expand: type that clips a group keeps its clip when it has an effect`
 
 ### Prism · Layout (designcraft)
 
@@ -63,7 +63,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 - fix [ab1db8988](https://github.com/storytold/lightcraft/commit/ab1db8988063c5b3d4c0a428c7e9469d48951f3f) [PR 6241](https://github.com/storytold/lightcraft/pull/6241) `fix(folders): accented folder names sort with their plain letter (#6157)`
 - feature [bafb1b147](https://github.com/storytold/lightcraft/commit/bafb1b147a562070acb6c3a73bd13f5bad1816a9) [PR 3629](https://github.com/storytold/lightcraft/pull/3629) `feat(ui): add Ctrl/Cmd+Arrow hotkeys to expand/collapse all subfolders (#3629)`
-- other [69a5b99e3](https://github.com/storytold/lightcraft/commit/69a5b99e3b297275510db1c20990f54fa2967515) [PR 4014](https://github.com/storytold/lightcraft/pull/4014) `Lay out the crop panel in clear groups (#4014)`
+- other [a5d48c429](https://github.com/storytold/lightcraft/commit/a5d48c42903b4ce4aff307fd289c05dc67eac694) [PR 6164](https://github.com/storytold/lightcraft/pull/6164) `With AutoCraft's conflict resolution 0b2aeede.`
 
 ### Prism · Brushes (procraft)
 
@@ -74,8 +74,8 @@ The daily run attaches every commit as JSON per source. The examples below use t
 ### Quill · Embedded web / document engine (wordcraft)
 
 - fix [93c077b67](https://github.com/storytold/wordcraft/commit/93c077b67913e7505c9ba8a1772d9b7a017fd941) [PR 11599](https://github.com/storytold/wordcraft/pull/11599) `M0: avoid a Windows-only unused mut in the embedded-file test (#11599)`
-- feature [b982d07e7](https://github.com/storytold/wordcraft/commit/b982d07e78aab9edda8369850956c18eb207281e) [PR 11536](https://github.com/storytold/wordcraft/pull/11536) `Insert Table: preserve the caret font and size in new cells (#11536)`
-- other [3e4ae6fd1](https://github.com/storytold/wordcraft/commit/3e4ae6fd1b6c8d08f1daa219d9fc28912ebf3258) [PR 11535](https://github.com/storytold/wordcraft/pull/11535) `M4: empty unnumbered cells do not claim indent width in AutoFit (#11535)`
+- feature [cdc541a78](https://github.com/storytold/wordcraft/commit/cdc541a781ce25816332751040d29a8aed4a2d1e) [PR 11593](https://github.com/storytold/wordcraft/pull/11593) `M4: inherit maximization when opening a new document window (#11593)`
+- other [c0a849c3a](https://github.com/storytold/wordcraft/commit/c0a849c3a8041d7141425fb9fbb67d436bc60e86) [PR 11621](https://github.com/storytold/wordcraft/pull/11621) `With AutoCraft's conflict resolution 45f5d1ff.`
 
 ### Tally · Embedded web / workbook engine (gridcraft)
 
@@ -93,7 +93,7 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 - fix [23c75a017](https://github.com/storytold/craft-libs/commit/23c75a01772db6a79ead903328cb49ea441b991e) [PR 10072](https://github.com/storytold/craft-libs/pull/10072) `ui-contract: carry the move-band double click fix (#10026) onto PhotoCraft's pinned ed96b7f9`
 - feature [d305e6f67](https://github.com/storytold/craft-libs/commit/d305e6f67f3bf6cd8cbd6cedcd36996130c12232) [PR 10052](https://github.com/storytold/craft-libs/pull/10052) `New Document: let hosts seed initial details memory`
-- other [2b7a350b6](https://github.com/storytold/craft-libs/commit/2b7a350b6de84b51ab0e53c720792906cbf7280b) [PR 10174](https://github.com/storytold/craft-libs/pull/10174) `Allow advance-only HVAR maps for variable CFF2 outlines`
+- other [56fbb719a](https://github.com/storytold/craft-libs/commit/56fbb719a63999d343ae590214bab7de69543740) [PR 10171](https://github.com/storytold/craft-libs/pull/10171) `Layers panel: a drop below the rows lands at the bottom of the top level`
 
 ### Shared · Fonts / licenses (craft-fonts)
 
@@ -145,8 +145,8 @@ The daily run attaches every commit as JSON per source. The examples below use t
 
 ### Cadence · Patterns (loopcraft)
 
-- fix [a8f03bf63](https://github.com/storytold/loopcraft/commit/a8f03bf63b1191e0b69f4b98cdef11c6f3462890) [PR 361](https://github.com/storytold/loopcraft/pull/361) `fix: Type an automation point's choice by its name`
-- feature [05aad58a8](https://github.com/storytold/loopcraft/commit/05aad58a8444c2ebab34040d3ba48c9249339bc3) [PR 302](https://github.com/storytold/loopcraft/pull/302) `feat: Count-in length of one to four bars`
+- fix [d9a418604](https://github.com/storytold/loopcraft/commit/d9a418604e5461801facde4dc25fa6610e11dbe0) [PR 363](https://github.com/storytold/loopcraft/pull/363) `fix: Match app-wide shortcuts on exactly the modifiers they name`
+- feature [7c9eba2ab](https://github.com/storytold/loopcraft/commit/7c9eba2ab7494d8d1ecde9a2a974866fcab8bb55) [PR 270](https://github.com/storytold/loopcraft/pull/270) `feat: Rack preview MIDI channel plays rack channels from C4`
 - other [2416b7f50](https://github.com/storytold/loopcraft/commit/2416b7f50bdad257ecdfb5b084844d0b8d4fcd9a) [PR 330](https://github.com/storytold/loopcraft/pull/330) `docs: Clarify script undo grouping for MCP callers (#330)`
 
 ### Motion (anicraft)

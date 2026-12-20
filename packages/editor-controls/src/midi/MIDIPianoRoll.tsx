@@ -212,7 +212,8 @@ function MIDIPianoRollBody({actionError,disabledReason,retained,interactionBound
                   disabled={disabled} onPress={() => onAudition(pitch)}
                   {...{ className: joinClasses(keyClass, styled && "active:opacity-70 focus-visible:ring-2 focus-visible:ring-focus") }}
                   style={{ height: rowHeight }}>{text}</Pressable>
-              : <View key={pitch} {...{ className: keyClass }} style={{ height: rowHeight }}>{text}</View>;
+              : <View key={pitch} accessible accessibilityLabel={pitchName(pitch)} accessibilityState={{selected:sounding}}
+                  {...{ className: keyClass }} style={{ height: rowHeight }}>{text}</View>;
           })}
         </View>
         <ScrollView ref={horizontal} horizontal nestedScrollEnabled style={{ flex: 1, direction: "ltr" }}

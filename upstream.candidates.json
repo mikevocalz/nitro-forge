@@ -6,7 +6,7 @@
       "name": "photocraft",
       "repository": "storytold/photocraft",
       "baseRef": "main",
-      "lastObservedSha": "c5f05869d51186b0b4472dddcee272c0720317a9",
+      "lastObservedSha": "1db00fb5fab0bc5d4a39f18e9a59755727a32c5a",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -15,7 +15,7 @@
       "name": "wordcraft",
       "repository": "storytold/wordcraft",
       "baseRef": "main",
-      "lastObservedSha": "bf362cf7251d815eb000d6f8dc9a985c5353b980",
+      "lastObservedSha": "c0a849c3a8041d7141425fb9fbb67d436bc60e86",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -69,7 +69,7 @@
       "name": "vectorcraft",
       "repository": "storytold/vectorcraft",
       "baseRef": "main",
-      "lastObservedSha": "74226bb443075db02929ee6d96d4aaaad644bfd6",
+      "lastObservedSha": "7acff152bd9d679da1d8aecbf432923187a2f887",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -105,7 +105,7 @@
       "name": "lightcraft",
       "repository": "storytold/lightcraft",
       "baseRef": "main",
-      "lastObservedSha": "9fda79ce554a983b0f2d868d64d2f578765c81ca",
+      "lastObservedSha": "a5d48c42903b4ce4aff307fd289c05dc67eac694",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -150,7 +150,7 @@
       "name": "craft-libs",
       "repository": "storytold/craft-libs",
       "baseRef": "main",
-      "lastObservedSha": "2b7a350b6de84b51ab0e53c720792906cbf7280b",
+      "lastObservedSha": "56fbb719a63999d343ae590214bab7de69543740",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"
@@ -204,7 +204,7 @@
       "name": "loopcraft",
       "repository": "storytold/loopcraft",
       "baseRef": "main",
-      "lastObservedSha": "a8f03bf63b1191e0b69f4b98cdef11c6f3462890",
+      "lastObservedSha": "7c9eba2ab7494d8d1ecde9a2a974866fcab8bb55",
       "admittedSha": null,
       "licenseReview": "unreviewed",
       "runtimeStatus": "not-integrated"

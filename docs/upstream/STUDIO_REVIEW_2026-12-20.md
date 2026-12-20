@@ -40,16 +40,19 @@ route to these studios; the six other moved heads belong to other Forge apps.
 ## Forge changes in this run
 
 - `MIDIPianoRoll` accepts a bounded, duplicate-free `heldPitches` list and
-  visibly marks matching keys from a live MIDI or typing-keyboard host without
-  creating a second audio or document authority.
+  visibly marks matching keys supplied by a live MIDI or typing-keyboard host
+  without creating a second audio or document authority. The initial shared
+  control alone does not establish integration with any host.
 - The held-key state is exposed to accessibility and does not enter the
   control identity, so an input-state repaint cannot cancel an in-flight note
-  edit.
+  edit. Both passive and interactive keys expose the selected state.
 - Cadence engine tests explicitly prove negative and fractional note/insert
   indices reject without mutating the document.
-- Native save-copy requests are serialized per picked directory, so each save
-  re-lists after the prior write and cannot replace another concurrent save.
-  A failed provider write still removes its partial file and releases the queue.
+- Native save-copy requests are serialized per picked directory URI in one
+  JS runtime, so each save re-lists after the prior write. A failed provider
+  write still attempts to remove its partial file and releases the queue.
+  Expo does not expose exclusive native create in this adapter; cross-process
+  or provider-alias races remain an open file-integrity gap.
 
 ## Open gaps and gates
 
@@ -76,3 +79,81 @@ route to these studios; the six other moved heads belong to other Forge apps.
 - Production TypeScript compilation and Vite build passed before the browser
   launch limitation recorded above.
 
+
+## Further review while PR #160 is pending
+
+Another successful `watch.mjs --check` snapshot covered all 28 candidates;
+there were no ancestry or history-fetch failures. Six observed heads moved.
+Only LoopCraft and Craft Libs were in the Folio/Cadence/Splice intake scope.
+The other four source heads are recorded in the observation catalog and
+remain in their own studio review queues.
+
+- LoopCraft `a8f03bf63b1191e0b69f4b98cdef11c6f3462890` →
+  `7c9eba2ab7494d8d1ecde9a2a974866fcab8bb55`: 16 records, including 8
+  playback/timing, 5 editing and 3 general/unclassified. PR #270 and its
+  direct commits address port/channel/note ownership across rack preview,
+  disconnects and rescans. PRs #339/#363 and #340/#362 address exact
+  modifiers and reserved navigation keys, respectively. The analogous
+  Forge issue is overly broad fixed shortcut matching; Forge does not
+  expose configurable rack-preview channels, keyboard binding scripts or
+  the upstream rack model. Those remain unapplied. No newer LoopCraft release
+  tag appeared beyond the already reviewed December 19 nightly.
+- Craft Libs `2b7a350b6de84b51ab0e53c720792906cbf7280b` →
+  `56fbb719a63999d343ae590214bab7de69543740`: 9 records, including PR #10171
+  (nested layer drop below final row), PR #10173 (floating-dialog fitted
+  resize floor), and direct fixes/tests, including one reverted change.
+  Forge's existing sibling-reorder and explicit reparent controls do not
+  expose this pointer-drop contract or that floating-dialog resize contract.
+  No shared source was admitted and no license status changed.
+
+The complete retained studio queue has **17,102 records** (not a count of
+confirmed defects): Folio 6,074; Cadence 2,690; Splice 8,338. Its categories
+are 477 recovery/file integrity, 1,955 import/export, 1,375 playback/timing,
+2,148 editing, 582 interaction/accessibility and 10,565 general/unclassified.
+These are open review records, not closed work. Explicit prior open areas
+remain Folio forms/text/page editing; Cadence timed backups, MIDI/piano
+edges and native live input; EffectCraft cache/history/render identity;
+AniCraft affine/compositor compatibility; FilmCraft relink/bulk selection;
+shared general/unclassified work. No cursor advances across them.
+
+The old PR #160 head's `v1-component-scope` job failed because the generated
+reachable-file inventory was stale. Regenerated from the complete studio
+scanner coverage, without changing acceptance or evidence statuses; the
+scope check and its 10 regression tests passed. PR #149 and PR #154 were
+not sources of this failure.
+
+### Focused follow-up implementation and verification
+
+- All three production web editors use independent exact-chord resolution.
+  Extra modifiers no longer trigger a shorter command, and repeated discrete
+  save/find/split/toggle events no longer run unintended operations. Existing
+  supported undo/redo and intentional navigation repeats retain their behavior.
+- Cadence production web piano roll now offers explicit typing-keyboard and
+  Web MIDI audition. It uses the studio's existing AudioContext, bounded
+  voices, per-input/channel/note ownership, note-off and velocity-zero release,
+  disconnection cleanup, and blur/visibility/editor-lifetime cleanup. Held
+  pitches are visually highlighted and exposed to accessibility; audition is
+  preview-only and neither alters MIDI clip notes nor writes an Undo entry.
+  Native live-input routing, real-hardware validation, rack-channel mapping
+  and cross-process exclusive native file create remain unresolved.
+- The open Splice Motion PR #154 also changes Splice's keyboard handlers and
+  browser tests. Reconcile the exact-chord resolver during integration with
+  that branch's new undo/redo shortcuts and broader focus guards. Neither PR
+  has been merged or counted as shipped by this review.
+- The final generated component-scope inventory grows from 314 to 317 reachable
+  files (native copy helper, audition host and shared shortcut resolver).
+  All existing v1/post-v1/unmapped counts and acceptance statuses are preserved.
+
+Verification: 649 editor-controls tests, 192 workspace unit tests (including
+three exact-chord tests), 12 focused production-web unit tests (including two
+voice ownership/budget tests), 46 example/native tests (one skipped), 13 intake
+queue/watch/routing tests, and 10 component scope tests passed. Editor-controls,
+Cadence, workspace and preview TypeScript checks passed. The prescribed
+`bash tooling/upstream/verify-editor.sh production` completed the type,
+theme and production Vite build phases but could not launch Chromium; its
+installation was retried and failed with HTTP 403. Browser tests were added
+for all three live production handlers, including deterministic Web MIDI
+input ownership, but remain pending CI execution on the new head. Physical
+MIDI devices and Rust engines are not locally available; the previous PR head's
+editor engine and browser workflows passed, which is not evidence for this new
+head.

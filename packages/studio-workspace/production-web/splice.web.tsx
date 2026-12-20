@@ -19,6 +19,7 @@ import {
 import { Monitor } from './splice-monitor.web';
 import { movie, paint, download } from './splice-export.web';
 import { spliceCss } from './splice-style.web';
+import { spliceShortcut } from '../src/production-shortcuts';
 
 function clock(t: number) {
   return [Math.floor(t / 60), Math.floor(t) % 60, Math.floor(t * 30) % 30]
@@ -460,14 +461,13 @@ export function Splice({
       if (document.querySelector('.sp dialog[open]')) return;
       if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
         return;
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      if (e.code === 'Space') {
+      const shortcut = spliceShortcut(e);
+      if (!shortcut) return;
+      if (shortcut === 'toggle') {
         if (e.target instanceof Element && e.target.closest('button')) return;
         toggle();
-      } else if (e.key === 'ArrowLeft') seek(time - 1 / 30);
-      else if (e.key === 'ArrowRight') seek(time + 1 / 30);
-      else if (e.key.toLowerCase() === 's') split();
-      else return;
+      } else if (shortcut === 'previous-frame' || shortcut === 'next-frame') seek(time + (shortcut === 'next-frame' ? 1 : -1) / 30);
+      else if (shortcut === 'split') split();
       e.preventDefault();
     };
     window.addEventListener('keydown', keys);

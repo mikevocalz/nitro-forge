@@ -14,7 +14,7 @@ export interface CopyDirectory {
 const directoryTails = new Map<string, Promise<void>>();
 
 /**
- * Run one save at a time for a picked directory. Expo's native createFile
+ * Run one save at a time per picked directory URI within this JS runtime. Expo's native createFile
  * implementations are allowed to replace an existing path, so the name must
  * be chosen again after every earlier write has completed.
  */
@@ -29,7 +29,8 @@ function inDirectory<T>(uri: string, write: () => Promise<T>): Promise<T> {
   return result;
 }
 
-/** Persist exactly the supplied bytes to a new file. Never replace a prior copy. */
+/** Choose a new name among copies visible to this runtime. This is not an
+ * exclusive native create: another process or provider alias may race it. */
 export function writeFileCopySerialized(directory: CopyDirectory, name: string, mime: string, bytes: Uint8Array) {
   return inDirectory(directory.uri, async () => {
     const filename = nextCopyName(name, directory.list().map(entry => entry.name));
