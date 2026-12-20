@@ -46,8 +46,8 @@ export function ColorPanel({item, patch}: {item: Shot; patch: (s: Partial<Shot>)
   </>;
 }
 
-export function DeliverPanel({height, change, frame, movie, disabled, count, duration}: {
-  height: 720 | 1080; change: (size: 720 | 1080) => void; frame: () => void; movie: () => void;
+export function DeliverPanel({height, change, frame, movie, offline, disabled, count, duration}: {
+  height: 720 | 1080; change: (size: 720 | 1080) => void; frame: () => void; movie: () => void; offline: () => void;
   disabled: boolean; count: number; duration: string;
 }) {
   const format = movieFormat();
@@ -60,6 +60,10 @@ export function DeliverPanel({height, change, frame, movie, disabled, count, dur
     </div>
     <p>{height === 720 ? '1280 × 720' : '1920 × 1080'} · {format?.startsWith('video/mp4') ? 'MP4' : 'WebM'}</p>
     <Button label="Download still" disabled={disabled} onPress={frame}>Download PNG</Button>
+    {typeof VideoEncoder !== 'undefined' && <>
+      <Button label="Render offline" disabled={disabled} className="sp-add" onPress={offline}>Render offline</Button>
+      <p>WebM · fixed 30 fps · up to 5 minutes</p>
+    </>}
     {format ? <>
       <Button label="Render sequence" disabled={disabled} className="sp-add" onPress={movie}>Render sequence</Button>
       <p>Keep this tab visible during real-time capture.</p>

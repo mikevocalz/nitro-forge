@@ -10,7 +10,17 @@ The suite lists Splice once. In the browser, legacy Motion links select the Moti
 | --- | --- | --- |
 | Folio | PDF.js rendering with local worker, fonts, CMaps and codecs. Reorder pages, search the text layer, add Western Latin text, ink, highlights and watermarks, rotate pages and recover local drafts. Fill standard text fields and checkboxes in a separate exported copy. | The editor needs an unlocked PDF. Export flattens strokes into page content. No replacement of existing PDF text, OCR, XFA forms, signing, redaction or interactive annotation interchange. Editing may invalidate existing signatures. |
 | Cadence | Generated stems, editable 40–240 BPM tempo, microphone takes, piano roll, audio import, MIDI notes, channel level and pan, solo, mute, loop, beat offsets, local recovery and stereo WAV bounce. | One local mix. Format 0/1 PPQ MIDI becomes a single synth track. No instrument program, controller or SysEx playback, plug-in host or automation editor. Recorded and imported audio retain their original speed. |
-| Splice | Import playable local video, trim and arrange shots, preview, title, grade, mix clip audio with a separate soundtrack, adjust fades and trim, recover locally, export a PNG or record a 720p or 1080p movie. Edit, Motion, Color, Audio and Deliver share one history and playhead. Animate titles, text, shapes and particles with keyframes, easing and reveal masks. Import a local Cadence mix as a copy. | One local sequence with one independent audio lane. Up to 12 graphic layers per shot. No stacked video or offline frame-accurate encoding. Codec availability depends on the browser. Movie recording requires a visible tab and can drop frames. |
+| Splice | Import playable local video, trim and arrange shots, preview, title, grade, mix clip audio with a separate soundtrack, adjust fades and trim, recover locally, export a PNG or record a 720p or 1080p movie. Edit, Motion, Color, Audio and Deliver share one history and playhead. Animate titles, text, shapes and particles with keyframes, easing and reveal masks. Import a local Cadence mix as a copy. | One local sequence with one independent audio lane. Up to 12 graphic layers per shot. No stacked video. Codec availability depends on the browser. Real-time recording requires a visible tab and can drop frames. |
+
+### Splice offline export
+
+In Deliver, choose 720p or 1080p, then **Render offline**. Where WebCodecs is available, Splice renders the sequence on a 30 fps clock, including trims, Motion layers, color, clip gain and the soundtrack. The output is a VP8 WebM with Opus when audio is present. Splice uses the encoder’s color description so the player can interpret HD footage correctly. Cancel stops the job without downloading a partial file.
+
+The timeline limit is five minutes. Distinct unmuted audio inputs together must fit within five minutes and 128 MiB before trimming. The encoded video limit is 256 MiB. If the browser cannot decode audio from an imported video, mute that shot to omit its audio or use **Render sequence** for real-time capture.
+
+### Related editor work
+
+Check the status of [Folio search and signature protection](https://github.com/mikevocalz/nitro-forge/pull/155), [Cadence mix buses and stems](https://github.com/mikevocalz/nitro-forge/pull/156) and [Splice versions and metadata](https://github.com/mikevocalz/nitro-forge/pull/157) separately. Each targets master independently of the Motion branch.
 
 IndexedDB storage belongs to one browser origin and profile. Export important work before clearing site data. Local drafts do not sync across devices. Review large files, private browsing, real touch devices and assistive technology separately.
 
