@@ -30,6 +30,8 @@
   "dependencies": {
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "5.4.624",
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js-core": "6.1.2",
     "@nitro-forge/studio-layout": "workspace:*",
     "zustand": "5.1.0",
     "@nitro-forge/icons": "workspace:*",
