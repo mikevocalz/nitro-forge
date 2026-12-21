@@ -1,4 +1,4 @@
-name: Forge 2046 independent precision contracts
+name: Forge 2046 instrument contracts
 
 on:
   pull_request:
@@ -31,6 +31,6 @@ jobs:
         with:
           node-version: '26'
       # Runs without a workspace install: the pure contracts need only Node.
-      # It validates the actual pure TS timebase/scrubber engine contract.
-      - name: Test precision, timebases, micro-motion and native overlay policy
+      # Precision scrubbing math is NYC-Tron's (shell/precision) and tested there.
+      - name: Test instrument blueprints, micro-motion and native overlay policy
         run: node --experimental-strip-types --test packages/studio-workspace/src/instrument-system.test.ts packages/studio-workspace/src/interaction-policy.test.ts

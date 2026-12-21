@@ -383,7 +383,7 @@
       "name": "instrument-system",
       "type": "registry:lib",
       "title": "Instrument System",
-      "description": "Instrument policy, not UI: 18 blueprints, precision scrubbing math, ruler ticks, motion budgets, overlay planner. No provider needed.",
+      "description": "Instrument policy, not UI: 18 blueprints, motion budgets, hit targets, overlay planner. No provider needed.",
       "files": [
         {
           "path": "tooling/registry/stage/instrument-system/instrument-system.ts",

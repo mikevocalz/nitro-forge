@@ -56,6 +56,16 @@ passed yet.
 - Tally and Quill read XLSX and DOCX with zip 9.9 and quick-xml 0.42 (#99);
   Folio uses lopdf 0.47 (#106).
 
+### Removed
+
+- `@nitro-forge/studio-workspace/instruments` (registry item
+  `instrument-system`) keeps the instrument blueprints only. Its copies of
+  NYC-Tron's precision scrubbing math (`scrubPrecision`, `scrubModeForOffset`,
+  `beginPrecisionGesture`, `advancePrecisionGesture`, `snapTypedPrecision`)
+  and the unused timebase helpers (`nearestTimeUnit`, `timeAtUnit`,
+  `temporalRulerTicks`) are removed; use
+  `@nyc-tron/ui/components/shell/precision`.
+
 ### Fixed
 
 - `apps/studio-preview` renders on the web again (#82).

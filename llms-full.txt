@@ -33,7 +33,7 @@ Start here: the provider prerequisite. Every studio component throws without Stu
 - [Forge Directions](docs/components/forge-directions.md): Theme: workbench, optics and atelier palettes for Prism chrome and the persona turret, plus WCAG contrast helpers. Needs studio-theme.
 - [Forge Icon](docs/components/forge-icon.md): Icon: outline when idle, filled when selected. 47 glyphs drawn; 42 of 1,463 catalog ids resolve to one; 6 drawn glyphs are not catalog ids. A name with no glyph renders nothing. Needs react-native-svg.
 - [Forge Icon Button](docs/components/forge-icon-button.md): Icon: pressable ForgeIcon with a 44 by 44 hit target. Throws TypeError on a blank label. Same file as forge-icon, so this item installs forge-icon. Needs react-native-svg.
-- [Instrument System](docs/components/instrument-system.md): Instrument policy, not UI: 18 blueprints, precision scrubbing math, ruler ticks, motion budgets, overlay planner. No provider needed.
+- [Instrument System](docs/components/instrument-system.md): Instrument policy, not UI: 18 blueprints, motion budgets, hit targets, overlay planner. No provider needed.
 - [Persona Model](docs/components/persona-model.md): Persona data, not UI: 4 personas, 11 capabilities, 7 surfaces, compose, import, export, per-document store. No provider needed.
 - [Studio Gesture](docs/components/studio-gesture.md): Gesture primitive: one-finger pan recognizer, PanResponder on web, Gesture Handler on native. No provider needed.
 - [Workspace Utilities](docs/components/workspace-utilities.md): Helpers, not UI: APP_MANIFESTS (task line, glyph, category per studio), jsonProblem (JSON parse error as a sentence). Needs studio-layout.
@@ -946,7 +946,7 @@ a11yStatus: "reviewed-pass"
 
 **Prerequisite.** No StudioUIProvider is needed.
 
-Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, precision scrubbing math, timebase and ruler tick helpers, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Not a component; this page lists the API.
+Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Precision scrubbing math (`scrubPrecision`, `beginPrecisionGesture`, `advancePrecisionGesture`, `snapTypedPrecision`) is NYC-Tron UI's `@nyc-tron/ui/components/shell/precision`. Not a component; this page lists the API.
 
 ## Install
 
@@ -963,8 +963,6 @@ Non-visual policy: 18 instrument blueprints with input modalities and edit bound
 | Name | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `forgeInstrumentBlueprints`, `instrumentsForStudio` |  |  |  | 18 blueprints. |
-| `scrubPrecision`, `scrubModeForOffset`, `beginPrecisionGesture`, `advancePrecisionGesture`, `snapTypedPrecision` |  |  |  | Fine, normal, coarse modes. |
-| `nearestTimeUnit`, `timeAtUnit`, `temporalRulerTicks` |  |  |  | Timebase helpers. |
 | `forgeMotionProfile(event, {reducedMotion, highContrast})` |  |  |  | In `interaction-policy.ts`. |
 | `forgeHitTarget(input, density)` |  |  |  | 48 for touch, pen, controller or presentation, else 44. |
 | `planForgeOverlay(query)` |  |  |  | Sheet or anchored plan; throws `RangeError` on bad geometry. |

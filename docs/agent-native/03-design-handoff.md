@@ -1006,7 +1006,7 @@ Source files (`packages/studio-workspace/src`): `instrument-system.ts`, `interac
 
 #### Purpose
 
-Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, precision scrubbing math, timebase and ruler tick helpers, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Not a component; this page lists the API.
+Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Precision scrubbing math (`scrubPrecision`, `beginPrecisionGesture`, `advancePrecisionGesture`, `snapTypedPrecision`) is NYC-Tron UI's `@nyc-tron/ui/components/shell/precision`. Not a component; this page lists the API.
 
 #### Install
 
@@ -1021,8 +1021,6 @@ Non-visual policy: 18 instrument blueprints with input modalities and edit bound
 | Name | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `forgeInstrumentBlueprints`, `instrumentsForStudio` |  |  |  | 18 blueprints. |
-| `scrubPrecision`, `scrubModeForOffset`, `beginPrecisionGesture`, `advancePrecisionGesture`, `snapTypedPrecision` |  |  |  | Fine, normal, coarse modes. |
-| `nearestTimeUnit`, `timeAtUnit`, `temporalRulerTicks` |  |  |  | Timebase helpers. |
 | `forgeMotionProfile(event, {reducedMotion, highContrast})` |  |  |  | In `interaction-policy.ts`. |
 | `forgeHitTarget(input, density)` |  |  |  | 48 for touch, pen, controller or presentation, else 44. |
 | `planForgeOverlay(query)` |  |  |  | Sheet or anchored plan; throws `RangeError` on bad geometry. |
