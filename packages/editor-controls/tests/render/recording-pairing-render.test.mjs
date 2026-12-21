@@ -98,6 +98,14 @@ function harness({ os = "ios", withOptions = true } = {}) {
   return { load, render, all, text, buttons, button, announcements, reset: () => { for (const state of slots.values()) state.cleanup?.(); slots.clear(); } };
 }
 
+
+/** NYC-Tron's Button sets its 44pt minimum in style; list rows use min-h-14. */
+function assertTarget(pressable) {
+  if (/\bmin-h-14\b/.test(pressable.props.className ?? "")) return;
+  const raw = typeof pressable.props.style === "function" ? pressable.props.style({ pressed: false }) : pressable.props.style;
+  const minHeight = [raw].flat(Infinity).reduce((height, entry) => entry?.minHeight ?? height, undefined);
+  assert.ok(minHeight >= 44, `press target ${pressable.props.accessibilityLabel ?? ""} is ${minHeight}pt high`);
+}
 test("DevicePairingDialog wires every state to the right callback", () => {
   const h = harness();
   const { DevicePairingDialog } = h.load(resolve(src, "devices/DevicePairingDialog.tsx"));
@@ -133,9 +141,9 @@ test("DevicePairingDialog wires every state to the right callback", () => {
   assert.deepEqual(calls, [
     ["scan"], ["cancel"], ["select", "p1"], ["scan"], ["cancel"], ["done"], ["done"], ["retry"], ["cancel"],
   ]);
-  // 44pt: every Pressable in the dialog uses the md Button (min-h-11) or a min-h-14 row.
+  // 44pt: every Pressable in the dialog is a Button (44pt minimum style) or a min-h-14 row.
   for (const state of [{ kind: "idle" }, { kind: "found", devices: [pen] }, { kind: "error", code: "radio-off" }]) {
-    for (const b of h.buttons(at(state))) assert.match(b.props.className, /min-h-(11|14)/);
+    for (const b of h.buttons(at(state))) assertTarget(b);
   }
 });
 
@@ -303,7 +311,7 @@ test("DevicePairingDialog shows the intro only before a search and lists system-
   assert.equal(h.all(tree, n => n.type === "ActivityIndicator").length, 0, "no spinner while the OS owns pairing");
   h.button(tree, "Open Settings").props.onPress();
   assert.equal(opened, 1);
-  for (const b of h.buttons(tree)) assert.match(b.props.className, /min-h-(11|14)/);
+  for (const b of h.buttons(tree)) assertTarget(b);
 });
 
 test("new pairing states reach the live region and the iOS announcement", () => {

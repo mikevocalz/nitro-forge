@@ -43,6 +43,11 @@ passed yet.
 - Forge consumers pin NYC-Tron UI `v1.0.0-rc.2` release tarballs, checked
   against their published SHA-256 and SHA-512 (#85). A patch adds the twenty
   export-map entries rc.2 lacks until the next Tron release.
+- Forge consumers pin the published NYC-Tron UI `v2.0.0-alpha.1` release
+  (tag commit `749a8ab7`) instead of `1.0.0-rc.3` archives built from an
+  unreleased integration branch and served from a Forge commit that is not on
+  `master`. `tooling/nyc-tron.json` records the tag, the release's
+  `SHA256SUMS` and its own SHA-256.
 - The root README lists the release set, the deferred packages, the supporting
   packages and the apps, and says that `createNitroHost()` is native only;
   Node code uses `CliHost` from `@nitro-forge/ignition/cli`.
