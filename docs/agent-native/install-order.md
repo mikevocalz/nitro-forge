@@ -2,7 +2,7 @@
 
 Status: read from `package.json` files, `tooling/`, `packages/ignition/scripts/`, `docs/native/NITRO_V1_HOST_INTEGRATION.md`, `.github/workflows/` and `apps/example`. No command here was run on this machine (4.9 GB free, no install allowed). Where a command comes from CI or a script, the source is named. UNVERIFIED marks a step the files do not settle.
 
-Nothing here is published to npm. `compatibility.v1.json` records `distribution: github-release-tarballs`, `npm: not-used`, and no tag or release exists for the Forge packages. The engines, `ignition`, `studio-layout`, `editor-controls`, `studio-workspace` and `icons` are version `0.1.0` (`adaptive-layout` is `0.1.0-alpha.0` and `agpl-speed-curve` is `0.0.0-experimental`; the private root `package.json` says `0.0.0`). They resolve through `workspace:*`. A consumer outside this monorepo has no installable `@nitro-forge/ignition`, engine, `studio-layout` or `editor-controls` today.
+Nothing here is published to npm. `compatibility.v1.json` records `distribution: github-release-tarballs`, `npm: not-used`, and no tag or release exists for the Forge packages. The engines, `ignition`, `studio-layout`, `editor-controls`, `studio-workspace` and `icons` are version `0.1.0` (`agpl-speed-curve` is `0.0.0-experimental`; the private root `package.json` says `0.0.0`). They resolve through `workspace:*`. A consumer outside this monorepo has no installable `@nitro-forge/ignition`, engine, `studio-layout` or `editor-controls` today.
 
 ## The chain
 

@@ -150,11 +150,6 @@
   ],
   "notAssessed": [
     {
-      "name": "adaptive-layout",
-      "package": "@nitro-forge/adaptive-layout",
-      "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
-    },
-    {
       "name": "agpl-speed-curve",
       "package": "@nitro-forge/agpl-speed-curve",
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."

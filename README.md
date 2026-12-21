@@ -41,7 +41,6 @@ Private workspace packages, not released on their own:
 | [`@nitro-forge/studio-workspace`](packages/studio-workspace/README.md) | Studio editor chrome on React Native and React Native Web. |
 | `@nitro-forge/studio-layout` | The validated panel layout model behind the studio workspace. |
 | [`@nitro-forge/icons`](packages/icons/README.md) | Outline and filled icons for the engines. |
-| [`@nitro-forge/adaptive-layout`](packages/adaptive-layout/README.md) | Fold and hinge pane geometry. |
 | [`@nitro-forge/audio-ui`](packages/audio-ui/README.md), [`@nitro-forge/media-ui`](packages/media-ui/README.md) | Audio recording and playback; media playback and waveform controls. |
 | [`@nitro-forge/native-signal`](packages/native-signal/README.md), `@nitro-forge/spatial-ink` | Native waveform analysis; spatial pen input. |
 | [`@nitro-forge/collaboration-server`](packages/collaboration-server/README.md) | Node revision service for `@nitro-forge/ignition/collaboration-http`. |

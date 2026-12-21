@@ -66,6 +66,10 @@ passed yet.
   `temporalRulerTicks`) are removed; use
   `@nyc-tron/ui/components/shell/precision`.
 
+- `packages/adaptive-layout` (`@nitro-forge/adaptive-layout`), an older copy
+  of NYC-Tron's `@nyc-tron/core/folds` that nothing imported, with its CI
+  workflow.
+
 ### Fixed
 
 - `apps/studio-preview` renders on the web again (#82).
