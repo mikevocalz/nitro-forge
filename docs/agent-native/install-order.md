@@ -76,7 +76,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 ### Step 5. NYC-Tron tarballs
 
-Seven NYC-Tron v2 packages are pinned in `tooling/nyc-tron.json`. Use the exact tarball URL recorded for each dependency. The pin also identifies the upstream source revision and SHA-256 for each archive.
+Seven packages of the NYC-Tron `v2.0.0-alpha.1` release are pinned in `tooling/nyc-tron.json`. Use the exact release download URL recorded for each dependency. The pin also records the tag commit, the release's `SHA256SUMS` and the SHA-256 of each archive.
 
 | Package | Used by |
 |---|---|

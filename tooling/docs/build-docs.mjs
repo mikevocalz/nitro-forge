@@ -228,7 +228,7 @@ const FOUNDATION = {
     ],
   },
   'editor-controls': {
-    requires: '`@nyc-tron/ui` from the v2 integration packages pinned in `tooling/nyc-tron.json`',
+    requires: '`@nyc-tron/ui` from the NYC-Tron release pinned in `tooling/nyc-tron.json`',
     purpose: 'The editor controls (audio and MIDI, timeline, spreadsheet, canvas and layers, color, photo, motion, vector, office, PDF) moved here unchanged from NYC-Tron UI\'s `packages/ui/src/components/forge/` at commit `5a1ea4db`. Import them as `@nitro-forge/editor-controls/<path>`: the export `./<path>` is the old `' + OLD_FORGE + '<path>`, except three precision helpers that now come from `@nyc-tron/ui/components/shell/`. Nothing in Forge may import `' + OLD_FORGE + '*`; `node tooling/verify-nyc-tron-pin.mjs` fails if anything does.',
     states: 'Controlled components: the caller passes values and callbacks. The controls own no persistence, file I/O, engine state or undo; the engine adapters (`@nitro-forge/cadence`, `@nitro-forge/tally` and the rest) supply those.',
     a11y: 'Not part of the agent-native source review, so nothing here is verified (decision 34). The package has its own render tests, including `packages/editor-controls/tests/render/screen-reader-audit.render.test.mjs`; this page does not restate their results.',

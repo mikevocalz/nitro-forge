@@ -3539,7 +3539,7 @@ Nitro Forge editor controls (audio, timeline, spreadsheet, canvas, color, photo,
 - Package: `@nitro-forge/editor-controls`
 - Import: `import { formatOpacity, moveLayer, stepOpacity, validateLayers, type LayerRow } from '@nitro-forge/editor-controls/layers/layer-model';`
 - Peers: `@expo/ui`, `expo-linear-gradient`, `react`, `react-native`, `react-native-gesture-handler`, `react-native-skia`
-- Requires: `@nyc-tron/ui` from the v2 integration packages pinned in `tooling/nyc-tron.json`
+- Requires: `@nyc-tron/ui` from the NYC-Tron release pinned in `tooling/nyc-tron.json`
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
 - Files: `packages/editor-controls` in the repo; nothing is copied by shadcn
@@ -3692,7 +3692,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 ### Step 5. NYC-Tron tarballs
 
-Seven NYC-Tron v2 packages are pinned in `tooling/nyc-tron.json`. Use the exact tarball URL recorded for each dependency. The pin also identifies the upstream source revision and SHA-256 for each archive.
+Seven packages of the NYC-Tron `v2.0.0-alpha.1` release are pinned in `tooling/nyc-tron.json`. Use the exact release download URL recorded for each dependency. The pin also records the tag commit, the release's `SHA256SUMS` and the SHA-256 of each archive.
 
 | Package | Used by |
 |---|---|

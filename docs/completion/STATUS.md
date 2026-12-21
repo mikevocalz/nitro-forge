@@ -8,7 +8,7 @@ canonical rows and all eight platform requirements; the five added window
 controls remain a separate list. The [adopted ledger](library-progress.json)
 and [existing completion record](components.json) retain their distinct
 `acceptance` and `completion` values without promotion. Acceptance is measured
-against the exact release in `tooling/nyc-tron.json`, still `v1.0.0-rc.2`.
+against the exact release in `tooling/nyc-tron.json`, now `v2.0.0-alpha.1`.
 Tron's own library inventory and stable gate do not wait on this program.
 
 The following phase checkpoints remain historical evidence for their stated
