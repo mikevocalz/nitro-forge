@@ -58,6 +58,11 @@ passed yet.
 
 ### Removed
 
+- `packages/media-ui` (`@nitro-forge/media-ui`) with its CI workflow: after
+  its re-exports went, only `./video` (`NativeVideoMonitor` and its frame
+  session over the experimental react-native-video build) remained, and
+  nothing outside its own tests imported it. It stays in git history and in
+  `tooling/react-native-video-v1/forge-integration-candidate.patch`.
 - `@nitro-forge/media-ui`'s root and `./math` re-exports of the editor
   controls, timebase and waveform math (nothing imported them except
   `audio-ui`'s `WaveformPeak` type, which now comes from

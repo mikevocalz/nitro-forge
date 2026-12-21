@@ -16,7 +16,6 @@ config.watchFolders = [
   path.join(forgeRoot, "packages/ignition"),
   path.join(forgeRoot, "packages/cadence"),
   path.join(forgeRoot, "packages/telemetry"),
-  path.join(forgeRoot, "packages/media-ui"),
   path.join(forgeRoot, "packages/editor-controls"),
   // theme.ts only: the radius tokens App.tsx imports. It has no imports of its own.
   path.join(forgeRoot, "packages/studio-workspace"),
