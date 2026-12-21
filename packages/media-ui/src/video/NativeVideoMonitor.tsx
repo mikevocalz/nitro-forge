@@ -6,7 +6,7 @@ import { VideoPlayer, VideoView } from "react-native-video";
 import { createPlatformMediaDecoder } from "@nyc-tron/platform-services/media";
 import { NativeSeekBar } from "@nitro-forge/editor-controls/NativeSeekBar";
 import { TransportControls } from "@nitro-forge/editor-controls/timeline/TransportControls";
-import type { FrameRate } from "../timebase";
+import type { FrameRate } from "@nitro-forge/editor-controls/timebase";
 import { createFrameSession, createVideoMonitorStore, indexAtTime, presentationIndex, type FrameSession, type FrameResult, type VideoMonitorState } from "./frameSession";
 
 export interface NativeVideoMonitorProps {

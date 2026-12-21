@@ -1,64 +1,32 @@
 # @nitro-forge/media-ui
 
-Cross-platform **Expo SDK 58** playback and waveform building blocks for Nitro Forge.
-Universal `@expo/ui` controls render real **SwiftUI** on iOS,
-**Jetpack Compose** on Android, and an accessible range control on web.
-A bounded waveform view uses React Native views (native iOS/Android; RN Web);
-dense timelines belong to the existing **Skia v3** / Board GPU track.
+Frame-accurate video monitor for Nitro Forge on **Expo SDK 58**. The seek bar,
+waveform and level controls it renders are Forge's editor controls.
 
 ## Where the components live
 
-`NativeSeekBar`, `WaveformLane`, `LevelFader`, the timebase math and the waveform math are
-in `@nitro-forge/editor-controls` (`packages/editor-controls`). They were built
-in [NYC-Tron UI](https://github.com/mikevocalz/NYC-Tron-UI) and moved to Forge
-on 2026-11-28. The controls build on NYC-Tron UI's general primitives from the
-release pinned in `tooling/nyc-tron.json`; `node tooling/verify-nyc-tron-pin.mjs
---download` checks the specifiers, the lockfile and the SHA256SUMS digest.
-NYC-Tron never imports Forge.
-
-New code imports the editor-control subpaths directly:
+`NativeSeekBar`, `WaveformLane`, `LevelFader`, the timebase math and the
+waveform math are in `@nitro-forge/editor-controls` (`packages/editor-controls`).
+They were built in [NYC-Tron UI](https://github.com/mikevocalz/NYC-Tron-UI) and
+moved to Forge on 2026-11-28. Import them from there:
 
 ```tsx
 import { NativeSeekBar } from '@nitro-forge/editor-controls/NativeSeekBar';
 import { WaveformLane } from '@nitro-forge/editor-controls/WaveformLane';
-import { FRAME_RATES } from '@nitro-forge/editor-controls/timebase';
-
-<NativeSeekBar
-  frame={currentFrame}
-  durationFrames={totalFrames}
-  frameRate={FRAME_RATES.NTSC_2997}
-  dropFrameTimecode
-  onSeek={(frame) => player.seekToFrame(frame)}
-/>;
-
-<WaveformLane
-  peaks={realRecordedWavPeaks}
-  height={68}
-  position={playheadFraction}
-  onSeekNormalized={(fraction) => player.seekToFraction(fraction)}
-/>;
+import { LevelFader } from '@nitro-forge/editor-controls/audio/LevelFader';
+import { FRAME_RATES, framesToSeconds } from '@nitro-forge/editor-controls/timebase';
+import type { WaveformPeak } from '@nitro-forge/editor-controls/waveform';
 ```
 
-`@nitro-forge/media-ui` re-exports those names so existing call sites keep
-working. The controls are styled with Tailwind v4 classes (`bg-accent`,
-`bg-surface-sunken`, `bg-surface-raised`, `rounded-control`), so the host app
-needs Uniwind, the tokens from NYC-Tron's `docs/THEME_TOKENS.md` and an
-`@source` entry for `packages/editor-controls/src`;
-`apps/forge-media-lab` (`metro.config.js`, `global.css`) shows the setup. The
-old `foregroundColor`/`backgroundColor` props are gone; set `--color-accent`
-and `--color-surface-sunken`, or pass `barClassName`/`className`.
-
-The gain control and seconds helpers are editor controls too. `NativeLevelSlider` is gone; use `LevelFader`
-(`@nitro-forge/editor-controls/audio/LevelFader`). It takes a `label`, previews
-through `onChange` and calls `onCommit` once per drag or step, so commit the
-engine change in `onCommit`. `framesToSeconds` and `secondsToFrame` are
-re-exported from `@nitro-forge/editor-controls/timebase`.
+This package keeps only `@nitro-forge/media-ui/video`: `NativeVideoMonitor`
+and its frame session (`createFrameSession`, `presentationIndex`,
+`indexAtTime`), which present decoded frames from NYC-Tron's
+`@nyc-tron/platform-services/media` decoder through the experimental
+react-native-video build in `tooling/react-native-video-v1`. The root
+re-exports of the editor controls were removed; nothing imported them.
 
 The host owns the actual decoded media, player state and Rust document
-session. For actual recorded WAV peak data, consume
-`@nitro-forge/native-signal` from its **separate draft PR #24**, which does
-not yet implement recording or compression decoding. No duplicate player or
-undo journal is created here.
+session. No duplicate player or undo journal is created here.
 
 ### Platform contract
 

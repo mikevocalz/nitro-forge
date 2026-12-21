@@ -58,6 +58,11 @@ passed yet.
 
 ### Removed
 
+- `@nitro-forge/media-ui`'s root and `./math` re-exports of the editor
+  controls, timebase and waveform math (nothing imported them except
+  `audio-ui`'s `WaveformPeak` type, which now comes from
+  `@nitro-forge/editor-controls/waveform`), and the unused `media-ui`
+  dependency of `audio-ui`, `apps/forge-media-lab` and `apps/forge-audio-lab`.
 - studio-workspace's own drag recognisers (`studio-gesture.tsx`,
   `studio-gesture.native.tsx`, `studio-gesture-types.ts`) and
   `keyboard-event.ts`, copies of NYC-Tron's drag transports and `keyboardKey`.

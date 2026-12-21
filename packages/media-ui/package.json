@@ -3,19 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Forge media controls: re-exports NYC-Tron UI's seek bar, waveform lane, level fader and timebase math",
+  "description": "Forge video monitor: frame-accurate presentation index and an experimental react-native-video surface",
   "license": "UNLICENSED",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
-    },
-    "./math": {
-      "types": "./src/timebase.ts",
-      "default": "./src/timebase.ts"
-    },
     "./video": {
       "types": "./src/video/index.ts",
       "default": "./src/video/index.ts"
