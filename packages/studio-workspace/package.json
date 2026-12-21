@@ -20,7 +20,8 @@
     "./composer": "./src/persona-composer.tsx",
     "./directions": "./src/forge-directions.ts",
     "./nyc-tron-host": "./src/nyc-tron-host.tsx",
-    "./rgba-png": "./src/rgba-png.ts"
+    "./rgba-png": "./src/rgba-png.ts",
+    "./editor-doc": "./src/editor-doc.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --test src/*.test.ts",

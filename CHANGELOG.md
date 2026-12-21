@@ -55,6 +55,9 @@ passed yet.
   enforced by `pnpm run check:radius` (#94).
 - Tally and Quill read XLSX and DOCX with zip 9.9 and quick-xml 0.42 (#99);
   Folio uses lopdf 0.47 (#106).
+- `apps/example` and `apps/studio-preview` share one document hook,
+  `useEditorDoc(getHost, open)` from `@nitro-forge/studio-workspace/editor-doc`;
+  each app's `useDocument.ts` only supplies its host.
 
 ### Removed
 
