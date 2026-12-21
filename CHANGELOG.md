@@ -58,6 +58,16 @@ passed yet.
 
 ### Removed
 
+- studio-workspace's own drag recognisers (`studio-gesture.tsx`,
+  `studio-gesture.native.tsx`, `studio-gesture-types.ts`) and
+  `keyboard-event.ts`, copies of NYC-Tron's drag transports and `keyboardKey`.
+  The Prism artboard and the persona turret use `forgeDragTransport`
+  (NYC-Tron `PanResponderDrag` on web, `GestureHandlerDrag` on native), and
+  every key handler imports `keyboardKey` from
+  `@nyc-tron/ui/components/gestures/drag-transport`. The `studio-gesture`
+  registry item keeps `StudioGesture`, `StudioGestureProps` and
+  `GesturePoint` as deprecated aliases. On web a granted artboard or turret
+  drag no longer yields to a parent scroll view (Tron's responder keeps it).
 - `@nitro-forge/studio-workspace/instruments` (registry item
   `instrument-system`) keeps the instrument blueprints only. Its copies of
   NYC-Tron's precision scrubbing math (`scrubPrecision`, `scrubModeForOffset`,

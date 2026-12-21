@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 314,
+  "reachableFiles": 310,
   "v1": {
     "platforms": [
       "ios",
@@ -1510,6 +1510,19 @@
       ],
       "uses": [
         "apps/studio-preview/src/main.tsx:97"
+      ]
+    },
+    {
+      "module": "@nyc-tron/ui/components/gestures/drag-transport",
+      "names": [
+        "keyboardKey"
+      ],
+      "uses": [
+        "packages/studio-workspace/src/index.tsx:247",
+        "packages/studio-workspace/src/persona-composer.tsx:433",
+        "packages/studio-workspace/src/persona-turret.tsx:378",
+        "packages/studio-workspace/src/prism-canvas.tsx:90",
+        "packages/studio-workspace/src/prism-editor.tsx:401"
       ]
     },
     {

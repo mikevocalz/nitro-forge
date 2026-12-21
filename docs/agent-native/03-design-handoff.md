@@ -81,7 +81,7 @@ a11yStatus: "declared"
 ---
 ```
 
-Source files (`packages/studio-workspace/src`): `index.tsx`, `model.ts`, `keyboard-event.ts`, `drag-transport.ts`, `drag-transport.native.ts`
+Source files (`packages/studio-workspace/src`): `index.tsx`, `model.ts`, `drag-transport.ts`, `drag-transport.native.ts`
 
 #### Purpose
 
@@ -613,7 +613,7 @@ Don't
 ---
 name: "StudioGesture"
 namespace: "@nitro-forge"
-subpath: "packages/studio-workspace/src/studio-gesture.tsx (no export entry)"
+subpath: "packages/studio-workspace/src/drag-transport.ts (no export entry)"
 tier: 1
 docs: "handwritten"
 platforms: ["ios", "android", "web"]
@@ -624,16 +624,16 @@ a11yStatus: "unverified"
 ---
 ```
 
-Source files (`packages/studio-workspace/src`): `studio-gesture.tsx`, `studio-gesture.native.tsx`, `studio-gesture-types.ts`
+Source files (`packages/studio-workspace/src`): `drag-transport.ts`, `drag-transport.native.ts`, `studio-gesture.ts`
 
 #### Purpose
 
-One-finger gesture recogniser with a shared contract. Web uses `PanResponder`; native uses a Gesture Handler Pan raced against a Tap.
+Forge's one-finger drag recogniser: `forgeDragTransport` selects NYC-Tron UI's drag transport for the platform. Web uses `PanResponderDrag`; native uses `GestureHandlerDrag`, a Gesture Handler Pan raced against a Tap. Props are NYC-Tron's `DragTransportProps`. `StudioGesture`, `StudioGestureProps` and `GesturePoint` in `studio-gesture.ts` are deprecated aliases of `forgeDragTransport`, `DragTransportProps` and `DragPoint`.
 
 #### Install
 
 - Package: `@nitro-forge/studio-gesture` (registry item)
-- Import: `import { StudioGesture } from './studio-gesture';`
+- Import: `import { forgeDragTransport } from './drag-transport';`
 - Peers: `react` >=19, `react-native` >=0.81, `react-native-gesture-handler` >=3.4 <4 (native file)
 - Requires: none
 - Command: `npx shadcn@latest add @nitro-forge/studio-gesture`
@@ -655,8 +655,8 @@ One-finger gesture recogniser with a shared contract. Web uses `PanResponder`; n
 
 | Value | Effect |
 |---|---|
-| `studio-gesture.tsx` | Web `PanResponder`. |
-| `studio-gesture.native.tsx` | Gesture Handler `Pan` (minDistance 0, maxPointers 1) raced with `Tap` (maxDistance 4). |
+| `drag-transport.ts` | Web: NYC-Tron `PanResponderDrag`. |
+| `drag-transport.native.ts` | Native: NYC-Tron `GestureHandlerDrag`, Gesture Handler `Pan` (minDistance 0, maxPointers 1) raced with `Tap` (maxDistance 4). |
 
 #### States
 
@@ -679,10 +679,10 @@ None.
 
 ```tsx example=studio-gesture
 import { View } from 'react-native';
-import { StudioGesture } from './studio-gesture';
+import { forgeDragTransport as ForgeDrag } from './drag-transport';
 
 export const Demo = () => (
-  <StudioGesture onBegin={() => {}} onMove={() => {}} onRelease={() => {}} onCancel={() => {}}><View /></StudioGesture>
+  <ForgeDrag onBegin={() => {}} onMove={() => {}} onRelease={() => {}} onCancel={() => {}}><View /></ForgeDrag>
 );
 ```
 
