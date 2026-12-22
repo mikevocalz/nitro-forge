@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --silent --show-error 'https://unpkg.com/react-native@0.88.1/gradle/libs.versions.toml' -o "$RUNNER_TEMP/rn-versions.toml"
+          curl --fail --location --silent --show-error 'https://unpkg.com/react-native@0.89.1/gradle/libs.versions.toml' -o "$RUNNER_TEMP/rn-versions.toml"
           ndk_version=$(node -e 'const fs=require("node:fs");const text=fs.readFileSync(process.argv[1],"utf8");const m=text.match(/^ndkVersion\s*=\s*"([^"]+)"/m);if(!m)throw Error("Missing pinned RN NDK version");console.log(m[1]);' "$RUNNER_TEMP/rn-versions.toml")
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk_version"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk_version"

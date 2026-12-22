@@ -5,8 +5,8 @@ by Cadence's adapter: the SwiftUI/Compose `ArcKnob` from
 `@nyc-tron/native-controls` takes `session.controls`, and the React Native
 `InstrumentKnob` from `@nyc-tron/ui` takes `session.knobs`. A two-option
 switch picks the renderer; both commit through the same serialized Rust path.
-It is a separate Expo SDK 58 integration app so the legacy Expo 54 example
-does not silently upgrade or mix native dependency versions.
+It is a separate Expo SDK 59 integration app so the root workspace never
+silently upgrades or mixes its native dependency versions.
 
 ## Dependencies
 
@@ -111,7 +111,7 @@ pnpm start --port 8081 --localhost
 
 This mode serves `checkpoint-acceptance.js` instead of `index.js`, links only
 the candidate platform-services JavaScript and resolves Expo's runtime and
-FileSystem from the app. The native app must include Expo FileSystem 58.0.13.
+FileSystem from the app. The native app must include Expo FileSystem 59.0.3.
 The lab checks actual disk persistence, undo/redo, corruption fallback,
 interrupted temporary writes, real I/O failure/retry and process relaunch.
 Both iOS and Android passed; P02 reports retain exact provenance.

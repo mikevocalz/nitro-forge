@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Install SDK 58 peer-isolated contract dependencies
+      - name: Install SDK 59 peer-isolated contract dependencies
         run: pnpm install --frozen-lockfile
       - name: Build editor-controls declarations (consumers typecheck against its dist)
         run: pnpm --filter @nitro-forge/editor-controls build
@@ -43,7 +43,7 @@ jobs:
         run: pnpm --filter @nitro-forge/media-ui typecheck
       - name: Pure behavior contract tests
         run: pnpm --filter @nitro-forge/media-ui test
-      - name: Expo SDK 58 app TypeScript integration
+      - name: Expo SDK 59 app TypeScript integration
         run: pnpm --filter @nitro-forge/media-lab typecheck
       - name: Metro web bundle smoke test
         if: runner.os == 'Linux'

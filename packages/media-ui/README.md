@@ -1,6 +1,6 @@
 # @nitro-forge/media-ui
 
-Cross-platform **Expo SDK 58** playback and waveform building blocks for Nitro Forge.
+Cross-platform **Expo SDK 59** playback and waveform building blocks for Nitro Forge.
 Universal `@expo/ui` controls render real **SwiftUI** on iOS,
 **Jetpack Compose** on Android, and an accessible range control on web.
 A bounded waveform view uses React Native views (native iOS/Android; RN Web);
@@ -64,7 +64,7 @@ undo journal is created here.
 
 | Platform | Seek/slider | Waveform | Verification |
 |---|---|---|---|
-| iOS/iPadOS SDK 58 | SwiftUI via universal `@expo/ui` | RN native views | Source only, device NOT RUN |
+| iOS/iPadOS SDK 59 | SwiftUI via universal `@expo/ui` | RN native views | Source only, device NOT RUN |
 | Android phone/tablet/Surface Duo | Jetpack Compose via `@expo/ui` | RN native views | Source only, device NOT RUN |
 | Desktop/mobile web | `@expo/ui` web range | React Native Web views | Browser E2E NOT RUN |
 | visionOS/PICO | **Not yet claimed** | **Not yet claimed** | Adapter/device QA required |

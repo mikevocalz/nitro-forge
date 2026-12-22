@@ -202,7 +202,7 @@ jobs:
           node-version: '26'
       - run: corepack enable
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Metro0.87.2 compatibility and native styles
+      - name: Metro 0.88.2 file-map regressions and native styles
         run: |
           node --test apps/example/tooling/metro-dynamic-roots.test.cjs apps/example/tooling/metro-watcher-lifecycle.test.cjs apps/example/tooling/native-theme-source.test.mjs
           node apps/example/tooling/verify-native-styles.cjs

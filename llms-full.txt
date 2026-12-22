@@ -3672,7 +3672,7 @@ Facts to know:
 - `build-apple.sh` refuses to run if `native/ForgeRust.xcframework` already exists ("Remove the previous generated ... before rebuilding").
 - The integration doc says the Apple archive covers arm64 iPhone and Apple Silicon simulators, not Intel simulators. The script builds `x86_64-apple-ios` and lipos it into the simulator slice. The script and the doc disagree. The script is the later source of truth; UNVERIFIED which is right on a real Intel simulator.
 - iOS minimum is 16 (`Package.swift`, `IPHONEOS_DEPLOYMENT_TARGET=16.0`). The Expo example sets Android `minSdkVersion` 29. The Android script builds with `--platform 24`.
-- Nitro v1 links through SwiftPM on Apple (`experiments.swiftPackageManager: true` in `apps/example/app.json`); the podspec `NitroForgeV1.podspec` is for React Native dependency discovery only.
+- Nitro v1 links through SwiftPM on Apple (`ios.useCocoaPods: false` in `apps/example/app.json`, Expo SDK 59's replacement for `experiments.swiftPackageManager`); the podspec `NitroForgeV1.podspec` is for React Native dependency discovery only.
 - For tests without a device, `cargo build --locked -p nf-cli` builds the JSON-lines host (`@nitro-forge/ignition/cli`).
 - Not run on this machine: Rust tests, Android NDK link, Xcode link, any device launch. The integration doc itself lists those as not run at integration time. UNVERIFIED on current commit.
 

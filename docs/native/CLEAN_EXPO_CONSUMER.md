@@ -30,15 +30,17 @@ after validation, without spawning processes or acquiring native resources.
     "orientation": "default",
     "platforms": ["ios", "android"],
     "newArchEnabled": true,
-    "experiments": { "swiftPackageManager": true },
+    "ios": { "useCocoaPods": false },
     "plugins": ["@nitro-forge/ignition"]
   }
 }
 ```
 
 Add the app's own identifiers. On macOS run ordinary Expo prebuild with
-installation enabled. The pinned Expo CLI reads the SwiftPM flag before
-mods and invokes RN's setup using Expo autolinking. `--no-install` skips
+installation enabled. The pinned Expo CLI reads the SwiftPM flag
+(`ios.useCocoaPods: false`; Expo SDK 59 removed the earlier
+`experiments.swiftPackageManager`) before mods and invokes RN's setup using
+Expo autolinking. `--no-install` skips
 that setup and is not an iOS integration pass. The plugin never injects a
 second SwiftPM hook or changes a caller's window/orientation contract.
 

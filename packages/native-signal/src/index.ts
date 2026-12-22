@@ -2,7 +2,7 @@
  * Native peak extraction for already-recorded 16-bit PCM WAV files inside the
  * app sandbox (iOS Caches/Documents, Android cacheDir/filesDir), enforced natively.
  * A small, independent first Expo Modules 2.0 slice; not an audio recorder/player.
- * No native work runs during SSR/import. Use from an Expo SDK 58 dev build.
+ * No native work runs during SSR/import. Use from an Expo SDK 59 dev build.
  */
 import { requireNativeModule } from "expo";
 
