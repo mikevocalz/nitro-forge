@@ -1,0 +1,114 @@
+{
+  "photocraft": {
+    "target": "Prism · Pixel / Photo",
+    "after": "5d9c57e60db966382abda2638d0ccbb7489d8ee7"
+  },
+  "vectorcraft": {
+    "target": "Prism · Vector",
+    "after": "4ee0ef231aa31f50192f0072554fa390957532bf"
+  },
+  "designcraft": {
+    "target": "Prism · Layout",
+    "after": "cc3c70d4be5092262b61c43b607e26b4a0b82fc6"
+  },
+  "figcraft": {
+    "target": "Prism · Interchange / Design",
+    "after": "e65ce42000ea2bd3c31d14f6c7e47d14bc6ab164"
+  },
+  "lightcraft": {
+    "target": "Prism · Color / Photo",
+    "after": "433c2bc38c3501c16358a931254bcd4ba8174c1d"
+  },
+  "procraft": {
+    "target": "Prism · Brushes",
+    "after": "c2f7518d03141c746a365f90d8df05a44ddef002"
+  },
+  "lightcraft-android": {
+    "target": "Prism · Color / Photo",
+    "after": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf"
+  },
+  "wordcraft": {
+    "target": "Quill · Embedded web / document engine",
+    "after": "242e850aaad6bf38e1cd2be4122cc7cb9e5a15a8"
+  },
+  "gridcraft": {
+    "target": "Tally · Embedded web / workbook engine",
+    "after": "488f9982ebf05be9bfe581489d0edc6e3918eec7"
+  },
+  "deckcraft": {
+    "target": "Pitch · Embedded web / slide engine",
+    "after": "0d45a64db23baa0a4c8f9f7ac14c59c91b40fec9"
+  },
+  "wordcraft-android": {
+    "target": "Quill · Native controls",
+    "after": "b2b7cf913c6f61604062e2db30962f32ec921b11"
+  },
+  "gridcraft-android": {
+    "target": "Tally · Native controls",
+    "after": "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff"
+  },
+  "craft-libs": {
+    "target": "Shared · Document and rendering libraries",
+    "after": "476e89cae7da3095924a405860d376087ea8b6b2"
+  },
+  "craft-fonts": {
+    "target": "Shared · Fonts / licenses",
+    "after": "b076417b5880bd4154bd22f00695b1d28c6bea83"
+  },
+  "craft-i18n": {
+    "target": "Shared · Localization",
+    "after": "217f4130d7d3dbb21a160f23f6b0021918906cc0"
+  },
+  "pdfcraft": {
+    "target": "Folio",
+    "after": "1303684851f45b0d798d34bfed78a90880516ef5"
+  },
+  "pdfcraft-android": {
+    "target": "Folio · Native controls",
+    "after": "c643244e0e00c1f0b746ceaff4661a91921e907e"
+  },
+  "filmcraft": {
+    "target": "Splice",
+    "after": "68919ed87aa6a097a4d21414ec7c438883f5fe22"
+  },
+  "filmcraft-android": {
+    "target": "Splice · Native controls",
+    "after": "c41b58467edd28d098336286528159b24c5203b5"
+  },
+  "capcraft-android": {
+    "target": "Splice · Opt-in AGPL components only",
+    "after": "5aee26b887ec2383acb9769714613b9691135f66"
+  },
+  "effectcraft": {
+    "target": "Splice / Motion",
+    "after": "9d7baea5cce3ddb4a1a33a0f1f6c3de439eddae3"
+  },
+  "soundcraft": {
+    "target": "Cadence",
+    "after": "8444edf075eae24ad37b128675c939fd5d370a60"
+  },
+  "loopcraft": {
+    "target": "Cadence · Patterns",
+    "after": "7a36f4dfed99515c6a143f9cd46de58de30e08c3"
+  },
+  "anicraft": {
+    "target": "Splice / Motion · Animation",
+    "after": "3466648aa8061c1be02d08f400b600b4163254fd"
+  },
+  "cadcraft": {
+    "target": "Draft",
+    "after": "4eade05f6618c43f663a00420cdf6dc7255dcc87"
+  },
+  "texturecraft": {
+    "target": "Scene · Textures",
+    "after": "fe53df88fb145a6206122a71fe7ab997b3df6fd0"
+  },
+  "materialcraft": {
+    "target": "Scene · Materials",
+    "after": "66d9cd293a48d1f2e02976df55de6033f8507298"
+  },
+  "solidcraft": {
+    "target": "Draft / Scene · Solid modeling",
+    "after": "9d9bd859f1bf06067888213a11f5f7bd7320071e"
+  }
+}

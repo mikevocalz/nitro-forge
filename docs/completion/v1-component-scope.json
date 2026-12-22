@@ -35,7 +35,8 @@
         "apps/example/app/index.tsx",
         "apps/example/app/persona-capture.tsx",
         "apps/example/app/persona-composer.tsx",
-        "apps/example/app/personas.tsx"
+        "apps/example/app/personas.tsx",
+        "apps/example/app/wordcraft.tsx"
       ]
     },
     {
@@ -66,14 +67,14 @@
       ]
     }
   ],
-  "reachableFiles": 212,
+  "reachableFiles": 321,
   "v1": {
     "platforms": [
       "ios",
       "android",
       "web"
     ],
-    "rowCount": 58,
+    "rowCount": 65,
     "rows": [
       {
         "id": "A-12",
@@ -116,7 +117,7 @@
             "mappedBy": "module"
           },
           {
-            "at": "packages/studio-workspace/src/prism-editor.tsx:266",
+            "at": "packages/studio-workspace/src/prism-editor.tsx:267",
             "kind": "render",
             "binding": "PrecisionScrubber",
             "module": "@nyc-tron/ui/components/shell/PrecisionScrubber",
@@ -172,7 +173,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/src/prism-editor.tsx:276",
+            "at": "packages/studio-workspace/src/prism-editor.tsx:277",
             "kind": "render",
             "binding": "LayerStack",
             "module": "@nitro-forge/editor-controls/layers/LayerStack",
@@ -327,6 +328,34 @@
         ]
       },
       {
+        "id": "C-02",
+        "name": "SVColorField",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:85",
+            "kind": "render",
+            "binding": "SVColorField",
+            "module": "@nitro-forge/editor-controls/color/SVColorField",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "C-03",
+        "name": "ColorWheel",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:82",
+            "kind": "render",
+            "binding": "ColorWheel",
+            "module": "@nitro-forge/editor-controls/color/ColorWheel",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
         "id": "C-11",
         "name": "EyedropperTool",
         "basis": "derived: renders or calls",
@@ -420,6 +449,27 @@
             "kind": "render",
             "binding": "TimelineZoomAndScroll",
             "module": "@nitro-forge/editor-controls/timeline/TimelineZoomAndScroll",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "D-17",
+        "name": "AudioClipWaveform",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/production-web/cadence.web.tsx:41",
+            "kind": "render",
+            "binding": "AudioClipWaveform",
+            "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",
+            "mappedBy": "name"
+          },
+          {
+            "at": "packages/studio-workspace/production-web/splice-audio.web.tsx:146",
+            "kind": "render",
+            "binding": "AudioClipWaveform",
+            "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",
             "mappedBy": "name"
           }
         ]
@@ -747,6 +797,62 @@
         ]
       },
       {
+        "id": "G-02",
+        "name": "MotionKeyframeTimeline",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:273",
+            "kind": "render",
+            "binding": "MotionKeyframeTimeline",
+            "module": "@nitro-forge/editor-controls/motion/MotionKeyframeTimeline",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "G-05",
+        "name": "EasingPresetGallery",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:238",
+            "kind": "render",
+            "binding": "EasingPresetGallery",
+            "module": "@nitro-forge/editor-controls/motion/EasingPresetGallery",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "H-03",
+        "name": "RichTextRibbon",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/src/quill-format-toolbar.tsx:34",
+            "kind": "render",
+            "binding": "RichTextRibbon",
+            "module": "@nitro-forge/editor-controls/document/RichTextRibbon",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
+        "id": "H-15",
+        "name": "NavigationOutline",
+        "basis": "derived: renders or calls",
+        "hits": [
+          {
+            "at": "packages/studio-workspace/src/text-editor.tsx:206",
+            "kind": "render",
+            "binding": "NavigationOutline",
+            "module": "@nitro-forge/editor-controls/document/NavigationOutline",
+            "mappedBy": "name"
+          }
+        ]
+      },
+      {
         "id": "I-01",
         "name": "VirtualSpreadsheetGrid",
         "basis": "derived: renders or calls",
@@ -899,7 +1005,7 @@
             "mappedBy": "module"
           },
           {
-            "at": "packages/studio-workspace/src/prism-editor.tsx:266",
+            "at": "packages/studio-workspace/src/prism-editor.tsx:267",
             "kind": "render",
             "binding": "PrecisionScrubber",
             "module": "@nyc-tron/ui/components/shell/PrecisionScrubber",
@@ -1090,14 +1196,83 @@
       ]
     },
     {
+      "module": "@nitro-forge/editor-controls/chrome/chrome-model",
+      "names": [
+        "createPanelStack"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-shell.web.tsx:69"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/chrome/chrome-motion",
+      "names": [
+        "useReduceMotion"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-shell.web.tsx:66"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/chrome/DetachedPanel",
+      "names": [
+        "DetachedPanel",
+        "DetachedPanelLayer"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-shell.web.tsx:196",
+        "packages/quill/embedding/quill-shell.web.tsx:384"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/chrome/FloatingGroup",
+      "names": [
+        "FloatingGroup"
+      ],
+      "uses": [
+        "packages/quill/embedding/quill-desktop.web.tsx:62",
+        "packages/quill/embedding/quill-ribbon.web.tsx:80",
+        "packages/quill/embedding/quill-ribbon.web.tsx:86",
+        "packages/quill/embedding/quill-shell.web.tsx:322",
+        "packages/quill/embedding/quill-shell.web.tsx:366"
+      ]
+    },
+    {
       "module": "@nitro-forge/editor-controls/color",
       "names": [
         "hsvToRgb",
-        "rgbToHsv"
+        "parseHexColor",
+        "rgbToHsv",
+        "rgbaToHex"
       ],
       "uses": [
         "apps/studio-preview/src/prism-detail-controls.tsx:90",
-        "apps/studio-preview/src/prism-detail-controls.tsx:160"
+        "apps/studio-preview/src/prism-detail-controls.tsx:160",
+        "packages/studio-workspace/prism-web/palette.web.tsx:11",
+        "packages/studio-workspace/prism-web/palette.web.tsx:48",
+        "packages/studio-workspace/prism-web/palette.web.tsx:58",
+        "packages/studio-workspace/prism-web/palette.web.tsx:61"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/color/channel-fields",
+      "names": [
+        "readChannels",
+        "writeChannel"
+      ],
+      "uses": [
+        "packages/studio-workspace/prism-web/palette.web.tsx:64",
+        "packages/studio-workspace/prism-web/palette.web.tsx:112"
+      ]
+    },
+    {
+      "module": "@nitro-forge/editor-controls/document/ribbon-model",
+      "names": [
+        "ribbonStateFor"
+      ],
+      "uses": [
+        "packages/studio-workspace/src/quill-format-toolbar.tsx:36",
+        "packages/studio-workspace/src/quill-format-toolbar.tsx:41"
       ]
     },
     {
@@ -1204,7 +1379,17 @@
       ],
       "uses": [
         "apps/example/src/studio-ui.tsx:17",
+        "apps/example/src/wordcraft-studio.native.tsx:121",
         "apps/studio-preview/src/studio-ui.tsx:23"
+      ]
+    },
+    {
+      "module": "@nyc-tron/expo-controls/NativeDropdown",
+      "names": [
+        "NativeDropdown"
+      ],
+      "uses": [
+        "apps/example/src/wordcraft-studio.native.tsx:117"
       ]
     },
     {
@@ -1261,7 +1446,7 @@
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:542",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:554",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:562",
-        "packages/studio-workspace/src/nyc-tron-host.tsx:46"
+        "packages/studio-workspace/src/nyc-tron-button.tsx:8"
       ]
     },
     {
@@ -1270,7 +1455,7 @@
         "Card"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:53"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:45"
       ]
     },
     {
@@ -1279,7 +1464,7 @@
         "KeyValueList"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1288,8 +1473,8 @@
         "DragGrabHandle"
       ],
       "uses": [
-        "packages/studio-workspace/src/index.tsx:282",
-        "packages/studio-workspace/src/persona-composer.tsx:290"
+        "packages/studio-workspace/src/index.tsx:362",
+        "packages/studio-workspace/src/persona-composer.tsx:291"
       ]
     },
     {
@@ -1298,7 +1483,7 @@
         "Badge"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1307,7 +1492,7 @@
         "Banner"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1316,7 +1501,7 @@
         "EmptyState"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1325,7 +1510,7 @@
         "ErrorMessage"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1334,7 +1519,7 @@
         "FieldGroup"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1343,7 +1528,7 @@
         "DropZone"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1352,7 +1537,7 @@
         "FilePicker"
       ],
       "uses": [
-        "apps/studio-preview/src/main.tsx:82"
+        "apps/studio-preview/src/main.tsx:98"
       ]
     },
     {
@@ -1379,30 +1564,34 @@
         "Text"
       ],
       "uses": [
-        "apps/studio-preview/src/app-launcher.tsx:10",
         "apps/studio-preview/src/app-launcher.tsx:11",
         "apps/studio-preview/src/app-launcher.tsx:12",
         "apps/studio-preview/src/app-launcher.tsx:13",
         "apps/studio-preview/src/app-launcher.tsx:14",
         "apps/studio-preview/src/app-launcher.tsx:15",
-        "apps/studio-preview/src/app-launcher.tsx:17",
-        "apps/studio-preview/src/app-launcher.tsx:19",
+        "apps/studio-preview/src/app-launcher.tsx:16",
+        "apps/studio-preview/src/app-launcher.tsx:18",
         "apps/studio-preview/src/app-launcher.tsx:20",
-        "apps/studio-preview/src/app-launcher.tsx:24",
-        "apps/studio-preview/src/app-launcher.tsx:25",
-        "apps/studio-preview/src/app-launcher.tsx:26",
+        "apps/studio-preview/src/app-launcher.tsx:21",
         "apps/studio-preview/src/app-launcher.tsx:27",
         "apps/studio-preview/src/app-launcher.tsx:28",
         "apps/studio-preview/src/app-launcher.tsx:29",
-        "apps/studio-preview/src/app-launcher.tsx:33",
-        "apps/studio-preview/src/main.tsx:76",
-        "apps/studio-preview/src/main.tsx:130",
-        "apps/studio-preview/src/main.tsx:186",
-        "apps/studio-preview/src/main.tsx:214",
-        "apps/studio-preview/src/main.tsx:223",
-        "apps/studio-preview/src/main.tsx:225",
-        "apps/studio-preview/src/main.tsx:226",
-        "apps/studio-preview/src/main.tsx:229"
+        "apps/studio-preview/src/app-launcher.tsx:30",
+        "apps/studio-preview/src/app-launcher.tsx:31",
+        "apps/studio-preview/src/app-launcher.tsx:32",
+        "apps/studio-preview/src/app-launcher.tsx:36",
+        "apps/studio-preview/src/app-launcher.tsx:37",
+        "apps/studio-preview/src/main.tsx:92",
+        "apps/studio-preview/src/main.tsx:147",
+        "apps/studio-preview/src/main.tsx:203",
+        "apps/studio-preview/src/main.tsx:260",
+        "apps/studio-preview/src/main.tsx:269",
+        "apps/studio-preview/src/main.tsx:271",
+        "apps/studio-preview/src/main.tsx:272",
+        "apps/studio-preview/src/main.tsx:275",
+        "apps/studio-preview/src/main.tsx:278",
+        "apps/studio-preview/src/main.tsx:279",
+        "apps/studio-preview/src/main.tsx:287"
       ]
     },
     {
@@ -1411,7 +1600,7 @@
         "IconButton"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1421,7 +1610,24 @@
         "ListItem"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
+      ]
+    },
+    {
+      "module": "@nyc-tron/ui/components/local-store",
+      "names": [
+        "createLocalStore"
+      ],
+      "uses": [
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:90",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:132",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:157",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:180",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:182",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:293",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:316",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:386",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:387"
       ]
     },
     {
@@ -1432,7 +1638,7 @@
       "uses": [
         "examples/native-cadence/App.tsx:196",
         "examples/native-cadence/App.tsx:291",
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1441,7 +1647,7 @@
         "MenuButton"
       ],
       "uses": [
-        "packages/studio-workspace/src/prism-editor.tsx:252"
+        "packages/studio-workspace/src/prism-editor.tsx:253"
       ]
     },
     {
@@ -1459,7 +1665,7 @@
         "TabBar"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
     {
@@ -1468,8 +1674,8 @@
         "NightScope"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:54",
-        "packages/studio-workspace/src/nyc-tron-host.tsx:77"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:46",
+        "packages/studio-workspace/src/nyc-tron-host.tsx:69"
       ]
     },
     {
@@ -1478,7 +1684,7 @@
         "Toolbar"
       ],
       "uses": [
-        "packages/studio-workspace/src/nyc-tron-host.tsx:76"
+        "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     }
   ],
@@ -1493,7 +1699,7 @@
       "pico"
     ],
     "platformsApplyTo": "every ledger row, including the v1 rows above",
-    "rowCount": 288,
+    "rowCount": 281,
     "rows": [
       "A-01",
       "A-02",
@@ -1546,8 +1752,6 @@
       "B-32",
       "B-33",
       "B-34",
-      "C-02",
-      "C-03",
       "C-04",
       "C-05",
       "C-06",
@@ -1581,7 +1785,6 @@
       "D-13",
       "D-15",
       "D-16",
-      "D-17",
       "D-18",
       "D-19",
       "D-20",
@@ -1646,10 +1849,8 @@
       "F-17",
       "F-18",
       "G-01",
-      "G-02",
       "G-03",
       "G-04",
-      "G-05",
       "G-06",
       "G-07",
       "G-08",
@@ -1662,7 +1863,6 @@
       "G-15",
       "H-01",
       "H-02",
-      "H-03",
       "H-04",
       "H-05",
       "H-06",
@@ -1674,7 +1874,6 @@
       "H-12",
       "H-13",
       "H-14",
-      "H-15",
       "H-16",
       "H-17",
       "H-18",

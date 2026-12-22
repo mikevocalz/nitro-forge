@@ -265,3 +265,28 @@ test("a token mirror must match theme.ts, and an absent mirror is not required",
     }
   }
 });
+
+test("embedded CSS requires a declared radius token and rejects hard-coded sizes", () => {
+  const check = value => checkSource("style.web.ts", "const css = `.clip{border-radius:" + value + ";}`;", {
+    radiusVariables: new Set(["radius-sm"]),
+  }).map(v => v.rule);
+  assert.deepEqual(check("var(--radius-sm)"), []);
+  assert.deepEqual(check("var(--radius-unknown)"), ["radius-variable"]);
+  assert.deepEqual(check("3px"), ["raw-radius"]);
+  assert.deepEqual(check("var(--radius-sm) 4px"), ["radius-arithmetic"]);
+});
+
+test("only exact generated copies of the PDF.js distribution are skipped", t => {
+  const root = mkdtempSync(join(tmpdir(), "forge-pdf-radius-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(pass, root, { recursive: true });
+  const vendor = join(root, "packages/studio-workspace/node_modules/pdfjs-dist/legacy/build");
+  const output = join(root, "apps/example/public/folio");
+  for (const dir of [vendor, output]) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "pdf.min.mjs"), "const shape = { borderRadius: r };");
+  }
+  assert.deepEqual(keys(checkRadius(root)), []);
+  writeFileSync(join(output, "pdf.min.mjs"), "const shape = { borderRadius: 7 };");
+  assert.deepEqual(keys(checkRadius(root)), ["apps/example/public/folio/pdf.min.mjs:1:raw-radius"]);
+});

@@ -1,0 +1,73 @@
+.nf-production {
+  color-scheme:dark;
+  background:#111216;
+  width:100%;
+  min-width:0;
+  font-size:13px;
+  line-height:1.4;
+  isolation:isolate;
+  font-variant-numeric:tabular-nums;
+  --nf-line:#ffffff19;
+  --nf-muted:#b5b9c6;
+  --nf-panel:#202229;
+  --nf-well:#121319;
+}
+.nf-loading { display:grid; place-items:center; height:100dvh; }
+.nf-desk {
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  background:var(--nf-well);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  --qf-accent:var(--accent,#b7a5ff);
+  --qf-selected:color-mix(in srgb,var(--qf-accent) 14%,transparent);
+  --qf-on-accent:#121318;
+  accent-color:var(--qf-accent);
+  scrollbar-color:#626672 transparent;
+  scrollbar-width:thin;
+}
+.nf-desk :where(button,input,select,textarea) { font:inherit; color:inherit }
+.nf-desk :where(button:not(:disabled),input[type=range],select) { cursor:pointer }
+.nf-desk :focus-visible { outline:2px solid var(--qf-accent); outline-offset:2px }
+.nf-head,.nf-tools,.nf-group {
+  display:flex;
+  align-items:center;
+  flex:none;
+  gap:8px;
+  white-space:nowrap;
+}
+.nf-head,.nf-tools {
+  padding:8px 14px;
+  min-width:0;
+  overflow-x:auto;
+  border-bottom:1px solid var(--nf-line);
+  scrollbar-width:thin;
+}
+.nf-head { min-height:56px; background:linear-gradient(#30323b,#252730); }
+.nf-tools { background:var(--nf-panel); min-height:48px; padding-block:5px; }
+.nf-group {
+  background:#12141ac9;
+  border-radius:var(--radius-sm);
+  padding:3px;
+  gap:2px;
+  box-shadow:inset 0 1px 2px #0004,0 1px #ffffff19;
+}
+.nf-body { display:flex; flex:1; min-height:0; min-width:0; overflow:hidden; }
+.nf-panel {
+  width:246px;
+  max-width:100%;
+  flex:none;
+  overflow:auto;
+  background:var(--nf-panel);
+  border-inline:1px solid var(--nf-line);
+}
+.nf-stage { flex:1; min-width:0; min-height:0; overflow:auto; position:relative; }
+@media(max-width:700px) {
+  .nf-head,.nf-tools { padding-inline:8px; gap:5px }
+  .nf-desk .qf-btn { min-height:40px; min-width:40px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nf-desk * { transition:none!important; animation:none!important; scroll-behavior:auto!important }
+}

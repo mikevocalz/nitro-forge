@@ -265,6 +265,9 @@ function variants(base) {
 function exportTargets(value) {
   if (typeof value === "string") return [value];
   if (!value || typeof value !== "object") return [];
+  // Packages built to lib/ name their source with this condition. Follow it alone, so the
+  // scan reads source and gives the same answer whether or not lib/ has been built.
+  if ("@nitro-forge/source" in value) return exportTargets(/** @type {Record<string, unknown>} */ (value)["@nitro-forge/source"]);
   const entries = Object.entries(value), runtime = entries.filter(([key]) => key !== "types");
   return (runtime.length ? runtime : entries).flatMap(([, target]) => exportTargets(target));
 }

@@ -45,7 +45,7 @@ async function openPrism(viewport, options = {}) {
   page.on('pageerror', error => pageErrors.push(error.stack ?? String(error)));
   await page.goto(base, { waitUntil: 'load' });
   await page.getByRole('heading', { name: 'All applications' }).waitFor({ timeout: 90_000 });
-  await page.getByText('Open Prism').first().click();
+  await page.goto(base + '#/apps/prism/nfd');
   const panel = page.getByTestId('prism-layers');
   // Below the docked width the panel starts closed; the toolbar opens it.
   await page.getByRole('button', { name: 'Layers', exact: true }).first().waitFor({ timeout: 60_000 });
@@ -113,7 +113,7 @@ try {
       await page.getByText('Multiply', { exact: true }).last().click();
       await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Layer blend mode"]')].some(el => el.textContent === 'Multiply'), null, { timeout: 30_000 });
       // Undo is the engine's: the mode goes back to Normal.
-      await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
+      await page.getByTestId('workspace-undo').first().click();
       await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Layer blend mode"]')].some(el => el.textContent === 'Normal'), null, { timeout: 30_000 });
       assert.deepEqual(pageErrors, [], 'no uncaught errors');
     } finally { await context.close(); }

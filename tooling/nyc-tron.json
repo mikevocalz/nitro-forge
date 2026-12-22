@@ -1,50 +1,53 @@
 {
-  "tag": "v1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
+  "repository": "mikevocalz/NYC-Tron-UI",
+  "commit": "6c944e66dfe7686324aa7fca9bd95ad0db1db5ff",
+  "sourceBranch": "v2/integrated-verification-20261204",
+  "sourceArtifact": "https://github.com/mikevocalz/NYC-Tron-UI/actions/runs/47255833301/artifacts/15804415154",
+  "sourceArtifactSha256": "c4da8e9f79343a40ab6be9b447d4461e98e3fadc09b6dfc31a592809460f46a4",
+  "sha256sumsUrl": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/SHA256SUMS",
   "packages": {
     "@nyc-tron/ui": {
-      "version": "1.0.0-rc.2",
-      "url": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz",
-      "sha256": "715c8be55b18ff4ec550e54935dd48ee9c7e1b31aa33217f9036e1b4742254c4",
-      "file": "nyc-tron-ui-1.0.0-rc.2.tgz"
+      "version": "1.0.0-rc.3",
+      "file": "nyc-tron-ui-1.0.0-rc.3.tgz",
+      "url": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
+      "sha256": "8587d4953236ba3f9d3db294955ac1b1ec2d302425cdab3ced548dd68d619777"
     },
     "@nyc-tron/core": {
-      "url": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-core-1.0.0-rc.2.tgz",
-      "sha256": "0739fdc157461de8bb080471e61a46a4ffaf73b383ebca6a11a3cf67a08f7744",
-      "version": "1.0.0-rc.2",
-      "file": "nyc-tron-core-1.0.0-rc.2.tgz"
+      "version": "1.0.0-rc.3",
+      "file": "nyc-tron-core-1.0.0-rc.3.tgz",
+      "url": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz",
+      "sha256": "6871303beee3056eeff37b03d669a712a6bf116eceda2deb9dc8d50d5401ad81"
     },
     "@nyc-tron/expo-controls": {
-      "url": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-expo-controls-1.0.0-rc.2.tgz",
-      "sha256": "b714c06a340894d39fee02f903224085c6162f5aab7c27f49d51bd79e22c4ae5",
-      "version": "1.0.0-rc.2",
-      "file": "nyc-tron-expo-controls-1.0.0-rc.2.tgz"
+      "version": "1.0.0-rc.3",
+      "file": "nyc-tron-expo-controls-1.0.0-rc.3.tgz",
+      "url": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz",
+      "sha256": "fcc45dca91c594b1904c54d3e3677bdc96bcb441fc2dabcca5527eab9cb23f1a"
     },
     "@nyc-tron/reserved-regions": {
-      "url": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-reserved-regions-1.0.0-rc.2.tgz",
-      "sha256": "93a44356aef06e9c21ddb7d590f71afb5e21daaea88a6f88d7444922b368b278",
-      "version": "1.0.0-rc.2",
-      "file": "nyc-tron-reserved-regions-1.0.0-rc.2.tgz"
+      "version": "1.0.0-rc.3",
+      "file": "nyc-tron-reserved-regions-1.0.0-rc.3.tgz",
+      "url": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-reserved-regions-1.0.0-rc.3.tgz",
+      "sha256": "d3a06b8d81e687e633f53ae449e42916b7bb1fade5e4a877187f64ff444f8c53"
     },
     "@nyc-tron/platform-services": {
-      "version": "1.0.0-rc.2",
-      "url": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-platform-services-1.0.0-rc.2.tgz",
-      "sha256": "4bd1328094a96f0f44f3d8aea9f110b21d7895c284f3d8fc45305ab5af47c292",
-      "file": "nyc-tron-platform-services-1.0.0-rc.2.tgz"
+      "version": "1.0.0-rc.3",
+      "file": "nyc-tron-platform-services-1.0.0-rc.3.tgz",
+      "url": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-platform-services-1.0.0-rc.3.tgz",
+      "sha256": "2ec2890ef70f7ff6c3d7bb3c2a36dfabc5310e57bb1c5b5e956fe6111f81766a"
     },
     "@nyc-tron/native-controls": {
-      "version": "1.0.0-rc.2",
-      "file": "nyc-tron-native-controls-1.0.0-rc.2.tgz",
-      "url": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-native-controls-1.0.0-rc.2.tgz",
-      "sha256": "14b498c067aa2efaa00bae6dcade369e583738af5651a8d75ae28580b45eeeee"
+      "version": "1.0.0-rc.3",
+      "file": "nyc-tron-native-controls-1.0.0-rc.3.tgz",
+      "url": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-native-controls-1.0.0-rc.3.tgz",
+      "sha256": "a13531690d40dd389965d4cb54b4ae4e594647ef2edfbffb8f90a895351aabbb"
     },
     "@nyc-tron/hardware-keys": {
-      "version": "1.0.0-rc.2",
-      "url": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-hardware-keys-1.0.0-rc.2.tgz",
-      "sha256": "abe573023f5b81ddcb04ddf1bbd4c88b02c2a86f8f40e652cdc3785bb3faf9bb",
-      "file": "nyc-tron-hardware-keys-1.0.0-rc.2.tgz"
+      "version": "1.0.0-rc.3",
+      "file": "nyc-tron-hardware-keys-1.0.0-rc.3.tgz",
+      "url": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-hardware-keys-1.0.0-rc.3.tgz",
+      "sha256": "de4d0d5a0d9ed2b36845ea8bce02a871b2a5614f3e71a6c4f56187a54a369a24"
     }
-  },
-  "repository": "mikevocalz/NYC-Tron-UI",
-  "commit": "0e09d3be8263b3dbb2eab1a78e5dd66b83b68e44",
-  "sha256sumsUrl": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/SHA256SUMS"
+  }
 }

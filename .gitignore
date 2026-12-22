@@ -15,3 +15,19 @@ ios/build/
 artifacts/
 __pycache__/
 native/persona/site/shots/
+
+# Recorded simulator and Maestro logs that the release tests read
+!tooling/release/test-fixtures/*.log
+
+# Checksum-verified office browser assets materialized for each web host.
+/apps/studio-preview/public/engines/wordcraft/
+/apps/studio-preview/public/engines/gridcraft/
+/apps/studio-preview/public/engines/deckcraft/
+/apps/example/public/engines/wordcraft/
+/apps/example/public/engines/gridcraft/
+/apps/example/public/engines/deckcraft/
+/apps/studio-preview/public/engines/prism/
+/apps/example/public/engines/prism/
+
+/apps/example/public/folio/
+/apps/studio-preview/public/folio/
