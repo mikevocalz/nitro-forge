@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          node --test tooling/upstream/{watch,queue,propose,commands}.test.mjs
+          node --test tooling/upstream/{watch,queue,propose,commands,studio-review}.test.mjs tooling/upstream/studio-review-motion.test.mjs
           node tooling/upstream/watch.mjs --validate
       - id: scan
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'

@@ -15,8 +15,9 @@ export async function verifyQuillRecovery(page, base) {
   await page.goto(new URL('#/apps/quill', base).href);
   const button = name => page.getByRole('button', { name, exact: true });
   const saved = page.getByText('Saved in browser', { exact: true });
-  await button('New blank document').click();
-  await button('AutoSave').waitFor();
+  // A cold WordCraft download and WASM compilation can exceed the default 30 seconds.
+  await button('New blank document').click({ timeout: 120_000 });
+  await button('AutoSave').waitFor({ timeout: 120_000 });
   const runtime = await (await page.locator('iframe').elementHandle()).contentFrame();
   await runtime.waitForFunction(() => !!window.wordcraft);
   await page.waitForFunction(() => document.activeElement === document.querySelector('iframe'));
@@ -39,7 +40,7 @@ export async function verifyQuillRecovery(page, base) {
   await page.reload();
   await drafts.locator('summary').first().click();
   await drafts.locator('details button').last().click();
-  await button('AutoSave').waitFor();
+  await button('AutoSave').waitFor({ timeout: 120_000 });
   const restored = await (await page.locator('iframe').elementHandle()).contentFrame();
   await restored.waitForFunction(async () =>
     (await window.wordcraft.docInspect({})).blocks.some(block => block.text === 'First draft'));

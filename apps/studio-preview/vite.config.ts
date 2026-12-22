@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const hostRequire = createRequire(import.meta.url);
+hostRequire('../../packages/studio-workspace/production-web/assets.cjs')(fileURLToPath(new URL('./public/', import.meta.url)));
 import { CliHost } from '../../packages/ignition/src/host-cli';
 import type { EngineKind, Command } from '../../packages/ignition/src/types';
 
@@ -142,7 +143,7 @@ export default defineConfig({
       // In a release smoke test, a different editor's download outage must
       // not mask the result. Normal development and production stage all four.
       const only = process.env.FORGE_VERIFY_EDITOR;
-      if (only && !['prism', 'quill', 'tally', 'pitch'].includes(only)) throw new Error('Unknown release test editor');
+      if (only && !['prism', 'quill', 'tally', 'pitch', 'production'].includes(only)) throw new Error('Unknown release test editor');
       if (!only || only === 'prism') hostRequire('../../tooling/upstream/prism-web.cjs').preparePrism(fileURLToPath(new URL('./public/engines/prism', import.meta.url)));
       prepareOfficeWeb(fileURLToPath(new URL('./public/engines', import.meta.url)), only);
       if (!only || only === 'quill') prepareWordCraftWeb(fileURLToPath(new URL('./public/engines/wordcraft', import.meta.url)));

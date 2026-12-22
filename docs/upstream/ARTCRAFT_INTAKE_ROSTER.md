@@ -81,3 +81,5 @@ bash tooling/upstream/verify-editor.sh prism
 ```
 
 Use `watch.mjs --write` to regenerate observation metadata. The release workflows use `--write` in isolated checkouts and record the browser command list only when a verified candidate is being prepared. For a local browser rerun, replace `prism` with `quill`, `tally` or `pitch` and leave `FORGE_RECORD_COMMANDS` unset to assert the checked-in command list.
+
+See [Folio, Cadence and Splice](PRODUCTION_STUDIOS.md) for browser coverage, outstanding features, the incoming changes artifact and editor checks.

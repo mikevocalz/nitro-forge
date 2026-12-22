@@ -1,3 +1,4 @@
+import { ProductionStudio } from '../../../packages/studio-workspace/production-web/studio.web';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createStore } from 'zustand/vanilla';
@@ -5,6 +6,7 @@ import { useStore } from 'zustand';
 import { ForgeWorkspace, QuillTextEditor, type QuillTextEditorHandle } from '@nitro-forge/studio-workspace';
 import { bytesToBase64, base64ToBytes, type DocumentHandle } from '@nitro-forge/ignition';
 import { STUDIOS, type Studio } from '@nitro-forge/studio-layout';
+import { videoHash, motionHash } from '../../example/src/video-routes';
 import { getEditorConfig } from '../../example/src/editors';
 import { useEditorDoc } from './useDocument';
 import { WORKSPACE_DENSITIES, forgeRadius, isWorkspaceDensity, workspaceThemes, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
@@ -205,10 +207,20 @@ function PrismComparison() {
   </TokenScope>;
 }
 const manuscriptHash = '#/apps/quill/manuscript';
-type StudioRoute = Studio | 'quill-manuscript' | 'tally-nfd' | 'pitch-nfd' | 'prism-nfd';
-const studioFor = (id: StudioRoute) => id === 'quill-manuscript' ? 'quill' : id === 'tally-nfd' ? 'tally' : id === 'pitch-nfd' ? 'pitch' : id === 'prism-nfd' ? 'prism' : id;
+type StudioRoute = Studio | 'quill-manuscript' | 'tally-nfd' | 'pitch-nfd' | 'cadence-nfd' | 'splice-nfd' | 'folio-nfd' | 'prism-nfd';
+const studioFor = (id: StudioRoute) => id === 'quill-manuscript' ? 'quill' : id === 'tally-nfd' ? 'tally' : id === 'pitch-nfd' ? 'pitch' : id === 'cadence-nfd' ? 'cadence' : id === 'splice-nfd' ? 'splice' : id === 'folio-nfd' ? 'folio' : id === 'prism-nfd' ? 'prism' : id;
+
+function canonicalizeVideoRoute() {
+  const hash = videoHash(window.location.hash);
+  if (hash !== window.location.hash) window.history.replaceState(window.history.state, '', hash);
+}
 
 function currentApp(): StudioRoute | null {
+  if (window.location.hash === motionHash) return 'splice';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/motion/nfd') return 'motion';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/folio/nfd') return 'folio-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/splice/nfd') return 'splice-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/cadence/nfd') return 'cadence-nfd';
   if (import.meta.env.DEV && window.location.hash === '#/apps/prism/nfd') return 'prism-nfd';
   if (import.meta.env.DEV && window.location.hash === '#/apps/tally/nfd') return 'tally-nfd';
   if (import.meta.env.DEV && window.location.hash === '#/apps/pitch/nfd') return 'pitch-nfd';
@@ -233,7 +245,11 @@ function App() {
   const density = useStore(store, s => s.density);
   useEffect(() => {
     const navigate = () => {
+      canonicalizeVideoRoute();
       const next = currentApp();
+      if (window.location.hash === motionHash && store.getState().opened.includes('splice')) {
+        window.dispatchEvent(new Event('forge:motion'));
+      }
       store.setState(current => ({ route: window.location.hash, app: next, opened: next && !current.opened.includes(next) ? [...current.opened, next] : current.opened }));
     };
     window.addEventListener('hashchange', navigate);
@@ -261,6 +277,8 @@ function App() {
       {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
         leading={<Link className="back-link" href="#/">All apps</Link>}
         trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
+        : id === 'cadence' || id === 'splice' || id === 'folio' ? <ProductionStudio studio={id} active={app === id && !lab}
+          base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
         : id === 'prism' ? <PrismStudio base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
         : id === 'tally' || id === 'pitch' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
           onExit={() => { window.location.hash = '#/'; }} />
@@ -272,4 +290,5 @@ function App() {
   </Main>;
 }
 
+canonicalizeVideoRoute();
 createRoot(document.getElementById('root')!).render(<StudioUIProvider components={studioUI}><App /></StudioUIProvider>);
