@@ -10,7 +10,10 @@ name = "nf_color"
 path = "src/lib.rs"
 
 [dependencies]
-# Pinned to the exact version already resolved in Cargo.lock via image 0.25
-# (folio-render) so the workspace keeps a single moxcms copy. P07 decision
-# record: docs/completion/reports/P07-icc-color-management-decision.md.
+# Exact pin. 0.9 is required: it selects AToB0/BToA0 when a profile has no
+# tag for the requested intent, as the ICC spec and LittleCMS do (0.8 failed
+# the transform instead). image 0.25.10 (latest) still requires moxcms ^0.8,
+# so folio-render keeps its own 0.8.x copy; the P07 decision record
+# (docs/completion/reports/P07-icc-color-management-decision.md, "moxcms
+# version") records why two copies are accepted.
 moxcms = { version = "=0.9.3", features = ["extended_range"] }
