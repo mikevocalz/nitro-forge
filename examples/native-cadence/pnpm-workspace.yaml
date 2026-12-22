@@ -1,6 +1,6 @@
-# Standalone Expo 58 / RN 0.88 workspace. It is not part of the root
-# workspace, so the Expo 54 example and the Node test lanes never resolve
-# against Expo 58 native packages. The Forge packages join from source.
+# Standalone Expo 59 / RN 0.89 workspace. It is not part of the root
+# workspace, so the Node test lanes never resolve against this app's native
+# packages. The Forge packages join from source.
 packages:
   - "."
   - "../../packages/ignition"
@@ -15,7 +15,5 @@ overrides:
 minimumReleaseAge: 0
 allowBuilds:
   esbuild: false
-# @expo/ui 58.0.28 ships spm.config.json but no prebuilt XCFramework, so Expo's
-# SwiftPM plugin refuses it. The patch adds its Package.swift (see the file).
-patchedDependencies:
-  "@expo/ui@58.0.28": patches/@expo__ui@58.0.28.patch
+# No patches: @expo/ui 59 ships the Package.swift (ExpoUI + ExpoUIObjC) that
+# this workspace used to patch into @expo/ui 58.0.28.

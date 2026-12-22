@@ -17,22 +17,22 @@
     "test:render:build": "node verify-render.mjs preview"
   },
   "dependencies": {
-    "expo-linear-gradient": "58.0.4",
+    "expo-linear-gradient": "59.0.0",
     "@nitro-forge/studio-workspace": "workspace:*",
     "@nitro-forge/studio-layout": "workspace:*",
     "@nitro-forge/ignition": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-native-web": "0.21.4",
+    "react-native-web": "0.22.0",
     "zustand": "5.1.0",
     "@nitro-forge/icons": "workspace:*",
-    "react-native-svg": "15.16.0",
+    "react-native-svg": "15.16.2",
     "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
     "@nyc-tron/expo-controls": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-expo-controls-1.0.0-rc.3.tgz",
     "@nitro-forge/editor-controls": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "playwright": "1.62.1",
     "vite": "8.3.8",

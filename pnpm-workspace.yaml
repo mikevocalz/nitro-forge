@@ -13,35 +13,36 @@ overrides:
   react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887
   nitro-core: 1.0.0-nightly.145.g8bde43445887
 
-  # User-requested Metro0.87.2 with reviewed Expo file-map compatibility port.
-  # Keep the full family coherent; see docs/native/METRO_FILE_MAP_PORT.md.
-  metro: 0.87.2
-  metro-babel-transformer: 0.87.2
-  metro-cache: 0.87.2
-  metro-cache-key: 0.87.2
-  metro-config: 0.87.2
-  metro-core: 0.87.2
-  metro-file-map: 0.87.2
-  metro-minify-terser: 0.87.2
-  metro-resolver: 0.87.2
-  metro-runtime: 0.87.2
-  metro-source-map: 0.87.2
-  metro-symbolicate: 0.87.2
-  metro-transform-plugins: 0.87.2
-  metro-transform-worker: 0.87.2
+  # Expo SDK 59's own Metro: @expo/metro 58.1.1 pins the family at 0.88.2 and
+  # @expo/metro-file-map 59 ships the dynamic-root API natively. Keep the full
+  # family coherent; see docs/native/METRO_FILE_MAP_PORT.md.
+  metro: 0.88.2
+  metro-babel-transformer: 0.88.2
+  metro-cache: 0.88.2
+  metro-cache-key: 0.88.2
+  metro-config: 0.88.2
+  metro-core: 0.88.2
+  metro-file-map: 0.88.2
+  metro-minify-terser: 0.88.2
+  metro-resolver: 0.88.2
+  metro-runtime: 0.88.2
+  metro-source-map: 0.88.2
+  metro-symbolicate: 0.88.2
+  metro-transform-plugins: 0.88.2
+  metro-transform-worker: 0.88.2
 
+# SDK 59 dropped four SwiftPM patches whose manifests now ship upstream: @expo/ui
+# 59.0.5, expo-router 59.0.6, react-native-screens 4.31.0 and react-native-svg
+# 15.16.2. @expo/metro-file-map 59.0.0 ships dynamic roots itself; its patch now
+# carries only the lifecycle hardening (see docs/native/METRO_FILE_MAP_PORT.md).
 patchedDependencies:
-  "@expo/metro-file-map@58.0.6": patches/@expo__metro-file-map@58.0.6.patch
-  '@expo/ui@58.0.28': patches/@expo__ui@58.0.28.patch
+  "@expo/metro-file-map@59.0.0": patches/@expo__metro-file-map@59.0.0.patch
   '@react-native-masked-view/masked-view@0.3.2': patches/@react-native-masked-view__masked-view@0.3.2.patch
-  expo-router@58.0.31: patches/expo-router@58.0.31.patch
   react-native-pulsar@1.7.0: patches/react-native-pulsar@1.7.0.patch
   react-native-safe-area-context@5.11.1: patches/react-native-safe-area-context@5.11.1.patch
-  react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch
   react-native-skia@3.9.1: patches/react-native-skia@3.9.1.patch
-  react-native-svg@15.16.0: patches/react-native-svg@15.16.0.patch
   react-native-webgpu@0.21.0: patches/react-native-webgpu@0.21.0.patch
-  react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch
+  react-native-webview@17.1.0: patches/react-native-webview@17.1.0.patch
 
 # No release-age quarantine: CI and local installs take new versions immediately.
 minimumReleaseAge: 0
