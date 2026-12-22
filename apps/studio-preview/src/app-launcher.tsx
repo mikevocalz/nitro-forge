@@ -3,6 +3,7 @@ import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
 import { Page, Header, Footer, Section, Heading, Paragraph, Link, Text } from '@nyc-tron/ui/components/html';
 import { ForgeIcon } from '@nitro-forge/icons/native';
 import type { Studio } from '@nitro-forge/studio-layout';
+import { videoTask } from '../../example/src/video-routes';
 import { APP_MANIFESTS as APPS } from '@nitro-forge/studio-workspace/apps';
 
 /** Independent applications; session badges reflect apps actually opened here. */
@@ -17,7 +18,9 @@ export function AppLauncher({ opened, theme }: { opened: readonly Studio[]; them
       <Page className="launcher-session-note"><Text aria-hidden><ForgeIcon name="layers" size={17} color="currentColor" reducedMotion /></Text><Text>Switch apps without closing your work.</Text></Page>
     </Header>
     <Page className="directory-heading"><Heading level={2}>All applications</Heading><Text className="directory-hint">Choose where to work</Text></Page>
-    <Page className="app-list">{Object.entries(APPS).map(([id, info]) => {
+    <Page className="app-list">{Object.entries(APPS).map(([id, manifest]) => {
+      if (id === 'motion') return null;
+      const info = id === 'splice' ? { ...manifest, ...videoTask } : manifest;
       const app = id as Studio;
       const isOpen = opened.includes(app);
       const name = id[0]!.toUpperCase() + id.slice(1);
@@ -30,6 +33,7 @@ export function AppLauncher({ opened, theme }: { opened: readonly Studio[]; them
         </Page>
       </Card></Link>;
     })}</Page>
+    {import.meta.env.DEV && <Link className="back-link" href="#/apps/motion/nfd">Open a Motion NFD document</Link>}
     <Footer className="launcher-footnote"><Text className="launcher-footnote-text">Your apps, separate workspaces.</Text><Text className="launcher-footnote-text">Save your document before closing this browser session.</Text></Footer>
   </Section>;
 }

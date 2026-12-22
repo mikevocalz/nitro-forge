@@ -5,6 +5,7 @@
  * an encoder backend (`TRANSFER_DEFERRED["splice:video"]`).
  */
 import { NFD_EXPORT, NFD_IMPORT, type ExportFormat, type ImportFormat } from "@nitro-forge/ignition/transfer";
+import { bytesToBase64, type DocumentHandle } from "@nitro-forge/ignition";
 import { OPS } from "./index.ts";
 
 export const SPLICE_PLAN_EXPORT: ExportFormat = {
@@ -23,3 +24,24 @@ export const SPLICE_PLAN_EXPORT: ExportFormat = {
 
 export const SPLICE_EXPORT_FORMATS: readonly ExportFormat[] = [SPLICE_PLAN_EXPORT, NFD_EXPORT];
 export const SPLICE_IMPORT_FORMATS: readonly ImportFormat[] = [NFD_IMPORT];
+
+// Opt-in handoff. Keep v1 edit lists unchanged for consumers without Motion.
+export function spliceMotionPlan(motion: DocumentHandle): ExportFormat {
+  if (motion.kind !== "motion") throw new Error("Choose a Motion composition.");
+  return {
+    ...SPLICE_PLAN_EXPORT,
+    id: "render-plan-motion",
+    label: "Export plan with Motion",
+    async run(doc) {
+      const bytes = await motion.snapshot();
+      if (bytes.length > 32 * 1024 * 1024) throw new Error("Save compositions over 32 MiB separately.");
+      const { data: edit } = await doc.apply<{ fps: number }>(OPS.describe);
+      const { data: plan } = await doc.apply<unknown>(OPS.renderPlan);
+      const body = {
+        format: "nitro-forge.render-plan", version: 2, fps: edit.fps, plan,
+        overlay: { engine: "motion", start_s: 0, blend: "source-over", nfd_base64: bytesToBase64(bytes) },
+      };
+      return new TextEncoder().encode(JSON.stringify(body) + "\n");
+    },
+  };
+}
