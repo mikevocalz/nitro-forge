@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFString, StandardFontEmbedder, StandardFonts, degrees, rgb } from 'pdf-lib';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 type PdfJs = typeof import('pdfjs-dist');
@@ -25,17 +25,41 @@ export function loadPdf(base: string) {
   });
 }
 
+export async function openPdf(base: string, bytes: Uint8Array) {
+  const lib = await loadPdf(base);
+  return lib.getDocument({
+    data: bytes.slice(), isEvalSupported: false,
+    cMapUrl: base + 'folio/cmaps/', cMapPacked: true,
+    standardFontDataUrl: base + 'folio/standard_fonts/', wasmUrl: base + 'folio/wasm/',
+  }).promise;
+}
+
 export type Source = { pdf: PDFDocumentProxy; bytes: Uint8Array; name: string };
 export type Point = { x: number; y: number };
 export type Mark = { kind: 'Ink' | 'Highlight'; points: Point[]; width: number; color: string };
 export type Label = Point & {
-  kind: 'Text' | 'Watermark';
+  kind: 'Text' | 'Watermark' | 'Signature' | 'Stamp';
+  length?: number;
   text: string;
   size: number;
   color: string;
   angle: number;
 };
 export type Edit = { page: number } & (Mark | Label | { kind: 'Rotate' } | { kind: 'Move'; to: number });
+
+// Erasures refer to earlier entries in the same immutable history prefix.
+// Discarding a redo branch never renumbers the entries it retains.
+export type HistoryEntry = Edit | { kind: 'Erase'; page: number; target: number };
+export function visibleEdits(history: HistoryEntry[]): Edit[] {
+  const removed = new Set<number>();
+  history.forEach((entry, i) => {
+    if (entry.kind !== 'Erase' || entry.target >= i) return;
+    const mark = history[entry.target];
+    if (mark?.page === entry.page && (mark.kind === 'Ink' || mark.kind === 'Highlight'))
+      removed.add(entry.target);
+  });
+  return history.filter((entry, i): entry is Edit => entry.kind !== 'Erase' && !removed.has(i));
+}
 
 // Edits always address original sheet IDs, even after reordering or undo.
 export function pageOrder(count: number, edits: Edit[]) {
@@ -58,7 +82,9 @@ export async function exportPdf(source: Source, edits: Edit[]) {
   const doc = await PDFDocument.load(source.bytes);
   const pages = doc.getPages();
   const order = pageOrder(pages.length, []);
-  const labelFont = edits.some(edit => 'text' in edit) ? await doc.embedFont(StandardFonts.Helvetica) : undefined;
+  const signatureFont = edits.some(edit => edit.kind === 'Signature') ? await doc.embedFont(StandardFonts.TimesRomanItalic) : undefined;
+  const stampFont = edits.some(edit => edit.kind === 'Stamp') ? await doc.embedFont(StandardFonts.HelveticaBold) : undefined;
+  const labelFont = edits.some(edit => edit.kind === 'Text' || edit.kind === 'Watermark') ? await doc.embedFont(StandardFonts.Helvetica) : undefined;
   for (const edit of edits) {
     const page = pages[edit.page - 1]!;
     if (edit.kind === 'Move') {
@@ -73,9 +99,17 @@ export async function exportPdf(source: Source, edits: Edit[]) {
       page.setRotation(degrees((page.getRotation().angle + 90) % 360));
     } else if ('text' in edit) {
       const centered = edit.kind === 'Watermark';
-      const font = labelFont!;
-      const offset = centered ? font.widthOfTextAtSize(edit.text, edit.size) / 2 : 0;
+      const font = edit.kind === 'Signature' ? signatureFont! : edit.kind === 'Stamp' ? stampFont! : labelFont!;
+      const offset = centered ? (edit.length ?? font.widthOfTextAtSize(edit.text, edit.size)) / 2 : 0;
       const radians = edit.angle * Math.PI / 180;
+      if (edit.kind === 'Stamp') {
+        const { x, y, width, height, borderWidth } = stampFrame(edit);
+        page.drawRectangle({
+          x: edit.x + x * Math.cos(radians) - y * Math.sin(radians),
+          y: edit.y + x * Math.sin(radians) + y * Math.cos(radians),
+          width, height, borderWidth, borderColor: tint(edit.color), rotate: degrees(edit.angle),
+        });
+      }
       page.drawText(edit.text, {
         x: edit.x - offset * Math.cos(radians), y: edit.y - offset * Math.sin(radians),
         font, color: tint(edit.color), size: edit.size,
@@ -91,6 +125,19 @@ export async function exportPdf(source: Source, edits: Edit[]) {
     }
   }
   return doc.save();
+}
+
+// A generated copy is not considered saved until the same bounded parser can
+// reopen it. Keep the editor dirty when serialization returns unusable bytes.
+export async function validatePdfCopy(base: string, bytes: Uint8Array) {
+  const pdf = await openPdf(base, bytes);
+  try {
+    if (!pdf.numPages) throw new Error('The exported PDF has no pages.');
+    await pdf.getPage(1);
+    return bytes;
+  } finally {
+    await pdf.destroy();
+  }
 }
 
 export async function samplePdf() {
@@ -138,4 +185,97 @@ export function downloadPdf(bytes: Uint8Array, name: string, suffix: string) {
   link.download = name.replace(/\.pdf$/i, '') + '-' + suffix + '.pdf';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
+const name = PDFName.of;
+export type SignatureReport = {
+  names: string[];
+  unreadable: boolean;
+  created?: string | undefined;
+  modified?: string | undefined;
+  title?: string | undefined;
+  author?: string | undefined;
+};
+
+// Metadata belongs to the original PDF. Bad dates must never prevent opening
+// or override a signature detection result.
+function metadata(read: () => string | undefined) {
+  try { return read()?.trim().slice(0, 500); } catch { return undefined; }
+}
+
+// Signature values may be direct dictionaries, unattached to a page, or
+// embedded in object streams. Do not rely on the visible widget list or
+// interpret a PDF's self-reported signer name as proof of identity.
+export async function inspectSignatures(bytes: Uint8Array): Promise<SignatureReport> {
+  try {
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    const pending = doc.context.enumerateIndirectObjects().map(([, value]) => value);
+    const signatures = new Set<PDFDict>();
+    while (pending.length) {
+      const object = pending.pop();
+      // Follow direct children only. References are already enumerated above.
+      if (object instanceof PDFArray) {
+        for (const child of object.asArray()) pending.push(child);
+      }
+      if (!(object instanceof PDFDict)) continue;
+      for (const child of object.values()) pending.push(child);
+      const type = object.lookup(name('Type'));
+      if (type === name('Sig') || type === name('DocTimeStamp') || object.has(name('ByteRange'))) {
+        signatures.add(object);
+      }
+      if (object.lookup(name('FT')) === name('Sig') && object.get(name('V'))) {
+        // Empty signature fields with no value are still editable.
+        signatures.add(object.lookup(name('V'), PDFDict));
+      }
+    }
+    const names = Array.from(signatures, dict => {
+      const signer = dict.lookup(name('Name'));
+      return (signer instanceof PDFString || signer instanceof PDFHexString) && signer.decodeText().trim()
+        ? signer.decodeText().slice(0, 200) : 'Name unavailable';
+    });
+    return {
+      names, unreadable: false,
+      title: metadata(() => doc.getTitle()),
+      author: metadata(() => doc.getAuthor()),
+      created: metadata(() => doc.getCreationDate()?.toISOString()),
+      modified: metadata(() => doc.getModificationDate()?.toISOString()),
+    };
+  } catch {
+    return { names: [], unreadable: true };
+  }
+}
+
+// Standard fonts are drawn without pair kerning by PDF's Tj operator.
+const embed = (font: StandardFonts) =>
+  StandardFontEmbedder.for(String(font) as Parameters<typeof StandardFontEmbedder.for>[0]);
+const regular = embed(StandardFonts.Helvetica);
+const bold = embed(StandardFonts.HelveticaBold);
+const italic = embed(StandardFonts.TimesRomanItalic);
+
+export function stampFrame(mark: Label) {
+  return { x: -0.24 * mark.size, y: -0.22 * mark.size, width: (mark.length ?? 0) + 0.48 * mark.size,
+    height: 1.16 * mark.size, borderWidth: 0.07 * mark.size };
+}
+
+// Fit in the displayed crop box so /Rotate, user rotation and UserUnit
+// affect placement identically in the editor and the exported copy.
+export function labelPlacement(kind: Label['kind'], text: string, size: number,
+  x: number, y: number, width: number, height: number, angle: number) {
+  const face = kind === 'Signature' ? italic : kind === 'Stamp' ? bold : regular;
+  const ems = Array.from(text).reduce((w, char) => w + face.widthOfTextAtSize(char, 1), 0);
+  if (kind === 'Watermark') {
+    const radians = angle * Math.PI / 180;
+    const cos = Math.abs(Math.cos(radians)), sin = Math.abs(Math.sin(radians));
+    const fit = Math.min(size, width / ((ems + 0.6) * cos + 2 * sin),
+      height / ((ems + 0.6) * sin + 2 * cos));
+    return { x: width / 2, y: height / 2, size: fit, length: ems * fit };
+  }
+  const fit = Math.min(size, width / (ems + 0.6), height / 1.5);
+  const left = kind === 'Stamp' ? x - ems * fit / 2 : x;
+  return {
+    size: fit,
+    x: Math.max(0.3 * fit, Math.min(left, width - (ems + 0.3) * fit)),
+    y: Math.max(fit, Math.min(y, height - 0.5 * fit)),
+    length: ems * fit,
+  };
 }

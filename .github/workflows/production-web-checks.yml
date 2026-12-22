@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -36,7 +36,7 @@ jobs:
       - name: Check source coverage and exercise the three editors
         run: |
           node --test packages/studio-workspace/production-web/*.test.mjs
-          node --test tooling/upstream/{queue,watch,studio-review}.test.mjs
+          node --test tooling/upstream/{queue,watch,studio-review}.test.mjs tooling/upstream/studio-review-motion.test.mjs
           node tooling/upstream/watch.mjs --validate
           corepack enable
           corepack pnpm install --frozen-lockfile --ignore-scripts

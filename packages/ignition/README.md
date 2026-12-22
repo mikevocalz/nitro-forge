@@ -23,12 +23,12 @@ placeholder: replace it with the release version after the first release.
 ```bash
 BASE=https://github.com/mikevocalz/nitro-forge/releases/download/v<version>
 pnpm add "$BASE/nitro-forge-ignition-<version>.tgz" \
-  react-native-nitro-modules@1.0.0-alpha.nightly.136.gdb81de61bd32 \
-  nitro-core@1.0.0-alpha.nightly.136.gdb81de61bd32
+  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 \
+  nitro-core@1.0.0-nightly.145.g8bde43445887
 ```
 
 Peer dependencies: `react-native-nitro-modules` and `nitro-core`, both pinned
-to `1.0.0-alpha.nightly.136.gdb81de61bd32`. Every engine package depends on
+to `1.0.0-nightly.145.g8bde43445887`. Every engine package depends on
 Ignition. Because Ignition is not on npm, add it to `pnpm-workspace.yaml` as an
 override when you install an engine package:
 
