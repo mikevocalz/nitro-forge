@@ -84,10 +84,40 @@ function gatedFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Settings blocks of one kind (`cSettings`, `cxxSettings`, `swiftSettings`) in a manifest. */
+/**
+ * Settings of one kind (`cSettings`, `cxxSettings`, `swiftSettings`) in a manifest:
+ * the argument after `kind:`, up to the comma or closing bracket that ends it. It is
+ * an array literal in scaffolded manifests and an expression such as
+ * `defines.map { .define($0, to: $1) } + [...]` in react-native-svg 15.16.2's.
+ */
 function settingsBlocks(manifest: string, kind: string): string[] {
   const blocks: string[] = [];
-  const rx = new RegExp(`\\b${kind}:\\s*\\[`, 'g');
+  const rx = new RegExp(`\\b${kind}:\\s*`, 'g');
+  for (let m = rx.exec(manifest); m; m = rx.exec(manifest)) {
+    const start = m.index + m[0].length;
+    let depth = 0;
+    let i = start;
+    for (; i < manifest.length; i++) {
+      const c = manifest[i];
+      if (c === '[' || c === '(' || c === '{') depth++;
+      else if (c === ']' || c === ')' || c === '}') {
+        if (depth === 0) break;
+        depth--;
+      } else if (c === ',' && depth === 0) break;
+    }
+    blocks.push(manifest.slice(start, i));
+  }
+  return blocks;
+}
+
+/**
+ * Array literals bound with `let name = [...]` (or `let name: [T] = [...]`) whose
+ * elements name RCT_NEW_ARCH_ENABLED, e.g. react-native-svg 15.16.2's
+ * `let defines = [("RCT_NEW_ARCH_ENABLED", "1"), ...]`.
+ */
+function arraysNamingDefine(manifest: string): Set<string> {
+  const names = new Set<string>();
+  const rx = /\blet\s+(\w+)\s*(?::[^=]+)?=\s*\[/g;
   for (let m = rx.exec(manifest); m; m = rx.exec(manifest)) {
     let depth = 1;
     let i = m.index + m[0].length;
@@ -95,13 +125,16 @@ function settingsBlocks(manifest: string, kind: string): string[] {
       if (manifest[i] === '[') depth++;
       else if (manifest[i] === ']') depth--;
     }
-    blocks.push(manifest.slice(m.index + m[0].length, i - 1));
+    if (/"RCT_NEW_ARCH_ENABLED"/.test(manifest.slice(m.index + m[0].length, i - 1)) && m[1]) names.add(m[1]);
   }
-  return blocks;
+  return names;
 }
 
 function definesIn(manifest: string, kind: string): boolean {
-  return settingsBlocks(manifest, kind).some(b => /\.define\(\s*"RCT_NEW_ARCH_ENABLED"/.test(b));
+  // A literal `.define("RCT_NEW_ARCH_ENABLED", ...)`, or `name.map { .define(...) }`
+  // over an array that names it.
+  const viaArray = [...arraysNamingDefine(manifest)].map(name => new RegExp(`\\b${name}\\.map\\s*\\{[^}]*\\.define\\(`));
+  return settingsBlocks(manifest, kind).some(b => /\.define\(\s*"RCT_NEW_ARCH_ENABLED"/.test(b) || viaArray.some(rx => rx.test(b)));
 }
 
 /** Expo ships some modules as prebuilt XCFrameworks; SwiftPM never compiles their sources. */
@@ -144,6 +177,13 @@ test('the check rejects a manifest without the define and accepts one with it', 
   const withIt = 'cSettings: [.define("RCT_NEW_ARCH_ENABLED", to: "1")],\ncxxSettings: [.headerSearchPath("y"), .define("RCT_NEW_ARCH_ENABLED", to: "1")],\n';
   assert.equal(definesIn(without, 'cSettings') || definesIn(without, 'cxxSettings'), false);
   assert.equal(definesIn(withIt, 'cSettings') && definesIn(withIt, 'cxxSettings'), true);
+  // The indirect form react-native-svg 15.16.2 ships, and the same form without the define.
+  const viaArray = 'let defines = [\n    ("RCT_NEW_ARCH_ENABLED", "1"),\n    ("REACT_NATIVE_MINOR_VERSION", "88"),\n]\n' +
+    'cSettings: defines.map { .define($0, to: $1) } + paths.map { .headerSearchPath($0) },\n' +
+    'cxxSettings: defines.map { .define($0, to: $1) } + [.define("NDEBUG", .when(configuration: .release))],\n';
+  const viaOtherArray = viaArray.replace('("RCT_NEW_ARCH_ENABLED", "1"),', '');
+  assert.equal(definesIn(viaArray, 'cSettings') && definesIn(viaArray, 'cxxSettings'), true);
+  assert.equal(definesIn(viaOtherArray, 'cSettings') || definesIn(viaOtherArray, 'cxxSettings'), false);
 });
 
 // When an iOS build is on disk, check the binary itself: every Fabric component class

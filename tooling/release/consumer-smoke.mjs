@@ -24,15 +24,15 @@ import { parseArgs } from "node:util";
 import { RELEASE_PACKAGES, listFiles, parseSha256Sums } from "./package-verify.mjs";
 
 const CREATE_EXPO_APP = "create-expo-app@5.0.0";
-const TEMPLATE = "expo-template-blank-typescript@58.0.35";
+const TEMPLATE = "expo-template-blank-typescript@59.0.6";
 // Ignition's own exact Nitro peer, so the smoke app installs what the tarball declares.
 const NITRO = JSON.parse(readFileSync(new URL("../../packages/ignition/package.json", import.meta.url), "utf8"))
   .peerDependencies["react-native-nitro-modules"];
 // The admitted graph from docs/release/RELEASE_TRAIN.md and the Ignition plugin.
 const RUNTIME = {
-  expo: "58.0.24",
+  expo: "59.0.6",
   react: "19.3.1",
-  "react-native": "0.88.1",
+  "react-native": "0.89.1",
   "react-native-nitro-modules": NITRO,
   "nitro-core": NITRO,
 };
@@ -123,9 +123,9 @@ stage("point dependencies at the tarballs and add the config plugin", () => {
   ].join("\n") + "\n");
   const config = readJson(join(app, "app.json"));
   config.expo.newArchEnabled = true;
-  config.expo.experiments = { ...config.expo.experiments, swiftPackageManager: true };
   config.expo.plugins = [...(config.expo.plugins ?? []), "@nitro-forge/ignition"];
-  config.expo.ios = { ...config.expo.ios, bundleIdentifier: "dev.nitroforge.consumersmoke" };
+  // Expo SDK 59 opts into SwiftPM with ios.useCocoaPods: false.
+  config.expo.ios = { ...config.expo.ios, useCocoaPods: false, bundleIdentifier: "dev.nitroforge.consumersmoke" };
   config.expo.android = { ...config.expo.android, package: "dev.nitroforge.consumersmoke" };
   writeJson(join(app, "app.json"), config);
   writeFileSync(join(app, "forge-imports.ts"), [

@@ -19,7 +19,9 @@ function fixture(t, start) {
   t.after(() => {
     [Backend.prototype.startWatching, Backend.prototype.stopWatching, Native.isSupported, Backend.isLiveOnStart] = originals;
   });
-  const watcher = new Watcher({ roots: ['/project', '/sibling'], extensions: ['js'], watch: true,
+  // additionalFiles is a required WatcherOptions field since @expo/metro-file-map 59
+  // (FileMap always passes it); the fixture passes the same empty list.
+  const watcher = new Watcher({ roots: ['/project', '/sibling'], extensions: ['js'], additionalFiles: [], watch: true,
     useWatchman: false, healthCheckFilePrefix: '.metro-health', console,
     abortSignal: new AbortController().signal });
   t.after(() => watcher.close());

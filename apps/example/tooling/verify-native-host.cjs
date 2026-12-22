@@ -14,12 +14,10 @@ const moduleRoots = {};
 for (const name of ['expo-image', 'react-native-gesture-handler']) {
   assert.ok(manifest.dependencies[name], `${name} must be declared by the native host`);
   const installed = hostRequire(`${name}/package.json`);
+  // SDK 59 bundles Gesture Handler ~3.5.1, so the SDK 58 latest-npm deviation
+  // (3.5.0 over a bundled ~3.3) is gone: both modules match Expo's range.
   const matchesExpo = semver.satisfies(installed.version, bundled[name]);
-  // Explicit latest-npm migration: Gesture Handler 3.5 is newer than SDK58's
-  // bundled 3.3. A custom native build is required; Expo Go is not validation.
-  const latestCandidate = name === 'react-native-gesture-handler' && installed.version === '3.5.0';
-  assert.ok(matchesExpo || latestCandidate, `${name}@${installed.version} must match the documented host candidate`);
-  if (!matchesExpo) console.log(`${name}@${installed.version}: deliberate latest-npm deviation from Expo ${bundled[name]}; native build/device validation remains required`);
+  assert.ok(matchesExpo, `${name}@${installed.version} must match Expo's bundled ${bundled[name]}`);
   moduleRoots[name] = path.dirname(hostRequire.resolve(`${name}/package.json`));
   // Exercise the actual Metro config with a shared UI/Solito source origin.
   const context = { originModulePath: '/external-shared-ui/node_modules/solito/image/native.js', resolveRequest: (_context, target) => target };
@@ -43,7 +41,9 @@ for (const platform of ['apple', 'android']) {
   const image = modules[0];
   assert.equal(image.packageVersion, hostRequire('expo-image/package.json').version);
   if (platform === 'apple') {
-    assert.ok(image.modules.some(module => module.class === 'ImageModule'));
+    // SDK 59 autolinking qualifies Apple module classes with their Swift module
+    // ("ExpoImage::ImageModule"); SDK 58 reported the bare class name.
+    assert.ok(image.modules.some(module => module.class === 'ImageModule' || module.class === 'ExpoImage::ImageModule'));
     assert.ok(image.pods.some(pod => pod.podName === 'ExpoImage' && pod.podspecDir.startsWith(moduleRoots['expo-image'] + path.sep)));
   } else {
     assert.ok(image.projects.some(project => project.modules.some(module => module.classifier === 'expo.modules.image.ExpoImageModule') && project.sourceDir.startsWith(moduleRoots['expo-image'] + path.sep)));

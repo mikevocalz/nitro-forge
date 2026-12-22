@@ -1,4 +1,4 @@
-// Expo 58 default Metro config, plus two pins:
+// Expo 59 default Metro config, plus two pins:
 // 1. The Forge source packages (Ignition, Cadence, editor controls) live outside this app, so
 //    their requires of the native runtime resolve from the app. That keeps one
 //    React, one React Native and the single Nitro v1 copy the native build links.

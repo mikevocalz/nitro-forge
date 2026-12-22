@@ -76,7 +76,7 @@ if (values.stage === 'prepare') {
   mkdirSync(app, { recursive: true });
   const fixture = resolve(root, 'tooling/release/consumer-fixture');
   cpSync(fixture, app, { recursive: true });
-  const dependencies = { ...manifest.runtime, 'expo-file-system': '58.0.13', 'expo-constants': '58.0.16', zustand: '5.1.0' };
+  const dependencies = { ...manifest.runtime, 'expo-file-system': '59.0.3', 'expo-constants': '59.0.1', zustand: '5.1.0' };
   const overrides = {};
   const artifacts = resolve(app, 'artifacts');
   mkdirSync(artifacts);
@@ -98,7 +98,7 @@ if (values.stage === 'prepare') {
   writeFileSync(resolve(app, 'package.json'), JSON.stringify({
     name: 'forge-clean-consumer', private: true, version: '0.0.0', main: 'index.js',
     packageManager: 'pnpm@12.18.0', dependencies,
-    devDependencies: { typescript: '7.0.2', '@types/react': '19.3.0' },
+    devDependencies: { typescript: '7.0.2', '@types/react': '19.3.4' },
   }, null, 2) + '\n');
   // PNPM 12 reads resolution/layout settings from this active YAML file.
   // package.json.pnpm and non-auth .npmrc settings are not consumed.
@@ -142,7 +142,7 @@ if (values.stage === 'prepare') {
       for (const runtime of [...Object.keys(manifest.runtime), 'zustand', '@nyc-tron/ui', 'expo-file-system', 'expo-constants']) {
         const { pkg } = metadata(runtime);
         if (manifest.runtime[runtime]) assert.equal(pkg.version, manifest.runtime[runtime], `Installed runtime differs: ${runtime}`);
-        if (runtime === 'expo-constants') assert.equal(pkg.version, '58.0.16', 'Exact direct app-config dependency required by generated SwiftPM build phase');
+        if (runtime === 'expo-constants') assert.equal(pkg.version, '59.0.1', 'Exact direct app-config dependency required by generated SwiftPM build phase');
       }
       const constantsManifest = appRequire.resolve('expo-constants/package.json');
       assertInstalledInside(app, constantsManifest);
