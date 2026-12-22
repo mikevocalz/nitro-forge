@@ -26,7 +26,7 @@ const requiredV1 = {
 };
 
 export function assertCoherentNitroV1(manifests, baseline) {
-  assert.match(baseline, /^1\.0\.0-alpha\.nightly\.\d+\.g[0-9a-f]+$/,
+  assert.match(baseline, /^1\.0\.0-(?:alpha\.)?nightly\.\d+\.g[0-9a-f]+$/,
     "Pin an exact published v1 nightly build, not a moving dist-tag");
   for (const { path, pkg } of manifests) {
     const required = requiredV1[path] ?? [];

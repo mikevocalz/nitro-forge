@@ -1,3 +1,4 @@
+import type { Layer } from "./splice-motion";
 export type Shot = {
   name: string;
   source: File | number;
@@ -7,8 +8,11 @@ export type Shot = {
   end: number;
   gain: number;
   saturation: number;
+  contrast?: number;
+  hue?: number;
   exposure: number;
   title: string;
+  motion?: Layer[];
 };
 export const length = (s: Shot) => s.end - s.start;
 export function shot(source: File | number, name: string, duration: number, title = ''): Shot {
@@ -131,4 +135,9 @@ export function storeDraft(db: IDBDatabase, save?: Project, restoring = false) {
     };
     tx.onabort = () => reject(tx.error);
   });
+}
+
+// The monitor and encoder always apply the same grade, before the graphics pass.
+export function grade(s?: Shot) {
+  return `brightness(${s?.exposure ?? 1}) saturate(${s?.saturation ?? 1}) contrast(${s?.contrast ?? 1}) hue-rotate(${s?.hue ?? 0}deg)`;
 }
