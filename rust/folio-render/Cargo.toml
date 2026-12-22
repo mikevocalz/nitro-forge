@@ -15,7 +15,8 @@ path = "src/main.rs"
 
 [dependencies]
 ignition-core = { workspace = true }
-pdfium-render = { version = "0.9.5", features = ["pdfium_8125"] }
+# Select one ABI. The 0.9.7 default enables a second, incompatible PDFium version.
+pdfium-render = { version = "0.9.7", default-features = false, features = ["pdfium_8125", "image_025", "thread_safe"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # PNG encoding for renderPage format:"png". pdfium-render pulls image 0.25

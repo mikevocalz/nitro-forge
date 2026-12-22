@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Acquire hardware only on demand. Ignore late permission grants after hiding
 // the editor and release every track even when the browser rejects a codec.
@@ -14,13 +14,20 @@ export function useRecording(active: boolean, onTake: (data: Blob) => Promise<vo
     if (r.state !== 'inactive') r.stop();
     r.stream.getTracks().forEach((t) => t.stop());
   }
-  useEffect(() => {
-    if (!active) setPhase('idle');
-    return () => {
+  useLayoutEffect(() => {
+    // A hidden workspace is still mounted. Cancel a pending grant, but let
+    // MediaRecorder flush its final chunk and append a take when switching apps.
+    if (active) return;
+    if (recorder.current) finish();
+    else if (phase === 'asking') {
       request.current++;
-      finish();
-    };
-  }, [active]);
+      setPhase('idle');
+    }
+  }, [active, phase]);
+  useEffect(() => () => {
+    request.current++;
+    finish();
+  }, []);
   useEffect(() => {
     if (phase !== 'recording') return;
     const began = Date.now();
