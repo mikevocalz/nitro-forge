@@ -36,7 +36,7 @@ pub(crate) fn load_pdf(bytes: &[u8]) -> Result<Document, EngineError> {
     } else {
         ciphertext_view(bytes, doc)?
     };
-    normalize(&mut doc);
+    normalize(&mut doc)?;
     check_reloadable(&doc)?;
     Ok(doc)
 }
@@ -115,7 +115,7 @@ fn check_reloadable(doc: &Document) -> Result<(), EngineError> {
 /// `max_id` stays at least the highest id any remaining object or the
 /// trailer refers to, so a new object can never take the id of a dangling
 /// reference.
-fn normalize(doc: &mut Document) {
+fn normalize(doc: &mut Document) -> Result<(), EngineError> {
     doc.objects
         .retain(|id, object| id.0 != 0 && !matches!(object.type_name(), Ok(b"XRef")));
     drop_shadowed_generations(doc);
@@ -124,6 +124,13 @@ fn normalize(doc: &mut Document) {
     stack.extend(doc.trailer.iter().map(|(_, v)| v));
     while let Some(object) = stack.pop() {
         match object {
+            // lopdf parses oversized decimal literals as f32 infinities.
+            // Writing those emits "inf" or "-inf", neither a PDF number,
+            // so a reload can silently drop the containing object. Reject
+            // before committing instead of changing the authored value.
+            Object::Real(value) if !value.is_finite() => {
+                return Err(EngineError::serialization("pdf: non-finite real number"));
+            }
             Object::Reference(id) => max_id = max_id.max(id.0),
             Object::Array(items) => stack.extend(items),
             Object::Dictionary(dict) => stack.extend(dict.iter().map(|(_, v)| v)),
@@ -132,6 +139,7 @@ fn normalize(doc: &mut Document) {
         }
     }
     doc.max_id = max_id;
+    Ok(())
 }
 
 /// Keep one generation per object number (see [`normalize`]).
@@ -274,6 +282,50 @@ mod tests {
             r.expect("opens");
             assert_stable(&e);
         }
+    }
+
+    // pdf_open crash d38f1253bee555907c339e168d0dbeb68eacbd6d. The
+    // annotation rectangle contains a decimal outside the f32 range.
+    #[test]
+    fn overflowing_real_cannot_replace_document_or_history() {
+        let encoded = include_str!("../tests/fuzz-regressions/overflowing-real.pdf.b64").trim();
+        let bytes = crate::b64_decode(encoded).unwrap();
+        let mut e = FolioEngine::new();
+        let initial = e.snapshot().unwrap();
+        e.apply(Command::new("new", serde_json::json!({"pages": 2}))).unwrap();
+        let before = e.snapshot().unwrap();
+        let mut cmd = Command::new("open", serde_json::json!({}));
+        cmd.input = Some(bytes);
+        let err = e.apply(cmd).unwrap_err();
+        assert_eq!(err.code, ErrorCode::Serialization);
+        assert!(err.recoverable && err.message.contains("non-finite"));
+        assert!(e.snapshot().unwrap() == before);
+
+        let payload = serde_json::to_vec(&crate::SnapshotState { pdf_b64: encoded.into() }).unwrap();
+        let err = e.restore(&ignition_core::encode_envelope(&payload)).unwrap_err();
+        assert_eq!(err.code, ErrorCode::Serialization);
+        assert!(err.recoverable && err.message.contains("non-finite"));
+        assert!(e.snapshot().unwrap() == before);
+        assert!(e.undo().unwrap());
+        assert!(e.snapshot().unwrap() == initial);
+        assert!(e.redo().unwrap());
+        assert!(e.snapshot().unwrap() == before);
+    }
+
+    #[test]
+    fn finite_real_extremes_are_preserved() {
+        let mut doc = crate::build_blank_doc(1);
+        let numbers = lopdf::Object::Array(vec![
+            lopdf::Object::Real(f32::MAX),
+            lopdf::Object::Real(f32::MIN),
+        ]);
+        doc.trailer.set("FolioTest", numbers.clone());
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).unwrap();
+        let (e, result) = open(&bytes);
+        result.expect("finite numbers are accepted");
+        assert_eq!(e.doc.trailer.get(b"FolioTest").unwrap(), &numbers);
+        assert_stable(&e);
     }
 
     #[test]

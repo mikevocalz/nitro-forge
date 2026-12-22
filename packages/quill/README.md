@@ -14,7 +14,7 @@ node tooling/release/pack-quill-kit.mjs \
   --ignition /path/to/verified-quill-only-ignition.tgz
 ```
 
-Copy the complete kit directory to `vendor/quill-kit` inside your app. From the app root run `node vendor/quill-kit/install.mjs`. Follow the included `INSTALL.md` to configure Metro and the supplied Uniwind stylesheet. The kit uses the NYC Tron v2 artifacts identified by the [Forge UI pin](../../tooling/nyc-tron.json). The native host uses `react-native-nitro-modules` and `nitro-core` at the same version, `1.0.0-alpha.nightly.138.g43e09c161101`. Rebuild the native application after installing Ignition. An Expo project needs a development build with Ignition linked.
+Copy the complete kit directory to `vendor/quill-kit` inside your app. From the app root run `node vendor/quill-kit/install.mjs`. Follow the included `INSTALL.md` to configure Metro and the supplied Uniwind stylesheet. The kit uses the NYC Tron v2 artifacts identified by the [Forge UI pin](../../tooling/nyc-tron.json). The native host uses `react-native-nitro-modules` and `nitro-core` at the same version, `1.0.0-nightly.145.g8bde43445887`. Rebuild the native application after installing Ignition. An Expo project needs a development build with Ignition linked.
 
 For a JavaScript-only kit, run `node tooling/release/pack-quill-kit.mjs --out /tmp/quill-js-kit --js-only`. Use a browser transport that connects the JavaScript editor to a running engine.
 

@@ -57,6 +57,13 @@ test('Splice preserves deliberate frame stepping and rejects modified or held di
   }
   assert.equal(spliceShortcut(key(' ', { code: 'Space', repeat: true })), null);
   assert.equal(spliceShortcut(key('s', { repeat: true })), null);
+  for (const mods of commandKeys) {
+    assert.equal(spliceShortcut(key('z', mods)), 'undo');
+    assert.equal(spliceShortcut(key('Z', { ...mods, shiftKey: true })), 'redo');
+    assert.equal(spliceShortcut(key('s', mods)), null);
+  }
+  assert.equal(spliceShortcut(key('z', { ctrlKey: true, metaKey: true })), null);
+  assert.equal(spliceShortcut(key('z', { ctrlKey: true, altKey: true })), null);
   for (const shortcut of [cadenceShortcut, folioShortcut, spliceShortcut]) {
     for (const fields of [{ isComposing: true }, { defaultPrevented: true }]) {
       assert.equal(shortcut(key('z', { ctrlKey: true, ...fields })), null);

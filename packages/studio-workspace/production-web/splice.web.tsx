@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
 import {
+  grade,
+  DraftConflict,
   type Project,
   type Soundtrack,
   length,
   locate,
   openDraft,
-  DraftConflict,
   versionLimit,
   versions,
   type ReelVersion,
@@ -16,8 +17,10 @@ import {
   storeDraft,
   type Shot,
 } from './splice-project';
+import { MotionOverlay, MotionPanel } from './splice-motion.web';
+import { ColorPanel, DeliverPanel, Workspaces, initialMode, type Mode } from './splice-workspaces.web';
 import { Monitor } from './splice-monitor.web';
-import { movie, paint, download } from './splice-export.web';
+import { movie, offlineMovie, paint, download } from './splice-export.web';
 import { spliceCss } from './splice-style.web';
 import { spliceShortcut } from '../src/production-shortcuts';
 
@@ -107,7 +110,8 @@ export function Splice({
 }) {
   const [shots, setShots] = useState(sample);
   const [soundtrack, setTrack] = useState<Soundtrack | null>(null);
-  const [mixing, setMixing] = useState(false);
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [height, setHeight] = useState<720 | 1080>(720);
   const musicPicker = useRef<HTMLInputElement>(null);
   const [time, setTime] = useState(0);
   const [playing, play] = useState(false);
@@ -116,9 +120,10 @@ export function Splice({
   }, [active]);
   const [seekId, sync] = useState(0);
   const [panel, setPanel] = useState<'shots' | 'edit' | 'both' | 'none'>(() =>
-    typeof window !== 'undefined' && window.innerWidth > 860 ? 'both' : 'none',
+    typeof window !== 'undefined' && window.innerWidth > 860 ? 'both' : mode === 'Motion' ? 'edit' : 'none',
   );
   const [status, setStatus] = useState('Opening…');
+  const edited = useRef(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const playhead = useRef(time);
@@ -131,9 +136,8 @@ export function Splice({
   }, [active]);
   const [failed, setFailed] = useState<File>();
   const [busy, setBusy] = useState(false);
-  const db = useRef<IDBDatabase | null>(null);
-  const edited = useRef(false);
   const atRisk = busy || status === 'Saving…' || status === 'Save failed' || status === 'Session only' || status === 'Draft conflict';
+  const db = useRef<IDBDatabase | null>(null);
   function onExit() {
     if (!atRisk || confirm('Leave without saving this version of the reel?')) exit();
   }
@@ -152,16 +156,27 @@ export function Splice({
   useEffect(() => {
     if (!active) recording.current?.abort();
   }, [active]);
-  async function renderMovie() {
+  function selectMode(next: Mode) {
+    setMode(next);
+    setPanel(previous => window.innerWidth > 860 && (previous === 'shots' || previous === 'both') ? 'both' : 'edit');
+  }
+  useEffect(() => {
+    const open = () => selectMode('Motion');
+    window.addEventListener('forge:motion', open);
+    return () => window.removeEventListener('forge:motion', open);
+  }, []);
+  const [offline, setOffline] = useState(false);
+  async function renderMovie(frameByFrame = false) {
     if (recording.current || busy || !shots.length) return;
     const controller = new AbortController();
     recording.current = controller;
     play(false);
+    setOffline(frameByFrame);
     setProgress(0);
     setBusy(true);
     setError('');
     try {
-      await movie(shots, controller, setProgress, soundtrack);
+      await (frameByFrame ? offlineMovie : movie)(shots, controller, setProgress, soundtrack, height);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError'))
         setError(err instanceof Error ? err.message : 'Could not export this movie.');
@@ -177,12 +192,27 @@ export function Splice({
   const total = shots.reduce((n, s) => n + length(s), 0);
   const buffer = useSoundtrack(soundtrack, time, total, playing && active, setError);
   function openMixer() {
-    setMixing(true);
-    setPanel(window.innerWidth > 860 ? 'both' : 'edit');
+    selectMode('Audio');
   }
   function editTrack(next: Soundtrack | null) {
-    if (!next) setMixing(false);
+
     change(shots, time, true, next);
+  }
+  async function importCadence() {
+    setBusy(true);
+    setError('');
+    play(false);
+    try {
+      const { openSession, renderWav, projectBpm } = await import('./cadence-audio.web');
+      const session = await openSession();
+      const tracks = await session.read().finally(() => session.close());
+      if (!tracks?.length) { setError('Save a local mix in Cadence first.'); return; }
+      const beat = 60 / (tracks[0]?.bpm ?? projectBpm);
+      const end = Math.max(beat, ...tracks.map(t => t.start * beat + t.audio.duration));
+      await addAudio(await renderWav(tracks, end));
+    } catch {
+      setError('Could not open the local Cadence mix. You can also import a WAV file.');
+    } finally { setBusy(false); }
   }
   async function addAudio(file: File) {
     play(false);
@@ -213,14 +243,31 @@ export function Splice({
   const offset = hit?.offset ?? 0;
   const local = hit?.local ?? 0;
   const startAt = (i: number, list = shots) => list.slice(0, i).reduce((n, s) => n + length(s), 0);
-  const filter = 'brightness(' + (item?.exposure ?? 1) + ') saturate(' + (item?.saturation ?? 1) + ')';
+  const filter = grade(item);
   const seek = (t: number) => {
     play(false);
     setTime(Math.max(0, Math.min(t, total)));
     sync((x) => x + 1);
   };
+  // Record the state before a slider gesture once, even for long drags.
+  const gesture = useRef<{ pointer: number; saved: boolean } | null>(null);
+  useEffect(() => {
+    const end = (event: PointerEvent) => {
+      if (gesture.current?.pointer === event.pointerId) gesture.current = null;
+    };
+    const reset = () => { gesture.current = null; };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('blur', reset);
+    };
+  }, []);
   function change(list: Shot[], at = time, record = true, next = soundtrack) {
-    if (record) {
+    if (record && !gesture.current?.saved) {
+      if (gesture.current) gesture.current.saved = true;
       undo.current = [...undo.current.slice(-19), { shots, soundtrack }];
       redo.current = [];
     }
@@ -244,6 +291,7 @@ export function Splice({
     );
   }
   function history(back: boolean) {
+    gesture.current = null;
     const list = (back ? undo : redo).current.pop();
     if (list) {
       (back ? redo : undo).current.push({ shots, soundtrack });
@@ -300,11 +348,9 @@ export function Splice({
       .then(() => {
         if (live) setStatus('Saved locally');
       })
-      .catch((reason) => {
+      .catch(reason => {
         if (!live) return;
-        if (reason instanceof DraftConflict) {
-          setStatus('Draft conflict');
-        } else setStatus('Save failed');
+        setStatus(reason instanceof DraftConflict ? 'Draft conflict' : 'Save failed');
       });
     return () => {
       live = false;
@@ -436,9 +482,14 @@ export function Splice({
       setError('Wait for the frame to load.');
       return;
     }
-    frame.width = 1280;
-    frame.height = 720;
-    paint(frame.getContext('2d')!, item, local, video.current ?? undefined);
+    frame.width = height * 16 / 9;
+    frame.height = height;
+    const context = frame.getContext('2d');
+    if (!context || (!('filter' in context) && filter !== grade())) {
+      setError('This browser cannot save the adjusted frame. Reset the grade or try another browser.');
+      return;
+    }
+    paint(context, item, local, video.current ?? undefined);
     frame.toBlob((blob) => {
       if (blob) download(blob, 'Splice-' + Math.round(time * 30) + '.png');
       else setError('Could not save the frame.');
@@ -459,11 +510,12 @@ export function Splice({
     if (!active || !ready || busy || !item || item.source === failed) return;
     const keys = (e: KeyboardEvent) => {
       if (document.querySelector('.sp dialog[open]')) return;
-      if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
+      if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable],[role=radio],[role=slider],summary'))
         return;
       const shortcut = spliceShortcut(e);
       if (!shortcut) return;
-      if (shortcut === 'toggle') {
+      if (shortcut === 'undo' || shortcut === 'redo') history(shortcut === 'undo');
+      else if (shortcut === 'toggle') {
         if (e.target instanceof Element && e.target.closest('button')) return;
         toggle();
       } else if (shortcut === 'previous-frame' || shortcut === 'next-frame') seek(time + (shortcut === 'next-frame' ? 1 : -1) / 30);
@@ -476,11 +528,12 @@ export function Splice({
   const showShots = panel === 'both' || panel === 'shots',
     showEdit = panel === 'both' || panel === 'edit';
   return (
-    <div className="nf-desk sp" style={{ '--accent': '#73caff' } as CSSProperties}>
+    <div className="nf-desk sp" style={{ '--accent': {Edit:'#73caff', Motion:'#cfafff', Color:'#ffc780', Audio:'#74e0ba', Deliver:'#95ceff'}[mode] } as CSSProperties}>
       <style>{spliceCss}</style>
       <header className="nf-head">
         <Button label={exitLabel} icon="back" onPress={onExit} />
         <strong>Splice</strong>
+        <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>
         <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>
         <input
           ref={picker}
@@ -521,7 +574,7 @@ export function Splice({
       </header>
       {progress !== undefined && (
         <div className="sp-progress" role="status">
-          720p · Real-time export {progress}% · Keep this tab visible
+          {height}p · {offline ? "Offline render" : "Real-time export"} {progress}%{!offline && " · Keep this tab visible"}
           <Button label="Cancel export" onPress={() => recording.current?.abort()}>
             Cancel
           </Button>
@@ -590,7 +643,7 @@ export function Splice({
             disabled={!ready || busy || !canSplit}
             onPress={split}
           >
-            Split
+            <span className="sp-wide">Split</span>
           </Button>
           <Button
             label="Duplicate shot"
@@ -627,11 +680,11 @@ export function Splice({
         <Button
           label="Soundtrack"
           disabled={!ready || busy}
-          pressed={!!(mixing && soundtrack && showEdit)}
+          pressed={!!(mode === 'Audio' && soundtrack && showEdit)}
           onPress={() =>
             soundtrack
-              ? mixing && showEdit
-                ? setMixing(false)
+              ? mode === 'Audio' && showEdit
+                ? selectMode('Edit')
                 : openMixer()
               : musicPicker.current?.click()
           }
@@ -657,7 +710,7 @@ export function Splice({
             )
           }
         >
-          Inspector
+          <span className="sp-wide">Inspector</span>
         </Button>
       </div>
       {error && (
@@ -702,7 +755,7 @@ export function Splice({
                   />
                 )}
               </div>
-              <span>{item.source === failed ? 'Video unavailable' : item.title}</span>
+              {item.source === failed ? <span>Video unavailable</span> : <MotionOverlay item={item} local={local} />}
             </div>
           ) : (
             <Button
@@ -716,19 +769,39 @@ export function Splice({
           )}
         </div>
         {showEdit && (
-          <aside className="nf-panel sp-inspect">
-            {mixing && soundtrack ? (
-              <fieldset disabled={busy || !ready} className="sp-mix">
-                <Button label="Back to shot" icon="chevronLeft" onPress={() => setMixing(false)}>
-                  Shot inspector
-                </Button>
-                <Mix
-                  track={soundtrack}
-                  total={total}
-                  edit={editTrack}
-                  replace={() => musicPicker.current?.click()}
-                />
+          <aside className="nf-panel sp-inspect" onPointerDownCapture={event => {
+            gesture.current = event.target instanceof HTMLInputElement && event.target.type === 'range'
+              ? {pointer: event.pointerId, saved: false} : null;
+          }}>
+            {mode === 'Deliver' ? (
+              <fieldset disabled={busy || !ready}>
+                <DeliverPanel height={height} change={setHeight} frame={saveFrame}
+                  movie={() => void renderMovie()} offline={() => void renderMovie(true)} duration={clock(total)} count={shots.length}
+                  disabled={!item || item.source === failed || busy || !ready} />
               </fieldset>
+            ) : mode === 'Audio' ? (
+              <fieldset disabled={busy || !ready} className="sp-mix">
+                <h3>Audio · {clock(total)}</h3>
+                {item && typeof item.source !== 'number' && <label>Clip volume
+                  <output>{Math.round(item.gain*100)}%</output>
+                  <input type="range" min={0} max={1} step=".01" value={item.gain} aria-label="Clip volume"
+                    onChange={event => patch({gain:event.currentTarget.valueAsNumber})} />
+                </label>}
+                {soundtrack ? <Mix track={soundtrack} total={total} edit={editTrack}
+                  replace={() => musicPicker.current?.click()} /> :
+                  <Button label="Choose audio file" icon="plus" onPress={() => musicPicker.current?.click()}>Choose audio</Button>}
+                <p>Use a copy of the latest mix saved in Cadence on this browser.</p>
+                <Button label="Use Cadence mix" onPress={() => void importCadence()}>
+                  {soundtrack ? 'Replace with Cadence mix' : 'Use Cadence mix'}
+                </Button>
+              </fieldset>
+            ) : item && mode === 'Motion' ? (
+              <fieldset disabled={busy || !ready}>
+                <MotionPanel key={index} item={item} local={local} disabled={busy || !ready} update={patch}
+                  seek={value => seek(offset + Math.max(0, Math.min(value - item.start, length(item) - .00001)))} />
+              </fieldset>
+            ) : item && mode === 'Color' ? (
+              <fieldset disabled={busy || !ready}><ColorPanel item={item} patch={patch} /></fieldset>
             ) : (
               <>
                 <h3>{item?.name ?? 'No shot selected'}</h3>
@@ -848,6 +921,10 @@ export function Splice({
             .map((button, i) => (
               <div key={i} style={{ flex: length(shots[i]!) }}>
                 {button}
+                {mode === 'Motion' && shots[i]!.motion?.flatMap(layer => layer.keys)
+                  .filter(k => k.at >= shots[i]!.start && k.at < shots[i]!.end)
+                  .map((k, m) => <b className="sp-marker" aria-hidden key={m}
+                    style={{left: (k.at - shots[i]!.start) / length(shots[i]!) * 100 + '%'}} />)}
               </div>
             ))}
         </div>

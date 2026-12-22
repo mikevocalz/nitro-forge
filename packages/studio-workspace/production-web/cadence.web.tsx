@@ -15,6 +15,7 @@ import {
   track,
   type Track,
 } from './cadence-audio.web';
+import { readTempo } from './cadence-tempo.web';
 import { cadenceCss } from './cadence-style.web';
 import { cadenceShortcut } from '../src/production-shortcuts';
 
@@ -546,18 +547,34 @@ export function Cadence({
               </span>
               <span>
                 <input
-                  type="number"
+                  type="text"
+                  role="spinbutton"
+                  inputMode="numeric"
+                  aria-valuemin={40}
+                  aria-valuemax={240}
+                  aria-valuenow={projectBpm}
                   key={projectBpm}
                   aria-label="Project tempo"
                   disabled={busy}
-                  min={40}
-                  max={240}
                   defaultValue={projectBpm}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur();
+                    const input = e.currentTarget;
+                    if (e.key === 'Escape') {
+                      input.value = String(projectBpm);
+                      input.blur();
+                    } else if (e.key === 'Enter') input.blur();
+                    else if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+                      e.preventDefault();
+                      const value = readTempo(input.value) || projectBpm;
+                      const step = e.key === 'ArrowUp' ? 1 : -1;
+                      input.value = String(e.key === 'Home' ? 40 : e.key === 'End' ? 240 :
+                        Math.min(240, Math.max(40, value + step)));
+                      input.setAttribute('aria-valuenow', input.value);
+                    }
                   }}
                   onBlur={(e) => {
-                    tempo(e.currentTarget.valueAsNumber);
+                    tempo(readTempo(e.currentTarget.value));
+                    e.currentTarget.setAttribute('aria-valuenow', String(projectBpm));
                     e.currentTarget.value = String(projectBpm);
                   }}
                 />

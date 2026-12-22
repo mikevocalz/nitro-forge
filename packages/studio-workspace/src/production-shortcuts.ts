@@ -43,8 +43,12 @@ export function cadenceShortcut(event: ProductionShortcutEvent): 'undo' | 'redo'
   return null;
 }
 
-export function spliceShortcut(event: ProductionShortcutEvent): 'toggle' | 'previous-frame' | 'next-frame' | 'split' | null {
-  if (modifiers(event) !== 'plain') return null;
+export function spliceShortcut(event: ProductionShortcutEvent): 'undo' | 'redo' | 'toggle' | 'previous-frame' | 'next-frame' | 'split' | null {
+  const chord = modifiers(event);
+  const key = event.key.toLowerCase();
+  if (chord === 'command' && key === 'z') return 'undo';
+  if (chord === 'command-shift' && key === 'z') return 'redo';
+  if (chord !== 'plain') return null;
   if (!event.repeat && event.code === 'Space') return 'toggle';
   if (event.key === 'ArrowLeft') return 'previous-frame';
   if (event.key === 'ArrowRight') return 'next-frame';
