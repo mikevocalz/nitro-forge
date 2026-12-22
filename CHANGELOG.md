@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to Nitro-Forge are recorded here. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Release
+versions will follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+No version has been released. Everything below is on `master` and counts
+toward v1. The v1 gates and their state are in
+[docs/release/v1-readiness.json](docs/release/v1-readiness.json); most are not
+passed yet.
+
+## [Unreleased]
+
+### Added
+
+- A README for every public package, each with an install section, entry
+  points and a usage example that CI runs against the real engine
+  (`pnpm run test:readme-examples`, `.github/workflows/readme-examples.yml`).
+- `CONTRIBUTING.md`, `SECURITY.md`, this changelog and `.github/CODEOWNERS`.
+- `@nitro-forge/editor-controls`: the editor controls moved unchanged from
+  NYC-Tron UI's `components/forge` into Forge, and every Forge package and app
+  now imports them from here (#95). They compile under Forge's strict
+  TypeScript flags (#96).
+- The v1 gate file (F1 to F9) and `pnpm run validate:v1`, which fails a stable
+  release until every gate has evidence, a full commit and a reviewer.
+- Brand manifests for every app, one icon family for the suite and each studio,
+  and a rebrand test. `apps/example` builds the suite or one studio with
+  `FORGE_BRAND=<id>` (#79).
+- A `cargo audit --deny warnings` CI job (#83).
+- Tally accepts a pivot filter with no values as All. Cadence `detectBeats`
+  takes a sensitivity and returns tick markers (#81).
+- `pnpm run check:packages` packs Ignition and the seven engines with
+  `pnpm pack`, checks each tarball and writes `SHA256SUMS`; the release
+  packages declare `files` and the MIT license (#94).
+- cargo-fuzz targets for every untrusted-file importer, run in CI by
+  `.github/workflows/fuzz.yml` (#106).
+- One `ci-required` check over an unfiltered CI workflow (#98).
+
+### Changed
+
+- Dependency baseline: Nitro `1.0.0-alpha.nightly.136.gdb81de61bd32`, pnpm
+  12.18.0, Expo 58.0.24.
+- Forge consumers pin NYC-Tron UI `v1.0.0-rc.2` release tarballs, checked
+  against their published SHA-256 and SHA-512 (#85). A patch adds the twenty
+  export-map entries rc.2 lacks until the next Tron release.
+- The root README lists the release set, the deferred packages, the supporting
+  packages and the apps, and says that `createNitroHost()` is native only;
+  Node code uses `CliHost` from `@nitro-forge/ignition/cli`.
+- Forge's corner radii come from the `forgeRadius` tokens (`sm` 4, `md` 6),
+  enforced by `pnpm run check:radius` (#94).
+- Tally and Quill read XLSX and DOCX with zip 9.9 and quick-xml 0.42 (#99);
+  Folio uses lopdf 0.47 (#106).
+
+### Fixed
+
+- `apps/studio-preview` renders on the web again (#82).
+- Folio: three load bugs found by fuzzing, in xref-stream PDFs, damaged-file
+  recovery and files with a missing catalog or unresolved `/Encrypt` (#106).
+
+### Security
+
+- The quick-xml, lopdf and zip advisory ignores are gone (#99, #106). One
+  advisory is held, with its reason and removal condition, in
+  [`.cargo/audit.toml`](.cargo/audit.toml): chrono 0.4.45 (unmaintained),
+  pulled in by pdfium-render. Any other advisory fails CI.
+
+[Unreleased]: https://github.com/mikevocalz/nitro-forge/commits/master

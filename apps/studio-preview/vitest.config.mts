@@ -1,9 +1,11 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { sourceResolve } from '../../tooling/source-condition.mjs';
 
 // Engine wiring tests only. A separate config keeps vitest from loading
 // vite.config.ts, whose dev bridge and Skia asset plugins are for `vite dev`.
+// Workspace packages resolve from src/ through the @nitro-forge/source condition.
 // NYC-Tron components and the editor controls that a test renders to markup
 // import `react-native`. As in vite.config.ts, the app's own imports get React
 // Native Web, and those of @nyc-tron and of @nitro-forge/editor-controls (served
@@ -26,7 +28,8 @@ function nycTronClassName(): Plugin {
 }
 
 export default defineConfig({
+  ...sourceResolve,
   plugins: [nycTronClassName()],
-  resolve: { alias: [{ find: /^react-native$/, replacement: rnw }] },
+  resolve: { ...sourceResolve.resolve, alias: [{ find: /^react-native$/, replacement: rnw }] },
   test: { include: ['tests/**/*.e2e.test.ts'], server: { deps: { inline: [/@nyc-tron\//] } } },
 });

@@ -9,12 +9,12 @@ importers:
   .:
     dependencies:
       nitro-core:
-        specifier: 1.0.0-alpha.nightly.136.gdb81de61bd32
-        version: 1.0.0-alpha.nightly.136.gdb81de61bd32
+        specifier: 1.0.0-nightly.145.g8bde43445887
+        version: 1.0.0-nightly.145.g8bde43445887
     devDependencies:
       nitrogen:
-        specifier: 1.0.0-alpha.nightly.136.gdb81de61bd32
-        version: 1.0.0-alpha.nightly.136.gdb81de61bd32
+        specifier: 1.0.0-nightly.145.g8bde43445887
+        version: 1.0.0-nightly.145.g8bde43445887
 
 packages:
 
@@ -76,11 +76,11 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  nitro-core@1.0.0-alpha.nightly.136.gdb81de61bd32:
-    resolution: {integrity: sha512-2nVhDQRQwoa2To1GKoBGU6eV+7SYLyBPy5tYWiFwuQuwo7ZahIizfG2uiuevwawquR0JvAu1Ddx87x4pjUnirw==}
+  nitro-core@1.0.0-nightly.145.g8bde43445887:
+    resolution: {integrity: sha512-y/KY4fE1TkavViRy7EnQ4zf4M0I6BPHokm8PDCWf02wqrpyP9h/d+mjeaMYmsYWUYZaXBqQglh2xLPeiU4fZkw==}
 
-  nitrogen@1.0.0-alpha.nightly.136.gdb81de61bd32:
-    resolution: {integrity: sha512-q2T/wNUuxxWLFhzo1bXQSFJJHB8YEw8DEGre7EVK05E5cCB2bRGznrQbZrdObuRT4eYUwvjW3sRmW1CT87zhYA==}
+  nitrogen@1.0.0-nightly.145.g8bde43445887:
+    resolution: {integrity: sha512-Z0BgQbbLAnvkDJZSWIYsAzU0X84IyHEULgnMSagWuZuHuzbxiUCGr7QaCsjce1f3LV/Ybelpt2dkgqTifjnaxA==}
     hasBin: true
 
   path-browserify@1.0.1:
@@ -172,12 +172,12 @@ snapshots:
     dependencies:
       brace-expansion: 5.0.12
 
-  nitro-core@1.0.0-alpha.nightly.136.gdb81de61bd32: {}
+  nitro-core@1.0.0-nightly.145.g8bde43445887: {}
 
-  nitrogen@1.0.0-alpha.nightly.136.gdb81de61bd32:
+  nitrogen@1.0.0-nightly.145.g8bde43445887:
     dependencies:
       chalk: 5.6.2
-      nitro-core: 1.0.0-alpha.nightly.136.gdb81de61bd32
+      nitro-core: 1.0.0-nightly.145.g8bde43445887
       ts-morph: 28.0.0
       yargs: 18.2.0
       zod: 4.6.7

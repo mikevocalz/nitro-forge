@@ -1,0 +1,42 @@
+name: Prism web compatibility
+on:
+  pull_request:
+    paths:
+      - 'packages/prism/**'
+      - 'packages/studio-workspace/prism-web/**'
+      - 'tooling/upstream/prism-web.cjs'
+      - 'tooling/upstream/verify-editor.sh'
+      - 'tooling/upstream/review.json'
+      - 'tooling/vendor/prism/**'
+      - 'apps/studio-preview/verify-prism-studio.mjs'
+      - 'apps/studio-preview/verify-render.mjs'
+      - 'apps/studio-preview/vite.config.ts'
+      - '.github/workflows/prism-web-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Verify the Rust source and vendored WebAssembly
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
+          cargo +1.90.0 test --locked --lib --manifest-path packages/prism/web-core/Cargo.toml
+          sh packages/prism/web-core/build.sh
+          git diff --exit-code -- tooling/vendor/prism/core.wasm
+          node --test packages/prism/web-core/binding.test.mjs
+      - name: Test Prism interchange, editing, recovery and exports
+        run: |
+          corepack enable
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm --filter @nitro-forge/prism exec vitest run embedding
+          corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
+          bash tooling/upstream/verify-editor.sh prism

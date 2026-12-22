@@ -89,6 +89,12 @@ export const TOKEN_MIRRORS = Object.freeze([
   "packages/editor-controls/src/radius.ts",
 ]);
 const GENERATED_SHEETS = TOKEN_FILES.filter(file => file.endsWith(".css"));
+/** Modules build-theme.mjs reads besides theme.ts (tokens.ts and what it imports), copied when present. */
+const GENERATOR_INPUTS = Object.freeze([
+  "packages/studio-workspace/src/tokens.ts",
+  "packages/studio-workspace/src/forge-directions.ts",
+  "packages/studio-workspace/src/interaction-policy.ts",
+]);
 
 const SOURCE_EXTENSIONS = /\.(?:tsx?|mts|cts|jsx?|mjs|cjs|css|html)$/;
 // Not product UI: dependencies, build output, generated native projects, and
@@ -301,7 +307,9 @@ export function checkSource(file, text, { radiusVariables = new Set() } = {}) {
       const braced = match[3] === "=" && code[start] === "{";
       if (braced) start++;
       const value = readValue(code, start, braced);
-      const rule = classifyJsValue(value);
+      // Kebab-case declarations in embedded stylesheets have CSS values.
+      const rule = match[2].includes("-") && !match[1] && match[3] === ":"
+        ? classifyCssValue(value) : classifyJsValue(value);
       if (rule) add(match.index, rule, `${match[2]}: ${value}`, true);
     }
   }
@@ -411,6 +419,7 @@ export function checkTokens(rootDir) {
     mkdirSync(join(out, "src"), { recursive: true });
     cpSync(buildPath, join(temp, BUILD_FILE));
     cpSync(themePath, join(temp, THEME_FILE));
+    for (const input of GENERATOR_INPUTS) if (existsSync(join(rootDir, input))) cpSync(join(rootDir, input), join(temp, input));
     execFileSync(process.execPath, [join(temp, BUILD_FILE)], { cwd: temp, stdio: "pipe" });
     for (const sheet of GENERATED_SHEETS) {
       const fresh = join(temp, sheet);
@@ -437,6 +446,13 @@ export function checkRadius(rootDir) {
     if (!existsSync(dir)) continue;
     for (const file of walk(dir, rootDir)) {
       if (tokenFiles.has(file)) continue;
+      // Folio copies the legacy PDF.js distribution into both public trees
+      // during a build. Only ignore byte-identical generated copies.
+      const pdf = /^apps\/(?:example|studio-preview)\/public\/folio\/(pdf(?:\.worker)?\.min\.mjs)$/.exec(file);
+      if (pdf) {
+        const original = join(rootDir, "packages/studio-workspace/node_modules/pdfjs-dist/legacy/build", pdf[1]);
+        if (existsSync(original) && readFileSync(original).equals(readFileSync(join(rootDir, file)))) continue;
+      }
       files.push(file);
       violations.push(...checkSource(file, readFileSync(join(rootDir, file), "utf8"), { radiusVariables }));
     }

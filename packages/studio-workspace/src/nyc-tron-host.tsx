@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import { Button as TronButton } from '@nyc-tron/ui/components/Button';
+import { Button } from './nyc-tron-button';
 import { forgeRadius } from './theme';
 import { Card as TronCard } from '@nyc-tron/ui/components/Card';
 import { SegmentedControl } from '@nyc-tron/ui/components/SegmentedControl';
@@ -17,7 +17,7 @@ import { NightScope } from '@nyc-tron/ui/components/theme/NightScope';
 import { DropZone } from '@nyc-tron/ui/components/files/DropZone';
 import type { PopoverProps } from '@nyc-tron/ui/components/overlays/AnchoredPopover';
 import type { SelectProps } from '@nyc-tron/ui/components/Select';
-import type { StudioButtonProps, StudioCardProps, StudioMenuProps, StudioPopoverProps, StudioDropdownProps, StudioUIComponents } from './ui';
+import type { StudioCardProps, StudioMenuProps, StudioPopoverProps, StudioDropdownProps, StudioUIComponents } from './ui';
 import { studioDropdownGroups } from './nyc-tron-options';
 
 /**
@@ -39,14 +39,6 @@ export type NycTronHostParts = Pick<StudioUIComponents, 'View' | 'Text' | 'Press
   NativePopover: ComponentType<PopoverProps>;
   GroupedSelect: ComponentType<SelectProps>;
 };
-
-/** Forge's `outline` is NYC-Tron's bordered `secondary`. `tone` is ignored:
- * colour comes from the theme tokens. */
-function Button({ variant, tone: _tone, cornerRadius, selected, targetSize, ...props }: StudioButtonProps) {
-  return <TronButton {...props} {...(targetSize === undefined ? {} : {targetSize})} {...(variant === undefined ? {} : { variant: variant === 'outline' ? 'secondary' as const : variant })}
-    {...(selected === undefined ? {} : { accessibilityState: { selected } })}
-    style={{ ...(cornerRadius === undefined ? {} : { borderRadius: cornerRadius === forgeRadius.md ? forgeRadius.md : forgeRadius.sm }), ...(targetSize === undefined ? {} : { minHeight: targetSize, minWidth: targetSize }) }} />;
-}
 
 /** `surface="night"` keeps a dark card on a light page through NightScope. */
 function Card({ surface, ...props }: StudioCardProps) {

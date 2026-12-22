@@ -21,6 +21,9 @@ config.watchFolders = [
   // theme.ts only: the radius tokens App.tsx imports. It has no imports of its own.
   path.join(forgeRoot, "packages/studio-workspace"),
 ];
+// Forge packages export built lib/ files; their `@nitro-forge/source`
+// condition serves src/ so the lab bundles without building them first.
+config.resolver.unstable_conditionNames = [...new Set([...(config.resolver.unstable_conditionNames ?? []), "@nitro-forge/source"])];
 
 // Explicit lab mode serves a separate acceptance entry. Normal consumers keep
 // their released dependency graph; candidate-only exports are isolated here.
@@ -37,7 +40,7 @@ if (acceptanceEntry) {
 }
 
 module.exports = withNycTronDevLink(
-  pinToApp(config, { projectRoot, packages: [...SHARED_RUNTIME, "react-native-nitro-modules", "react-native-video"] }),
+  pinToApp(config, { projectRoot, packages: [...SHARED_RUNTIME, "@nyc-tron/ui", "react-native-nitro-modules", "react-native-video"] }),
   { projectRoot, ...(process.env.NYC_TRON_PACKAGES ? {
     includePackages: process.env.NYC_TRON_PACKAGES.split(",").map(name => name.trim()).filter(Boolean),
   } : {}) },

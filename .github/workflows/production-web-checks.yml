@@ -1,0 +1,53 @@
+name: Folio, Cadence and Splice web compatibility
+on:
+  pull_request:
+    paths:
+      - 'packages/studio-workspace/production-web/**'
+      - 'packages/studio-workspace/package.json'
+      - 'packages/quill/embedding/quill-chrome.web.tsx'
+      - 'packages/folio/**'
+      - 'packages/cadence/**'
+      - 'packages/splice/**'
+      - 'apps/studio-preview/**'
+      - 'apps/example/src/native/**'
+      - 'apps/example/src/office-browser*'
+      - 'apps/example/app/editor/**'
+      - 'apps/example/metro.config.cjs'
+      - 'apps/example/tooling/host-native-resolver*'
+      - 'tooling/upstream/**'
+      - 'upstream.candidates.json'
+      - 'reports/upstream/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/production-web-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Check source coverage and exercise the three editors
+        run: |
+          node --test packages/studio-workspace/production-web/*.test.mjs
+          node --test tooling/upstream/{queue,watch,studio-review}.test.mjs tooling/upstream/studio-review-motion.test.mjs
+          node tooling/upstream/watch.mjs --validate
+          corepack enable
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
+          bash tooling/upstream/verify-editor.sh production
+          corepack pnpm --filter @nitro-forge/studio-preview typecheck
+          corepack pnpm --filter @nitro-forge/example typecheck
+      - name: Verify the Expo web export through the editor URLs
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node --test apps/example/tooling/host-native-resolver.test.cjs
+          corepack pnpm --filter @nitro-forge/example exec expo export --platform web --max-workers 2
+          node apps/studio-preview/verify-expo-production.mjs apps/example/dist

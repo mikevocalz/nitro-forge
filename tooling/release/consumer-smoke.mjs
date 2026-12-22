@@ -25,7 +25,9 @@ import { RELEASE_PACKAGES, listFiles, parseSha256Sums } from "./package-verify.m
 
 const CREATE_EXPO_APP = "create-expo-app@5.0.0";
 const TEMPLATE = "expo-template-blank-typescript@58.0.35";
-const NITRO = "1.0.0-alpha.nightly.136.gdb81de61bd32";
+// Ignition's own exact Nitro peer, so the smoke app installs what the tarball declares.
+const NITRO = JSON.parse(readFileSync(new URL("../../packages/ignition/package.json", import.meta.url), "utf8"))
+  .peerDependencies["react-native-nitro-modules"];
 // The admitted graph from docs/release/RELEASE_TRAIN.md and the Ignition plugin.
 const RUNTIME = {
   expo: "58.0.24",
@@ -112,8 +114,9 @@ stage("point dependencies at the tarballs and add the config plugin", () => {
   pkg.dependencies = { ...pkg.dependencies, ...RUNTIME, ...overrides };
   pkg.packageManager = "pnpm@12.18.0";
   writeJson(join(app, "package.json"), pkg);
-  // Overrides make the engines' "@nitro-forge/ignition": "<version>" dependency
-  // resolve to the tarball too; these packages are never on a registry.
+  // Overrides make the engines' "@nitro-forge/ignition" peer, a GitHub Release
+  // URL that exists only once the release is cut, resolve to the local tarball
+  // too; these packages are never on a registry.
   writeFileSync(join(app, "pnpm-workspace.yaml"), [
     "packages:", '  - "."', "minimumReleaseAge: 0", "overrides:",
     ...Object.entries(overrides).map(([n, s]) => `  ${JSON.stringify(n)}: ${JSON.stringify(s)}`),
