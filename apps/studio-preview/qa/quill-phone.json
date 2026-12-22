@@ -30,14 +30,14 @@
   "actions": [
     {
       "kind": "goto",
-      "url": "http://127.0.0.1:4173/#/apps/quill",
+      "url": "http://127.0.0.1:4173/#/apps/quill/manuscript",
       "wait_ms": 1600,
       "step_id": "open-quill"
     },
     {
       "kind": "fill",
       "role": "textbox",
-      "name": "Essay text",
+      "name": "Document text",
       "value": "Clear ideas make thoughtful writing easier.",
       "step_id": "fill-essay"
     },
@@ -49,7 +49,7 @@
     {
       "kind": "click",
       "role": "button",
-      "name": "Apply essay text",
+      "name": "Apply document text",
       "step_id": "apply-essay"
     },
     {

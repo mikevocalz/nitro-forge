@@ -34,10 +34,20 @@ export function readWorkspaceManifests(repoRoot = root) {
 /**
  * Pack one workspace package into `out` and rewrite its packed manifest.
  * On any error the tarball is deleted, so `out` never holds an unrewritten one.
+ *
+ * `options.source` is for a package staged outside the workspace (the F6
+ * candidate packer, pack-candidate.mjs): its package.json already names each
+ * internal dependency by version, as `pnpm pack` writes it inside the
+ * workspace, and `source` is the same manifest with the original
+ * `workspace:` specs that decide what gets a release tarball URL.
+ * @param {string} packageDir
+ * @param {string} out
+ * @param {Map<string, {version: string, private: boolean}>} workspace see workspaceIndex
+ * @param {{ source?: object }} [options]
  * @returns {{ name: string, file: string, path: string, sha256: string, manifest: object, errors: string[] }}
  */
-export function packWithTarballDeps(packageDir, out, workspace) {
-  const source = readJson(join(packageDir, "package.json"));
+export function packWithTarballDeps(packageDir, out, workspace, options = {}) {
+  const source = options.source ?? readJson(join(packageDir, "package.json"));
   const label = source.name ?? packageDir;
   const result = { name: label, file: null, path: null, sha256: null, manifest: null, errors: [] };
   if (source.private === true) {

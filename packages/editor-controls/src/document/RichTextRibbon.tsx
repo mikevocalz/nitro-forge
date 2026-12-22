@@ -29,6 +29,8 @@ export interface RichTextRibbonProps extends Omit<ViewProps,"children">,ScopedCo
   readonly onToggle?:((toggle:InlineToggle,on:boolean)=>void)|undefined;
   /** Toggles to show, in order. @default all four */
   readonly toggles?:readonly InlineToggle[];
+  /** Optional host palette for the character toolbar in a locally themed document workspace. */
+  readonly characterColors?:{readonly text:string;readonly selectedText:string;readonly selectedBackground:string};
   readonly colors?:readonly RibbonColor[];
   /** `undefined` clears the color back to automatic. */
   readonly onColorChange?:((color:string|undefined)=>void)|undefined;
@@ -80,7 +82,7 @@ export function RichTextRibbon({scope='RichTextRibbon',revision=0,...props}:Rich
  />;
 }
 function RichTextRibbonBody({actionError,disabledReason,
-  state,onToggle,toggles=ALL_TOGGLES,colors,onColorChange,highlights,highlight,onHighlightChange,fontFamilies,fontFamily,
+  state,onToggle,toggles=ALL_TOGGLES,characterColors,colors,onColorChange,highlights,highlight,onHighlightChange,fontFamilies,fontFamily,
   onFontFamilyChange,fontSize,onFontSizeChange,onChangeCase,paragraphStyles,paragraphStyle,onParagraphStyleChange,
   disabled=false,label="Formatting",className,unstyled=false,...rest
 }:RichTextRibbonProps&{actionError?:string|null}){
@@ -117,8 +119,9 @@ function RichTextRibbonBody({actionError,disabledReason,
       {toggles.map(t=>{
         const face=TOGGLE_FACE[t];
         return <ToolButton quiet key={t} label={face.label} checked={state[t]} disabled={disabled} styled={styled}
+          style={characterColors && state[t]===true ? {backgroundColor:characterColors.selectedBackground} : undefined}
           onPress={()=>onToggle(t,state[t]!==true)}>
-          <Text {...{className:joinClasses(styled&&"text-text")}} style={[{fontSize:tokens.text.off15},face.style]}>{face.letter}</Text>
+          <Text {...{className:joinClasses(styled&&"text-text")}} style={[{fontSize:tokens.text.off15},face.style,characterColors && {color:state[t]===true?characterColors.selectedText:characterColors.text}]}>{face.letter}</Text>
         </ToolButton>;
       })}
     </Group>:null}

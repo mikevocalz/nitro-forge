@@ -1,63 +1,74 @@
 name: ArtCraft observed-commit intake
-
 on:
   pull_request:
     paths:
       - 'upstream.candidates.json'
+      - 'reports/upstream/**'
       - 'tooling/upstream/**'
       - '.github/workflows/artcraft-observer.yml'
   workflow_dispatch:
   schedule:
     - cron: '41 10 * * *'
-
 permissions:
   contents: read
-
+concurrency:
+  group: artcraft-observer-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  verify-observer:
+  observe:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.scan.outputs.changed }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - run: node --test tooling/upstream/watch.test.mjs
-      - run: node tooling/upstream/watch.mjs --validate
-
-  observe-and-propose:
-    needs: verify-observer
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+      - run: |
+          node --test tooling/upstream/{watch,queue,propose,commands,studio-review}.test.mjs tooling/upstream/studio-review-motion.test.mjs
+          node tooling/upstream/watch.mjs --validate
+      - id: scan
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        env:
+          FORGE_REVIEW_DIR: ${{ runner.temp }}/intake
+        run: |
+          node tooling/upstream/watch.mjs --write
+          git add upstream.candidates.json reports/upstream/
+          if ! git diff --cached --quiet; then echo changed=true >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure')
+        with:
+          name: artcraft-review-queue
+          path: ${{ runner.temp }}/intake
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.scan.outputs.changed == 'true'
+        with:
+          name: observations
+          path: |
+            upstream.candidates.json
+            reports/upstream/last-observed-update.md
+            reports/upstream/review-queue.md
+          if-no-files-found: error
+  propose:
+    needs: observe
+    if: needs.observe.outputs.changed == 'true' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          node-version: '24'
-      - name: Observe public ArtCraft merged heads (never change admitted sources)
-        run: node tooling/upstream/watch.mjs --write
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: observations
+          path: ${{ runner.temp }}/proposal
+      - run: bash tooling/upstream/propose.sh observer "$RUNNER_TEMP/proposal"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Propose reviewer-only upstream observation PR
-        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          branch: bot/artcraft-observed-heads
-          base: master
-          delete-branch: true
-          commit-message: 'chore(upstream): update observed ArtCraft Git HEADs'
-          title: 'chore(upstream): review new ArtCraft merged changes'
-          body: |
-            This PR updates **observed** source metadata only. No engine
-            dependencies, ABI bindings, Moyo code or published artifacts change.
-            Review `reports/upstream/last-observed-update.md` for exact compare
-            links. Assess merged PR content, licensing, native/WebAssembly
-            support, security and tests before any follow-up admission PR.
-            Do not auto-merge or treat observed SHA as an admitted build.
-          labels: |
-            dependencies
-          add-paths: |
-            upstream.candidates.json
-            reports/upstream/last-observed-update.md
+          GH_TOKEN: ${{ github.token }}

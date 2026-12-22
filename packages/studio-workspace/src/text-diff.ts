@@ -10,9 +10,27 @@ export function textPosition(text: string, offset: number): TextPosition {
   }
   return { block, offset: column };
 }
+interface OutlineBlock { kind?: string; inlines?: { text?: string }[] }
+function documentBlocks(state: unknown): OutlineBlock[] {
+  const blocks = (state as { blocks?: OutlineBlock[] } | null)?.blocks;
+  return Array.isArray(blocks) ? blocks : [];
+}
+
+const blockText = (block: OutlineBlock) => block.inlines?.map(run => run.text ?? '').join('') ?? '';
+
+/** Input selections use UTF-16 offsets, including one newline between top-level blocks. */
+export function manuscriptHeadings(state: unknown) {
+  let offset = 0;
+  return documentBlocks(state).flatMap((block, index) => {
+    const text = blockText(block);
+    const start = offset;
+    offset += text.length + 1;
+    if (block.kind !== 'h1' && block.kind !== 'h2' && block.kind !== 'h3') return [];
+    return [{ id: String(index), level: Number(block.kind.slice(1)), block: index, text, start, end: start + text.length }];
+  });
+}
 export function plainText(state: unknown): string {
-  const blocks = (state as { blocks?: { inlines?: { text?: string }[] }[] } | null)?.blocks;
-  return Array.isArray(blocks) ? blocks.map(b => b.inlines?.map(i => i.text ?? '').join('') ?? '').join('\n') : '';
+  return documentBlocks(state).map(blockText).join('\n');
 }
 export function textEdit(before: string, after: string) {
   const a = Array.from(before), b = Array.from(after);
