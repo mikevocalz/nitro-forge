@@ -6,6 +6,19 @@ import {
 
 const v115 = "1.0.0-alpha.nightly.115.gcdaf72e60229";
 const v120 = "1.0.0-alpha.nightly.120.g33ef045b96c0";
+test("accepts the exact v1 nightly channel and rejects floating or mixed channel pins", () => {
+  const current = "1.0.0-nightly.145.g8bde43445887";
+  const host = { path: "apps/example/package.json", pkg: {
+    dependencies: { "nitro-core": current, "react-native-nitro-modules": current },
+  } };
+  assert.doesNotThrow(() => assertCoherentNitroV1([host], current));
+  for (const spec of ["nightly", "^" + current, current.replace("-nightly", "-alpha.nightly")]) {
+    host.pkg.dependencies["nitro-core"] = spec;
+    assert.throws(() => assertCoherentNitroV1([host], current), /must match/);
+  }
+  assert.throws(() => assertCoherentNitroV1([], "nightly"), /Pin an exact/);
+});
+
 test("rejects mismatched Nitro v1 generator/core/native runtime versions", () => {
   const good = [{ path:"packages/native/package.json",pkg:{
     devDependencies:{"nitrogen":v120,"nitro-core":v120},
