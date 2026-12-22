@@ -27,7 +27,7 @@ export function decodeTrack(file: File) {
 // Schedule against the actual source clock. A stalled video or a dropped sequence of
 // frames triggers a resync. Trimmed clips never retain fades beyond their ends.
 export function soundtrackPlayer(
-  ctx: AudioContext,
+  ctx: BaseAudioContext,
   output: AudioNode,
   track: Soundtrack,
   buffer: AudioBuffer,

@@ -18,3 +18,21 @@ test('new direct work and older regressions stay visible and license routes surv
   assert.ok(rows.every(r => r.scope === q.target && r.source === 'capcraft-android'));
   assert.equal(commits[0].id, 'a');
 });
+
+test('FilmCraft, EffectCraft and AniCraft feed one Splice studio without combining review cursors', async () => {
+  const { default: routes } = await import('./review.json', { with: { type: 'json' } });
+  const names = ['filmcraft', 'effectcraft', 'anicraft'];
+  assert.equal(new Set(names.map(name => routes[name].after)).size, names.length);
+  const queues = Object.fromEntries(names.map(name => [name, {
+    ...routes[name], repository: 'storytold/' + name,
+    newSinceObservation: ['same'], commits: [{ id: 'same', title: 'New layer', kind: 'feature' }],
+  }]));
+  const rows = studioReview(queues);
+  assert.deepEqual(rows.map(r => r.source), names);
+  for (const row of rows) {
+    assert.equal(row.studio, 'Splice');
+    assert.equal(row.url, 'https://github.com/storytold/' + row.source + '/commit/same');
+    assert.equal(row.scope, routes[row.source].target);
+    assert.ok(row.fresh);
+  }
+});

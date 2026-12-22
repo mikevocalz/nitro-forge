@@ -9,10 +9,10 @@ third-party components.
 The generated files retain their Margelo/Marc Rousavy copyright headers.
 `licenses/Nitro-MIT.txt` reproduces the unmodified upstream license text
 from both `nitrogen` and `react-native-nitro-modules` at
-`1.0.0-alpha.nightly.138.g43e09c161101`:
+`1.0.0-nightly.145.g8bde43445887`:
 
-- https://unpkg.com/nitrogen@1.0.0-alpha.nightly.138.g43e09c161101/LICENSE
-- https://unpkg.com/react-native-nitro-modules@1.0.0-alpha.nightly.138.g43e09c161101/LICENSE
+- https://unpkg.com/nitrogen@1.0.0-nightly.145.g8bde43445887/LICENSE
+- https://unpkg.com/react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887/LICENSE
 - Both files' SHA256: `833ee7046f3908173364391ad4a2028560029503faf3a29e8acb77506dfe52ea`.
 
 The Nitro runtime remains a separately installed pinned dependency; this
