@@ -47,10 +47,10 @@ jobs:
   dock-layout:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: nitro-forge
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
       - run: corepack enable
@@ -151,7 +151,7 @@ jobs:
             lockfileSha256: hash(readFileSync('pnpm-lock.yaml')),
             buildCommand: 'pnpm --filter @nitro-forge/studio-preview build',
             passedRenderCommands: ['pnpm --filter @nitro-forge/studio-preview test:render:build', 'pnpm --filter @nitro-forge/studio-preview test:render'],
-            scope: 'Chromium launcher rendering only. Engine operations require the existing Vite/nf-cli bridge; no native or standalone engine-service acceptance.',
+            scope: 'Chromium launcher and browser editors for Quill, Tally, Pitch, Prism, Folio, Cadence and Splice. Development NFD views use the Vite/nf-cli bridge.',
             files,
           }, null, 2) + '\n');
           console.log('Retained ' + files.length + ' rendered production files at ' + sourceRevision);
@@ -167,10 +167,10 @@ jobs:
         run: |
           pnpm --filter @nitro-forge/studio-preview test
           pnpm --filter @nitro-forge/studio-preview test:engine
-      - name: Seven-engine browser bridge round trips
-        run: pnpm --filter @nitro-forge/studio-preview test:integration
+      - name: Seven-engine bridge and Quill writing round trips
+        run: pnpm --filter @nitro-forge/studio-preview test:integration --quill-browser
       - name: Upload the rendered production bundle
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: studio-preview-rendered-build
           path: ${{ runner.temp }}/studio-preview-rendered-build/
@@ -180,7 +180,7 @@ jobs:
   rust-session-contracts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: nitro-forge
       - name: Rust engine tests and v1 session contracts
@@ -194,10 +194,10 @@ jobs:
   expo-native-bundles:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: nitro-forge
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26'
       - run: corepack enable

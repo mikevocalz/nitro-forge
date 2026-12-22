@@ -1,5 +1,9 @@
 # NYC-Tron UI and Nitro Forge: package handoff
 
+## NYC-Tron v2 integration, 2026-12-09
+
+Forge consumes seven packages from NYC-Tron's integrated v2 commit `6c944e66dfe7686324aa7fca9bd95ad0db1db5ff`. Upstream CI identified these packages as `1.0.0-rc.3`. Forge retains the original archives at immutable URLs so installs continue after CI artifact expiry. `tooling/nyc-tron.json` records their source, URLs and SHA-256 checksums. Run `node tooling/verify-nyc-tron-pin.mjs --download` to verify the copies. The archives include the public export paths used by Forge's editor controls.
+
 ## Independent library and application acceptance, 2026-11-22
 
 NYC-Tron UI is an independently released UI library. Forge consumes it through
@@ -17,13 +21,13 @@ own `completion`, gate and platform fields; those values are distinct from
 
 Forge retains all eight required platforms for its program: iOS, Android, web,
 macOS, Windows, visionOS, Quest and PICO. Acceptance must identify the exact
-consumer release selected by the pin, currently `v1.0.0-rc.2`; the adoption's
+consumer release selected by the pin, then `v1.0.0-rc.2`; the adoption's
 historical source revision is provenance, not new release acceptance. Tron's
 library stability or platform tiers do not waive Forge's application evidence.
 The pin remains unchanged until a separately reviewed release-pin PR.
 
 
-## Current release pin, 2026-11-13
+## Previous release pin, 2026-11-13
 
 `tooling/nyc-tron.json` now selects NYC-Tron
 [`v1.0.0-rc.2`](https://github.com/mikevocalz/NYC-Tron-UI/releases/tag/v1.0.0-rc.2)
@@ -62,14 +66,7 @@ A package that imports the controls lists
 `@nyc-tron/ui/components/forge/*`; `node tooling/verify-nyc-tron-pin.mjs`
 reports any such import by file and line.
 
-The rc.2 release still contains the old `forge/` files but does not export
-the 20 subpaths the moved controls import (the seven helpers NYC-Tron
-relocated, such as `components/shell/PrecisionScrubber`, and 13 general
-primitives such as `components/gestures/value-gesture`).
-`patches/@nyc-tron__ui@1.0.0-rc.2.patch` adds those export-map entries and
-points them at rc.2's existing `dist/` files. It changes nothing else, and the
-pin check enforces that. Delete the patch and its `patchedDependencies`
-entries when the pin moves to the next NYC-Tron release.
+The previous rc.2 release required an export-map patch to expose the 20 helper paths. The v2 archives supply those exports directly.
 
 The sections below are records of earlier releases and keep the
 `components/forge/` paths that were current then.

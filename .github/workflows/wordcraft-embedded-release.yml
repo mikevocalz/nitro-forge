@@ -1,0 +1,136 @@
+name: Embedded WordCraft release
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packages/quill/embedding/**'
+      - 'packages/quill/tests/wordcraft-offline-browser.mjs'
+      - 'tooling/upstream/wordcraft-release*.mjs'
+      - 'tooling/upstream/verify-editor.sh'
+      - 'tooling/upstream/commands.mjs'
+      - 'tooling/upstream/commands/quill.txt'
+      - 'tooling/upstream/propose.sh'
+      - 'apps/studio-preview/verify-quill-*.mjs'
+      - 'apps/studio-preview/verify-render.mjs'
+      - 'tooling/upstream/wordcraft/**'
+      - 'tooling/vendor/quill/**'
+      - 'tooling/upstream/wordcraft-web*'
+      - 'packages/quill/tests/wordcraft-prebuild.node.mjs'
+      - 'tooling/brand/plugin.cjs'
+      - '.github/workflows/wordcraft-embedded-release.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'packages/quill/embedding/**'
+      - 'tooling/release/*quill-kit.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: wordcraft-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    outputs:
+      changed: ${{ steps.pin.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - id: pin
+        name: Check stable releases on master and rehearse changed build patches in read-only PR jobs
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Check the submitted archive before the rehearsal can replace it.
+            node tooling/upstream/wordcraft/stamp-build.mjs
+            # Rehearse a changed recipe even when stable equals the installed pin.
+            # A PR can exercise the build but cannot create an update branch.
+            if git diff --quiet HEAD^1 HEAD -- tooling/upstream/wordcraft/; then exit 0; fi
+            echo rebuild=true >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" != refs/heads/master || "$GITHUB_EVENT_NAME" == push ]]; then
+            exit 0
+          fi
+          node tooling/upstream/wordcraft-release.mjs --write
+          if ! git diff --quiet -- packages/quill/embedding/wordcraft-release.json; then
+            echo changed=true >> "$GITHUB_OUTPUT"
+          fi
+      - name: Rebuild Quill for the new upstream source or changed recipe
+        if: steps.pin.outputs.changed == 'true' || steps.pin.outputs.rebuild == 'true'
+        env:
+          CARGO_BUILD_JOBS: 2
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cd "$RUNNER_TEMP"
+          trunk_asset=trunk-x86_64-unknown-linux-gnu.tar.gz
+          for file in "$trunk_asset" "$trunk_asset.sha256"; do
+            curl -fsSL --retry 3 "https://github.com/trunk-rs/trunk/releases/download/v0.21.14/$file" -o "$file"
+          done
+          echo "$(cut -d' ' -f1 "$trunk_asset.sha256")  $trunk_asset" | sha256sum -c -
+          tar -xzf "$trunk_asset" -C "$HOME/.cargo/bin" trunk
+          cd "$GITHUB_WORKSPACE"
+          bash tooling/upstream/wordcraft/build-quill-web.sh "$RUNNER_TEMP/wordcraft-new.zip"
+          cp "$RUNNER_TEMP/wordcraft-new.zip" tooling/vendor/quill/wordcraft-web.zip
+          node tooling/upstream/wordcraft/stamp-build.mjs --write
+      - name: Install dependencies
+        if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
+        run: |
+          corepack enable
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
+      - name: Verify the pinned archive and round-trip a document offline
+        if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
+        run: |
+          node tooling/upstream/wordcraft/stamp-build.mjs
+          WORDCRAFT_WEB_ZIP=$(node packages/quill/embedding/wordcraft-web-assets.cjs --archive)
+          export WORDCRAFT_WEB_ZIP
+          node --test tooling/upstream/wordcraft-web.test.cjs packages/quill/tests/wordcraft-prebuild.node.mjs
+          node packages/quill/embedding/wordcraft-assets.mjs "$WORDCRAFT_WEB_ZIP" "$RUNNER_TEMP/offline"
+          node packages/quill/tests/wordcraft-offline-browser.mjs "$RUNNER_TEMP/offline/index.html"
+          node --test packages/quill/tests/wordcraft-host.node.mjs tooling/upstream/wordcraft-release.test.mjs
+          if [[ "${{ steps.pin.outputs.changed }}" == true ]]; then export FORGE_RECORD_COMMANDS=1; fi
+          bash tooling/upstream/verify-editor.sh quill
+          node tooling/release/pack-quill-kit.mjs --js-only --wordcraft-zip "$WORDCRAFT_WEB_ZIP" --out "$RUNNER_TEMP/quill-kit"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
+        with:
+          name: quill-offline-wordcraft-kit
+          path: ${{ runner.temp }}/quill-kit
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.pin.outputs.changed == 'true'
+        with:
+          name: verified-wordcraft-release
+          path: |
+            tooling/upstream/commands/quill.txt
+            packages/quill/embedding/wordcraft-release.json
+            packages/quill/embedding/wordcraft-build.json
+            tooling/vendor/quill/wordcraft-web.zip
+  propose:
+    if: needs.verify.outputs.changed == 'true' && github.ref == 'refs/heads/master' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-wordcraft-release
+          path: ${{ runner.temp }}/proposal
+      - run: bash tooling/upstream/propose.sh quill "$RUNNER_TEMP/proposal"
+        env:
+          GH_TOKEN: ${{ github.token }}

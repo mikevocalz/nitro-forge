@@ -1,0 +1,35 @@
+name: Embedded GridCraft and DeckCraft releases
+on:
+  schedule:
+    - cron: '31 11 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tooling/upstream/office-*'
+      - 'tooling/upstream/commands*'
+      - 'tooling/upstream/commands/**'
+      - 'tooling/upstream/propose.sh'
+      - 'tooling/upstream/verify-editor.sh'
+      - 'tooling/licenses/office-*'
+      - 'apps/studio-preview/verify-*.mjs'
+      - 'apps/studio-preview/vite.config.ts'
+      - 'packages/studio-workspace/office-web/**'
+      - '.github/workflows/office-embedded-release.yml'
+      - '.github/workflows/verify-office-release.yml'
+permissions:
+  contents: read
+concurrency:
+  group: office-embedded-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  updates:
+    permissions:
+      contents: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        studio: [tally, pitch]
+    uses: ./.github/workflows/verify-office-release.yml
+    with:
+      studio: ${{ matrix.studio }}

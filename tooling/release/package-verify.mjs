@@ -30,6 +30,7 @@ const FORBIDDEN_SEGMENTS = new Set(["node_modules", "tests", "__tests__", ".turb
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const SCANNED = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TYPES_FILE = /\.(d\.[cm]?ts|[cm]?ts|tsx)$/;
+const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 const DEP_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies", "devDependencies"];
 const RESOLVE_SUFFIXES = ["", ".ts", ".tsx", ".d.ts", ".js", ".mjs", ".cjs", ".json",
   "/index.ts", "/index.tsx", "/index.d.ts", "/index.js"];
@@ -97,6 +98,11 @@ function resolveRelative(fromFile, spec, members) {
   const candidates = [base];
   // TypeScript ESM sources import "./x.js" for "./x.ts".
   if (/\.[cm]?js$/.test(base)) candidates.push(base.replace(/\.([cm]?)js$/, ".$1ts"), base.replace(/\.js$/, ".tsx"));
+  // Declarations emitted with rewriteRelativeImportExtensions keep "./x.ts";
+  // TypeScript resolves that to the sibling "./x.d.ts".
+  if (DECLARATION_FILE.test(fromFile) && /\.[cm]?tsx?$/.test(base) && !DECLARATION_FILE.test(base)) {
+    candidates.push(base.replace(/\.([cm]?)tsx?$/, ".d.$1ts"));
+  }
   for (const c of candidates) for (const s of RESOLVE_SUFFIXES) if (members.has(c + s)) return { file: c + s };
   return {};
 }
@@ -142,7 +148,8 @@ function packageNameOf(spec) {
  * @param {object} args
  * @param {string} args.packedDir directory holding the tarball's `package/` contents
  * @param {object} args.source the workspace package.json the tarball was packed from
- * @param {Record<string,string>} [args.releaseVersions] package name -> version for the whole release set
+ * @param {Record<string,string>} [args.releaseVersions] package name -> the exact spec a packed manifest must
+ *   use for it, for the whole release set (pack-packages.mjs passes each package's release tarball URL)
  * @returns {string[]} human-readable errors; empty means the tarball passed
  */
 export function verifyPackedPackage({ packedDir, source, releaseVersions = {} }) {
@@ -218,7 +225,9 @@ export function verifyPackedPackage({ packedDir, source, releaseVersions = {} })
   }
   for (const [key, targets] of byKey) {
     const typed = targets.some((t) => t.condition === "types" || TYPES_FILE.test(t.target));
-    if (!typed) errors.push(`${label}: exports["${key}"] has no TypeScript types`);
+    // A JSON subpath such as "./package.json" carries no module types.
+    const json = targets.every((t) => t.target.endsWith(".json"));
+    if (!typed && !json) errors.push(`${label}: exports["${key}"] has no TypeScript types`);
   }
   for (const t of exportTargets(pkg.imports ?? {})) {
     if (!targetExists(t.target, members)) errors.push(`${label}: imports["${t.key}"] target ${t.target} is missing`);
