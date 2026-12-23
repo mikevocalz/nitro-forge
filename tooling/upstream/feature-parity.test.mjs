@@ -26,3 +26,19 @@ test("required implemented features need passing tests and evidence", async () =
   });
   assert.throws(() => validateFeatureParity(ledger), /passing tests need evidence/);
 });
+
+test("unclassified upstream features cannot be treated as implemented", async () => {
+  const ledger = await readLedger();
+  ledger.sources[0].featureParity.features.push({
+    id: "upstream-feature-1", title: "Unmapped upstream capability",
+    sourceCommit: "b".repeat(40), targetPackage: "@nitro-forge/folio",
+    disposition: "unclassified", implementation: "not-assessed",
+    tests: "not-assessed", evidence: [],
+    reason: "Awaiting Forge applicability mapping and implementation verification."
+  });
+  ledger.sources[0].featureParity.status = "verified";
+  ledger.sources[0].featureParity.inventoryComplete = true;
+  ledger.sources[0].featureParity.lastAssessedAt = "2026-12-23";
+  ledger.sources[0].featureParity.reviewedBy = "independent-review";
+  assert.throws(() => validateFeatureParity(ledger), /cannot be verified/);
+});
