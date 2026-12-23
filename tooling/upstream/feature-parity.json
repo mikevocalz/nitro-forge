@@ -70519,11 +70519,1133 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "font.shippori-mincho",
+            "title": "Shippori Mincho",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Jpan",
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 1,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.biz-udpgothic",
+            "title": "BIZ UDPGothic",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 2,
+            "styles": [
+              "Regular",
+              "Bold"
+            ],
+            "scripts": [
+              "Jpan",
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 2,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.biz-udmincho",
+            "title": "BIZ UDMincho",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Jpan",
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 3,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-cjk-sc",
+            "title": "Noto Sans CJK SC",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Hans",
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 4,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-cjk-tc",
+            "title": "Noto Sans CJK TC",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Hant",
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 5,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-arabic",
+            "title": "Noto Sans Arabic",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Arab"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 6,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-thai",
+            "title": "Noto Sans Thai",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Thai"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 7,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-lao",
+            "title": "Noto Sans Lao",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Laoo"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 8,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-georgian",
+            "title": "Noto Sans Georgian",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Geor"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 9,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.nanumgothic",
+            "title": "NanumGothic",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Hang",
+              "Kore"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 10,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-symbols",
+            "title": "Noto Sans Symbols",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Zsym"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 11,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-symbols-2",
+            "title": "Noto Sans Symbols 2",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Zsym"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 12,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-hebrew",
+            "title": "Noto Sans Hebrew",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Hebr"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 13,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-devanagari",
+            "title": "Noto Sans Devanagari",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Deva"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 14,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-bengali",
+            "title": "Noto Sans Bengali",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Beng"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 15,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-gurmukhi",
+            "title": "Noto Sans Gurmukhi",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Guru"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 16,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-gujarati",
+            "title": "Noto Sans Gujarati",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Gujr"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 17,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-oriya",
+            "title": "Noto Sans Oriya",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Orya"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 18,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-tamil",
+            "title": "Noto Sans Tamil",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Taml"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 19,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-telugu",
+            "title": "Noto Sans Telugu",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Telu"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 20,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-kannada",
+            "title": "Noto Sans Kannada",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Knda"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 21,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans-malayalam",
+            "title": "Noto Sans Malayalam",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 1,
+            "styles": [
+              "Regular"
+            ],
+            "scripts": [
+              "Mlym"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 22,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.inter",
+            "title": "Inter",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Italic",
+              "SemiBold",
+              "Bold"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 23,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.carlito",
+            "title": "Carlito",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic",
+              "Bold Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 24,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.caladea",
+            "title": "Caladea",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic",
+              "Bold Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 25,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.liberation-sans",
+            "title": "Liberation Sans",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic",
+              "Bold Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 26,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.liberation-serif",
+            "title": "Liberation Serif",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic",
+              "Bold Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 27,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.liberation-mono",
+            "title": "Liberation Mono",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic",
+              "Bold Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 28,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.source-sans-3",
+            "title": "Source Sans 3",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Italic",
+              "Semibold",
+              "Bold"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 29,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.source-serif-4",
+            "title": "Source Serif 4",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 4,
+            "styles": [
+              "Regular",
+              "Italic",
+              "Semibold",
+              "Bold"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 30,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.montserrat",
+            "title": "Montserrat",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 2,
+            "styles": [
+              "Variable",
+              "Italic Variable"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 31,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.lato",
+            "title": "Lato",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 3,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 32,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.open-sans",
+            "title": "Open Sans",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 2,
+            "styles": [
+              "Variable",
+              "Italic Variable"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 33,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.roboto",
+            "title": "Roboto",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 2,
+            "styles": [
+              "Variable",
+              "Italic Variable"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 34,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.merriweather",
+            "title": "Merriweather",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 3,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 35,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.playfair-display",
+            "title": "Playfair Display",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 2,
+            "styles": [
+              "Variable",
+              "Italic Variable"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 36,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.poppins",
+            "title": "Poppins",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 3,
+            "styles": [
+              "Regular",
+              "Bold",
+              "Italic"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 37,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.nunito-sans",
+            "title": "Nunito Sans",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 2,
+            "styles": [
+              "Variable",
+              "Italic Variable"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 38,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.noto-sans",
+            "title": "Noto Sans",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 2,
+            "styles": [
+              "Regular",
+              "Condensed SemiBold"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 39,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          },
+          {
+            "id": "font.figtree",
+            "title": "Figtree",
+            "sourceCommit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "targetPackage": "@nitro-forge/shared-fonts",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "faceCount": 5,
+            "styles": [
+              "Regular",
+              "Italic",
+              "SemiBold",
+              "Bold",
+              "Variable"
+            ],
+            "scripts": [
+              "Latn"
+            ],
+            "licenses": [
+              "OFL-1.1"
+            ],
+            "manifests": [
+              "default"
+            ],
+            "sourceRow": 40,
+            "reason": "Pending font license, embedding and per-platform rendering verification."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": true,
+        "sourceCatalog": {
+          "paths": [
+            {
+              "path": "fonts/manifest.txt",
+              "blobSha": "9003b5d85bf6baa42b6034295dfeaa85ac75c4a0"
+            },
+            {
+              "path": "fonts/latin-manifest.txt",
+              "blobSha": "9f0de60804bdf5f62cad3c806d520072f838c492"
+            }
+          ],
+          "faces": 81,
+          "families": 40
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "Shared font assets for Craft apps",
+        "evidence": [
+          {
+            "repository": "storytold/craft-fonts",
+            "path": "fonts/manifest.txt",
+            "commit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "blobSha": "9003b5d85bf6baa42b6034295dfeaa85ac75c4a0"
+          },
+          {
+            "repository": "storytold/craft-fonts",
+            "path": "fonts/latin-manifest.txt",
+            "commit": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
+            "blobSha": "9f0de60804bdf5f62cad3c806d520072f838c492"
+          }
+        ],
+        "interpretation": "Asset catalog only; each consumer must prove embedding, licensing and platform rendering.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
