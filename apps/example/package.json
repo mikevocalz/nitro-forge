@@ -84,7 +84,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@webgpu/types": "0.1.74",
     "typescript": "7.0.2"
   }
