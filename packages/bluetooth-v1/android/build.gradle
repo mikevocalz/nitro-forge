@@ -26,7 +26,9 @@ android {
   compileSdkVersion getExtOrDefault("compileSdkVersion", 37)
 
   defaultConfig {
-    minSdkVersion Math.max(getExtOrDefault("minSdkVersion", 26).toInteger(), 26)
+    // Follows the app. Below API 26 ForgeBluetooth.isAvailable is false, so
+    // getForgeBluetooth() returns undefined and no BLE call runs.
+    minSdkVersion getExtOrDefault("minSdkVersion", 24)
     targetSdkVersion getExtOrDefault("targetSdkVersion", 36)
     externalNativeBuild {
       cmake {
