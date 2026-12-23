@@ -686,7 +686,8 @@ export function Cadence({
           <small role="status">{saveText}</small>
         </div>
         <span className="nf-gap" />
-        {tablet && current && <>{transport}{lcd}<span className="nf-gap" />{undoRedo}</>}
+        {tablet && current && <>{transport}{lcd}<span className="nf-gap" /></>}
+        {current && undoRedo}
         <label className="cd-wav-channels">
           <span>Channels</span>
           <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
@@ -790,7 +791,7 @@ export function Cadence({
               disabled={busy}
               onPress={() => input.current?.click()}
             >
-              Audio / MIDI
+              Import
             </Button>
             <Button
               icon="plus"
@@ -825,7 +826,7 @@ export function Cadence({
                 e.currentTarget.value = '';
               }}
             />
-            {tablet ? <><span className="nf-gap" />{trackTools}</> : undoRedo}
+            {tablet && <><span className="nf-gap" />{trackTools}</>}
             <div className="nf-group">
               <Button icon="zoomOut" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom(zoom / 2)} />
               <Button icon="zoomIn" label="Zoom in" disabled={zoom >= 4} onPress={() => setZoom(zoom * 2)} />
