@@ -26,6 +26,13 @@
       ]
     },
     {
+      "name": "@nitro-forge/board-native-lab",
+      "dir": "apps/board-native-lab",
+      "entries": [
+        "apps/board-native-lab/index.js"
+      ]
+    },
+    {
       "name": "@nitro-forge/example",
       "dir": "apps/example",
       "entries": [
@@ -67,7 +74,7 @@
       ]
     }
   ],
-  "reachableFiles": 321,
+  "reachableFiles": 337,
   "v1": {
     "platforms": [
       "ios",
