@@ -2,7 +2,7 @@
   "$schema": "../../tooling/brand/brand.schema.json",
   "id": "cadence-qa",
   "productName": "Nitro Forge Cadence QA",
-  "shortName": "Cadence QA",
+  "shortName": "Cad QA",
   "engine": null,
   "slug": "nitro-forge-cadence-qa",
   "scheme": "nitro-forge-cadence-qa",

@@ -183,13 +183,28 @@ const suite = byId.suite;
 const nameFieldText = b => brandLib.NAME_FIELDS.map(f => f.split('.').reduce((o, k) => o?.[k], b)).join('\n');
 /** iOS and Android ids that differ on purpose. Cadence QA's are named by receipts under docs/completion/evidence. */
 const SPLIT_IDS = { 'cadence-qa': 'receipts P01-P03, W29, W31 and W32 name ai.nitroforge.cadence.native and ai.nitroforge.cadence.studio' };
+/**
+ * Launcher names that are not the tail of the full name. The owner chose them on
+ * 2026-12-22 because the full-name tails overflow Android Launcher3's label box
+ * (design/F4-REVIEW-2026-11-29.md item 1a). Each entry pins both names exactly.
+ */
+const SHORT_LAUNCHER_NAMES = {
+  'media-lab': { name: 'Media Lab', launcher: 'Video Lab' },
+  'cadence-qa': { name: 'Cadence QA', launcher: 'Cad QA' },
+};
 
 test('every manifest follows the suite naming pattern, so a suite rename reaches it', () => {
   const compact = brandLib.spellings(suite.productName).compact;
   for (const b of brands) {
     assert.equal(b.icons.family, b.id, `${b.file}: icon family "${b.icons.family}" is not the manifest id`);
     if (b === suite) continue;
-    assert.equal(b.productName, `${suite.productName} ${b.shortName}`, `${b.file}: productName is not "<suite> <shortName>"`);
+    const short = SHORT_LAUNCHER_NAMES[b.id];
+    if (short) {
+      assert.equal(b.productName, `${suite.productName} ${short.name}`, `${b.file}: productName is not "<suite> ${short.name}"`);
+      assert.equal(b.shortName, short.launcher, `${b.file}: shortName is not the owner's launcher name "${short.launcher}"`);
+    } else {
+      assert.equal(b.productName, `${suite.productName} ${b.shortName}`, `${b.file}: productName is not "<suite> <shortName>"`);
+    }
     for (const key of ['slug', 'scheme']) assert.ok(b[key].startsWith(`${suite.slug}-`), `${b.file}: ${key} "${b[key]}" does not start with "${suite.slug}-"`);
     for (const id of [b.ios.bundleIdentifier, b.android.package]) assert.ok(id.startsWith(`ai.${compact}.`), `${b.file}: "${id}" does not start with "ai.${compact}."`);
     if (!SPLIT_IDS[b.id]) assert.equal(b.ios.bundleIdentifier, b.android.package, `${b.file}: iOS and Android ids differ`);

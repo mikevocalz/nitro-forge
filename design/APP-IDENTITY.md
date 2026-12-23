@@ -28,8 +28,8 @@ Android package, icon set and favicon. The launcher shows the short name: iOS
 | Splice (video) | `apps/example/brands/splice.json` | Nitro Forge Splice | Splice | `ai.nitroforge.splice` | `ai.nitroforge.splice` |
 | Cadence (audio) | `apps/example/brands/cadence.json` | Nitro Forge Cadence | Cadence | `ai.nitroforge.cadence` | `ai.nitroforge.cadence` |
 | Audio Lab | `apps/forge-audio-lab/brand.json` | Nitro Forge Audio Lab | Audio Lab | `ai.nitroforge.audiolab` | `ai.nitroforge.audiolab` |
-| Media Lab | `apps/forge-media-lab/brand.json` | Nitro Forge Media Lab | Media Lab | `ai.nitroforge.medialab` | `ai.nitroforge.medialab` |
-| Cadence QA harness | `examples/native-cadence/brand.json` | Nitro Forge Cadence QA | Cadence QA | `ai.nitroforge.cadence.native` (kept) | `ai.nitroforge.cadence.studio` (kept) |
+| Media Lab | `apps/forge-media-lab/brand.json` | Nitro Forge Media Lab | Video Lab | `ai.nitroforge.medialab` | `ai.nitroforge.medialab` |
+| Cadence QA harness | `examples/native-cadence/brand.json` | Nitro Forge Cadence QA | Cad QA | `ai.nitroforge.cadence.native` (kept) | `ai.nitroforge.cadence.studio` (kept) |
 | Studio preview (web) | `apps/studio-preview/index.html`, `public/manifest.webmanifest` | Nitro Forge | Forge | n/a (web only) | n/a |
 | Console (CLI) | none | n/a | n/a | n/a | n/a |
 
@@ -38,6 +38,12 @@ The Cadence QA identifiers are unchanged because receipts under
 them would orphan those receipts. Only its display name moved, from the
 26-character "Nitro Forge Cadence Native", which iOS truncates to
 "NitroForgeCad..." on the home screen (see the device capture below).
+
+Video Lab and Cad QA are the only launcher names that are not the end of the
+full name. "Media Lab" and "Cadence QA" overflowed Android Launcher3's label
+box in the T3 check, and the owner chose the shorter launcher names on
+2026-12-22 (`design/F4-REVIEW-2026-11-29.md`, item 1a). The full names, slugs
+and ids did not change; `tooling/brand/brand.test.mjs` pins both exceptions.
 
 Before this change: `apps/forge-media-lab` used its slug
 `forge-media-controls-lab` as its display name, neither lab had a bundle id or
@@ -71,7 +77,7 @@ what platforms publish:
 
 | Source | What it says | Forge |
 |---|---|---|
-| Apple, `CFBundleName` | "This name can contain up to 15 characters." | Longest short name is "Cadence QA", 10 |
+| Apple, `CFBundleName` | "This name can contain up to 15 characters." | Longest short names are "Audio Lab" and "Video Lab", 9 |
 | Apple, `CFBundleDisplayName` | Shown on the Home Screen; no width published | Same as `CFBundleName` |
 | Android, `android:label` | No limit published | `app_name` is the short name |
 | Microsoft, MSIX name | Visible length depends on glyph width; "keep it short" | Desktop target is F5 |

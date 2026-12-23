@@ -2,7 +2,7 @@
   "$schema": "../../tooling/brand/brand.schema.json",
   "id": "media-lab",
   "productName": "Nitro Forge Media Lab",
-  "shortName": "Media Lab",
+  "shortName": "Video Lab",
   "engine": null,
   "slug": "nitro-forge-media-lab",
   "scheme": "nitro-forge-media-lab",

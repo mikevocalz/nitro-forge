@@ -94,13 +94,15 @@ jobs:
         run: node tooling/brand/rebrand-check.mjs --app apps/example --manifest apps/example/brands/prism.json --from Prism --to Lumen --web
       - name: Rebrand the suite (Forge to Anvil) through prebuild and the web build
         run: node tooling/brand/rebrand-check.mjs --app apps/example --manifest apps/example/brands/suite.json --from Forge --to Anvil --web
-      - name: Rebrand Media Lab (to Clip Bench) through prebuild
-        run: node tooling/brand/rebrand-check.mjs --app apps/forge-media-lab --manifest apps/forge-media-lab/brand.json --from "Media Lab" --to "Clip Bench"
-      - name: Rebrand Cadence QA (to Groove QA) through prebuild
+      # The two labs' launcher names (Video Lab, Cad QA) are not part of their
+      # full names, so each rename gives both, and both old names are checked.
+      - name: Rebrand Media Lab / Video Lab (to Clip Bench) through prebuild
+        run: node tooling/brand/rebrand-check.mjs --app apps/forge-media-lab --manifest apps/forge-media-lab/brand.json --from "Media Lab" --to "Clip Bench" --from "Video Lab" --to "Clip Bench"
+      - name: Rebrand Cadence QA / Cad QA (to Groove QA) through prebuild
         run: |
           set -euo pipefail
           (cd examples/native-cadence && pnpm install --frozen-lockfile --ignore-scripts)
-          node tooling/brand/rebrand-check.mjs --app examples/native-cadence --manifest examples/native-cadence/brand.json --from "Cadence QA" --to "Groove QA"
+          node tooling/brand/rebrand-check.mjs --app examples/native-cadence --manifest examples/native-cadence/brand.json --from "Cadence QA" --to "Groove QA" --from "Cad QA" --to "Groove QA"
 
   launcher-label-width:
     runs-on: macos-latest
