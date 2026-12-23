@@ -33,9 +33,14 @@ on:
         default: all
 permissions:
   contents: read
+# Literal prefix, not github.workflow: when quill-standalone-kit.yml calls this
+# workflow, github.workflow is the caller's name, and a group shared with the
+# caller would be cancelled as a deadlock. The engines suffix keeps the direct
+# run (all) and the Quill kit run (quill) on one PR from cancelling each other.
+# Only pull_request runs cancel; other runs get a group of their own (run_id).
 concurrency:
-  group: forge-clean-consumer-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.engines || 'all' }}
-  cancel-in-progress: true
+  group: forge-clean-consumer-${{ github.event.pull_request.number || github.run_id }}-${{ inputs.engines || 'all' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CI: '1'
   EXPO_NO_TELEMETRY: '1'

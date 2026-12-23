@@ -13,9 +13,11 @@ on:
       - "patches/**"
       - ".github/workflows/cadence-native-consumer.yml"
   workflow_dispatch:
+# A newer commit on the same pull request cancels the older run. Runs that are
+# not pull_request runs get a group of their own (run_id) and are never cancelled.
 concurrency:
-  group: cadence-native-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 env:
