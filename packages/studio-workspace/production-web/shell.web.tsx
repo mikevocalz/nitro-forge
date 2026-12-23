@@ -2,6 +2,7 @@
 import { Suspense, type CSSProperties, type ReactNode } from 'react';
 import { chromeCss, chromePalette, chromeVars } from '../../quill/embedding/quill-chrome.web';
 import { accentVar, useStudioBrand } from '../src/brand-context';
+import { HoldHelp } from '../src/hold-help.web';
 import './desk.css';
 import './tablet.css';
 
@@ -13,6 +14,7 @@ export function ProductionShell({ studio, children }: { studio: ProductionId; ch
   return <div className="qf nf-production"
     style={{ ...chromeVars(chromePalette('dark'), 'dark'), '--accent': accentVar(studio) } as CSSProperties}>
     <style>{chromeCss}</style>
+    <HoldHelp />
     <Suspense fallback={<div role="status" className="nf-loading">Opening {name}…</div>}>{children}</Suspense>
   </div>;
 }

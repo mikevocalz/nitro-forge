@@ -270,7 +270,7 @@ export function useAutoSave(report: (message: string) => void) {
   const label = failed.length ? 'Save failed · Retry in Export' : writing ? 'Writing file…'
     : canvas.dirty ? (enabled && status && status.id === id ? status.text : 'Unsaved changes')
     : id !== undefined && recovered.current.has(id) && status?.id === id ? status.text
-    : active?.path ? 'Saved' : 'Not saved yet';
+    : enabled ? '' : 'AutoSave off';
   return { enabled, toggle, label, flush, remove, retry, adopt, failure: canvas.dirty && failure?.id === id ? failure : undefined, retryName: failed[0]?.name };
 }
 export type AutoSave = ReturnType<typeof useAutoSave>;

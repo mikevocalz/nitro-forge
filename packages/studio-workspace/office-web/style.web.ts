@@ -1,12 +1,12 @@
 import { accentVar } from '../src/brand-context';
 
 export const officeCss = `
-.nf-office.qd-theme.qr-mode[data-studio=tally] { --qs-color:${accentVar('tally')}; --qr-band:#292929; --qr-desk:#1e1e1e; }
-.nf-office.qd-theme.qr-mode[data-studio=pitch] { --qs-color:${accentVar('pitch')}; --qr-band:#262626; --qr-desk:#1e1e1e; }
-.nf-office.qd-theme.qr-mode[data-studio=folio] { --qs-color:${accentVar('folio')}; --qr-band:#26262a; --qr-desk:#1b1b1d; }
+.nf-office.qd-theme.qr-mode[data-studio=tally] { --qs-color:${accentVar('tally')}; --qr-band:#28292d; --qr-desk:#17181b; }
+.nf-office.qd-theme.qr-mode[data-studio=pitch] { --qs-color:${accentVar('pitch')}; --qr-band:#28292d; --qr-desk:#17181b; }
+.nf-office.qd-theme.qr-mode[data-studio=folio] { --qs-color:${accentVar('folio')}; --qr-band:#28292d; --qr-desk:#17181b; }
 .nf-office { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; width:100%; height:100%; background:var(--qr-desk); container-type:inline-size; }
 .nf-office .qr-header[inert] { display:none; }
-.nf-office .qr-title { grid-template-columns:auto 1fr auto; gap:10px; }
+.nf-office .qr-title { gap:10px; }
 .nf-office .qr-tabs { overflow:hidden; }
 .nf-office .qr-tabs [role=tablist] { overscroll-behavior-x:contain; }
 .nf-office .qr-actions .nf-present { padding:0 11px; background:var(--qr-edge); font-weight:600; }

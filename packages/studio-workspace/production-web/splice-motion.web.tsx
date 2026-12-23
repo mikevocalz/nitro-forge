@@ -4,6 +4,7 @@ import { EasingPresetGallery } from '@nitro-forge/editor-controls/motion/EasingP
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import {
   drawMotion,
+  easings,
   entrance,
   evaluate,
   layer,
@@ -17,18 +18,18 @@ import type { Shot } from './splice-project';
 
 type Frame = { item: Shot; local: number };
 
-export function MotionOverlay({ item, local }: Frame) {
+export function MotionOverlay({ item, local, width, height }: Frame & { width: number; height: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const c = ref.current?.getContext('2d');
     if (!c) return;
     c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     drawMotion(c, item, local);
-  }, [item, local]);
+  }, [item, local, width, height]);
   return (
     <canvas
-      width={1280}
-      height={720}
+      width={width}
+      height={height}
       ref={ref}
       aria-label={item.title || 'Motion graphics'}
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
@@ -130,7 +131,7 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
           {current.hidden ? 'Show' : 'Hide'}
         </Button>
         <Button
-          label="Remove layer"
+          label="Delete layer"
           disabled={current.kind === 'Title'}
           onPress={() => {
             select(Math.max(0, index - 1));
@@ -203,8 +204,8 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
           disabled={!prev}
           onPress={() => prev && seek(prev.at)}
         />
-        <Button label={here ? 'Remove keyframe' : 'Add keyframe'} pressed={!!here} onPress={toggleKey}>
-          {here ? '◆ Remove' : '◇ Add key'}
+        <Button label={here ? 'Delete keyframe' : 'Add keyframe'} pressed={!!here} onPress={toggleKey}>
+          {here ? '◆ Delete key' : '◇ Add key'}
         </Button>
         <Button
           label="Next keyframe"
@@ -237,6 +238,7 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
         <summary>Timing · {current.easing.label}</summary>
         <EasingPresetGallery
           scope={'splice-layer-' + index}
+          presets={easings}
           supported={['linear', 'hold', 'bezier', 'spring']}
           selectedId={current.easing.id}
           disabled={disabled}

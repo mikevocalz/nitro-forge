@@ -61,7 +61,7 @@ export async function verifyStems({ download, click, button }) {
   await output('Sub bass').selectOption('');
   assert.equal(await output('Sub bass').inputValue(), '');
   await click('Undo');
-  await page.getByText('Saved locally', { exact: true }).first().waitFor();
+  await page.getByText(/^Saved (locally|\d)/).first().waitFor();
   await page.reload();
   for (const track of ['Paper hats', 'Sub bass']) assert.equal(await output(track).inputValue(), 'Bus A');
   assert.equal(await level.inputValue(), '50');

@@ -42,6 +42,20 @@ test('a transparent Pixel layer needs no image data until painted', async () => 
   assert.deepEqual(editor.state, painted);
 });
 
+test('a mask travels like an image and survives undo', async () => {
+  const editor = await createCore(url, initial);
+  const masked = project('Masked', [page({ layers: [
+    layer('image', { src: png, mask: png }),
+    layer('adjust', { adjust: { type: 'invert', values: {} }, mask: png }),
+  ] })]);
+  editor.commit('Mask', masked);
+  assert.deepEqual(editor.state, masked);
+  editor.undo();
+  editor.redo();
+  assert.deepEqual(editor.state, masked);
+  assert.throws(() => editor.commit('Bad', project('x', [page({ layers: [layer('rect', { mask: png })] })])));
+});
+
 test('bad project input leaves state and redo intact', async () => {
   const editor = await createCore(url, initial);
   editor.commit('Place photo', scene);

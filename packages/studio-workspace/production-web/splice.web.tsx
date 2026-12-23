@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { isTablet, useTablet } from '../src/tablet';
 import { BrandLockup } from './mark.web';
@@ -6,8 +6,14 @@ import { LandscapeGate } from './landscape.web';
 import { useStudioBrand } from '../src/brand-context';
 import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
 import {
+  audible,
+  clipGain,
+  duration,
+  frameSize,
   grade,
   DraftConflict,
+  newId,
+  withIds,
   type Project,
   type Soundtrack,
   length,
@@ -18,15 +24,34 @@ import {
   type ReelVersion,
   sample,
   shot,
+  savedAt,
   storeDraft,
   type Shot,
 } from './splice-project';
 import { MotionOverlay, MotionPanel } from './splice-motion.web';
 import { ColorPanel, DeliverPanel, Workspaces, initialMode, type Mode } from './splice-workspaces.web';
 import { Monitor } from './splice-monitor.web';
-import { movie, offlineMovie, paint, download } from './splice-export.web';
+import { burned, movie, offlineMovie, paint, download } from './splice-export.web';
+import { copyShot, follow, noCaptions, place, put, shortest, splitCue, splitShot, type Placed } from './splice-captions';
+import { CaptionLane, CaptionOverlay, CaptionPanel, type CaptionTools } from './splice-captions.web';
+import { beatTimes, findBeats, toBeat, trimToBeats } from './splice-beats';
+import { BeatPanel, ClipSound, Framing } from './splice-controls.web';
+import { Guides, guides, useHoldScrub, type Guide } from './splice-stage.web';
 import { spliceCss } from './splice-style.web';
 
+type Status = 'opening' | 'new' | 'saving' | 'saved' | 'full' | 'session' | 'conflict';
+/** The same words in every studio. A reel that was never edited has nothing to report. */
+function statusText(status: Status, at: number | undefined) {
+  if (status === 'saving') return 'Saving…';
+  if (status === 'full') return 'Not saved: browser storage failed';
+  if (status === 'session') return 'Not saved: browser storage is off';
+  if (status === 'conflict') return 'Not saved: changed in another tab';
+  if (status !== 'saved') return '';
+  if (!at) return 'Saved';
+  const date = new Date(at);
+  return 'Saved ' + (date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : date.toLocaleDateString());
+}
 function clock(t: number) {
   return [Math.floor(t / 60), Math.floor(t) % 60, Math.floor(t * 30) % 30]
     .map((n) => String(n).padStart(2, '0'))
@@ -111,8 +136,13 @@ export function Splice({
   onExit: () => void;
   exitLabel: string;
 }) {
-  const [shots, setShots] = useState(sample);
-  const [soundtrack, setTrack] = useState<Soundtrack | null>(null);
+  const [project, setProject] = useState<Project>({ shots: sample, soundtrack: null });
+  const { shots, soundtrack, aspect } = project;
+  const captions = project.captions ?? noCaptions;
+  const [cueId, selectCue] = useState<string>();
+  const [cueFocus, focusCue] = useState(0);
+  const [guide, setGuide] = useState<Guide>('off');
+  const [beatSnap, setBeatSnap] = useState(false);
   const [mode, setMode] = useState<Mode>(initialMode);
   const [height, setHeight] = useState<720 | 1080>(720);
   const musicPicker = useRef<HTMLInputElement>(null);
@@ -127,10 +157,11 @@ export function Splice({
   const [panel, setPanel] = useState<'shots' | 'edit' | 'both' | 'none'>(() =>
     typeof window !== 'undefined' && window.innerWidth > 860 && !isTablet() ? 'both' : mode === 'Motion' ? 'edit' : 'none',
   );
-  const [status, setStatus] = useState('Opening…');
+  const [status, setStatus] = useState<Status>('opening');
   const edited = useRef(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const dragging = useRef(false);
   const playhead = useRef(time);
   useEffect(() => { playhead.current = time; }, [time]);
   const replacement = useRef<HTMLInputElement>(null);
@@ -141,7 +172,7 @@ export function Splice({
   }, [active]);
   const [failed, setFailed] = useState<File>();
   const [busy, setBusy] = useState(false);
-  const atRisk = busy || status === 'Saving…' || status === 'Save failed' || status === 'Session only' || status === 'Draft conflict';
+  const atRisk = busy || status === 'saving' || status === 'full' || status === 'session' || status === 'conflict';
   const db = useRef<IDBDatabase | null>(null);
   function onExit() {
     if (!atRisk || confirm('Leave without saving this version of the reel?')) exit();
@@ -172,7 +203,7 @@ export function Splice({
   }, []);
   const [offline, setOffline] = useState(false);
   async function renderMovie(frameByFrame = false) {
-    if (recording.current || busy || !shots.length) return;
+    if (recording.current || busy || !total) return;
     const controller = new AbortController();
     recording.current = controller;
     play(false);
@@ -181,7 +212,7 @@ export function Splice({
     setBusy(true);
     setError('');
     try {
-      await (frameByFrame ? offlineMovie : movie)(shots, controller, setProgress, soundtrack, height);
+      await (frameByFrame ? offlineMovie : movie)(project, controller, setProgress, height);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError'))
         setError(err instanceof Error ? err.message : 'Could not export this movie.');
@@ -194,14 +225,20 @@ export function Splice({
   const picker = useRef<HTMLInputElement>(null);
   const undo = useRef<Project[]>([]),
     redo = useRef<Project[]>([]);
-  const total = shots.reduce((n, s) => n + length(s), 0);
+  const total = duration(shots);
+  const { width: frameWidth, height: frameHeight } = frameSize(aspect);
+  const beats = useMemo(() => beatTimes(soundtrack, total), [soundtrack, total]);
+  const snapping = beatSnap && beats.length > 0;
+  const cues = useMemo(() => place(captions.cues, { shots, soundtrack }), [captions.cues, shots, soundtrack]);
+  const cue = cues.find(c => c.id === cueId);
   const buffer = useSoundtrack(soundtrack, time, total, playing && active, setError);
   function openMixer() {
     selectMode('Audio');
   }
   function editTrack(next: Soundtrack | null) {
-
-    change(shots, time, true, next);
+    // Without a soundtrack its captions would have nothing to sit on. Leave them where they stand.
+    change(shots, time, true, next, !next && project.captions
+      ? { captions: follow(captions, project, { shots, soundtrack: null }, 'shots') } : undefined);
   }
   async function importCadence() {
     setBusy(true);
@@ -214,17 +251,19 @@ export function Splice({
       if (!tracks?.length) { setError('Save a local mix in Cadence first.'); return; }
       const beat = 60 / (tracks[0]?.bpm ?? projectBpm);
       const end = Math.max(beat, ...tracks.map(t => t.start * beat + t.audio.duration));
-      await addAudio(await renderWav(tracks, end));
+      await addAudio(await renderWav(tracks, end), 60 / beat);
     } catch {
       setError('Could not open the local Cadence mix. You can also import a WAV file.');
     } finally { setBusy(false); }
   }
-  async function addAudio(file: File) {
+  async function addAudio(file: File, bpm?: number) {
     play(false);
     setBusy(true);
     setError('');
     try {
-      const { duration } = await decodeTrack(file);
+      const audio = await decodeTrack(file);
+      const { duration } = audio;
+      const found = bpm ? { bpm, phase: 0 } : findBeats(audio);
       editTrack({
         source: file,
         duration,
@@ -234,6 +273,7 @@ export function Splice({
         offset: 0,
         mute: false,
         fade: 0,
+        ...(found && { beat: { ...found, from: bpm ? 'Cadence' as const : 'audio' as const } }),
       });
       openMixer();
     } catch (e) {
@@ -270,25 +310,35 @@ export function Splice({
       window.removeEventListener('blur', reset);
     };
   }, []);
-  function change(list: Shot[], at = time, record = true, next = soundtrack) {
+  function change(list: Shot[], at = time, record = true, next = soundtrack, more?: Pick<Project, 'captions' | 'aspect'>) {
     if (record && !gesture.current?.saved) {
       if (gesture.current) gesture.current.saved = true;
-      undo.current = [...undo.current.slice(-19), { shots, soundtrack }];
+      undo.current = [...undo.current.slice(-19), project];
       redo.current = [];
     }
     edited.current = true;
-    if (db.current && status !== 'Draft conflict') setStatus('Saving…');
-    setTrack(next);
-    setShots(list);
-    seek(
-      Math.min(
-        at,
-        list.reduce((n, s) => n + length(s), 0),
-      ),
-    );
+    if (db.current && status !== 'conflict') setStatus('saving');
+    const updated: Project = { ...project, ...more, shots: list, soundtrack: next };
+    if (updated.captions && list !== shots) {
+      const ids = new Set(list.map(s => s.id));
+      const kept = updated.captions.cues.filter(c => c.on === 'sound' || ids.has(c.on));
+      if (kept.length < updated.captions.cues.length) updated.captions = { ...updated.captions, cues: kept };
+    }
+    setProject(updated);
+    play(false);
+    setTime(Math.max(0, Math.min(at, duration(list))));
+    sync((x) => x + 1);
   }
+  const caption = (next: typeof captions, at = time) => change(shots, at, true, soundtrack, { captions: next });
   function patch(values: Partial<Shot>) {
     if (!item) return;
+    // Dragging either end moves the cut after this shot. That cut is what lands on a beat.
+    if (snapping && gesture.current && (values.start !== undefined || values.end !== undefined)) {
+      const { start = item.start, end = item.end } = values;
+      const cut = toBeat(beatTimes(soundtrack, Infinity), offset + end - start) - offset;
+      const [from, to] = values.end === undefined ? [end - cut, end] : [start, start + cut];
+      if (cut > 0.05 && from >= 0 && to <= item.duration) values = { start: from, end: to };
+    }
     const updated = { ...item, ...values };
     change(
       shots.map((s, i) => (i === index ? updated : s)),
@@ -299,16 +349,27 @@ export function Splice({
     gesture.current = null;
     const list = (back ? undo : redo).current.pop();
     if (list) {
-      (back ? redo : undo).current.push({ shots, soundtrack });
-      change(list.shots, time, false, list.soundtrack);
+      (back ? redo : undo).current.push(project);
+      change(list.shots, time, false, list.soundtrack, { captions: list.captions, aspect: list.aspect });
     }
   }
-  function move(delta: number) {
-    if (!item) return;
+  // Hidden shots are stepped over, or a move past one would seem to do nothing.
+  const neighbour = (delta: 1 | -1) => {
+    let i = index + delta;
+    while (shots[i]?.hidden) i += delta;
+    return shots[i] ? i : -1;
+  };
+  function move(delta: 1 | -1) {
+    const to = neighbour(delta);
+    if (!item || to < 0) return;
     const list = shots.slice();
     list.splice(index, 1);
-    list.splice(index + delta, 0, item);
-    change(list, startAt(index + delta, list));
+    list.splice(to, 0, item);
+    change(list, startAt(to, list));
+  }
+  function setHidden(i: number, hidden: boolean) {
+    const list = shots.map((s, n) => n === i ? { ...s, hidden } : s);
+    change(list, startAt(i, list));
   }
 
   useEffect(() => {
@@ -323,17 +384,16 @@ export function Splice({
         const saved = await storeDraft(connection);
         if (live) {
           if (saved) {
-            setShots(saved.shots);
-            setTrack(saved.soundtrack);
+            setProject({ ...saved, shots: withIds(saved.shots) });
           }
-          setStatus(saved ? 'Saved locally' : 'Demo reel');
+          setStatus(saved ? 'saved' : 'new');
         }
       })
       .catch(() => {
         if (live) {
           db.current?.close();
           db.current = null;
-          setStatus('Session only');
+          setStatus('session');
         }
       })
       .finally(() => {
@@ -346,21 +406,21 @@ export function Splice({
     };
   }, []);
   useEffect(() => {
-    if (!ready || !db.current || !edited.current || status === 'Draft conflict') return;
+    if (!ready || !db.current || !edited.current || status === 'conflict') return;
     let live = true;
-    setStatus('Saving…');
-    storeDraft(db.current, { shots, soundtrack })
+    setStatus('saving');
+    storeDraft(db.current, project)
       .then(() => {
-        if (live) setStatus('Saved locally');
+        if (live) setStatus('saved');
       })
       .catch(reason => {
         if (!live) return;
-        setStatus(reason instanceof DraftConflict ? 'Draft conflict' : 'Save failed');
+        setStatus(reason instanceof DraftConflict ? 'conflict' : 'full');
       });
     return () => {
       live = false;
     };
-  }, [shots, soundtrack, ready]);
+  }, [project, ready]);
   useEffect(() => {
     if (!atRisk) return;
     const guard = (e: BeforeUnloadEvent) => {
@@ -403,8 +463,8 @@ export function Splice({
     let raf = 0;
     let live = true;
     if (v) {
-      v.volume = item.gain;
-      v.muted = item.gain === 0;
+      v.volume = clipGain(item, local);
+      v.muted = !audible(item);
       v.currentTime = local;
       if (playing)
         void v.play().catch(() => {
@@ -417,8 +477,9 @@ export function Splice({
     function tick() {
       if (!live || !item) return;
       const t = v ? v.currentTime : local + (performance.now() - start) / 1000;
+      if (v) v.volume = clipGain(item, t);
       if (t >= item.end || v?.ended) {
-        if (index === shots.length - 1) play(false);
+        if (offset + length(item) >= total - 1e-6) play(false);
         setTime(offset + length(item));
       } else {
         setTime(offset + Math.max(0, t - item.start));
@@ -442,8 +503,8 @@ export function Splice({
     try {
       const list: Shot[] = [];
       for (const file of files) list.push(await readVideo(file));
-      const existing = shots === sample ? [] : shots;
-      change([...existing, ...list], existing.length ? total : 0);
+      const existing = shots === sample && !captions.cues.length ? [] : shots;
+      change([...existing, ...withIds(list)], existing.length ? total : 0);
     } catch {
       setError('Could not import this selection. Choose playable video files.');
     } finally {
@@ -487,32 +548,85 @@ export function Splice({
       setError('Wait for the frame to load.');
       return;
     }
-    frame.width = height * 16 / 9;
-    frame.height = height;
+    Object.assign(frame, frameSize(aspect, height));
     const context = frame.getContext('2d');
     if (!context || (!('filter' in context) && filter !== grade())) {
       setError('This browser cannot save the adjusted frame. Reset the grade or try another browser.');
       return;
     }
-    paint(context, item, local, video.current ?? undefined);
+    const layer = burned(project);
+    paint(context, item, local, video.current ?? undefined, layer && { ...layer, at: time });
     frame.toBlob((blob) => {
       if (blob) download(blob, 'Splice-' + Math.round(time * 30) + '.png');
       else setError('Could not save the frame.');
     });
   }
-  const canSplit = item && local - item.start >= 0.05 && item.end - local >= 0.05;
+  const cutAt = item && snapping ? item.start + toBeat(beats, time, offset + 0.05, offset + length(item) - 0.05) - offset : local;
+  const canSplit = item && cutAt - item.start >= 0.05 && item.end - cutAt >= 0.05;
   function split() {
     if (!item || !canSplit) return;
-    const list = shots.slice();
-    list.splice(index, 1, { ...item, end: local }, { ...item, start: local });
-    change(list, startAt(index + 1, list));
+    const list = shots.slice(), id = newId();
+    // The new cut is a cut, not a fade.
+    list.splice(index, 1, { ...item, end: cutAt, fadeOut: 0 }, { ...item, id, start: cutAt, fadeIn: 0 });
+    change(list, startAt(index + 1, list), true, soundtrack, project.captions && item.id
+      ? { captions: { ...captions, cues: splitShot(captions.cues, item.id, id, cutAt) } } : undefined);
   }
+  function duplicate() {
+    if (!item) return;
+    const id = newId();
+    change([...shots.slice(0, index + 1), { ...item, id }, ...shots.slice(index + 1)], offset + length(item), true, soundtrack,
+      project.captions && item.id ? { captions: { ...captions, cues: copyShot(captions.cues, item.id, id) } } : undefined);
+  }
+  const editCues = (...edited: Placed[]) => caption(put(captions, project, ...edited));
+  const captionTools: CaptionTools = {
+    cues, selected: cue, select: selectCue, time, total, seek, edit: editCues,
+    remove: id => caption({ ...captions, cues: captions.cues.filter(c => c.id !== id) }),
+    split() {
+      const parts = cue && splitCue(cue, time);
+      if (!parts) return;
+      editCues(...parts);
+      selectCue(parts[1].id);
+    },
+    merge() {
+      const next = cue && cues[cues.indexOf(cue) + 1];
+      if (!next) return;
+      const rest = { ...captions, cues: captions.cues.filter(c => c.id !== next.id) };
+      caption(put(rest, project, { ...cue, end: next.end, text: (cue.text + ' ' + next.text).trim() }));
+    },
+  };
+  const after = cues.find(c => c.end > time + 1e-6);
+  const space = after && after.start <= time ? 0 : Math.min(2, (after?.start ?? total) - time);
+  const addCue = space < shortest || !item ? undefined : () => {
+    const id = newId();
+    editCues({ id, text: 'New caption', start: time, end: time + space });
+    selectCue(id);
+    openCue();
+  };
+  function openCue() {
+    if (mode !== 'Captions' || !showEdit) selectMode('Captions');
+    focusCue(n => n + 1);
+  }
+  function findTempo() {
+    if (!soundtrack || !buffer) return;
+    const found = findBeats(buffer);
+    if (found) editTrack({ ...soundtrack, beat: { ...found, from: 'audio' } });
+    else setError('No steady beat found in this soundtrack.');
+  }
+  function cutToBeats() {
+    if (!soundtrack?.beat) return;
+    const { shots: list, changed } = trimToBeats(shots, soundtrack);
+    if (changed) change(list, Math.min(time, duration(list)));
+    else setError('Every cut is already on a beat, or no beat is within reach.');
+  }
+  const { scrub, handlers: scrubbing } = useHoldScrub({
+    time, total, seek, disabled: !active || !ready || busy || !item || item.source === failed,
+  });
   const toggle = () => {
     if (time >= total) seek(0);
     play(!playing);
   };
   useEffect(() => {
-    if (!active || !ready || busy || !item || item.source === failed) return;
+    if (!active || !ready || busy) return;
     const keys = (e: KeyboardEvent) => {
       if (document.querySelector('.sp dialog[open]')) return;
       if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable],[role=radio],[role=slider],summary'))
@@ -522,12 +636,16 @@ export function Splice({
         if (e.key.toLowerCase() === 'z') { history(!e.shiftKey); e.preventDefault(); }
         return;
       }
+      if (!item || item.source === failed) return;
+      const step = e.shiftKey ? 10 / 30 : 1 / 30;
       if (e.code === 'Space') {
         if (e.target instanceof Element && e.target.closest('button')) return;
         toggle();
-      } else if (e.key === 'ArrowLeft') seek(time - 1 / 30);
-      else if (e.key === 'ArrowRight') seek(time + 1 / 30);
+      } else if (e.key === 'ArrowLeft') seek(time - step);
+      else if (e.key === 'ArrowRight') seek(time + step);
       else if (e.key.toLowerCase() === 's') split();
+      else if (e.key.toLowerCase() === 'h') setHidden(index, true);
+      else if (e.key.toLowerCase() === 'c' && addCue) addCue();
       else return;
       e.preventDefault();
     };
@@ -536,6 +654,14 @@ export function Splice({
   });
   const showShots = panel === 'both' || panel === 'shots',
     showEdit = panel === 'both' || panel === 'edit';
+  const captionLane = cues.length > 0 || mode === 'Captions';
+  const cropping: CSSProperties | undefined = item?.fill
+    ? { objectFit: 'cover', objectPosition: `${(item.cropX ?? 0.5) * 100}% ${(item.cropY ?? 0.5) * 100}%` } : undefined;
+  // Hidden shots in a row share one cut, so fan their tabs out.
+  const stack = (i: number) => { let n = 0; while (shots[i - n - 1]?.hidden) n++; return n; };
+  // Thin the marks on a long reel. Snapping still uses every beat.
+  const thin = 2 ** Math.max(0, Math.ceil(Math.log2(beats.length / 160)));
+  const shownBeats = beats.filter((_, i) => i % thin === 0);
   // Whole-second marks, at most ten labels however long the reel is.
   const rule = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => total / s <= 10) ?? Math.ceil(total / 10);
   const shotList = (
@@ -560,12 +686,14 @@ export function Splice({
         <div className="nf-group">
           <Button
             label="Undo"
+            title="Undo (Ctrl or ⌘ Z)"
             icon="undo"
             disabled={busy || !undo.current.length}
             onPress={() => history(true)}
           />
           <Button
             label="Redo"
+            title="Redo (Ctrl or ⌘ Shift Z)"
             icon="redo"
             disabled={busy || !redo.current.length}
             onPress={() => history(false)}
@@ -601,10 +729,10 @@ export function Splice({
         <BrandLockup id="splice" />
         {tablet ? shotList : <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>}
         <div className="nf-title">
-          <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>
+          <span>Reel</span>
+          <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : statusText(status, savedAt(db.current))}</small>
         </div>
         <span className="nf-gap" />
-        {tablet && undoRedo}
         <input
           ref={picker}
           hidden
@@ -632,6 +760,8 @@ export function Splice({
         >
           <span className="sp-wide">Save frame</span>
         </Button>
+        {undoRedo}
+        {tablet && inspector}
         <Button
           label="Export movie"
           className="qf-primary"
@@ -639,9 +769,8 @@ export function Splice({
           disabled={!item || busy || !ready}
           onPress={() => void renderMovie()}
         >
-          <span className="sp-wide">Export movie</span>
+          <span className="sp-wide">Export</span>
         </Button>
-        {tablet && inspector}
       </header>
       {progress !== undefined && (
         <div className="sp-progress" role="status">
@@ -652,7 +781,7 @@ export function Splice({
         </div>
       )}
       <div className="nf-tools">
-        {tablet ? <Workspaces mode={mode} select={selectMode} tablet /> : <>{shotList}{undoRedo}</>}
+        {tablet ? <Workspaces mode={mode} select={selectMode} tablet /> : <>{shotList}</>}
         <span className="nf-gap sp-touch" />
         <input ref={replacement} type="file" accept="video/*" hidden onChange={e => {
           const file = e.currentTarget.files?.[0];
@@ -668,20 +797,21 @@ export function Splice({
         {ready && !busy && shots.length > 0 && (
           <ShotLog shots={shots} index={index} active={active} pause={() => play(false)} change={change} />
         )}
-        {ready && db.current && !busy && status !== 'Saving…' && (
-          <ReelVersions db={db.current} current={{ shots, soundtrack }} active={active}
+        {ready && db.current && !busy && status !== 'saving' && (
+          <ReelVersions db={db.current} current={project} active={active}
             canRestore={!atRisk} pause={() => play(false)}
             restore={project => {
-              change(project.shots, 0, true, project.soundtrack);
+              change(withIds(project.shots), 0, true, project.soundtrack, { captions: project.captions, aspect: project.aspect });
               // The restore already committed. Avoid a second AutoSave.
               edited.current = false;
-              setStatus('Saved locally');
+              setStatus('saved');
             }}
-            conflict={() => setStatus('Draft conflict')} />
+            conflict={() => setStatus('conflict')} />
         )}
         <div className="nf-group">
           <Button
             label="Split at playhead"
+            title="Split at playhead (S)"
             icon="cut"
             disabled={!ready || busy || !canSplit}
             onPress={split}
@@ -692,15 +822,21 @@ export function Splice({
             label="Duplicate shot"
             icon="copy"
             disabled={!ready || busy || !item}
-            onPress={() =>
-              item &&
-              change([...shots.slice(0, index + 1), item, ...shots.slice(index + 1)], offset + length(item))
-            }
+            onPress={duplicate}
           >
-            {tablet && 'Copy'}
+            {tablet && 'Duplicate'}
           </Button>
           <Button
-            label="Remove shot"
+            label="Hide shot"
+            title="Hide shot (H)"
+            icon="view"
+            disabled={!ready || busy || !item}
+            onPress={() => setHidden(index, true)}
+          >
+            {tablet && 'Hide'}
+          </Button>
+          <Button
+            label="Delete shot"
             icon="close"
             disabled={!ready || busy || !item}
             onPress={() =>
@@ -749,14 +885,19 @@ export function Splice({
           <Button label="Dismiss error" icon="close" onPress={() => setError('')} />
         </div>
       )}
-      {status === 'Draft conflict' && (
+      {status === 'conflict' && (
         <div role="alert">Another tab saved a newer reel. AutoSave stopped. Save this cut in Versions before reloading.</div>
       )}
       <div className="nf-body">
         {showShots && (
           <aside className="nf-panel sp-list">
-            <h3>Sequence <small>{shots.length}</small></h3>
-            {shots.map((s, i) => (
+            <PanelHead title="Shots" note={shots.length} close={() => setPanel(showEdit ? 'edit' : 'none')} />
+            {shots.map((s, i) => s.hidden ? (
+              <Button key={i} className="sp-hidden" label={'Show ' + s.name} disabled={busy || !ready} onPress={() => setHidden(i, false)}>
+                <Frame item={s} />
+                <span>{s.name}<small>Hidden</small></span>
+              </Button>
+            ) : (
               <Button
                 key={i}
                 label={'Select ' + s.name}
@@ -774,18 +915,30 @@ export function Splice({
         )}
         <div className="nf-stage">
           {item ? (
-            <div className="sp-view">
+            <div className="sp-view" style={{ '--ratio': frameWidth / frameHeight } as CSSProperties} {...scrubbing}>
               <div style={{ filter }}>
                 {typeof item.source === 'number' ? (
-                  <Monitor item={item} time={local} full />
+                  <Monitor item={item} time={local} full style={cropping} />
                 ) : (
                   <video
                     playsInline
                     ref={video}
+                    style={cropping}
                   />
                 )}
               </div>
-              {item.source === failed ? <span>Video unavailable</span> : <MotionOverlay item={item} local={local} />}
+              {item.source === failed ? <span>Video unavailable</span> : <>
+                <MotionOverlay item={item} local={local} width={frameWidth} height={frameHeight} />
+                {cues.length > 0 && <CaptionOverlay cues={cues} time={time} style={captions.style} width={frameWidth} height={frameHeight} />}
+              </>}
+              <Guides guide={guide} width={frameWidth} height={frameHeight} />
+              {scrub && <output className="sp-scrub" aria-hidden>{clock(time)}<small>{scrub.fine ? 'Fine' : 'Drag'}</small></output>}
+            </div>
+          ) : shots.length ? (
+            <div className="sp-empty">
+              <p>Every shot is hidden.</p>
+              <Button label="Show all shots" icon="view" disabled={busy || !ready}
+                onPress={() => change(shots.map(s => ({ ...s, hidden: false })), 0)}>Show all shots</Button>
             </div>
           ) : (
             <Button
@@ -799,31 +952,40 @@ export function Splice({
           )}
         </div>
         {showEdit && (
-          <aside className="nf-panel sp-inspect" onPointerDownCapture={event => {
+          <aside key={mode} className="nf-panel sp-inspect" onPointerDownCapture={event => {
             gesture.current = event.target instanceof HTMLInputElement && event.target.type === 'range'
               ? {pointer: event.pointerId, saved: false} : null;
           }}>
+            <PanelHead title={mode === 'Edit' || mode === 'Color' ? item?.name ?? mode : mode}
+              note={mode === 'Deliver' || mode === 'Audio' ? clock(total) : mode === 'Captions' ? cues.length || undefined : undefined}
+              close={() => setPanel(showShots ? 'shots' : 'none')} />
             {mode === 'Deliver' ? (
               <fieldset disabled={busy || !ready}>
                 <DeliverPanel height={height} change={setHeight} frame={saveFrame}
-                  movie={() => void renderMovie()} offline={() => void renderMovie(true)} duration={clock(total)} count={shots.length}
+                  aspect={aspect ?? '16:9'} reshape={next => change(shots, time, true, soundtrack, { aspect: next })}
+                  fill={all => change(shots.map(s => ({ ...s, fill: all })))} captions={cues.length ? captions.burn : undefined}
+                  movie={() => void renderMovie()} offline={() => void renderMovie(true)} count={shots.filter(s => !s.hidden).length}
                   disabled={!item || item.source === failed || busy || !ready} />
               </fieldset>
             ) : mode === 'Audio' ? (
               <fieldset disabled={busy || !ready} className="sp-mix">
-                <h3>Audio · {clock(total)}</h3>
-                {item && typeof item.source !== 'number' && <label>Clip volume
-                  <output>{Math.round(item.gain*100)}%</output>
-                  <input type="range" min={0} max={1} step=".01" value={item.gain} aria-label="Clip volume"
-                    onChange={event => patch({gain:event.currentTarget.valueAsNumber})} />
-                </label>}
+                {item && typeof item.source !== 'number' && <ClipSound item={item} local={local} patch={patch}
+                  seek={at => seek(offset + at - item.start)} />}
                 {soundtrack ? <Mix track={soundtrack} total={total} edit={editTrack}
-                  replace={() => musicPicker.current?.click()} /> :
+                  replace={() => musicPicker.current?.click()}>
+                  <BeatPanel track={soundtrack} edit={editTrack} find={buffer && findTempo} snap={beatSnap} setSnap={setBeatSnap}
+                    trim={beats.length ? cutToBeats : undefined} />
+                </Mix> :
                   <Button label="Choose audio file" icon="plus" onPress={() => musicPicker.current?.click()}>Choose audio</Button>}
                 <p>Use a copy of the latest mix saved in Cadence on this browser.</p>
                 <Button label="Use Cadence mix" onPress={() => void importCadence()}>
                   {soundtrack ? 'Replace with Cadence mix' : 'Use Cadence mix'}
                 </Button>
+              </fieldset>
+            ) : mode === 'Captions' ? (
+              <fieldset disabled={busy || !ready}>
+                <CaptionPanel project={project} captions={captions} tools={captionTools} change={caption} focus={cueFocus} focused={() => focusCue(0)} add={addCue}
+                  coalesce={on => { gesture.current = on ? { pointer: -1, saved: false } : null; }} />
               </fieldset>
             ) : item && mode === 'Motion' ? (
               <fieldset disabled={busy || !ready}>
@@ -834,7 +996,7 @@ export function Splice({
               <fieldset disabled={busy || !ready}><ColorPanel item={item} patch={patch} /></fieldset>
             ) : (
               <>
-                <h3>{item?.name ?? 'No shot selected'}</h3>
+                {!item && <p>No shot selected.</p>}
                 {item && (
                   <fieldset disabled={busy || !ready}>
                     <label>
@@ -875,10 +1037,11 @@ export function Splice({
                         </label>
                       ),
                     )}
+                    <Framing item={item} patch={patch} />
                     <div className="nf-group">
                       <Button
                         label="Move earlier"
-                        disabled={!index}
+                        disabled={neighbour(-1) < 0}
                         icon="chevronLeft"
                         onPress={() => move(-1)}
                       >
@@ -886,7 +1049,7 @@ export function Splice({
                       </Button>
                       <Button
                         label="Move later"
-                        disabled={index === shots.length - 1}
+                        disabled={neighbour(1) < 0}
                         icon="chevronRight"
                         onPress={() => move(1)}
                       >
@@ -906,9 +1069,10 @@ export function Splice({
         </time>
         <div>
         <Button label="Return to start" icon="back" onPress={() => seek(0)} />
-        <Button label="Previous frame" icon="chevronLeft" onPress={() => seek(time - 1 / 30)} />
+        <Button label="Previous frame" title="Previous frame (Left arrow)" icon="chevronLeft" onPress={() => seek(time - 1 / 30)} />
         <Button
           label={playing ? 'Pause' : 'Play'}
+          title={(playing ? 'Pause' : 'Play') + ' (Space)'}
           className="sp-play"
           disabled={!item || item.source === failed || !ready || busy}
           onPress={toggle}
@@ -917,13 +1081,23 @@ export function Splice({
             <path d={playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3L21 12L6 21Z'} />
           </svg>
         </Button>
-        <Button label="Next frame" icon="chevronRight" onPress={() => seek(time + 1 / 30)} />
+        <Button label="Next frame" title="Next frame (Right arrow)" icon="chevronRight" onPress={() => seek(time + 1 / 30)} />
         </div>
-        <small className="sp-wide">30 fps</small>
+        <div className="sp-view-tools">
+          {beats.length > 0 && <Button label="Snap to beats" pressed={beatSnap} onPress={() => setBeatSnap(!beatSnap)}>
+            <span className="sp-wide">Snap to </span>beats
+          </Button>}
+          <label className="sp-pick"><span className="sp-wide">Guides</span>
+            <select aria-label="Safe area guides" value={guide} onChange={e => setGuide(e.currentTarget.value as Guide)}>
+              {(Object.keys(guides) as Guide[]).map(g => <option key={g} value={g}>{guides[g]}</option>)}
+            </select>
+          </label>
+        </div>
       </div>
       <div className="sp-tracks">
       <div className="sp-heads" aria-hidden>
-        <span><b>V1</b><em>Video</em></span>
+        {captionLane && <span><b>C1</b><em>Captions</em></span>}
+        <span className="sp-v1"><b>V1</b><em>Video</em></span>
         {soundtrack && <span><b>A1</b><em>Audio</em></span>}
       </div>
       <section className="sp-line" aria-label="Timeline">
@@ -935,16 +1109,35 @@ export function Splice({
           step="any"
           value={time}
           disabled={!item}
-          onChange={(e) => seek(Number(e.currentTarget.value))}
+          onPointerDown={() => { dragging.current = true; }}
+          onPointerUp={() => { dragging.current = false; }}
+          onPointerCancel={() => { dragging.current = false; }}
+          onKeyDown={(e) => {
+            const by = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+            if (!by || !snapping) return;
+            const next = by > 0 ? beats.find(b => b > time + 1e-4) : beats.filter(b => b < time - 1e-4).at(-1);
+            if (next !== undefined) seek(next);
+            e.preventDefault();
+          }}
+          onChange={(e) => {
+            const at = Number(e.currentTarget.value);
+            seek(snapping && dragging.current ? toBeat(beats, at) : at);
+          }}
         />
         <div className="sp-ruler" style={{ '--tick': total ? (rule / 4 / total) * 100 + '%' : '100%' } as CSSProperties}>
           {Array.from({ length: Math.ceil(total / rule) }, (_, i) => (
             <span key={i} style={{ left: ((i * rule) / total) * 100 + '%' }}>{clock(i * rule).replace(/:00$/, '')}</span>
           ))}
         </div>
+        {captionLane && <CaptionLane tools={captionTools} disabled={busy || !ready} open={openCue}
+          gesture={pointer => { gesture.current = { pointer, saved: false }; }}
+          snap={at => snapping ? toBeat(beats, at) : Math.round(at * 30) / 30} />}
         <div className="sp-reel">
           {shots
-            .map((s, i) => (
+            .map((s, i) => s.hidden ? (
+              <Button key={i} className="sp-stub" icon="view" label={'Show shot ' + (i + 1)} title={'Show ' + s.name}
+                disabled={busy || !ready} onPress={() => setHidden(i, false)} />
+            ) : (
               <Button
                 key={i}
                 className="sp-shot"
@@ -957,8 +1150,12 @@ export function Splice({
               </Button>
             ))
             .map((button, i) => (
-              <div key={i} style={{ flex: length(shots[i]!) }}>
+              <div key={i} className={shots[i]!.hidden ? 'sp-gone' : undefined} data-end={i > 0 && startAt(i) >= total || undefined}
+                style={{ flex: length(shots[i]!), '--stack': stack(i) } as CSSProperties}>
                 {button}
+                {mode === 'Audio' && shots[i]!.volume?.filter(k => k.at >= shots[i]!.start && k.at < shots[i]!.end)
+                  .map((k, m) => <b className="sp-marker" aria-hidden key={'v' + m}
+                    style={{left: (k.at - shots[i]!.start) / length(shots[i]!) * 100 + '%'}} />)}
                 {mode === 'Motion' && shots[i]!.motion?.flatMap(layer => layer.keys)
                   .filter(k => k.at >= shots[i]!.start && k.at < shots[i]!.end)
                   .map((k, m) => <b className="sp-marker" aria-hidden key={m}
@@ -967,11 +1164,21 @@ export function Splice({
             ))}
         </div>
         {soundtrack && <Lane track={soundtrack} total={total} buffer={buffer} open={openMixer} />}
+        {beats.length > 0 && <div className="sp-beats" data-snap={snapping || undefined} aria-hidden>
+          {shownBeats.map(b => <u key={b} style={{ left: b / total * 100 + '%' }} />)}
+        </div>}
         <i style={{ left: (total ? (time / total) * 100 : 0) + '%' }} />
       </section>
       </div>
     </div>
   );
+}
+
+function PanelHead({ title, note, close }: { title: string; note?: string | number | undefined; close: () => void }) {
+  return <header className="sp-panel-head">
+    <h3>{title}{note !== undefined && <small>{note}</small>}</h3>
+    <Button label={'Close ' + (title === 'Shots' ? 'shot list' : 'inspector')} icon="close" onPress={close} />
+  </header>;
 }
 
 function ReelVersions({ db, current, canRestore, pause, restore, conflict, active }: {

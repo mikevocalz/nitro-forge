@@ -93,7 +93,7 @@ export async function createCore(url: string, initial: Project): Promise<Core> {
     const pending = new Map<string, number>();
     let total = 0;
     const json = JSON.stringify({ label, project, sizes }, (key, value: unknown) => {
-      if (key !== 'src' || value === undefined) return value;
+      if ((key !== 'src' && key !== 'mask') || value === undefined) return value;
       if (typeof value !== 'string') throw invalid();
       let id = ids.get(value) ?? pending.get(value);
       if (id === undefined) {
@@ -128,6 +128,7 @@ export async function createCore(url: string, initial: Project): Promise<Core> {
     for (const page of [...result.project.pages, ...result.project.masters]) {
       for (const layer of page.layers) {
         if (layer.src !== undefined) layer.src = assets.get(Number(layer.src))!;
+        if (layer.mask !== undefined) layer.mask = assets.get(Number(layer.mask))!;
       }
     }
     freeze(result.project);

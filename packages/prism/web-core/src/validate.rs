@@ -180,6 +180,7 @@ impl<'a> Limits<'a> {
                 "adjust",
                 "clip",
                 "effects",
+                "mask",
             ],
         )?;
         let key = self.named(l)?;
@@ -309,9 +310,13 @@ impl<'a> Limits<'a> {
             require(l["kind"] == "text", LINK)?;
             self.links.insert(key, id(v)?);
         }
+        require(
+            l.get("mask").is_none() || l["kind"] == "image" || l["kind"] == "adjust",
+            "Only pixel and adjustment layers can hold a mask.",
+        )?;
         // A new Pixel layer is transparent until the first stroke.
-        if l.get("src").is_some() {
-            let asset = l["src"].as_u64().ok_or("Image data is missing.")?;
+        for image in ["src", "mask"].iter().filter_map(|k| l.get(*k)) {
+            let asset = image.as_u64().ok_or("Image data is missing.")?;
             let len = sizes[asset.to_string()]
                 .as_u64()
                 .filter(|n| (1..=96 * 1024 * 1024).contains(n))

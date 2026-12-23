@@ -12,6 +12,7 @@
     "./apps": "./src/app-manifest.ts",
     "./brand": "./src/brand-context.tsx",
     "./tablet": "./src/tablet.ts",
+    "./help": "./src/hold-help.web.tsx",
     "./prism": "./src/prism-editor.tsx",
     "./prism-blend": "./src/prism-blend.ts",
     "./ui": "./src/ui.tsx",

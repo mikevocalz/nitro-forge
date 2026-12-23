@@ -175,9 +175,9 @@ export function StartScreen({ leading, trailing, startupNotice }: {
     }}>
     <style>{libraryCss + recoveryCss}</style>
     <header className="ql-header"><div className="ql-wrap ql-mast">
-      <div className="ql-lockup"><QuillMark /><span><QuillName /></span></div>
+      <div className="ql-lockup">{leading}<QuillMark /><span><QuillName /></span></div>
       <div className="ql-utilities">
-        {leading}{trailing}
+        {trailing}
         <Menu title="File actions" triggerLabel="File actions" actions={actions} onAction={chooseAction}>
           <span className="ql-menu-trigger" style={{ borderRadius: forgeRadius.sm }}><span aria-hidden="true">•••</span></span>
         </Menu>

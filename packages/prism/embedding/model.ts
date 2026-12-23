@@ -52,6 +52,7 @@ export interface Layer extends Rect {
   adjust?: Adjustment; // kind 'adjust': changes everything beneath it
   clip?: boolean; // shows only inside the nearest unclipped layer below
   effects?: Effects;
+  mask?: string; // embedded PNG stretched over the layer's box; its alpha is what shows
 }
 export interface Page {
   id: string;

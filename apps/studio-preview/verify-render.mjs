@@ -1,3 +1,6 @@
+import { verifyPrismGestures } from './verify-prism-gestures.mjs';
+import { verifyHelp } from './verify-help.mjs';
+import { verifyCadenceSound } from './verify-cadence-sound.mjs';
 import { verifyProduction } from './verify-production.mjs';
 import { verifyTablet } from './verify-tablet.mjs';
 import assert from 'node:assert/strict';
@@ -77,9 +80,12 @@ try {
     if (!only || only === 'production') {
       await verifyTablet(browser, base, ['splice', 'cadence']);
       await verifyProduction(browser, base);
+      await verifyCadenceSound(browser, base);
+      await verifyHelp(browser, base);
     }
     if (!only || only === 'prism') {
       await verifyTablet(browser, base, ['prism']);
+      await verifyPrismGestures(browser, base);
       const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
       prism.on('pageerror', error => pageErrors.push(error.message));
       try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
