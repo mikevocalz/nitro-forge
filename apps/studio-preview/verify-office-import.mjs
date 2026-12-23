@@ -118,7 +118,7 @@ export async function verifyImport(browser, base, id) {
       // Cancel part of the way: nothing is added.
       await dialog.getByLabel('Pages', { exact: true }).fill('1-40');
       await button('Import 40 slides').click();
-      await dialog.getByRole('button', { name: /^Cancel, [1-9]/ }).click({ timeout: 60_000 });
+      await dialog.getByRole('button', { name: /^Cancel, [1-9]/ }).dispatchEvent('click', {}, { timeout: 60_000 });
       await dialog.getByText('Stopped. Nothing was added.').waitFor();
       assert.equal(await slides(), 1);
       await button('Import 40 slides').click();

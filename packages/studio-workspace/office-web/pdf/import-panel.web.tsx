@@ -40,6 +40,8 @@ function ImportPages({ app, title, work, close }: OfficeToolProps) {
   const [notes, setNotes] = useState(false);
   const [message, setMessage] = useState('');
   const [done, setDone] = useState<number>();
+  // Once the finished pages go into the open file, it is too late to cancel.
+  const [adding, setAdding] = useState(false);
   const stop = useRef<AbortController | undefined>(undefined);
   const opened = useRef<PdfPages | undefined>(undefined);
   useEffect(() => () => { stop.current?.abort(); opened.current?.close(); }, []);
@@ -77,15 +79,19 @@ function ImportPages({ app, title, work, close }: OfficeToolProps) {
     try {
       if (slides) {
         const deck = await slidesFrom(source!.pages, picks, { per: per === 1 ? 1 : 2, fill, notes }, setDone, control.signal);
+        control.signal.throwIfAborted();
+        setAdding(true);
         await work(win => insertSlides(win, deck));
       } else {
         const bytes = await composePages(source!.bytes, picks, per, setDone, control.signal);
+        control.signal.throwIfAborted();
+        setAdding(true);
         await work(win => insertPages(win, app, source!.name, bytes, place));
       }
       close();
     } catch (error) {
       setMessage((error as Error)?.name === 'AbortError' ? 'Stopped. Nothing was added.' : error instanceof Error ? error.message : String(error));
-    } finally { stop.current = undefined; setDone(undefined); }
+    } finally { stop.current = undefined; setDone(undefined); setAdding(false); }
   }
   const busy = done !== undefined;
   const sheets = Math.ceil(picks.length / per);
@@ -138,7 +144,7 @@ function ImportPages({ app, title, work, close }: OfficeToolProps) {
     {message && <p role={wrong ? 'alert' : 'status'}>{message}</p>}
     {!source && !message && <p>{slides ? 'Each page becomes a picture on its own slide.' : `Its pages join ${title || 'the open PDF'}. You can undo it.`}</p>}
     {busy && <progress aria-label="Pages done" max={picks.length} value={done} />}
-    {source && (busy ? <button type="button" className="qf-btn nf-primary rounded-sm" onClick={() => stop.current?.abort()}>Cancel, {done} of {picks.length} done</button>
+    {source && (busy ? <button type="button" className="qf-btn nf-primary rounded-sm" disabled={adding} onClick={() => stop.current?.abort()}>{adding ? 'Adding to the file…' : `Cancel, ${done} of ${picks.length} done`}</button>
       : <button type="submit" className="qf-btn nf-primary rounded-sm" disabled={!picks.length || wrong}>{picks.length ? `Import ${sheets} ${made}${sheets === 1 ? '' : 's'}` : 'Import'}</button>)}
   </form>;
 }

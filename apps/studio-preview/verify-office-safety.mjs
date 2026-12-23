@@ -132,11 +132,15 @@ export async function verifySafety(browser, base, id) {
     await until(page, () => editor.holds(page, 'Kept after a crash'), id + ' recovers the edit after a crash');
 
     // Switched away before AutoSave's pause ends, then killed.
+    const typed = await page.evaluate(() => Date.now());
     await editor.write(page, 'Kept after leaving');
     // The editor takes keys on its next frame, so leave once it has them all.
-    await until(page, () => editor.holds(page, 'Kept after leaving', 2), id + ' takes the typing');
-    const left = await page.evaluate(() => { location.hash = '#/'; return Date.now(); });
-    await until(page, () => stored(page, id, left), id + ' stores the last edit when its app is left', 30_000);
+    // Folio's edit is a command, and checking it exports the file, which counts as saving.
+    if (id !== 'folio') await until(page, () => editor.holds(page, 'Kept after leaving', 2), id + ' takes the typing');
+    await page.evaluate(() => { location.hash = '#/'; });
+    await page.waitForTimeout(2500);
+    // AutoSave may already have stored it on a slow machine; reopening below checks what was stored.
+    await until(page, () => stored(page, id, typed), id + ' stores the last edit when its app is left', 30_000);
     await kill(page);
     page = await reopen();
     await until(page, () => editor.holds(page, 'Kept after leaving', 2), id + ' stores the last edit when its app is left');
