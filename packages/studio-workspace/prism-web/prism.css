@@ -449,7 +449,6 @@
 }
 .ps-stage > .ps-sheet {
   position: absolute;
-  background: repeating-conic-gradient(#cecece 0 25%, white 0 50%) 0 0/16px 16px;
   box-shadow:
     0 5px 18px #0007,
     0 0 0 1px #0008;
@@ -1642,7 +1641,7 @@
   .ps-app .ps-dialog .ps-size {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ps-app .ps-dialog .ps-proof {
+  .ps-app .ps-dialog .ps-size .ps-proof {
     display: none;
   }
   .ps-app .ps-dialog .ps-files .ps-btn {

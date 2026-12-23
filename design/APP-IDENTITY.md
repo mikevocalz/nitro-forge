@@ -28,8 +28,8 @@ Android package, icon set and favicon. The launcher shows the short name: iOS
 | Splice (video) | `apps/example/brands/splice.json` | Nitro Forge Splice | Splice | `ai.nitroforge.splice` | `ai.nitroforge.splice` |
 | Cadence (audio) | `apps/example/brands/cadence.json` | Nitro Forge Cadence | Cadence | `ai.nitroforge.cadence` | `ai.nitroforge.cadence` |
 | Audio Lab | `apps/forge-audio-lab/brand.json` | Nitro Forge Audio Lab | Audio Lab | `ai.nitroforge.audiolab` | `ai.nitroforge.audiolab` |
-| Media Lab | `apps/forge-media-lab/brand.json` | Nitro Forge Media Lab | Media Lab | `ai.nitroforge.medialab` | `ai.nitroforge.medialab` |
-| Cadence QA harness | `examples/native-cadence/brand.json` | Nitro Forge Cadence QA | Cadence QA | `ai.nitroforge.cadence.native` (kept) | `ai.nitroforge.cadence.studio` (kept) |
+| Media Lab | `apps/forge-media-lab/brand.json` | Nitro Forge Media Lab | Video Lab | `ai.nitroforge.medialab` | `ai.nitroforge.medialab` |
+| Cadence QA harness | `examples/native-cadence/brand.json` | Nitro Forge Cadence QA | Cad QA | `ai.nitroforge.cadence.native` (kept) | `ai.nitroforge.cadence.studio` (kept) |
 | Studio preview (web) | `apps/studio-preview/index.html`, `public/manifest.webmanifest` | Nitro Forge | Forge | n/a (web only) | n/a |
 | Console (CLI) | none | n/a | n/a | n/a | n/a |
 
@@ -38,6 +38,12 @@ The Cadence QA identifiers are unchanged because receipts under
 them would orphan those receipts. Only its display name moved, from the
 26-character "Nitro Forge Cadence Native", which iOS truncates to
 "NitroForgeCad..." on the home screen (see the device capture below).
+
+Video Lab and Cad QA are the only launcher names that are not the end of the
+full name. "Media Lab" and "Cadence QA" overflowed Android Launcher3's label
+box in the T3 check, and the owner chose the shorter launcher names on
+2026-12-22 (`design/F4-REVIEW-2026-11-29.md`, item 1a). The full names, slugs
+and ids did not change; `tooling/brand/brand.test.mjs` pins both exceptions.
 
 Before this change: `apps/forge-media-lab` used its slug
 `forge-media-controls-lab` as its display name, neither lab had a bundle id or
@@ -60,13 +66,18 @@ product name.
 
 ### Launcher label width
 
-Gate T3 in NYC-Tron UI is building the rendered-width label check that Forge
-must use. Until Tron `rc.2` is pinned (F2), Forge has no width check of its
-own; the names were chosen to clear what platforms publish:
+Tron `rc.3` is pinned and ships the T3 check as `@nyc-tron/app-identity` (unchanged from `rc.2` but for its version).
+The `launcher-label-width` job in `.github/workflows/app-identity.yml` runs it
+on macOS against the label every Forge app gets (`tooling/brand/launcher-check.mjs`
+reads `CFBundleDisplayName` and `app_name` from `expo config --type introspect`);
+the plugin declares `extra.appIdentity { fullName, launcherName }` for it. The
+first run of that job is the first measurement; see
+`design/F4-REVIEW-2026-11-29.md`. Before it, the names were chosen to clear
+what platforms publish:
 
 | Source | What it says | Forge |
 |---|---|---|
-| Apple, `CFBundleName` | "This name can contain up to 15 characters." | Longest short name is "Cadence QA", 10 |
+| Apple, `CFBundleName` | "This name can contain up to 15 characters." | Longest short names are "Audio Lab" and "Video Lab", 9 |
 | Apple, `CFBundleDisplayName` | Shown on the Home Screen; no width published | Same as `CFBundleName` |
 | Android, `android:label` | No limit published | `app_name` is the short name |
 | Microsoft, MSIX name | Visible length depends on glyph width; "keep it short" | Desktop target is F5 |
@@ -146,6 +157,10 @@ node tooling/brand/rebrand-check.mjs --app apps/example \
 the brand uses: for the suite that is "Forge", which also rewrites "Nitro
 Forge" and `nitroforge`.
 
+Copy that names the app, such as the Audio Lab microphone prompt, is set
+through the plugin's `infoPlist` option with a `{shortName}` or `{productName}`
+token, so `app.json` spells no name and a rename reaches the prompt.
+
 The check then fails if the old name is left in:
 
 - the resolved Expo config (name, slug, scheme, identifiers, web names, `extra.forgeBrand`)
@@ -201,4 +216,5 @@ did not touch launcher identity.
   RUN"). The native compile proof is the rebranded Audio Lab in CI.
 - iPad hardware, Dynamic Type at the largest size on the home screen,
   localised names, Windows and macOS icon formats (no desktop target before F5).
-- The label width check: NYC-Tron UI gate T3, adopted when Tron rc.2 is pinned.
+- The label width check: adopted in CI on 2026-11-29 (`launcher-label-width`);
+  not run locally. Results belong in the F4 review record once the job runs.

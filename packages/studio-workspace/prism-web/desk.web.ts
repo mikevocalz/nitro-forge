@@ -24,6 +24,7 @@ import {
   deleteDraft,
   type DraftVersion,
 } from '../../quill/embedding/quill-draft-store.web';
+import { appearanceKey, readGrid, type TransparencyGrid } from './transparency';
 import { example } from '../../prism/embedding/sample.web';
 
 export type Tool =
@@ -53,6 +54,7 @@ export type Panel =
   | 'Export'
   | 'Commands'
   | 'Edit text'
+  | 'Transparency grid'
   | 'Page setup'
   | 'Preflight'
   | 'Rename'
@@ -214,6 +216,7 @@ export class Desk {
   compact = false;
   focus = false;
   grid = false;
+  transparency = readGrid();
   guides = false;
   snap = true;
   rulers = true;
@@ -580,6 +583,15 @@ export class Desk {
     this.commit('Move page', { ...this.doc, pages });
   }
 
+  setTransparency(grid: TransparencyGrid) {
+    this.transparency = grid;
+    try {
+      localStorage.setItem(appearanceKey, JSON.stringify(grid));
+    } catch {
+      this.tell('The transparency setting applies only to this tab.');
+    }
+    this.refresh();
+  }
   toggleAuto() {
     this.auto = !this.auto;
     try {
