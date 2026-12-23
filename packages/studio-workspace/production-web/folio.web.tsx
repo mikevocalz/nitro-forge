@@ -6,6 +6,7 @@ import { FillCopy } from './folio-forms.web';
 import { downloadPdf, pageOrder, exportPdf, openPdf, samplePdf, validatePdfCopy, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
 import { inspectSignatures, type SignatureReport } from './folio-document.web';
 import { Paper, type Tool } from './folio-page.web';
+import { folioShortcut } from '../src/production-shortcuts';
 
 import { listDrafts, readDraft, deleteDraft, draftWriter } from './folio-drafts.web';
 
@@ -259,17 +260,15 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('[role=radiogroup], select')) ||
-        document.querySelector('.folio dialog[open]') || !focused || busy || e.target instanceof HTMLInputElement) return;
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key.toLowerCase() === 'f') setFind(true);
-        else if (e.key.toLowerCase() === 'z') step(e.shiftKey ? 1 : -1);
-        else if (e.key.toLowerCase() === 's') void download();
-        else return;
-      } else if (e.key === 'ArrowRight') navigate(1);
-      else if (e.key === 'ArrowLeft') navigate(-1);
-      else if (e.key === 'Escape') { setTool('Read'); if (compact()) { setPages(false); setHistory(false); } }
-      else return;
+      if ((e.target instanceof Element && e.target.closest('[role=radiogroup], input, textarea, select, [contenteditable]')) ||
+        document.querySelector('.folio dialog[open]') || !focused || busy) return;
+      const shortcut = folioShortcut(e);
+      if (!shortcut) return;
+      if (shortcut === 'find') setFind(true);
+      else if (shortcut === 'undo' || shortcut === 'redo') step(shortcut === 'redo' ? 1 : -1);
+      else if (shortcut === 'save') void download();
+      else if (shortcut === 'next' || shortcut === 'previous') navigate(shortcut === 'next' ? 1 : -1);
+      else if (shortcut === 'escape') { setTool('Read'); if (compact()) { setPages(false); setHistory(false); } }
       e.preventDefault();
     };
     window.addEventListener('keydown', key);
