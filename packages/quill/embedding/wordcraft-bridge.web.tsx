@@ -109,6 +109,8 @@ const INITIAL_CANVAS: WordCraftCanvasState = {
   tab: null, ribbonCollapsed: false, navigation: false, theme: null, documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, scale: 1, backstage: false, dialogs: [],
   status: null, caret: null, title: null, dirty: false, focused: false,
 };
+/** Commands that never open a dialog, whatever has the focus. */
+const quiet = /^(edit\.(cut|copy|paste|undo|redo)$|select\.|text\.)/;
 const TABLE_PROBE = 'table.insertRowBelow';
 const HISTORY_IDS = new Set(['edit.undo', 'edit.redo']);
 const SELECTION_EVENTS = ['pointerup', 'keyup', 'input'] as const;
@@ -329,7 +331,7 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         const name = record(params)?.name;
         if (id === 'ui.dialog' && typeof name === 'string' && record(result)?.dialog === name) {
           hostDialog = { name, since: Date.now(), sawUnfocused: false, inferred: false };
-        } else if (!hostDialog && !id.startsWith('file.') && id !== 'ui.tab' && !Object.keys(params).length && state.canvas.documentOpen && !state.canvas.backstage) {
+        } else if (!hostDialog && !quiet.test(id) && !id.startsWith('file.') && id !== 'ui.tab' && !Object.keys(params).length && state.canvas.documentOpen && !state.canvas.backstage) {
           // Many commands run with no value open WordCraft's own dialog (Paragraph, Margins, Symbol...),
           // which `uiInspect().dialogs` does not list. Clicking host chrome leaves WordCraft focused
           // (checked 2026-12-09), so losing focus right after a command means a dialog is up.

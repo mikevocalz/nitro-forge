@@ -1,4 +1,5 @@
 import { base64ToBytes, bytesToBase64 } from '@nitro-forge/ignition';
+import { fitPanes } from '../../studio-workspace/office-web/panes.web';
 import type { ReadPart, ReadSource } from '../../studio-workspace/office-web/read-aloud.web';
 import type { Clip, OfficeAdapter, OfficeCommand, OfficeEdit, OfficeState } from '../../studio-workspace/office-web/contract';
 
@@ -273,7 +274,14 @@ export const pitch: OfficeAdapter = {
   ready: win => typeof deck(win)?.execute === 'function',
   // DeckCraft 0.20.0 has an interface size slider in Preferences but no command for it.
   magnify: true,
-  initialize: win => deck(win).request('ui.set', { dark: true, tab: 'Home' }),
+  async initialize(win, scale) {
+    await deck(win).request('ui.set', { dark: true, tab: 'Home' });
+    // Task panes share one width and start wide. Size it now, behind the loading screen, so none is seen to shrink.
+    if ((await deck(win).uiInspect()).home) return;
+    await deck(win).execute('view.pane', { pane: 'format' });
+    await fitPanes(win, () => pitch.panes(win), scale > 100);
+    await deck(win).execute('view.pane', { pane: null });
+  },
   inspect,
   edit,
   reader,

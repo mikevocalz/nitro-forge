@@ -10,7 +10,8 @@ const panes = {
     const { request } = editors.folio;
     const measure = async () => {
       const { active, side_panels: open, window } = await request(page, 'ui.state');
-      return [active.viewport[0], open.side_open ? window.width - 53 - active.viewport[2] : 0];
+      // The engine's own rail is cropped away, so a side panel ends at the edge of the screen.
+      return [open.tools_open ? active.viewport[0] : 0, open.side_open ? window.width - 53 - active.viewport[2] : 0];
     };
     const steps = [];
     for (const tab of ['View', 'Comment', 'Protect']) steps.push(async () => {

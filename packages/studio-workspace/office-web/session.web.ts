@@ -12,8 +12,8 @@ type Draft = { key: string; digest?: string; savedAt?: number; failed?: boolean;
 /** Why the last AutoSave did not reach the browser's storage. */
 export interface SaveFailure { full: boolean; savedAt?: number | undefined }
 
-// Save after a pause, or this long after the first unsaved change when there is none.
-const PAUSE = 950, LONGEST = 5000, RETRY = 15000;
+// Save after a pause. Someone who hardly pauses is saved at a short breath, this long after the first unsaved change.
+const PAUSE = 950, BREATH = 350, LONGEST = 5000, RETRY = 15000;
 const saved = (draft: Draft) => draft.savedAt ? 'Saved ' + clock(draft.savedAt) : 'Not saved yet';
 
 /** Only one operation can change the active document during a capture. The
@@ -185,7 +185,8 @@ export function useSession(app: OfficeAdapter, percent = 100) {
         if (draft.failed) setStatus('Not saved');
         else setStatus(!auto.current || pending ? 'Not saved yet' : saved(draft));
         const now = Date.now();
-        const due = now - lastChange >= PAUSE || now - firstChange >= Math.max(LONGEST, cost * 10);
+        // Serializing takes the engine's attention, so never between two keys of one word.
+        const due = now - lastChange >= PAUSE || (now - lastChange >= BREATH && now - firstChange >= Math.max(LONGEST, cost * 10));
         if (!auto.current || !pending || next.editing || next.modal || !due || now < retryAt) return;
         pending = false;
         capture.current = save(win, next, draft).finally(() => { capture.current = null; });

@@ -59,7 +59,9 @@ const fileActions: FileAction[] = [
   { id: 'options', title: 'Options', page: 'options' },
 ];
 
-export function StartScreen({ leading, trailing, startupNotice }: {
+export function StartScreen({ leading, trailing, startupNotice, starting = false }: {
+  /** The editor is still being laid out behind this screen. */
+  starting?: boolean;
   leading?: ReactNode;
   trailing?: ReactNode;
   startupNotice?: ReactNode;
@@ -83,7 +85,7 @@ export function StartScreen({ leading, trailing, startupNotice }: {
   const picker = useRef<HTMLInputElement>(null);
   const opening = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const disabled = !canvas.ready || !!busy;
+  const disabled = !canvas.ready || starting || !!busy;
   async function openVersion(id: string, title: string) {
     const version = await readVersion(id);
     if (!version) throw new Error('This version is no longer available. Choose another saved version.');
