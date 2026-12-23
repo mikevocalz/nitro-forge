@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { readLedger, validateFeatureParity } from "./feature-parity.mjs";
 
@@ -41,4 +42,21 @@ test("unclassified upstream features cannot be treated as implemented", async ()
   ledger.sources[0].featureParity.lastAssessedAt = "2026-12-23";
   ledger.sources[0].featureParity.reviewedBy = "independent-review";
   assert.throws(() => validateFeatureParity(ledger), /cannot be verified/);
+});
+
+test("Folio candidate mappings reference real catalog features and exported operations", async () => {
+  const ledger = await readLedger();
+  const pdf = ledger.sources.find(source => source.name === "pdfcraft");
+  const featureIds = new Set(pdf.featureParity.features.map(feature => feature.id));
+  const mapping = JSON.parse(await readFile(new URL("./folio-operation-map.json", import.meta.url), "utf8"));
+  const index = await readFile(new URL("../../packages/folio/src/index.ts", import.meta.url), "utf8");
+  const block = index.match(/export const OPS\\s*=\\s*\\{([\\s\\S]*?)\\}\\s*(?:as const)?/);
+  assert.ok(block, "Folio must export its OPS registry");
+  const operations = new Set([...block[1].matchAll(/^\\s*([A-Za-z_$][\\w$]*)\\s*:/gm)].map(match => match[1]));
+  for (const entry of mapping.entries) {
+    assert.ok(featureIds.has(entry.sourceFeature), "Unknown PdfCraft feature: " + entry.sourceFeature);
+    assert.ok(["candidate", "gap"].includes(entry.status));
+    assert.equal(entry.verification, "not-assessed");
+    for (const op of entry.candidateOps) assert.ok(operations.has(op), "Unknown Folio op: " + op);
+  }
 });
