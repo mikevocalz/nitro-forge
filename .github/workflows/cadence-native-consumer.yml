@@ -21,7 +21,7 @@ permissions:
 env:
   EXPO_NO_TELEMETRY: "1"
   CI: "1"
-# examples/native-cadence is its own pnpm workspace (Expo 58 / RN 0.88) that
+# examples/native-cadence is its own pnpm workspace (Expo 59 / RN 0.89) that
 # joins packages/ignition and packages/cadence from source and installs
 # @nyc-tron/* from the release tarballs pinned in tooling/nyc-tron.json.
 # No NYC-Tron checkout, no staging copy.
@@ -56,7 +56,7 @@ jobs:
             node ../../tooling/native/check-bundle-singletons.mjs "$RUNNER_TEMP/export-$platform" "$platform"
           done
   android:
-    name: Expo 58 Android consumer compile
+    name: Expo 59 Android consumer compile
     runs-on: ubuntu-latest
     timeout-minutes: 55
     needs: consumer-types
@@ -95,7 +95,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
   ios:
-    name: Expo 58 iOS consumer compile
+    name: Expo 59 iOS consumer compile
     # Nitro v1's Package.swift declares swift-tools-version 6.4; its README says
     # iOS builds require Swift 6.4 or newer. macos-latest ships Xcode 26.6 with
     # Swift 6.3.3, which cannot resolve the package. xcode-27 carries Swift 6.4.
@@ -120,14 +120,17 @@ jobs:
           node "$GITHUB_WORKSPACE/tooling/native/check-swift-tools.mjs" .
           corepack pnpm exec expo prebuild --platform ios --no-install --non-interactive
           # Nitro v1 is SwiftPM-only; its Podspec is intentionally empty.
-          # Expo SDK 58 SwiftPM integration is preview/experimental, not default.
+          # This app keeps Expo's CocoaPods default (no ios.useCocoaPods: false,
+          # SDK 59's replacement for experiments.swiftPackageManager), so React
+          # Native's own SwiftPM tooling converts the generated project.
           corepack pnpm exec react-native spm add --deintegrate --yes
           cd ios
           project=$(find . -maxdepth 1 -name '*.xcodeproj' -print -quit)
           test -n "$project"
           scheme=$(basename "$project" .xcodeproj)
-          # expo-modules-macros 0.33.0 (expo-modules-core 58.1.0, Expo 58.0.24)
-          # makes Xcode 27.1 build ExpoModulesMacrosCore for the iOS Simulator
+          # Kept for SDK 59 (expo-modules-macros 0.50.0) until a run shows it is
+          # no longer needed. expo-modules-macros 0.33.0 (expo-modules-core 58.1.0,
+          # Expo 58.0.24) made Xcode 27.1 build ExpoModulesMacrosCore for the iOS Simulator
           # too. SwiftPM's swift-syntax prebuilt is macOS-only, so that build
           # fails with "Unable to resolve module dependency: 'SwiftSyntax'".
           # Building swift-syntax from source covers both platforms.

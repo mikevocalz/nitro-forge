@@ -1,4 +1,4 @@
-name: Forge audio SDK 58 cross-platform contracts
+name: Forge audio SDK 59 cross-platform contracts
 
 on:
   pull_request:
@@ -42,7 +42,7 @@ jobs:
         run: pnpm --filter @nitro-forge/audio-ui typecheck
       - name: Audio recording state-machine tests
         run: pnpm --filter @nitro-forge/audio-ui test
-      - name: Expo SDK 58 lab typecheck
+      - name: Expo SDK 59 lab typecheck
         run: pnpm --filter @nitro-forge/audio-lab typecheck
       - name: Bundle Expo Metro web app
         if: runner.os == 'Linux'

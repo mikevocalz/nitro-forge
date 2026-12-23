@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { WaveformPeak } from "@nitro-forge/media-ui";
+import type { WaveformPeak } from "@nitro-forge/editor-controls/waveform";
 
 export type RecordingPhase =
   | { readonly kind: "idle" }

@@ -1,6 +1,6 @@
 # @nitro-forge/native-signal
 
-**Draft Expo SDK 58 / Expo Modules 2.0 native service.** This is the first small, testable slice of the ArtCraft Android source-audit work in [docs/ARTCRAFT_ANDROID_EXPO58_COMPONENT_MAP.md](../../docs/ARTCRAFT_ANDROID_EXPO58_COMPONENT_MAP.md).
+**Draft Expo SDK 59 / Expo Modules 2.0 native service.** This is the first small, testable slice of the ArtCraft Android source-audit work in [docs/ARTCRAFT_ANDROID_EXPO58_COMPONENT_MAP.md](../../docs/ARTCRAFT_ANDROID_EXPO58_COMPONENT_MAP.md).
 
 This package is an **original implementation**. No ArtCraft code/assets have been copied.
 

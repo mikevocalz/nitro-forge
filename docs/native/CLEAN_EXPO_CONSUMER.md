@@ -30,15 +30,17 @@ after validation, without spawning processes or acquiring native resources.
     "orientation": "default",
     "platforms": ["ios", "android"],
     "newArchEnabled": true,
-    "experiments": { "swiftPackageManager": true },
+    "ios": { "useCocoaPods": false },
     "plugins": ["@nitro-forge/ignition"]
   }
 }
 ```
 
 Add the app's own identifiers. On macOS run ordinary Expo prebuild with
-installation enabled. The pinned Expo CLI reads the SwiftPM flag before
-mods and invokes RN's setup using Expo autolinking. `--no-install` skips
+installation enabled. The pinned Expo CLI reads the SwiftPM flag
+(`ios.useCocoaPods: false`; Expo SDK 59 removed the earlier
+`experiments.swiftPackageManager`) before mods and invokes RN's setup using
+Expo autolinking. `--no-install` skips
 that setup and is not an iOS integration pass. The plugin never injects a
 second SwiftPM hook or changes a caller's window/orientation contract.
 
@@ -248,7 +250,11 @@ Tooling checks enforce the owner's 10 GB floor before bounded work; this is
 
 PNPM 12 requires resolution/layout settings in `pnpm-workspace.yaml`; the
 consumer puts all eight portable archive overrides, isolated node linker and
-disabled global virtual store there. Before installation it queries the actual
+disabled global virtual store there. On the Nitro pin with a repository patch
+(`patches/react-native-nitro-modules@<pin>.patch`, React Native 0.89's folly
+flags for Nitro's Android core; see `docs/release/RELEASE_TRAIN.md`) it also
+copies that patch into the app and lists it under `patchedDependencies`, as an
+app on that pin must. Before installation it queries the actual
 pinned CLI's effective values and rejects ignored/different configuration. The
 active YAML and observed non-auth configuration are retained and hashed through
 native runtime evidence. This prevents a transitive adapter from looking up

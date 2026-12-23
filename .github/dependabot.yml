@@ -23,6 +23,17 @@ updates:
           - react-native-nitro-modules
           - nitro-core
           - nitrogen
+      # An Expo SDK moves as one: every expo-*/@expo/* package and React Native
+      # are versioned together (bundledNativeModules.json), so a PR that bumps
+      # only `expo` or only `expo-dev-client` cannot install (#115, #138).
+      expo-sdk:
+        patterns:
+          - expo
+          - expo-*
+          - "@expo/*"
+          - react-native
+          - "@react-native/*"
+          - "@react-native-community/cli*"
       # The Metro family is overridden to one version in pnpm-workspace.yaml
       # (docs/native/METRO_FILE_MAP_PORT.md).
       metro:

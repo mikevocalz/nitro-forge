@@ -20,7 +20,7 @@ export type { NativeSeekBarBaseProps, NativeSeekBarCommitProps, NativeSeekBarPro
  * commits on its own. Android's TalkBack and keyboard steps already end with
  * `onValueChangeFinished`.
  *
- * Requires @expo/ui native APIs on a verified Expo SDK 58 host. Not a WinUI,
+ * Requires @expo/ui native APIs on an Expo SDK 59 host. Not a WinUI,
  * Spark SDK 55, audio decoder or Forge engine adapter.
  */
 export function NativeSeekBar(props: NativeSeekBarProps) {

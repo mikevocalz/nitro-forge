@@ -20,7 +20,8 @@
     "./composer": "./src/persona-composer.tsx",
     "./directions": "./src/forge-directions.ts",
     "./nyc-tron-host": "./src/nyc-tron-host.tsx",
-    "./rgba-png": "./src/rgba-png.ts"
+    "./rgba-png": "./src/rgba-png.ts",
+    "./editor-doc": "./src/editor-doc.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --test src/*.test.ts",
@@ -35,9 +36,9 @@
     "@nitro-forge/studio-layout": "workspace:*",
     "zustand": "5.1.0",
     "@nitro-forge/icons": "workspace:*",
-    "react-native-svg": "15.16.0",
+    "react-native-svg": "15.16.2",
     "@nitro-forge/ignition": "workspace:*",
-    "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
+    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz",
     "@nitro-forge/editor-controls": "workspace:*"
   },
   "peerDependencies": {
@@ -49,12 +50,12 @@
   "devDependencies": {
     "@types/react": "19.3.4",
     "react": "19.3.1",
-    "react-native": "0.88.1",
-    "react-native-gesture-handler": "3.5.0",
+    "react-native": "0.89.1",
+    "react-native-gesture-handler": "3.5.1",
     "esbuild": "0.28.2",
     "@babel/parser": "8.1.2",
-    "react-native-reanimated": "4.8.0",
-    "react-native-worklets": "0.14.1"
+    "react-native-reanimated": "4.8.1",
+    "react-native-worklets": "0.14.2"
   },
   "peerDependenciesMeta": {
     "react-native-reanimated": {

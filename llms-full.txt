@@ -33,7 +33,7 @@ Start here: the provider prerequisite. Every studio component throws without Stu
 - [Forge Directions](docs/components/forge-directions.md): Theme: workbench, optics and atelier palettes for Prism chrome and the persona turret, plus WCAG contrast helpers. Needs studio-theme.
 - [Forge Icon](docs/components/forge-icon.md): Icon: outline when idle, filled when selected. 47 glyphs drawn; 42 of 1,463 catalog ids resolve to one; 6 drawn glyphs are not catalog ids. A name with no glyph renders nothing. Needs react-native-svg.
 - [Forge Icon Button](docs/components/forge-icon-button.md): Icon: pressable ForgeIcon with a 44 by 44 hit target. Throws TypeError on a blank label. Same file as forge-icon, so this item installs forge-icon. Needs react-native-svg.
-- [Instrument System](docs/components/instrument-system.md): Instrument policy, not UI: 18 blueprints, precision scrubbing math, ruler ticks, motion budgets, overlay planner. No provider needed.
+- [Instrument System](docs/components/instrument-system.md): Instrument policy, not UI: 18 blueprints, motion budgets, hit targets, overlay planner. No provider needed.
 - [Persona Model](docs/components/persona-model.md): Persona data, not UI: 4 personas, 11 capabilities, 7 surfaces, compose, import, export, per-document store. No provider needed.
 - [Studio Gesture](docs/components/studio-gesture.md): Gesture primitive: one-finger pan recognizer, PanResponder on web, Gesture Handler on native. No provider needed.
 - [Workspace Utilities](docs/components/workspace-utilities.md): Helpers, not UI: APP_MANIFESTS (task line, glyph, category per studio), jsonProblem (JSON parse error as a sentence). Needs studio-layout.
@@ -946,7 +946,7 @@ a11yStatus: "reviewed-pass"
 
 **Prerequisite.** No StudioUIProvider is needed.
 
-Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, precision scrubbing math, timebase and ruler tick helpers, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Not a component; this page lists the API.
+Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Precision scrubbing math (`scrubPrecision`, `beginPrecisionGesture`, `advancePrecisionGesture`, `snapTypedPrecision`) is NYC-Tron UI's `@nyc-tron/ui/components/shell/precision`. Not a component; this page lists the API.
 
 ## Install
 
@@ -963,8 +963,6 @@ Non-visual policy: 18 instrument blueprints with input modalities and edit bound
 | Name | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `forgeInstrumentBlueprints`, `instrumentsForStudio` |  |  |  | 18 blueprints. |
-| `scrubPrecision`, `scrubModeForOffset`, `beginPrecisionGesture`, `advancePrecisionGesture`, `snapTypedPrecision` |  |  |  | Fine, normal, coarse modes. |
-| `nearestTimeUnit`, `timeAtUnit`, `temporalRulerTicks` |  |  |  | Timebase helpers. |
 | `forgeMotionProfile(event, {reducedMotion, highContrast})` |  |  |  | In `interaction-policy.ts`. |
 | `forgeHitTarget(input, density)` |  |  |  | 48 for touch, pen, controller or presentation, else 44. |
 | `planForgeOverlay(query)` |  |  |  | Sheet or anchored plan; throws `RangeError` on bad geometry. |
@@ -1539,7 +1537,7 @@ docs: "handwritten"
 platforms: ["ios", "android", "web"]
 category: "forge"
 tokens: ["--border-width-hairline", "--border-width-strong", "--color-accent", "--color-danger", "--color-paper-text", "--color-scrim", "--color-surface-sunken", "--color-text", "--color-text-muted", "--font-weight-semibold", "--opacity-scrim", "--radius-card", "--radius-control", "--spacing-canvas-rail", "--spacing-element", "--spacing-fixed-element", "--spacing-fixed-inset", "--spacing-fixed-stack", "--spacing-fixed-target", "--spacing-fixed-toolbar", "--spacing-group", "--spacing-inset", "--spacing-stack", "--spacing-target", "--swatch-amber", "--swatch-rose", "--swatch-teal", "--swatch-violet", "--text-label", "--text-micro", "--z-chrome", "--z-fill-bar", "--z-layer-row", "--z-overlay", "--z-panel", "--z-toast"]
-registryDependencies: ["@nitro-forge/forge-directions", "@nitro-forge/forge-icon", "@nitro-forge/persona-model", "@nitro-forge/persona-turret", "@nitro-forge/prism-canvas", "@nitro-forge/studio-gesture", "@nitro-forge/studio-theme", "@nitro-forge/studio-ui-provider", "@nyc-tron/shell/MenuButton", "@nyc-tron/shell/PrecisionScrubber"]
+registryDependencies: ["@nitro-forge/forge-directions", "@nitro-forge/forge-icon", "@nitro-forge/persona-model", "@nitro-forge/persona-turret", "@nitro-forge/prism-canvas", "@nitro-forge/studio-theme", "@nitro-forge/studio-ui-provider", "@nyc-tron/shell/MenuButton", "@nyc-tron/shell/PrecisionScrubber"]
 a11yStatus: "reviewed-fail"
 ---
 
@@ -1562,7 +1560,7 @@ A Prism canvas editor over real engine commands: bounded PNG composite of the en
 - Package: `@nitro-forge/prism-editor` (registry item)
 - Import: `import { PrismEditor } from '@/components/forge/prism-editor';`
 - Peers: `react` >=19, `react-native` >=0.81, `react-native-svg` 15.16.0, `zustand` 5.1.0
-- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-icon`; `@nitro-forge/persona-model`; `@nitro-forge/persona-turret`; `@nitro-forge/prism-canvas`; `@nitro-forge/studio-gesture`; `@nyc-tron/shell/MenuButton`; `@nyc-tron/shell/PrecisionScrubber`; `@nitro-forge/editor-controls` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/ignition` (step 1 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); the file imports `base64ToBytes` and `bytesToBase64` from the package index; Prism engine document supplying `apply` and `reload` (engine facade, deferred); the `layer-model` type from `@nitro-forge/editor-controls`
+- Requires: `@nitro-forge/studio-ui-provider`; `@nitro-forge/studio-theme`; `@nitro-forge/forge-directions`; `@nitro-forge/forge-icon`; `@nitro-forge/persona-model`; `@nitro-forge/persona-turret`; `@nitro-forge/prism-canvas`; `@nyc-tron/shell/MenuButton`; `@nyc-tron/shell/PrecisionScrubber`; `@nitro-forge/editor-controls` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/ignition` (step 1 of docs/agent-native/install-order.md; shadcn cannot install it); `@nitro-forge/studio-layout` (step 3 of docs/agent-native/install-order.md; shadcn cannot install it); the file imports `base64ToBytes` and `bytesToBase64` from the package index; Prism engine document supplying `apply` and `reload` (engine facade, deferred); the `layer-model` type from `@nitro-forge/editor-controls`
 - Command: `npx shadcn@4.23.0 add @nitro-forge/prism-editor`
 - Installs: `zustand@5.1.0` (the CLI adds them when they are absent)
 - Files: `components/forge/prism-editor.tsx`, `components/forge/prism-layers.ts`, `components/forge/prism-layer-label.ts`, `components/forge/prism-layout.ts`, `components/forge/prism-transform.ts`, `components/forge/prism-blend.ts`, `components/forge/rgba-png.ts`
@@ -1792,17 +1790,17 @@ a11yStatus: "reviewed-pass"
 
 **Prerequisite.** No StudioUIProvider is needed.
 
-One-finger gesture recogniser with a shared contract. Web uses `PanResponder`; native uses a Gesture Handler Pan raced against a Tap.
+Forge's one-finger drag recogniser: `forgeDragTransport` selects NYC-Tron UI's drag transport for the platform. Web uses `PanResponderDrag`; native uses `GestureHandlerDrag`, a Gesture Handler Pan raced against a Tap. Props are NYC-Tron's `DragTransportProps`. `StudioGesture`, `StudioGestureProps` and `GesturePoint` in `studio-gesture.ts` are deprecated aliases of `forgeDragTransport`, `DragTransportProps` and `DragPoint`.
 
 ## Install
 
 - Package: `@nitro-forge/studio-gesture` (registry item)
-- Import: `import { StudioGesture } from '@/components/forge/studio-gesture';`
+- Import: `import { forgeDragTransport } from '@/components/forge/drag-transport';`
 - Peers: `react` >=19, `react-native` >=0.81, `react-native-gesture-handler` >=3.4 <4 (native file)
 - Requires: `@nyc-tron/gestures/GestureHandlerDrag`; `@nyc-tron/gestures/PanResponderDrag`
 - Command: `npx shadcn@4.23.0 add @nitro-forge/studio-gesture`
-- Installs: `react-native-gesture-handler@^3.5.0` (the CLI adds them when they are absent)
-- Files: `components/forge/studio-gesture.tsx`, `components/forge/studio-gesture.native.tsx`, `components/forge/studio-gesture-types.ts`, `components/forge/keyboard-event.ts`, `components/forge/drag-transport.ts`, `components/forge/drag-transport.native.ts`
+- Installs: none (the CLI adds them when they are absent)
+- Files: `components/forge/studio-gesture.ts`, `components/forge/drag-transport.ts`, `components/forge/drag-transport.native.ts`
 
 ## Props
 
@@ -1821,8 +1819,8 @@ One-finger gesture recogniser with a shared contract. Web uses `PanResponder`; n
 
 | Value | Effect |
 |---|---|
-| `studio-gesture.tsx` | Web `PanResponder`. |
-| `studio-gesture.native.tsx` | Gesture Handler `Pan` (minDistance 0, maxPointers 1) raced with `Tap` (maxDistance 4). |
+| `drag-transport.ts` | Web: NYC-Tron `PanResponderDrag`. |
+| `drag-transport.native.ts` | Native: NYC-Tron `GestureHandlerDrag`, Gesture Handler `Pan` (minDistance 0, maxPointers 1) raced with `Tap` (maxDistance 4). |
 
 ## States
 
@@ -1845,10 +1843,10 @@ None.
 
 ```tsx example=studio-gesture
 import { View } from 'react-native';
-import { StudioGesture } from '@/components/forge/studio-gesture';
+import { forgeDragTransport as ForgeDrag } from '@/components/forge/drag-transport';
 
 export const Demo = () => (
-  <StudioGesture onBegin={() => {}} onMove={() => {}} onRelease={() => {}} onCancel={() => {}}><View /></StudioGesture>
+  <ForgeDrag onBegin={() => {}} onMove={() => {}} onRelease={() => {}} onCancel={() => {}}><View /></ForgeDrag>
 );
 ```
 
@@ -3541,7 +3539,7 @@ Nitro Forge editor controls (audio, timeline, spreadsheet, canvas, color, photo,
 - Package: `@nitro-forge/editor-controls`
 - Import: `import { formatOpacity, moveLayer, stepOpacity, validateLayers, type LayerRow } from '@nitro-forge/editor-controls/layers/layer-model';`
 - Peers: `@expo/ui`, `expo-linear-gradient`, `react`, `react-native`, `react-native-gesture-handler`, `react-native-skia`
-- Requires: `@nyc-tron/ui` from the v2 integration packages pinned in `tooling/nyc-tron.json`
+- Requires: `@nyc-tron/ui` from the NYC-Tron release pinned in `tooling/nyc-tron.json`
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
 - Files: `packages/editor-controls` in the repo; nothing is copied by shadcn
@@ -3620,7 +3618,7 @@ export async function example() {
 
 Status: read from `package.json` files, `tooling/`, `packages/ignition/scripts/`, `docs/native/NITRO_V1_HOST_INTEGRATION.md`, `.github/workflows/` and `apps/example`. No command here was run on this machine (4.9 GB free, no install allowed). Where a command comes from CI or a script, the source is named. UNVERIFIED marks a step the files do not settle.
 
-Nothing here is published to npm. `compatibility.v1.json` records `distribution: github-release-tarballs`, `npm: not-used`, and no tag or release exists for the Forge packages. The engines, `ignition`, `studio-layout`, `editor-controls`, `studio-workspace` and `icons` are version `0.1.0` (`adaptive-layout` is `0.1.0-alpha.0` and `agpl-speed-curve` is `0.0.0-experimental`; the private root `package.json` says `0.0.0`). They resolve through `workspace:*`. A consumer outside this monorepo has no installable `@nitro-forge/ignition`, engine, `studio-layout` or `editor-controls` today.
+Nothing here is published to npm. `compatibility.v1.json` records `distribution: github-release-tarballs`, `npm: not-used`, and no tag or release exists for the Forge packages. The engines, `ignition`, `studio-layout`, `editor-controls`, `studio-workspace` and `icons` are version `0.1.0` (`agpl-speed-curve` is `0.0.0-experimental`; the private root `package.json` says `0.0.0`). They resolve through `workspace:*`. A consumer outside this monorepo has no installable `@nitro-forge/ignition`, engine, `studio-layout` or `editor-controls` today.
 
 ## The chain
 
@@ -3672,7 +3670,7 @@ Facts to know:
 - `build-apple.sh` refuses to run if `native/ForgeRust.xcframework` already exists ("Remove the previous generated ... before rebuilding").
 - The integration doc says the Apple archive covers arm64 iPhone and Apple Silicon simulators, not Intel simulators. The script builds `x86_64-apple-ios` and lipos it into the simulator slice. The script and the doc disagree. The script is the later source of truth; UNVERIFIED which is right on a real Intel simulator.
 - iOS minimum is 16 (`Package.swift`, `IPHONEOS_DEPLOYMENT_TARGET=16.0`). The Expo example sets Android `minSdkVersion` 29. The Android script builds with `--platform 24`.
-- Nitro v1 links through SwiftPM on Apple (`experiments.swiftPackageManager: true` in `apps/example/app.json`); the podspec `NitroForgeV1.podspec` is for React Native dependency discovery only.
+- Nitro v1 links through SwiftPM on Apple (`ios.useCocoaPods: false` in `apps/example/app.json`, Expo SDK 59's replacement for `experiments.swiftPackageManager`); the podspec `NitroForgeV1.podspec` is for React Native dependency discovery only.
 - For tests without a device, `cargo build --locked -p nf-cli` builds the JSON-lines host (`@nitro-forge/ignition/cli`).
 - Not run on this machine: Rust tests, Android NDK link, Xcode link, any device launch. The integration doc itself lists those as not run at integration time. UNVERIFIED on current commit.
 
@@ -3694,7 +3692,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 ### Step 5. NYC-Tron tarballs
 
-Seven NYC-Tron v2 packages are pinned in `tooling/nyc-tron.json`. Use the exact tarball URL recorded for each dependency. The pin also identifies the upstream source revision and SHA-256 for each archive.
+Seven packages of the NYC-Tron `v2.0.0-alpha.1` release are pinned in `tooling/nyc-tron.json`. Use the exact release download URL recorded for each dependency. The pin also records the tag commit, the release's `SHA256SUMS` and the SHA-256 of each archive.
 
 | Package | Used by |
 |---|---|

@@ -2,7 +2,7 @@
 
 Status: read from `package.json` files, `tooling/`, `packages/ignition/scripts/`, `docs/native/NITRO_V1_HOST_INTEGRATION.md`, `.github/workflows/` and `apps/example`. No command here was run on this machine (4.9 GB free, no install allowed). Where a command comes from CI or a script, the source is named. UNVERIFIED marks a step the files do not settle.
 
-Nothing here is published to npm. `compatibility.v1.json` records `distribution: github-release-tarballs`, `npm: not-used`, and no tag or release exists for the Forge packages. The engines, `ignition`, `studio-layout`, `editor-controls`, `studio-workspace` and `icons` are version `0.1.0` (`adaptive-layout` is `0.1.0-alpha.0` and `agpl-speed-curve` is `0.0.0-experimental`; the private root `package.json` says `0.0.0`). They resolve through `workspace:*`. A consumer outside this monorepo has no installable `@nitro-forge/ignition`, engine, `studio-layout` or `editor-controls` today.
+Nothing here is published to npm. `compatibility.v1.json` records `distribution: github-release-tarballs`, `npm: not-used`, and no tag or release exists for the Forge packages. The engines, `ignition`, `studio-layout`, `editor-controls`, `studio-workspace` and `icons` are version `0.1.0` (`agpl-speed-curve` is `0.0.0-experimental`; the private root `package.json` says `0.0.0`). They resolve through `workspace:*`. A consumer outside this monorepo has no installable `@nitro-forge/ignition`, engine, `studio-layout` or `editor-controls` today.
 
 ## The chain
 
@@ -54,7 +54,7 @@ Facts to know:
 - `build-apple.sh` refuses to run if `native/ForgeRust.xcframework` already exists ("Remove the previous generated ... before rebuilding").
 - The integration doc says the Apple archive covers arm64 iPhone and Apple Silicon simulators, not Intel simulators. The script builds `x86_64-apple-ios` and lipos it into the simulator slice. The script and the doc disagree. The script is the later source of truth; UNVERIFIED which is right on a real Intel simulator.
 - iOS minimum is 16 (`Package.swift`, `IPHONEOS_DEPLOYMENT_TARGET=16.0`). The Expo example sets Android `minSdkVersion` 29. The Android script builds with `--platform 24`.
-- Nitro v1 links through SwiftPM on Apple (`experiments.swiftPackageManager: true` in `apps/example/app.json`); the podspec `NitroForgeV1.podspec` is for React Native dependency discovery only.
+- Nitro v1 links through SwiftPM on Apple (`ios.useCocoaPods: false` in `apps/example/app.json`, Expo SDK 59's replacement for `experiments.swiftPackageManager`); the podspec `NitroForgeV1.podspec` is for React Native dependency discovery only.
 - For tests without a device, `cargo build --locked -p nf-cli` builds the JSON-lines host (`@nitro-forge/ignition/cli`).
 - Not run on this machine: Rust tests, Android NDK link, Xcode link, any device launch. The integration doc itself lists those as not run at integration time. UNVERIFIED on current commit.
 
@@ -76,7 +76,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 ### Step 5. NYC-Tron tarballs
 
-Seven NYC-Tron v2 packages are pinned in `tooling/nyc-tron.json`. Use the exact tarball URL recorded for each dependency. The pin also identifies the upstream source revision and SHA-256 for each archive.
+Seven packages of the NYC-Tron `v2.0.0-alpha.1` release are pinned in `tooling/nyc-tron.json`. Use the exact release download URL recorded for each dependency. The pin also records the tag commit, the release's `SHA256SUMS` and the SHA-256 of each archive.
 
 | Package | Used by |
 |---|---|

@@ -1,4 +1,4 @@
-import { keyboardKey, type StudioKeyboardEvent } from './keyboard-event';
+import { keyboardKey, type KeyEventLike } from '@nyc-tron/ui/components/gestures/drag-transport';
 import type { StudioViewRef } from './ui';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View, Menu, Button, IconButton, Banner, Badge, EmptyState, NightScope, TokenScope } from './ui';
@@ -397,7 +397,7 @@ export function PrismEditor(props: PrismEditorProps) {
     </View>}
   </>;
   const panelSurface = { backgroundColor: chrome.body, borderColor: chrome.edge, boxShadow: chrome.depth };
-  const personaKeys = { onKeyDown: (event: StudioKeyboardEvent & { preventDefault?: () => void; stopPropagation?: () => void }) => {
+  const personaKeys = { onKeyDown: (event: KeyEventLike & { preventDefault?: () => void; stopPropagation?: () => void }) => {
     if (keyboardKey(event) !== 'Escape') return;
     event.preventDefault?.(); event.stopPropagation?.();
     closePersonas();

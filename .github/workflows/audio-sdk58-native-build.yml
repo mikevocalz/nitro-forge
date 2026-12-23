@@ -1,4 +1,4 @@
-name: Forge audio SDK58 native builds
+name: Forge audio SDK59 native builds
 
 on:
   pull_request:
@@ -35,7 +35,7 @@ jobs:
           test -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "Using Android SDK: ${ANDROID_HOME:-/usr/local/lib/android/sdk}"
       - run: pnpm install --frozen-lockfile
-      - name: Generate Expo SDK58 Android project
+      - name: Generate Expo SDK59 Android project
         run: pnpm --dir apps/forge-audio-lab exec expo prebuild --platform android --no-install
       - name: Compile app and linked native UI modules
         working-directory: apps/forge-audio-lab/android
@@ -54,7 +54,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Generate Expo SDK58 Apple project
+      - name: Generate Expo SDK59 Apple project
         run: pnpm --dir apps/forge-audio-lab exec expo prebuild --platform ios --no-install
       - name: Resolve native CocoaPods dependencies
         working-directory: apps/forge-audio-lab/ios

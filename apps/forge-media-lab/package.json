@@ -10,18 +10,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@expo/ui": "^58.0.28",
-    "@nitro-forge/media-ui": "workspace:*",
-    "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
-    "expo": "^58.0.24",
+    "@expo/ui": "^59.0.5",
+    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz",
+    "expo": "^59.0.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-native": "0.88.1",
-    "react-native-web": "~0.21.4",
+    "react-native": "0.89.1",
+    "react-native-web": "~0.22.0",
     "tailwindcss": "4.3.5",
     "uniwind": "1.13.2",
     "zustand": "^5.1.0",
-    "expo-constants": "58.0.16",
+    "expo-constants": "59.0.1",
     "@nitro-forge/editor-controls": "workspace:*"
   },
   "devDependencies": {

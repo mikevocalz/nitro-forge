@@ -46,12 +46,12 @@ index 0000000000000000000000000000000000000000..9063b26ec9a577e3ba1e17f776e07762
 +    cxxLanguageStandard: .cxx20
 +)
 diff --git a/package.json b/package.json
-index 9e28315dd2cbcfce52737161a3995b7b86a7c417..f75ad09d3cf304b495988af45581bc132b3de8bc 100644
+index 2454114b6210e22ccb6e5eb18f4294fcad7779f8..c33713a95ed92e322e69de77271a9fce9608e4ef 100644
 --- a/package.json
 +++ b/package.json
-@@ -12,7 +12,10 @@
-     "type": "git",
-     "url": "https://github.com/react-native-webview/react-native-webview.git"
+@@ -13,7 +13,10 @@
+     "url": "https://github.com/react-native-webview/react-native-webview.git",
+     "directory": "packages/react-native-webview"
    },
 +  "swiftpmConfig": { "name": "ReactNativeWebView" },
    "files": [

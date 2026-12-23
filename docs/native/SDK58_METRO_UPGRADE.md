@@ -1,5 +1,9 @@
 # SDK58 / latest npm candidate (2026-11-04)
 
+> Superseded on 2026-12-22 by the Expo SDK 59 migration: Expo 59.0.6, React Native
+> 0.89.1 and Expo's own Metro 0.88.2. See `docs/release/RELEASE_TRAIN.md` ("Expo SDK 59
+> migration") and `docs/native/METRO_FILE_MAP_PORT.md`. This page is kept as the SDK 58 record.
+
 **Draft compatibility candidate.** Metro0.87.2/Uniwind iOS, Android and web JavaScript exports pass; native compilation and device runs remain unverified.
 
 The actual example and shared Studio now target Expo58.0.23, React19.3.1,

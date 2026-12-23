@@ -15,7 +15,7 @@ export interface ColorChannelsProps extends Omit<ViewProps,"children"> {
  labelClassName?:string;
 }
 /**
- * Controlled native RGBA sliders, SDK 58-only optional `@expo/ui` backend.
+ * Controlled native RGBA sliders, SDK 59-only optional `@expo/ui` backend.
  * ICC/CMYK/HDR color science stays in the owning Forge engine.
  */
 export function ColorChannels({

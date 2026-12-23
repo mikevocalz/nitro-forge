@@ -18,8 +18,8 @@ interface ForgeOptions {
  * `plugins: [["@nitro-forge/ignition", { engines: ["prism", "tally"] }]]`.
  * Validates the installed Expo/React Native/Nitro versions and the packaged
  * native/ asset manifest. Without options it returns the config unchanged and
- * edits no native files. iOS apps must set experiments.swiftPackageManager:
- * true in app config.
+ * edits no native files. iOS apps must set ios.useCocoaPods: false in app
+ * config (Expo SDK 59 removed experiments.swiftPackageManager).
  *
  * Typed structurally so Ignition does not take a type dependency on Expo.
  * @throws Error for unsupported config/dependencies, invalid engines or

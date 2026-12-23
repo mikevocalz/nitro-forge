@@ -4,7 +4,7 @@ import { AudioContext, type AudioBuffer } from "react-native-audio-api";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { AudioPreview } from "@nitro-forge/editor-controls/audio/AudioPreview";
-import type { WaveformPeak } from "@nitro-forge/media-ui";
+import type { WaveformPeak } from "@nitro-forge/editor-controls/waveform";
 import { ForgeAudioPlayback, type PlaybackContext, type PlaybackSnapshot } from "./audioPlayback";
 import { createPlatformPlaybackSession } from "@nyc-tron/platform-services/playback";
 import { registerPlaybackSession } from "./playbackSessions";

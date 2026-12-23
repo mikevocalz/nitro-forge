@@ -43,7 +43,7 @@ paths with `.ts`/`.tsx` extensions.
 
 ## NYC-Tron v2 exports
 
-The pinned v2 integration packages export all gesture, form, feedback and shell helpers used here. Install the exact archives in `tooling/nyc-tron.json`.
+The pinned NYC-Tron release exports all gesture, form, feedback and shell helpers used here. Install the exact archives in `tooling/nyc-tron.json`.
 
 ## Types and compiler flags
 

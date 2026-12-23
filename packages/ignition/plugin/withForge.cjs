@@ -8,8 +8,8 @@ const { createRequire } = require('node:module');
 // manifest can't drift apart.
 const NITRO_VERSION = require('../package.json').peerDependencies['react-native-nitro-modules'];
 const SUPPORTED_VERSIONS = {
-  expo: '58.0.24',
-  'react-native': '0.88.1',
+  expo: '59.0.6',
+  'react-native': '0.89.1',
   'react-native-nitro-modules': NITRO_VERSION,
   'nitro-core': NITRO_VERSION,
 };
@@ -228,8 +228,8 @@ function validateAssets(packageRoot, engines) {
 }
 
 /**
- * Expo config plugin. The caller opts into SwiftPM in initial app config: Expo
- * chooses that route before running config plugins. No resources are acquired.
+ * Expo config plugin. The caller opts into SwiftPM in initial app config
+ * (ios.useCocoaPods: false): Expo chooses that route before running config plugins. No resources are acquired.
  *
  * Without options nothing native is touched. With { engines: [...] } the
  * plugin records the studio engines the app ships as nitroForge.engines in
@@ -250,8 +250,13 @@ function withForge(config, options) {
   }
   const platforms = config.platforms ?? ['ios', 'android', 'web'];
   if (!Array.isArray(platforms)) fail('Expo platforms must be an array.');
-  if (platforms.includes('ios') && config.experiments?.swiftPackageManager !== true) {
-    fail('Set experiments.swiftPackageManager: true explicitly in the initial app config. On macOS run ordinary expo prebuild with installation enabled; --no-install skips SwiftPM setup.');
+  // Expo SDK 59 removed experiments.swiftPackageManager; ios.useCocoaPods: false
+  // is the opt-in now, and the old flag alone leaves the app on CocoaPods.
+  if (platforms.includes('ios') && config.ios?.useCocoaPods !== false) {
+    const removed = config.experiments?.swiftPackageManager === true
+      ? ' Expo SDK 59 removed experiments.swiftPackageManager; replace it.'
+      : '';
+    fail(`Set ios.useCocoaPods: false explicitly in the initial app config.${removed} On macOS run ordinary expo prebuild with installation enabled; --no-install skips SwiftPM setup.`);
   }
   const appRequire = createRequire(path.join(projectRoot, 'package.json'));
   for (const [name, expected] of Object.entries(SUPPORTED_VERSIONS)) {

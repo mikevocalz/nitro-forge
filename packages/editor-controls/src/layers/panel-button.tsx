@@ -3,6 +3,7 @@ import type {ReactNode} from "react";
 import {Pressable,Text,View} from "react-native";
 import {joinClasses} from "@nyc-tron/ui/components/styles";
 import { tokens } from "../tokens.ts";
+import {unavailableState} from "../press-a11y.ts";
 
 /**
  * Internal 44pt button shared by the layer panels. A control that cannot run
@@ -10,8 +11,9 @@ import { tokens } from "../tokens.ts";
  * ends in ", unavailable" and the reason is its hint, so a screen reader hears
  * why. Callers also print the reason next to the control (see {@linkcode Reason}).
  *
- * React Native Web's Pressable overwrites aria-disabled with its own `disabled`
- * prop, which would make the control unfocusable, so `disabled` is not used.
+ * Pressable's `disabled` prop would make the control unfocusable, so it is not
+ * used; {@linkcode unavailableState} keeps the native disabled state and leaves
+ * the web to the name.
  */
 export function PanelButton({label,onPress,reason,role="button",checked,tone="secondary",styled,icon,grow=false,testID}:{
   label:string;onPress:()=>void;reason?:string|undefined;role?:"button"|"switch";checked?:boolean;
@@ -22,7 +24,7 @@ export function PanelButton({label,onPress,reason,role="button",checked,tone="se
   const fill=tone==="primary"&&!off?"bg-primary border-primary":tone==="quiet"?"bg-transparent border-transparent":"bg-surface-raised border-border";
   const ink=tone==="primary"&&!off?"text-on-primary":"text-text";
   return <Pressable role={role} aria-label={off?label+", unavailable":label}
-    aria-checked={role==="switch"?on:undefined} accessibilityState={{disabled:off,...(role==="switch"?{checked:on}:{})}}
+    aria-checked={role==="switch"?on:undefined} accessibilityState={{...unavailableState(off),...(role==="switch"?{checked:on}:{})}}
     accessibilityHint={reason} testID={testID}
     onPress={()=>{if(!off)onPress();}}
     {...{className:joinClasses(styled&&"rounded-control border focus-visible:ring-2 focus-visible:ring-focus",styled&&fill)}}

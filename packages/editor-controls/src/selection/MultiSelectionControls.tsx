@@ -10,6 +10,7 @@ import {joinClasses} from '@nyc-tron/ui/components/styles';
 import {SettingSwitch} from '@nyc-tron/ui/components/forms/SettingSwitch';
 import {combineObjectSelection,pickSelectionObject,selectionGroupState,sharedSelectionProperty,validateSelectableObjects,type ObjectSelection,type ObjectSelectionMode,type SelectableObject,type SharedValue} from './multi-selection-model.ts';
 import { tokens } from '../tokens.ts';
+import {isKeyboardPress} from '../press-a11y.ts';
 export type {ObjectSelection,SelectableObject,SharedValue} from './multi-selection-model.ts';
 export type SharedPropertyDefinition={readonly key:string;readonly label:string;readonly readOnly?:boolean}&(
  {readonly type:'number';readonly min:number;readonly max:number;readonly step:number}|
@@ -53,7 +54,7 @@ export function MultiSelectionControls({scope,revision=0,items,selection,onSelec
     {...{className:joinClasses(!unstyled&&'rounded-control border border-border focus-visible:ring-2 focus-visible:ring-focus',!unstyled&&(selected?'bg-surface-raised':'bg-surface-sunken'))}} style={{flex:1,minHeight:tokens.spacing.fixedTarget,minWidth:tokens.spacing.fixedTarget,padding:tokens.spacing.fixedElement,justifyContent:'center'}}
     accessibilityActions={off?[]:[{name:'activate'},{name:'toggle',label:selected?'Remove from selection':'Add to selection'},{name:'extend',label:'Extend selection range'}]}
     onAccessibilityAction={event=>{if(event.nativeEvent.actionName==='toggle')pick(item.id,false,true);else if(event.nativeEvent.actionName==='extend')pick(item.id,true);else if(event.nativeEvent.actionName==='activate')pick(item.id);}}
-    onPress={event=>{const e=event as unknown as {shiftKey?:boolean;ctrlKey?:boolean;metaKey?:boolean;nativeEvent:{shiftKey?:boolean;ctrlKey?:boolean;metaKey?:boolean}};pick(item.id,!!(e.shiftKey??e.nativeEvent.shiftKey),!!(e.ctrlKey||e.metaKey||e.nativeEvent.ctrlKey||e.nativeEvent.metaKey));}}
+    onPress={event=>{if(isKeyboardPress(event))return;const e=event as unknown as {shiftKey?:boolean;ctrlKey?:boolean;metaKey?:boolean;nativeEvent:{shiftKey?:boolean;ctrlKey?:boolean;metaKey?:boolean}};pick(item.id,!!(e.shiftKey??e.nativeEvent.shiftKey),!!(e.ctrlKey||e.metaKey||e.nativeEvent.ctrlKey||e.nativeEvent.metaKey));}}
     {...(Platform.OS==='web'?{onKeyDown:(event:unknown)=>{const key=shellKey(event);if(key.key===' '||key.key==='Enter'){key.preventDefault();pick(item.id,!!key.shiftKey,!!(key.ctrlKey||key.metaKey));}else if((key.ctrlKey||key.metaKey)&&key.key?.toLowerCase()==='a'){key.preventDefault();combine('replace');}}}:{})}>
     <Text {...{className:joinClasses(!unstyled&&'text-text')}}>{item.label}{item.kind==='group'?' (group)':''}{item.readOnly?' (read only)':''}</Text>
    </Pressable><Button title={(selected?'Remove ':'Add ')+item.label+(selected?' from selection':' to selection')} accessibilityLabel={(selected?'Remove ':'Add ')+item.label+(selected?' from selection':' to selection')} variant="ghost" disabled={off} unstyled={unstyled} style={{minWidth:tokens.spacing.fixedTarget,minHeight:tokens.spacing.fixedTarget,maxWidth:'45%'}} onPress={()=>pick(item.id,false,true)}/>
