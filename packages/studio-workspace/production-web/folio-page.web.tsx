@@ -24,7 +24,12 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
   const canvas = useRef<HTMLCanvasElement>(null);
   const [sheet, setSheet] = useState<PDFPageProxy>();
   const [failed, setFailed] = useState(false);
-  const [draft, setDraft] = useState<Mark>();
+  const [draft, setDraftState] = useState<Mark>();
+  // Pointer events can arrive faster than React renders: a mouse chord starts
+  // the stroke from a pointermove, and the next move may come before that
+  // render. The handlers read the live stroke here, not a stale closure.
+  const live = useRef<Mark>(undefined);
+  const setDraft = (next: Mark | undefined) => { live.current = next; setDraftState(next); };
   const [visible, setVisible] = useState(zoom != null);
   const marks = edits.filter(edit => edit.page === page);
   const turn = marks.filter(m => m.kind === 'Rotate').length * 90;
@@ -78,6 +83,7 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
     setDraft({ kind: tool, color, width, points: [point(e)] });
   }
   function endStroke(e: PointerEvent<SVGSVGElement>) {
+    const draft = live.current;
     if (!draft || !e.isPrimary) return;
     // A coalesced right-only move may be the first indication of a left
     // release. Its position is already outside the stroke.
@@ -140,11 +146,11 @@ export function Paper({ pdf, page, edits, zoom, tool = 'Read', color = '#fc573a'
         // own events. Intermediate button changes arrive as pointermove.
         if (e.pointerType === 'mouse') {
           if (!(e.buttons & 1)) return endStroke(e);
-          if (!draft && e.button === 0) return startStroke(e);
+          if (!live.current && e.button === 0) return startStroke(e);
         }
-        if (!draft) return;
-        const p = point(e);
-        setDraft(mark => mark && { ...mark, points: [...mark.points, p] });
+        const mark = live.current;
+        if (!mark) return;
+        setDraft({ ...mark, points: [...mark.points, point(e)] });
       }}
       onPointerUp={endStroke}
       onPointerCancel={() => setDraft(undefined)}>
