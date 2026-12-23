@@ -53,6 +53,7 @@ export async function verifyPixel() {
   );
   check(!floodFill(canvas, { x: 15, y: 7 }, '#ff00ff', 0), 'Identical fills are no-ops.');
   adjustPixels(canvas, { invert: true }, { x: 12, y: 8, width: 2, height: 2 });
+  check(sampleColor(canvas, { x: 11, y: 5 }) === null, 'Empty pixels have no fill to sample.');
   check(sampleColor(canvas, { x: 12, y: 8 }) === '#00ff00', 'Selection invert preserves the RGB complement.');
   const selection = cropImage(canvas, { x: 16, y: 10, width: -4, height: -4 });
   const image = await decodeImage(await (await fetch(selection.toDataURL())).blob());

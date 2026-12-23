@@ -8,6 +8,10 @@
 //     --manifest apps/example/brands/prism.json --from Prism --to Lumen \
 //     [--platforms ios,android] [--surfaces src/brand/surfaces.ts] [--web] [--keep]
 //
+// --from and --to may be repeated in pairs, for an app whose launcher name is
+// not part of its full name: --from "Media Lab" --to "Clip Bench" --from
+// "Video Lab" --to "Clip Bench". Every old name is then checked for.
+//
 // The surfaces module is required. It exports shownStrings(brand, version),
 // the title bar, header and About strings that carry the name, and
 // renderedIn, the screens that render them. A missing module, export or
@@ -27,11 +31,12 @@ const brandLib = createRequire(import.meta.url)('./brand.cjs');
 const { parseEngineList } = createRequire(import.meta.url)('../../packages/ignition/plugin/withForge.cjs');
 const { values: args } = parseArgs({
   options: {
-    app: { type: 'string' }, manifest: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
+    app: { type: 'string' }, manifest: { type: 'string' }, from: { type: 'string', multiple: true }, to: { type: 'string', multiple: true },
     platforms: { type: 'string', default: 'ios,android' }, surfaces: { type: 'string', default: 'src/brand/surfaces.ts' }, web: { type: 'boolean', default: false }, keep: { type: 'boolean', default: false },
   },
 });
-for (const k of ['app', 'manifest', 'from', 'to']) if (!args[k]) throw new Error(`--${k} is required`);
+for (const k of ['app', 'manifest', 'from', 'to']) if (!args[k]?.length) throw new Error(`--${k} is required`);
+if (args.from.length !== args.to.length) throw new Error('--from and --to must come in pairs');
 
 const app = resolve(args.app);
 const platforms = args.platforms.split(',').filter(Boolean);
@@ -39,15 +44,17 @@ const failures = [];
 const passes = [];
 const check = (ok, what) => (ok ? passes : failures).push(what);
 const noOldName = (text, where) => {
-  const hits = brandLib.findName(text, args.from);
-  check(hits.length === 0, hits.length ? `${where}: old name "${args.from}" found: ${hits.slice(0, 5).map(h => `"…${h}…"`).join(', ')}` : `${where}: no "${args.from}"`);
+  for (const from of args.from) {
+    const hits = brandLib.findName(text, from);
+    check(hits.length === 0, hits.length ? `${where}: old name "${from}" found: ${hits.slice(0, 5).map(h => `"…${h}…"`).join(', ')}` : `${where}: no "${from}"`);
+  }
 };
 
 for (const p of platforms) if (existsSync(join(app, p))) throw new Error(`${relative(process.cwd(), join(app, p))} exists; move it away before running the rebrand test`);
 
 // 1. Write the rebranded manifest beside the original so its icon paths resolve.
 const original = JSON.parse(readFileSync(args.manifest, 'utf8'));
-const renamed = brandLib.rebrand(original, args.from, args.to);
+const renamed = args.from.reduce((next, from, i) => brandLib.rebrand(next, from, args.to[i]), original);
 const renamedFile = join(dirname(resolve(args.manifest)), `.rebrand-${basename(args.manifest)}`);
 writeFileSync(renamedFile, JSON.stringify(renamed, null, 2));
 const brand = brandLib.load(renamedFile);
@@ -57,6 +64,10 @@ const checkNativeFile = file => {
   const identity = brandLib.nativeIdentity(name, readFileSync(file, 'utf8'), engines);
   noOldName(identity + '\n' + name, name);
 };
+// Some config plugins write to package.json during prebuild
+// (react-native-audio-api adds its own key); put it back afterwards.
+const packageFile = join(app, 'package.json');
+const packageText = existsSync(packageFile) ? readFileSync(packageFile, 'utf8') : null;
 const env = { ...process.env, FORGE_BRAND_FILE: renamedFile, CI: '1', EXPO_NO_TELEMETRY: '1' };
 const expo = (...a) => execFileSync('pnpm', ['exec', 'expo', ...a], { cwd: app, env, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
 
@@ -77,7 +88,7 @@ const textFiles = (dir, maxBytes = 2_000_000) => {
 };
 
 try {
-  console.log(`Rebrand ${args.manifest}: "${args.from}" -> "${args.to}"`);
+  console.log(`Rebrand ${args.manifest}: ${args.from.map((from, i) => `"${from}" -> "${args.to[i]}"`).join(', ')}`);
   console.log(`  productName "${brand.productName}", shortName "${brand.shortName}", ${brand.ios.bundleIdentifier} / ${brand.android.package}`);
   // `engine` binds the studio code and `icons` the artwork files; neither is shown as a name.
   const nameFields = brandLib.NAME_FIELDS.map(f => f.split('.').reduce((o, k) => o?.[k], renamed));
@@ -177,6 +188,7 @@ try {
   }
 } finally {
   rmSync(renamedFile, { force: true });
+  if (packageText !== null && readFileSync(packageFile, 'utf8') !== packageText) writeFileSync(packageFile, packageText);
   if (!args.keep) for (const p of platforms) rmSync(join(app, p), { recursive: true, force: true });
 }
 

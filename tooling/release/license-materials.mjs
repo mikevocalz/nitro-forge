@@ -69,8 +69,17 @@ export function checkLicenseMembers(root, pkg, originalSha, expectedSource) {
         for (const notice of component.notices) assert.ok(component.materials.some(material => material.path === notice.path && material.sha256 === notice.sha256), `Unbound registry notice material: ${component.id}`);
         if (component.licenseSupplement) {
           const supplement = component.licenseSupplement;
+          assert.notEqual(supplement.from, component.id, `License supplement cannot borrow from its own crate: ${component.id}`);
           assert.ok(selected.some(p => p.id === supplement.from && p.source === declared.source && p.license === declared.license), `License supplement source is outside the closure: ${component.id}`);
           assert.ok(component.notices.some(notice => notice.sha256 === supplement.sha256 && notice.path.startsWith(`components/${declared.name}-${declared.version}/supplement/`)), `Unbound license supplement: ${component.id}`);
+          // The borrowed text must be the sibling's own locked archive member,
+          // from the same repository; the sibling's inventory is itself bound
+          // to Cargo.lock and both producers when that component is checked.
+          const sibling = packet.components.find(c => c.id === supplement.from);
+          assert.ok(sibling && component.repository && sibling.repository === component.repository, `License supplement must come from the same repository: ${component.id}`);
+          const siblingSources = sibling.materials.find(m => m.path.endsWith('/source-checksums.json'));
+          assert.ok(siblingSources, `License supplement source has no verified source inventory: ${component.id}`);
+          assert.equal(json(inside(packetRoot, siblingSources.path)).files?.[supplement.path], supplement.sha256, `License supplement text is not the sibling's locked archive member: ${component.id}`);
         }
         assert.match(component.checksum ?? '', /^[0-9a-f]{64}$/);
         assert.equal(component.checksum, lockedSources.get(`${declared.name}@${declared.version}|${declared.source}`), `Packed source checksum differs from Cargo.lock: ${component.id}`);
@@ -141,6 +150,11 @@ export function nativeClosure(metadata) {
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** Archive members the packer copies as a crate's license/notice text. */
+export function isLicenseMaterialPath(path) {
+  return /(?:^|\/)(?:licen[cs]e|copying|copyright|notice|authors)(?:[.\/_-]|$)/i.test(path) || /(?:^|\/)LICENSES\//i.test(path);
+}
+
 /** A crate whose locked archive ships no license text may borrow it only
  * from another locked registry crate in the same closure, published from the
  * same repository under the same license expression, pinned by sha256.
@@ -153,6 +167,7 @@ export function licenseSupplement(supplements, pkg, selected) {
   assert.equal(entries.length, 1, `Duplicate license supplement for ${key}`);
   const entry = entries[0];
   assert.ok(pkg.source?.startsWith('registry+'), `License supplement only applies to registry crates: ${key}`);
+  assert.notEqual(entry.from, entry.crate, `License supplement for ${key} cannot borrow from itself`);
   const from = selected.filter(p => `${p.name}@${p.version}` === entry.from && p.source === pkg.source);
   assert.equal(from.length, 1, `License supplement source ${entry.from} is not in the locked closure for ${key}`);
   assert.ok(pkg.repository && from[0].repository === pkg.repository, `License supplement for ${key} must come from the same repository`);

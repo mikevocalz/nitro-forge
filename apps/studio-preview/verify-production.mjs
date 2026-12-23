@@ -54,6 +54,28 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
       return bytes;
     }
     try {
+      if (id === 'cadence') {
+        // Exercise the production Web MIDI handler with deterministic hotplug
+        // and channel messages, without claiming physical device verification.
+        await page.addInitScript(() => {
+          const makeInput = () => ({ state: 'connected', onmidimessage: null, close: async () => {} });
+          const ports = [makeInput(), makeInput()];
+          const access = Object.assign(new EventTarget(), { inputs: new Map(ports.map((p, i) => [i, p])) });
+          const midi = {
+            requests: [],
+            send(index, ...bytes) { ports[index].onmidimessage?.({ data: Uint8Array.from(bytes) }); },
+            disconnect(index) {
+              ports[index].state = 'disconnected';
+              access.inputs.delete(index);
+              access.dispatchEvent(new Event('statechange'));
+            },
+          };
+          Object.defineProperty(navigator, 'requestMIDIAccess', {
+            value: async options => { midi.requests.push(options); return access; },
+          });
+          window.cadenceTestMidi = midi;
+        });
+      }
       await page.goto(base + route + id);
       await page.locator('.nf-desk').waitFor();
       if (id === 'folio') {
@@ -62,6 +84,16 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await find.fill('field');
         await find.press('Escape');
         assert.equal(await find.count(), 0);
+        // Extra modifiers do not invoke a shorter command or consume the key.
+        const folioKey = (key, mods = {}) => page.evaluate(({ key, mods }) =>
+          window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true, ...mods })), { key, mods });
+        assert.equal(await folioKey('f', { ctrlKey: true, shiftKey: true }), true);
+        assert.equal(await find.count(), 0);
+        assert.equal(await folioKey('ArrowRight', { altKey: true }), true);
+        assert.equal(await page.getByLabel('Page number').inputValue(), '1');
+        assert.equal(await folioKey('f', { ctrlKey: true }), false);
+        await find.waitFor();
+        await find.press('Escape');
         await click('Next page');
         assert.equal(await page.getByLabel('Page number').inputValue(), '2');
         await page.getByRole('radio', { name: 'Ink', exact: true }).click();
@@ -136,6 +168,59 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await verifyTempo(tempo);
           await click('New MIDI track');
           await page.locator('.cd-roll').waitFor();
+          // Live audition is read-only and explicitly scoped to the roll.
+          const held = page.locator('.cd-key[data-held=true]');
+          await expect(held).toHaveCount(0);
+          assert.equal(await page.evaluate(() => window.cadenceTestMidi.requests.length), 0);
+          await click('Audition keyboard');
+          await page.keyboard.down('a');
+          await expect(held).toHaveCount(1);
+          await expect(held.locator('span')).toHaveText('C4');
+          await page.keyboard.down('w');
+          await expect(held).toHaveCount(2);
+          await page.keyboard.up('a');
+          await expect(held.locator('span')).toHaveText('C♯4');
+          await page.keyboard.up('w');
+          await expect(held).toHaveCount(0);
+          await page.keyboard.down('a');
+          await page.getByLabel('Note length in beats').focus();
+          await expect(held).toHaveCount(0);
+          await page.keyboard.up('a');
+          await page.keyboard.press('a');
+          await expect(held).toHaveCount(0);
+          await page.locator('.cd-roll').focus();
+          await page.keyboard.press('Control+Meta+a');
+          await expect(held).toHaveCount(0);
+          await page.keyboard.down('a');
+          await expect(held).toHaveCount(1);
+          await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+          await expect(held).toHaveCount(0);
+          await page.keyboard.up('a');
+          await click('Enable MIDI audition');
+          await page.getByText('2 MIDI inputs', { exact: true }).waitFor();
+          assert.deepEqual(await page.evaluate(() => window.cadenceTestMidi.requests), [{ sysex: false }]);
+          await page.evaluate(() => {
+            window.cadenceTestMidi.send(0, 0x90, 60, 96);
+            window.cadenceTestMidi.send(0, 0x91, 60, 96);
+            window.cadenceTestMidi.send(1, 0x90, 60, 96);
+            window.cadenceTestMidi.send(0, 0x80, 60, 0);
+          });
+          await expect(held.locator('span')).toHaveText('C4');
+          await page.evaluate(() => window.cadenceTestMidi.disconnect(0));
+          await expect(held.locator('span')).toHaveText('C4');
+          await page.evaluate(() => window.cadenceTestMidi.send(1, 0x90, 60, 0));
+          await expect(held).toHaveCount(0);
+          await page.evaluate(() => window.cadenceTestMidi.send(1, 0x90, 61, 100));
+          await expect(held.locator('span')).toHaveText('C♯4');
+          await click('Disable MIDI audition');
+          await expect(held).toHaveCount(0);
+          await click('Audition keyboard');
+          assert.equal(await page.locator('.cd-note').count(), 1);
+          await page.locator('.cd-roll').focus();
+          await page.keyboard.press('Control+Meta+z');
+          await expect(page.locator('.cd-note')).toHaveCount(1);
+          await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', shiftKey: true, bubbles: true })));
+          await expect(button('Play')).toBeVisible();
           // Undoing insertion must not leave a dangling index. Undoing deletion
           // must restore the previous note, even after changing tracks.
           const selectedNote = async name => {
@@ -298,6 +383,15 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           // Start from a known interior frame, independent of playback speed.
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('Home');
           await page.getByRole('slider', { name: 'Playhead', exact: true }).press('ArrowRight');
+          const spliceKey = (key, mods = {}) => page.evaluate(({ key, mods }) =>
+            window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true, ...mods })), { key, mods });
+          assert.equal(await spliceKey('S', { shiftKey: true }), true);
+          assert.equal(await spliceKey('s', { repeat: true }), true);
+          assert.equal(await button('Go to shot 4').count(), 0);
+          assert.equal(await spliceKey('s'), false);
+          await button('Go to shot 4').waitFor();
+          await click('Undo');
+          assert.equal(await button('Go to shot 4').count(), 0);
           await page.evaluate(() => {
             const dialog = document.createElement('dialog');
             dialog.className = 'shortcut-test';
