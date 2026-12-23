@@ -1935,3 +1935,34 @@
     margin-right: auto;
   }
 }
+
+.ps-app .ps-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+.ps-app .ps-choice select {
+  width: 200px;
+}
+.ps-app .ps-choice input {
+  width: 20px;
+  height: 20px;
+}
+.ps-app .ps-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ps-app[data-quiet] :is(.ps-rail, .ps-toolbar, .ps-inspector, .ps-sliders, .ps-footer, .ps-drawer, .ps-cover) {
+  display: none;
+}
+.ps-app .ps-show {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  background: var(--panel);
+}

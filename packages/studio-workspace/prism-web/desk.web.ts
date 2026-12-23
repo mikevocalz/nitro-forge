@@ -1,3 +1,4 @@
+import { loadGestures, saveGestures, type Gestures, type Tap } from './gestures.web';
 import {
   PRISM_STUDIO,
   layer,
@@ -65,6 +66,7 @@ export type Tool =
   | 'crop';
 export type Panel =
   | 'File'
+  | 'Touch and Pencil'
   | 'New project'
   | 'Export'
   | 'Commands'
@@ -462,6 +464,22 @@ export class Desk {
       if (photo) this.selection = [photo.id];
     }
     this.guides = studio === 'layout';
+    this.refresh();
+  }
+  gestures = loadGestures();
+  /** Every control but the bar is out of sight. */
+  quiet = false;
+  setGestures(next: Partial<Gestures>) {
+    this.gestures = { ...this.gestures, ...next };
+    if (!saveGestures(this.gestures)) this.tell('This browser blocks storage, so these choices last until you leave.');
+    this.refresh();
+  }
+  tap(action: Tap) {
+    if (action === 'undo' || action === 'redo') this.undo(action === 'redo');
+    else if (action === 'dropper') this.setTool('dropper');
+    else if (action === 'eraser') this.setTool(this.tool === 'eraser' ? 'brush' : 'eraser');
+    else if (action === 'fit') this.fitView();
+    else if (action === 'hide') this.quiet = !this.quiet;
     this.refresh();
   }
   setTool(tool: Tool) {

@@ -1,6 +1,5 @@
 import type { Brush } from '../../prism/embedding/brush';
 import { defaultBrush } from '../../prism/embedding/brushes';
-import type { Brush } from '../../prism/embedding/brush';
 import { layer, type Layer, type Point } from '../../prism/embedding/model';
 import { lineArt, magicFill } from '../../prism/embedding/magic-fill';
 import { cropImage, erasePixels, fillMask, fillPixels, fillShape } from '../../prism/embedding/pixel.web';

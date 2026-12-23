@@ -1,5 +1,7 @@
 @import "tailwindcss" important;
 /* The studio packages and the editor controls pass utility classes too. */
+/* Test scripts name classes like .ps-rail, which would read as utilities. */
+@source not "../*.mjs";
 @source "../../../packages/studio-workspace/src";
 @source "../../../packages/editor-controls/src";
 /* NYC-Tron releases publish only dist/; their recipes' classes live there. */

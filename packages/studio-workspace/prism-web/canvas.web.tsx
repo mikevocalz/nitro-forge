@@ -57,6 +57,8 @@ function snapped(delta: number, points: number[], lines: number[], range: number
 }
 
 /** Previews stay transient. Only the completed gesture advances the history. */
+/** Tools that leave marks, so the controls get out of their way. */
+const painting = ['brush', 'eraser', 'clone'];
 export function Canvas({ d }: { d: Desk }) {
   const ref = useRef<HTMLDivElement>(null);
   const pixels = useRef<HTMLCanvasElement>(null);
@@ -74,7 +76,8 @@ export function Canvas({ d }: { d: Desk }) {
   const pointers = useRef(new Map<number, Point>());
   const space = useRef(false);
   /** A quick two or three finger tap: undo or redo, as painting apps on tablets do. */
-  const tap = useRef({ fingers: 0, since: 0, moved: false });
+  const tap = useRef({ fingers: 0, since: 0, moved: false, drifted: false, from: { x: 0, y: 0 } });
+  const waits = useRef<number[]>([]);
   const p = d.page,
     doc = d.doc;
   const patch = d.preview;
@@ -433,8 +436,22 @@ export function Canvas({ d }: { d: Desk }) {
       },
     };
   }
+  function pickColor(a: Point) {
+    const c = pixels.current!;
+    d.setFill(sampleColor(c, { x: (a.x * c.width) / p.width, y: (a.y * c.height) / p.height }));
+  }
+  function settle(app: Element | null) {
+    waits.current.forEach(clearTimeout);
+    waits.current = [];
+    app?.removeAttribute('data-working');
+  }
   function begin(e: PE<HTMLDivElement>) {
-    if (d.busy || d.panel || e.button === 2) return;
+    const pen = e.pointerType === 'pen';
+    if (d.busy || d.panel || (e.button === 2 && !pen)) return;
+    if (e.button === 2) {
+      if (d.gestures.side === 'dropper') pickColor(point(e));
+      return;
+    }
     d.presses++;
     d.pressing = true;
     e.currentTarget.focus({ preventScroll: true });
@@ -442,10 +459,11 @@ export function Canvas({ d }: { d: Desk }) {
     const pointer = { x: e.clientX, y: e.clientY };
     pointers.current.set(e.pointerId, pointer);
     if (e.pointerType === 'touch') {
-      if (pointers.current.size === 1) tap.current = { fingers: 1, since: e.timeStamp, moved: false };
+      if (pointers.current.size === 1) tap.current = { ...tap.current, fingers: 1, since: e.timeStamp, moved: false };
       else tap.current.fingers = Math.max(tap.current.fingers, pointers.current.size);
     }
     if (pointers.current.size > 1) {
+      settle(e.currentTarget.closest('.ps-app'));
       cancel();
       return;
     }
@@ -453,7 +471,20 @@ export function Canvas({ d }: { d: Desk }) {
       tool = d.tool;
     const target = (e.target as HTMLElement).dataset;
     const current = d.selected;
-    if (space.current || e.button === 1 || tool === 'hand') {
+    const marks = painting.includes(tool);
+    if (marks) {
+      const app = e.currentTarget.closest('.ps-app');
+      if (d.gestures.clear) waits.current.push(window.setTimeout(() => app?.setAttribute('data-working', ''), 160));
+      if (d.gestures.hold === 'dropper' && e.pointerType !== 'mouse')
+        waits.current.push(window.setTimeout(() => {
+          if (tap.current.drifted) return;
+          cancel();
+          pickColor(a);
+        }, 520));
+    }
+    tap.current.drifted = false;
+    tap.current.from = pointer;
+    if (space.current || e.button === 1 || tool === 'hand' || (marks && e.pointerType === 'touch' && d.gestures.finger === 'pan')) {
       const pan = d.pan;
       gesture.current = {
         move(_, ev) {
@@ -469,8 +500,7 @@ export function Canvas({ d }: { d: Desk }) {
       return;
     }
     if (tool === 'dropper') {
-      const c = pixels.current!;
-      d.setFill(sampleColor(c, { x: (a.x * c.width) / p.width, y: (a.y * c.height) / p.height }));
+      pickColor(a);
       return;
     }
     if (target.axis !== undefined) {
@@ -735,6 +765,7 @@ export function Canvas({ d }: { d: Desk }) {
         }
       }}
       onPointerMove={(e) => {
+        if (distance(tap.current.from, { x: e.clientX, y: e.clientY }) > 6) tap.current.drifted = true;
         try {
           move(e);
         } catch (err) {
@@ -743,14 +774,12 @@ export function Canvas({ d }: { d: Desk }) {
         }
       }}
       onPointerUp={(e) => {
+        settle(e.currentTarget.closest('.ps-app'));
         pointers.current.delete(e.pointerId);
         const { fingers, since, moved } = tap.current;
         if (!pointers.current.size && fingers > 1) {
           tap.current.fingers = 0;
-          if (!moved && fingers < 4 && e.timeStamp - since < 350) {
-            const redo = fingers === 3;
-            d.undo(redo);
-          }
+          if (!moved && fingers < 5 && e.timeStamp - since < 350) d.tap(d.gestures[fingers === 2 ? 'two' : fingers === 3 ? 'three' : 'four']);
         }
         try {
           gesture.current?.end(point(e), e);
@@ -764,6 +793,7 @@ export function Canvas({ d }: { d: Desk }) {
         }
       }}
       onPointerCancel={(e) => {
+        settle(e.currentTarget.closest('.ps-app'));
         pointers.current.delete(e.pointerId);
         d.pressing = false;
         cancel();

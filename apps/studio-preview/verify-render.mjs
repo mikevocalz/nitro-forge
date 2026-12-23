@@ -1,3 +1,4 @@
+import { verifyPrismGestures } from './verify-prism-gestures.mjs';
 import { verifyHelp } from './verify-help.mjs';
 import { verifyCadenceSound } from './verify-cadence-sound.mjs';
 import { verifyProduction } from './verify-production.mjs';
@@ -82,6 +83,7 @@ try {
     }
     if (!only || only === 'prism') {
       await verifyTablet(browser, base, ['prism']);
+      await verifyPrismGestures(browser, base);
       const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
       prism.on('pageerror', error => pageErrors.push(error.message));
       try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }

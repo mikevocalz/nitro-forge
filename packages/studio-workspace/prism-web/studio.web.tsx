@@ -34,6 +34,8 @@ function actions(d: Desk) {
   add('File', 'Save .prism copy', () => d.save(), 'Mod+S');
   add('File', 'Export', () => d.show('Export'), 'Mod+Shift+S');
   add('File', 'Rename project', () => d.rename('Project'));
+  add('View', d.quiet ? 'Show controls' : 'Hide controls', () => d.tap('hide'), 'Mod+Shift+H');
+  add('View', 'Touch and Pencil', () => d.show('Touch and Pencil'));
   add('File', 'Version history', () => d.show('Version history'));
   add('File', d.auto ? 'Turn off AutoSave' : 'Turn on AutoSave', () => d.toggleAuto());
   add('Edit', 'Undo ' + d.undoLabel, () => d.undo(), 'Mod+Z', !d.undoLabel);
@@ -512,6 +514,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
       className="ps-app prism-app"
       data-studio={d.studio}
       data-sheet={tablet ? d.sheet : undefined}
+      data-quiet={d.quiet || undefined}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -520,6 +523,11 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
       }}
     >
       <HoldHelp />
+      {d.quiet && (
+        <Btn label="Show controls" icon="view" className="ps-show" onClick={() => d.tap('hide')}>
+          Show controls
+        </Btn>
+      )}
       <input
         hidden
         type="file"

@@ -31,6 +31,8 @@ export async function measure(page) {
       bar: Math.round(h.height), color: getComputedStyle(head).backgroundColor,
       first: buttons[0].getAttribute('aria-label'), last: last.getAttribute('aria-label'), lastText: last.textContent.trim(),
       filled: getComputedStyle(exports).backgroundColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(exports).color,
+      crowded: title && [...head.querySelectorAll('button,[role=tablist],.qr-brand,.nf-brand')].filter(e => seen(e) && !e.closest('.nf-title,.ps-title,.qr-name')).filter(e => { const r = e.getBoundingClientRect(); return r.left < title.right - 1 && r.right > title.left + 1; }).map(e => e.getAttribute('aria-label') ?? e.className),
+      cut: [...page.querySelectorAll('[class*=rail],[class*=toolbar]')].filter(e => { const r = seen(e); return r && [...e.children].some(c => { const b = c.getBoundingClientRect(); return b.width && r.height > r.width && (b.right > r.right + 1 || b.left < r.left - 1); }); }).map(e => e.className),
       center: title && Math.round(title.x + title.width / 2 - innerWidth / 2),
       small: own.filter(e => e.getBoundingClientRect().height < (innerWidth === 1180 ? 40 : 20) && getComputedStyle(e, '::after').content === 'none').map(e => e.getAttribute('aria-label') ?? e.textContent).slice(0, 8),
       tiny: [...new Set(texts.filter(e => parseFloat(getComputedStyle(e).fontSize) > 0 && parseFloat(getComputedStyle(e).fontSize) < 11 && !e.closest('svg,canvas,.sp-view,.ps-canvas,[aria-hidden=true]')).map(e => e.textContent.trim().slice(0, 20)))].slice(0, 8),
@@ -56,6 +58,8 @@ export async function verifyConsistency(browser, base) {
       if (!m.filled) say('Export is not filled');
       // Cadence keeps its transport in the middle of the bar on a tablet.
       if (!(id === 'cadence' && mode === 'tablet') && (m.center === undefined || Math.abs(m.center) > 24)) say(`the title sits ${m.center}px off center`);
+      if (m.crowded?.length) say(`the title runs into ${m.crowded.join(', ')}`);
+      if (m.cut.length) say(`cut off at the side: ${m.cut.join(', ')}`);
       if (m.small.length) say(`too small to press: ${m.small.join(', ')}`);
       if (m.tiny.length) say(`text under 11px: ${m.tiny.join(', ')}`);
       if (m.wide.length) say(`side panels too wide: ${m.wide.join(', ')}`);

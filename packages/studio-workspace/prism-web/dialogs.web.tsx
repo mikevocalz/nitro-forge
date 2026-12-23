@@ -4,6 +4,7 @@ import { preflight, type PreflightIssue } from '../../prism/embedding/layout.web
 import { Btn, Field, Glyph, Menu } from './controls.web';
 import { Thumbnail } from './publishing.web';
 import type { Desk } from './desk.web';
+import { fingers, holds, standard, taps } from './gestures.web';
 
 export type Command = {
   label: string;
@@ -60,6 +61,42 @@ function groupVersions(versions: Desk['versions']) {
   return projects;
 }
 
+function TouchPanel({ d }: Props) {
+  const g = d.gestures;
+  const row = <K extends 'two' | 'three' | 'four' | 'hold' | 'side' | 'finger'>(key: K, label: string, list: Record<Desk['gestures'][K], string>) => (
+    <label className="ps-choice">
+      <span>{label}</span>
+      <select value={g[key]} onChange={(e) => d.setGestures({ [key]: e.currentTarget.value })}>
+        {Object.entries<string>(list).map(([value, name]) => (
+          <option key={value} value={value}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <div className="ps-content">
+      {row('two', 'Two-finger tap', taps)}
+      {row('three', 'Three-finger tap', taps)}
+      {row('four', 'Four-finger tap', taps)}
+      {row('hold', 'Touch and hold with a brush', holds)}
+      {row('side', 'Pen side button', holds)}
+      {row('finger', 'One finger with a brush', fingers)}
+      <label className="ps-choice">
+        <span>Hide controls while drawing</span>
+        <input type="checkbox" checked={g.clear} onChange={(e) => d.setGestures({ clear: e.currentTarget.checked })} />
+      </label>
+      <p className="ps-note">Safari does not tell web pages about Apple Pencil double tap or squeeze, so they are not listed.</p>
+      <div className="ps-actions">
+        <Btn label="Reset" onClick={() => d.setGestures(standard)}>
+          Reset
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
 function FileMenu({ d }: Props) {
   const latest = Array.from(groupVersions(d.versions).values())
     .slice(0, 3)
@@ -104,6 +141,9 @@ function FileMenu({ d }: Props) {
           <input type="checkbox" checked={d.auto} onChange={() => d.toggleAuto()} />
           AutoSave in this browser
         </label>
+        <Btn label="Touch and Pencil" icon="ink" onClick={() => d.show('Touch and Pencil')}>
+          Touch and Pencil
+        </Btn>
         <Btn label="Version history" icon="recover" onClick={() => d.show('Version history')}>
           Version history
         </Btn>
@@ -698,6 +738,9 @@ export function Dialogs({ d, commands }: DialogProps) {
   switch (d.panel) {
     case 'File':
       content = <FileMenu d={d} />;
+      break;
+    case 'Touch and Pencil':
+      content = <TouchPanel d={d} />;
       break;
     case 'Version history':
       content = <History d={d} />;

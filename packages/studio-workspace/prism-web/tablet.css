@@ -9,7 +9,7 @@
   .ps-app .ps-studio-bar { height:56px; gap:2px; padding:0 8px; }
   .ps-app .ps-studio-bar .ps-brand b { display:block; font-size:18px; }
   .ps-app .ps-studio-bar .ps-brand svg { width:28px; height:28px; }
-  .ps-app .ps-studio-bar .ps-auto { display:none; }
+  .ps-app .ps-studio-bar :is(.ps-auto,.ps-tabs svg) { display:none; }
   .ps-app .ps-studio-bar .ps-quick { display:flex; border:0; padding:0; }
   .ps-app .ps-studio-bar .ps-title { display:flex; }
   .ps-app .ps-title .ps-btn { height:24px; font-size:15px; }
@@ -67,6 +67,10 @@
   .ps-app .ps-field,.ps-app select { height:44px; font-size:15px; }
   .ps-app .ps-field input { width:52px; font-size:16px; }
   .ps-app .ps-pick input { width:40px; height:36px; }
+
+  /* The page has the screen to itself while a stroke is being drawn. */
+  .ps-app :is(.ps-rail,.ps-toolbar,.ps-inspector,.ps-sliders,.ps-footer,.ps-drawer) { transition:opacity 140ms; }
+  .ps-app[data-working] :is(.ps-rail,.ps-toolbar,.ps-inspector,.ps-sliders,.ps-footer,.ps-drawer) { opacity:0; pointer-events:none; }
 
   /* Page and zoom, top right under the bar. */
   .ps-app .ps-footer {

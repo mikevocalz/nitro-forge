@@ -144,8 +144,7 @@ export const ribbonCss = `
 .qr-actions .qf-btn svg,.qr-tabs .qf-btn svg { width:17px; height:17px; stroke-width:2; }
 .qr-actions .qr-brand { display:flex; align-items:center; padding:0 8px 0 4px; gap:9px; font-size:16px; font-weight:700; letter-spacing:-.5px; }
 .qr-actions .qr-brand svg { width:28px; height:28px; }
-.qr-actions .qr-search { padding:0 11px; color:var(--qd-muted); background:var(--qr-tray); }
-.qr-actions .qr-search svg { width:15px; height:15px; }
+.qr-actions .qr-search { padding:0; font-size:0; gap:0; }
 .qr-actions .qr-auto { padding:0 8px; gap:8px; }
 .qr-actions .qr-auto[aria-pressed=true] { color:var(--qd-text); background:transparent; box-shadow:none; }
 .qr-auto i { width:28px; height:16px; background:#80828b; padding:2px; }
