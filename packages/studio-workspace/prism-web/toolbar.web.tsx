@@ -170,8 +170,13 @@ export function Toolbar({ d }: { d: Desk }) {
       )}
       {selecting && <SelectionTools d={d} />}
       {t === 'bucket' && <FillTools d={d} />}
-      {brushing && <BrushTools d={d} />}
-      {d.studio === 'pixel' && !selecting && !(d.tablet && brushing) && (
+      {brushing && (
+        <>
+          <BrushTools d={d} />
+          <i />
+        </>
+      )}
+      {d.studio === 'pixel' && !selecting && !brushing && (
         <>
           <Btn label="Add pixel layer" icon="plus" onClick={() => d.blank()}>
             Pixel layer
@@ -368,6 +373,7 @@ export function Toolbar({ d }: { d: Desk }) {
       )}
       <span className="ps-spacer" />
       <i />
+      {d.studio === 'pixel' && <Btn label="References" icon="reference" active={d.drawer === 'References'} onClick={() => d.toggleDrawer('References')} />}
       {(['snap', 'grid', 'guides', 'rulers', 'values', 'focus'] as const).map((k, i) => (paint || selecting) && (k === 'snap' || k === 'guides') ? null : (
         <Btn
           key={k}

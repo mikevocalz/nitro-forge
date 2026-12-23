@@ -82,8 +82,8 @@ export const brushLimits: Partial<Record<keyof Brush, Limit>> = {
   angle: { label: 'Angle', min: -180, max: 180, unit: '°' },
   spacing: { label: 'Spacing', min: 0.02, max: 3, percent: true },
   scatter: { label: 'Scatter', min: 0, max: 3, percent: true },
-  sizeJitter: { label: 'Size variation', min: 0, max: 1, percent: true },
-  angleJitter: { label: 'Angle variation', min: 0, max: 1, percent: true },
+  sizeJitter: { label: 'Vary size', min: 0, max: 1, percent: true },
+  angleJitter: { label: 'Vary angle', min: 0, max: 1, percent: true },
   grainDepth: { label: 'Grain depth', min: 0, max: 1, percent: true },
   grainScale: { label: 'Grain scale', min: 0.25, max: 4, percent: true },
   sizeLow: { label: 'Lightest size', min: 0, max: 1, percent: true },
@@ -92,9 +92,9 @@ export const brushLimits: Partial<Record<keyof Brush, Limit>> = {
   flowCurve: { label: 'Flow response', min: 0.2, max: 5 },
   taperIn: { label: 'Start taper', min: 0, max: 30 },
   taperOut: { label: 'End taper', min: 0, max: 30 },
-  hueJitter: { label: 'Hue variation', min: 0, max: 1, percent: true },
-  saturationJitter: { label: 'Saturation variation', min: 0, max: 1, percent: true },
-  lightnessJitter: { label: 'Lightness variation', min: 0, max: 1, percent: true },
+  hueJitter: { label: 'Vary hue', min: 0, max: 1, percent: true },
+  saturationJitter: { label: 'Vary saturation', min: 0, max: 1, percent: true },
+  lightnessJitter: { label: 'Vary lightness', min: 0, max: 1, percent: true },
   jitterLength: { label: 'Color drift', min: 0, max: 40 },
 };
 

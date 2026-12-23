@@ -577,7 +577,6 @@ export function BrushTools({ d }: { d: Desk }) {
         {brush.name}
         <Glyph name="chevron" />
       </Btn>
-      <i />
     </>
   );
 }

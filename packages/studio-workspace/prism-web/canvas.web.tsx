@@ -241,7 +241,7 @@ export function Canvas({ d }: { d: Desk }) {
     };
     if (tool === 'bucket') {
       if (d.fillKind === 'area') {
-        if (floodFill(buf, origin, d.color, d.tolerance, d.area && layerMask(d.area, item, buf.width, buf.height))) keep(buf, hint[tool]);
+        if (floodFill(buf, origin, d.color, d.tolerance, d.area && layerMask(d.area, item, buf.width, buf.height))) keep(buf, 'Flood fill');
         return;
       }
       const mask = d.area && onLayer(d.area, item, buf.width, buf.height);

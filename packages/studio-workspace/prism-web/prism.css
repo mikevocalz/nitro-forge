@@ -1866,7 +1866,7 @@
 .ps-app .ps-btn.ps-starred svg { stroke:none; }
 .ps-stroke { display:block; }
 .ps-stroke-large { display:grid; place-items:center; padding:6px 0; background:var(--well); border-radius:var(--radius-sm); }
-.ps-app .ps-drawer .ps-adjust label:not(.ps-toggle) { grid-template-columns:84px minmax(0,1fr) 52px; }
+.ps-app .ps-drawer .ps-adjust label:not(.ps-toggle) { grid-template-columns:92px minmax(0,1fr) 52px; }
 .ps-app .ps-drawer-body.ps-adjust { height:auto; padding:8px 12px 12px; }
 .ps-app .ps-back { justify-self:start; margin-left:-6px; }
 .ps-pair { display:grid; grid-template-columns:1fr 1fr; gap:6px; }

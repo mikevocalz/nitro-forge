@@ -165,15 +165,24 @@ export function grainMap(grain: Grain | 'wash', scale: number): GrainMap | undef
   const held = grains.get(key);
   if (held) return held;
   const data = new Uint8Array(size * size);
-  const [a, b, c] = [noise(128, 11), noise(64, 23), noise(16, 47)];
+  const [a, b, c, d] = [noise(128, 11), noise(64, 23), noise(16, 47), noise(8, 71)];
   const each = 256 / size;
   for (let i = 0, y = 0; y < size; y++)
     for (let x = 0; x < size; x++, i++) {
-      const u = x * each,
+      let u = x * each,
         v = y * each;
+      if (grain === 'paper' || grain === 'noise') {
+        // Bent by a slower noise, or the cells of the fast one line up into squares.
+        const [m, n] = [b(v / 4 + 9, u / 4), b(u / 4 + 31, v / 4 + 5)];
+        u += (m - 0.5) * 9;
+        v += (n - 0.5) * 9;
+      }
       let h: number;
       if (grain === 'paper') h = (a(u / 2, v / 2) * 0.55 + b(u / 4, v / 4) * 0.45 - 0.5) * 2.3 + 0.5;
-      else if (grain === 'wash') h = (c(u / 16, v / 16) * 0.75 + b(u / 4, v / 4) * 0.12 + a(u / 2, v / 2) * 0.13 - 0.5) * 1.7 + 0.5;
+      else if (grain === 'wash') {
+        const bend = (d(v / 32, u / 32) - 0.5) * 40;
+        h = (c((u + bend) / 16, (v - bend) / 16) * 0.55 + d((u - bend) / 32, (v + bend) / 32) * 0.45 - 0.5) * 2 + 0.5;
+      }
       else if (grain === 'noise') h = (a(u / 2 + 7, v / 2 + 3) - 0.5) * 3.2 + 0.5;
       else if (grain === 'canvas') {
         const over = (Math.floor(u / 4) + Math.floor(v / 4)) % 2;

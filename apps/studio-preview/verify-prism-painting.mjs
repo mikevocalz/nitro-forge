@@ -182,7 +182,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await undo();
 
   await layerRow('Ink').click();
-  await page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name: 'Flood fill' }).click();
+  await page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name: 'Fill', exact: true }).click();
   await btn('Gradient fill').click();
   await drag([[60, 150], [140, 150]]);
   await done('Gradient fill');
@@ -466,7 +466,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
     return seen.size;
   });
   const flat = await hues();
-  await slide('Hue variation', 0.6);
+  await slide('Vary hue', 0.6);
   await page.waitForTimeout(100);
   assert.ok((await hues()) > flat + 6, 'the preview shows the new colors');
   await page.getByLabel('Size', { exact: true }).first().fill('16');
@@ -537,11 +537,9 @@ export async function verifyTouch(page) {
   await btn('Apply a preset').tap();
   await check('Presets');
   await btn('Close adjustment presets').tap();
-  await touch.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name: 'Flood fill' }).tap();
+  await touch.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name: 'Fill', exact: true }).tap();
   await btn('Magic fill').tap();
-  await btn('Search commands').tap();
-  await touch.getByRole('combobox', { name: 'Search commands' }).fill('References');
-  await touch.keyboard.press('Enter');
+  await btn('References').tap();
   await check('References');
   await context.close();
 }

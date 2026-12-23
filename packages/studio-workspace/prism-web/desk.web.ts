@@ -96,7 +96,7 @@ export const hint: Record<Tool, string> = {
   text: 'Text frame',
   brush: 'Paintbrush',
   eraser: 'Eraser',
-  bucket: 'Flood fill',
+  bucket: 'Fill',
   clone: 'Clone stamp',
   selection: 'Selection',
   dropper: 'Eyedropper',
@@ -528,7 +528,10 @@ export class Desk {
   commit(label: string, doc: Project) {
     try {
       const view = this.location();
+      const { state, undoLabel } = this.core;
       this.core.commit(label, doc);
+      // The core keeps no step for an edit that changed nothing, so neither may this list.
+      if (this.core.undoLabel === undoLabel && JSON.stringify(state) === JSON.stringify(this.core.state)) return true;
       this.future = [];
       this.past.push(view);
       if (this.past.length > 80) this.past.shift();
