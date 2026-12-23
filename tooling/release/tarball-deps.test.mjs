@@ -283,7 +283,8 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
     }
 
     // pnpm accepts the URL peer as met by the installed Ignition. The only
-    // reported peers are Ignition's own Nitro runtime, left out on purpose.
+    // reported peer is nitro-core, left out on purpose. react-native-nitro-modules
+    // is an optional peer since Qt hosts register Ignition without React Native.
     let peers = "";
     try {
       peers = execFileSync("pnpm", ["peers", "check"], { cwd: consumer, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -292,7 +293,7 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
     }
     assert.doesNotMatch(peers, /peer @nitro-forge\//, peers);
     const reported = [...peers.matchAll(/\b(?:missing|unmet|invalid|bad) peer (\S+)/gi)].map((m) => m[1]).sort();
-    assert.deepEqual([...new Set(reported)], ["nitro-core", "react-native-nitro-modules"], peers);
+    assert.deepEqual([...new Set(reported)], ["nitro-core"], peers);
 
     const specs = dirs.flatMap((d) => {
       const manifest = JSON.parse(readFileSync(join(consumer, "node_modules", "@nitro-forge", d, "package.json"), "utf8"));
