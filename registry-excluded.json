@@ -170,6 +170,16 @@
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
     },
     {
+      "name": "ignition-native",
+      "package": "@nitro-forge/ignition-native",
+      "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
+    },
+    {
+      "name": "ignition-windows",
+      "package": "@nitro-forge/ignition-windows",
+      "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
+    },
+    {
       "name": "media-ui",
       "package": "@nitro-forge/media-ui",
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
