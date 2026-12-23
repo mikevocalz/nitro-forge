@@ -106,8 +106,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     env:
-      TRON_APP_IDENTITY_URL: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-app-identity-1.0.0-rc.2.tgz
-      TRON_APP_IDENTITY_SHA256: b8251dd948018c6660beca861563912c7198727d156935c1568ed3769768fda7
+      TRON_APP_IDENTITY_URL: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.3/nyc-tron-app-identity-1.0.0-rc.3.tgz
+      TRON_APP_IDENTITY_SHA256: d41642d943f9123d50bd1f9296776111a217d100da1444101fb13e8198935e67
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4

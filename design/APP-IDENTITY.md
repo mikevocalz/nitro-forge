@@ -60,7 +60,7 @@ product name.
 
 ### Launcher label width
 
-Tron `rc.2` is pinned and ships the T3 check as `@nyc-tron/app-identity`.
+Tron `rc.3` is pinned and ships the T3 check as `@nyc-tron/app-identity` (unchanged from `rc.2` but for its version).
 The `launcher-label-width` job in `.github/workflows/app-identity.yml` runs it
 on macOS against the label every Forge app gets (`tooling/brand/launcher-check.mjs`
 reads `CFBundleDisplayName` and `app_name` from `expo config --type introspect`);
