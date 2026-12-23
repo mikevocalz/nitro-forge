@@ -18,7 +18,7 @@ export async function verifyCadenceSound(browser, base, route = '#/apps/') {
   page.on('pageerror', e => errors.push(e.message));
   const button = name => page.getByRole('button', { name, exact: true });
   const click = name => { console.log('cadence sound', name); return button(name).click(); };
-  const saved = () => page.getByText('Saved locally').waitFor();
+  const saved = () => page.getByText(/^Saved (locally|\d)/).waitFor();
   async function wav() {
     const [file] = await Promise.all([page.waitForEvent('download'), click('Export WAV')]);
     const bytes = await readFile(await file.path());

@@ -5,6 +5,7 @@ import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { isTablet, useTablet } from '../src/tablet';
 import { BrandLockup } from './mark.web';
 import { LandscapeGate } from './landscape.web';
+import { useSaveText } from '../src/save-status';
 import { useStudioBrand } from '../src/brand-context';
 import { useRecording } from './cadence-record.web';
 import { MixRange, PianoRoll } from './cadence-roll.web';
@@ -98,6 +99,7 @@ export function Cadence({
   const [counting, setCounting] = useState(0);
   const [pos, setPos] = useState(0);
   const [status, setStatus] = useState('Opening…');
+  const saveText = useSaveText(status);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState('');
   const [working, setBusy] = useState(false);
@@ -657,15 +659,15 @@ export function Cadence({
                 select(tracks.length);
               }}
             >
-              {tablet && 'Copy'}
+              {tablet && 'Duplicate'}
             </Button>
             <Button
               icon="close"
-              label="Remove track"
+              label="Delete track"
               disabled={busy || tracks.length <= 1}
               onPress={() => replace(tracks.filter((_, i) => selected !== i))}
             >
-              Remove
+              Delete
             </Button>
   </>;
   return (
@@ -681,7 +683,7 @@ export function Cadence({
         <BrandLockup id="cadence" />
         <div className="nf-title">
           <span className="cd-title">Night transit</span>
-          <small role="status">{status}</small>
+          <small role="status">{saveText}</small>
         </div>
         <span className="nf-gap" />
         {tablet && current && <>{transport}{lcd}<span className="nf-gap" />{undoRedo}</>}
@@ -708,7 +710,7 @@ export function Cadence({
               .finally(() => setBusy(false));
           }}
         >
-          Export WAV
+          Export
         </Button>
       </header>
       {conflict && (

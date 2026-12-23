@@ -132,14 +132,14 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await click('Mute Low kick');
         await click('Duplicate track');
         await click('Undo');
-        await page.getByText('Saved locally', { exact: true }).first().waitFor();
+        await page.getByText(/^Saved (locally|\d)/).first().waitFor();
         await page.getByLabel('WAV channels').selectOption('mono');
         const mono = await download('Export WAV', 'RIFF');
         assert.equal(mono.readUInt16LE(22), 1);
         assert.equal(mono.readUInt16LE(32), 2);
         await page.getByLabel('WAV channels').selectOption('stereo');
         await (await import("./verify-stems.mjs")).verifyStems({ download, click, button });
-        await page.getByText('Saved locally', { exact: true }).first().waitFor();
+        await page.getByText(/^Saved (locally|\d)/).first().waitFor();
         await page.reload();
         await button('Mute Low kick').waitFor();
         assert.equal(await tempo.inputValue(), '132');
@@ -149,10 +149,10 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         const stale = await page.context().newPage();
         try {
           await stale.goto(base + route + id);
-          await stale.getByText('Saved locally', { exact: true }).first().waitFor();
+          await stale.getByText(/^Saved (locally|\d)/).first().waitFor();
           await page.bringToFront();
           await click('Mute Low kick');
-          await page.getByText('Saved locally', { exact: true }).first().waitFor();
+          await page.getByText(/^Saved (locally|\d)/).first().waitFor();
           await stale.bringToFront();
           await stale.getByRole('button', { name: 'Solo Low kick', exact: true }).click();
           await stale.getByRole('alert').filter({ hasText: 'Another tab saved this mix' }).waitFor();
@@ -190,7 +190,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           });
           await button('Select Take 8').waitFor();
           assert.equal(await button('Select Take 8').getAttribute('aria-pressed'), 'true');
-          await page.getByText('Saved locally', { exact: true }).first().waitFor();
+          await page.getByText(/^Saved (locally|\d)/).first().waitFor();
           await page.reload();
           await button('Select Take 8').waitFor();
           assert.equal(await page.getByLabel('Take 8 output').inputValue(), 'Bus A');
@@ -247,7 +247,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         const still = await download('Download still', '\x89PNG');
         assert.equal(still.readUInt32BE(16), 1920);
         assert.equal(still.readUInt32BE(20), 1080);
-        await page.getByText('Saved locally', {exact: true}).waitFor();
+        await page.getByText(/^Saved (locally|\d)/).waitFor();
         await page.reload();
         await mode('Motion');
         await page.locator('.sp-marker').first().waitFor();
@@ -278,7 +278,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await page.getByText('Version saved in this browser.').waitFor();
         await click('Close versions');
         await click('Mute soundtrack');
-        await page.getByText('Saved locally', { exact: true }).waitFor();
+        await page.getByText(/^Saved (locally|\d)/).waitFor();
         await page.reload();
         await click('Reel versions');
         await click('Restore version 1');
