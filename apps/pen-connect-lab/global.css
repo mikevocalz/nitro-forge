@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "uniwind";
+/* Forge radius tokens (control 4px, card 6px). */
+@import "../../packages/studio-workspace/src/radius.css";
 
 /* NYC-Tron components ship no colors. These are the neutral reference values
    from NYC-Tron-UI docs/THEME_TOKENS.md, in both appearances,
@@ -35,9 +37,5 @@
   }
 }
 
-@theme {
-  --radius-control: 8px;
-  --radius-card: 12px;
-}
 
 @source "./node_modules/@nyc-tron/ui/dist/components";
