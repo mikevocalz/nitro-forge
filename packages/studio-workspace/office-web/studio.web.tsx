@@ -9,6 +9,8 @@ import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
 import type { Clip, EditAction, OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
 import { EditBar, editCss } from './edit.web';
+import { TemplateGallery, galleryCss } from './templates/gallery.web';
+import { templateFormat } from './templates';
 import { ReadAloudBar, ReadAloudButton, readAloudCss, useReadAloud, type ReadSource } from './read-aloud.web';
 import { useSession } from './session.web';
 import { officeCss } from './style.web';
@@ -31,7 +33,7 @@ const documents: Record<OfficeAdapter['id'], { title: string; sample: string; ac
   pitch: { title: 'presentation', sample: 'Signal & Form', accept: '.pptx,.deckcraft' },
   folio: { title: 'PDF', sample: 'Field Notes', accept: '.pdf,application/pdf' },
 };
-type Panel = 'File' | 'Search commands' | 'Export' | { tool: OfficeTool };
+type Panel = 'File' | 'Templates' | 'Search commands' | 'Export' | { tool: OfficeTool };
 type Props = { studio: OfficeAdapter['id']; base: string; onExit(): void; exitLabel?: string };
 
 export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: Props) {
@@ -197,6 +199,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const actions = [
     { label: 'Open ' + title, icon: 'folder', run: () => picker.current?.click() },
     { label: 'New ' + title, icon: 'plus', run: () => switchFile(app.create) },
+    ...(studio === 'folio' ? [] : [{ label: 'New from template', icon: 'layout', run: () => openPanel('Templates') } as const]),
     { label: 'Save ' + app.extension.toUpperCase(), icon: 'save', run: () => save() },
     { label: 'Export', icon: 'export', run: exportFile },
     ...(app.tools ?? []).map(tool => ({ label: tool.label, icon: tool.icon, run: () => openPanel({ tool }) })),
@@ -211,7 +214,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const heading = typeof panel === 'object' ? panel.tool.label : panel;
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
-    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + readAloudCss}</style>
+    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + readAloudCss + galleryCss}</style>
     <HoldHelp />
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
@@ -277,7 +280,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     <ReadAloudBar reader={reader} />
     {tablet && ready && !state.modal && <EditBar disabled={busy} act={editSelection}
       target={async () => { const win = canvas(); return win && !busy ? app.edit.target(win) : undefined; }} />}
-    {panel && <dialog ref={dialog} aria-label={heading} className="rounded-md" onCancel={event => {
+    {panel && <dialog ref={dialog} aria-label={heading} className={'rounded-md' + (panel === 'Templates' ? ' nf-wide' : '')} onCancel={event => {
       if (tool && busy) event.preventDefault();
       else close();
     }} onClick={event => {
@@ -287,6 +290,8 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
         <div className="nf-row"><h2>{heading}</h2><ChromeButton label="Close" icon="close" disabled={!!tool && busy} onPress={close} /></div>
         {error && <div role="alert">{error}</div>}
         {tool ? <tool.view app={app} title={(state?.title ?? '').replace(/\.pdf$/i, '')} work={work} close={close} /> :
+        panel === 'Templates' && studio !== 'folio' ? <TemplateGallery studio={studio} disabled={!ready || busy}
+          pick={({ name, make }) => switchFile(win => app.open(win, name + '.' + templateFormat[studio], make!()))} /> :
         panel === 'Search commands' ? <>
           <input type="search" aria-label="Search commands" placeholder={'Search ' + app.name + ' commands'} value={query}
             className="rounded-sm" onChange={e => setQuery(e.currentTarget.value)}
