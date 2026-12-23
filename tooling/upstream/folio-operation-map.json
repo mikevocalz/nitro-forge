@@ -293,13 +293,13 @@
       }
     },
     {
-      "sourceFeature": "form.fill-form-field",
+      "sourceFeature": "form.fill-text",
       "candidateOps": [
         "fillFormField"
       ],
       "status": "candidate",
       "verification": "not-assessed",
-      "rationale": "Engine writes supported AcroForm field values; validate widgets, appearance regeneration and field types.",
+      "rationale": "Text form-field values can be written through fillFormField; checkbox/radio and choice controls need separate behavior verification.",
       "evidence": {
         "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
         "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
@@ -359,13 +359,13 @@
       }
     },
     {
-      "sourceFeature": "review.compare-documents",
+      "sourceFeature": "misc.compare-text",
       "candidateOps": [
         "comparePdf"
       ],
       "status": "candidate",
       "verification": "not-assessed",
-      "rationale": "PDF comparison operation exists; verify visual/text diff quality and workflow.",
+      "rationale": "A PDF comparison op exists; verify whether it implements text diff only or the full source visual comparison scope.",
       "evidence": {
         "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
         "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
@@ -373,13 +373,69 @@
       }
     },
     {
-      "sourceFeature": "edit.insert-image",
+      "sourceFeature": "edit.image-add",
       "candidateOps": [
         "insertPageImage"
       ],
       "status": "candidate",
       "verification": "not-assessed",
       "rationale": "Page image insertion operation exists; verify supported codecs, color spaces and placement UI.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "form.fill-checkbox-radio",
+      "candidateOps": [
+        "fillFormField"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Checkbox/radio widget values route through the same field-fill operation; verify appearance state (/AS), group semantics and export.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "form.fill-choice",
+      "candidateOps": [
+        "fillFormField"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Choice fields route through the same field-fill operation; verify options, multi-select and /I index arrays.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "misc.compare-visual",
+      "candidateOps": [
+        "comparePdf"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Candidate mapping only; the operation name alone does not prove visual comparison quality.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "misc.compare-side-by-side",
+      "candidateOps": [
+        "comparePdf"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Candidate mapping only; synchronized scrolling is a UI workflow and needs separate evidence.",
       "evidence": {
         "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
         "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
