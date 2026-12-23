@@ -1,8 +1,10 @@
-import { layer, type Layer } from '../../prism/embedding/model';
-import { cropImage, erasePixels, fillPixels } from '../../prism/embedding/pixel.web';
-import { imageFor, renderLayer, surface } from '../../prism/embedding/render.web';
-import { feathered, inverted, resized } from '../../prism/embedding/selection';
-import { adjustMask, allOf, fromMask, onLayer, selectionCanvas } from '../../prism/embedding/select.web';
+import { defaultBrush } from '../../prism/embedding/brushes';
+import { layer, type Layer, type Point } from '../../prism/embedding/model';
+import { lineArt, magicFill } from '../../prism/embedding/magic-fill';
+import { cropImage, erasePixels, fillMask, fillPixels, fillShape } from '../../prism/embedding/pixel.web';
+import { imageFor, isolate, local, renderLayer, renderPage, surface } from '../../prism/embedding/render.web';
+import { feathered, inverted, resized, selection } from '../../prism/embedding/selection';
+import { adjustMask, allOf, fromMask, layerMask, onLayer, pageSize, selectionCanvas, traced } from '../../prism/embedding/select.web';
 import type { Desk } from './desk.web';
 
 export const selectAll = (d: Desk) => d.setArea(allOf(d.page), 'Select all');
@@ -16,10 +18,15 @@ export const canErase = (d: Desk) => !!d.area && !!usable(d.selected)?.src;
 export const canCopy = (d: Desk) => !!d.area && !!d.selected && d.selected.kind !== 'adjust';
 export const canMask = (d: Desk) => d.canEdit && (d.selected!.kind === 'image' || d.selected!.kind === 'adjust');
 
-async function change(d: Desk, label: string, item: Layer, work: (canvas: HTMLCanvasElement, mask: HTMLCanvasElement) => void) {
+async function pixelsOf(item: Layer) {
   const image = item.src ? await imageFor(item.src) : undefined;
   const canvas = surface(image?.naturalWidth ?? item.width, image?.naturalHeight ?? item.height);
   if (image) canvas.getContext('2d')!.drawImage(image, 0, 0);
+  return canvas;
+}
+const blank = (d: Desk) => layer('image', { name: 'Fill', width: d.page.width, height: d.page.height, fill: 'none' });
+async function change(d: Desk, label: string, item: Layer, work: (canvas: HTMLCanvasElement, mask: HTMLCanvasElement) => void) {
+  const canvas = await pixelsOf(item);
   const mask = onLayer(d.area!, item, canvas.width, canvas.height);
   work(canvas, mask);
   const next = { ...item, src: canvas.toDataURL() };
@@ -29,9 +36,8 @@ async function change(d: Desk, label: string, item: Layer, work: (canvas: HTMLCa
 /** Fills on the chosen pixel layer, or on a new one above when no pixel layer is chosen. */
 export function fill(d: Desk) {
   if (!d.area) return;
-  const { width, height } = d.page;
   if (d.selected?.kind === 'image' && !usable(d.selected)) return d.tell('Select an unlocked, visible pixel layer.');
-  const item = usable(d.selected) ?? layer('image', { name: 'Fill', width, height, fill: 'none' });
+  const item = usable(d.selected) ?? blank(d);
   void d.task('Filling', () => change(d, 'Fill selection', item, (canvas, mask) => fillPixels(canvas, { color: d.color, opacity: d.opacity }, mask)));
 }
 export function erase(d: Desk) {
@@ -74,3 +80,63 @@ export function selectMask(d: Desk) {
   const item = d.selected;
   if (item?.mask) void d.task('Selecting', async () => d.setArea(await fromMask(item, d.page), 'Select mask'));
 }
+
+
+/** Fills the shape on the chosen pixel layer, or on a new one. */
+export function fillLasso(d: Desk, points: Point[]) {
+  if (d.selected?.kind === 'image' && !usable(d.selected)) return d.tell('Select an unlocked, visible pixel layer.');
+  const item = usable(d.selected) ?? blank(d);
+  void d.task('Filling', async () => {
+    const canvas = await pixelsOf(item);
+    const { width, height } = canvas;
+    const shape = traced(d.page, (ctx) => points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))));
+    if (!shape) return;
+    const [sx, sy] = [width / item.width, height / item.height];
+    const inside = points.map((p) => {
+      const a = local(item, p);
+      return { x: a.x * sx, y: a.y * sy };
+    });
+    const done = fillShape(canvas, d.shapeFill, inside, layerMask(shape, item, width, height), {
+      brush: d.brush,
+      size: d.size * sx,
+      color: d.color,
+      opacity: d.opacity,
+      mask: d.area && layerMask(d.area, item, width, height),
+      seed: Math.random() * 2 ** 32,
+    });
+    if (!done) throw new Error('Draw the shape over the selected layer.');
+    const next = { ...item, src: canvas.toDataURL() };
+    d.layersTo('Lasso fill', d.layers.includes(item) ? d.layers.map((l) => (l === item ? next : l)) : [...d.layers, next], [item.id]);
+  });
+}
+
+/** The rough stroke, and which layer it should fill, become finished areas up to the lines. */
+export function fillAreas(d: Desk, stroke: Uint16Array, middle: number[]) {
+  const { doc, page, layers } = d;
+  const source = layers.find((l) => l.id === d.magicFrom && l.visible);
+  if (d.selected?.kind === 'image' && !usable(d.selected)) return d.tell('Select an unlocked, visible pixel layer.');
+  // Paint never goes onto the line art that was chosen as the guide.
+  const item = d.selected !== source ? usable(d.selected) : undefined;
+  void d.task('Filling', async () => {
+    const [width, height] = pageSize(page);
+    // What was filled before must not count as a line, so the layer being painted is left out.
+    const others = layers.filter((l) => l !== item && l.visible);
+    const shown = source ? isolate(page, { ...source, opacity: 1, blend: 'source-over' }) : { ...page, layers: others.length ? others : layers };
+    const picture = await renderPage(doc, shown);
+    const line = lineArt(picture.getContext('2d')!.getImageData(0, 0, width, height).data);
+    picture.width = 0;
+    const target = item ?? blank(d);
+    const under = !!source && (!item || layers.indexOf(item) < layers.indexOf(source));
+    const { mask, filled, open } = magicFill(line, width, height, stroke, middle, d.gap, under ? 2 : 0);
+    if (!filled) throw new Error(open ? 'That area is open to the page edge. Raise Gap, close the line, or paint more of it.' : 'Paint over an area with lines around it.');
+    const region = selection(width, height, mask)!;
+    const canvas = await pixelsOf(target);
+    fillMask(canvas, layerMask(region, target, canvas.width, canvas.height), d.color, d.opacity, d.area && layerMask(d.area, target, canvas.width, canvas.height));
+    const next = { ...target, src: canvas.toDataURL() };
+    const at = source ? layers.indexOf(source) : layers.length;
+    d.layersTo('Magic fill', item ? layers.map((l) => (l === item ? next : l)) : [...layers.slice(0, at), next, ...layers.slice(at)], [target.id]);
+    if (open) d.tell('One area was open to the page edge and was left alone.');
+  });
+}
+/** A plain hard tip for tools where the brush only points at things. */
+export const pointer = { ...defaultBrush, hardness: 1 };

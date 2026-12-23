@@ -18,6 +18,7 @@ import { currentSteps, presetLayers, type Preset } from '../../prism/embedding/l
 import { combine, pack, unpack, type Look, type SelectMode, type Selection } from '../../prism/embedding/selection';
 import { adjustMask, traced } from '../../prism/embedding/select.web';
 import { Library } from './library.web';
+import { fillLasso } from './selecting.web';
 import { duplicatePage, asMaster } from '../../prism/embedding/layout.web';
 import { adjustments, type AdjustType } from '../../prism/embedding/adjust';
 import {
@@ -30,7 +31,7 @@ import {
   resizeLayer,
   type Geometry,
 } from '../../prism/embedding/vector.web';
-import { decodeImage, exportPSD, importPSD } from '../../prism/embedding/pixel.web';
+import { decodeImage, exportPSD, importPSD, type ShapeFill } from '../../prism/embedding/pixel.web';
 import { flattenComposed, needsFlattening, verifyImages, renderLayer, renderPage } from '../../prism/embedding/render.web';
 import {
   saveVersion,
@@ -74,7 +75,10 @@ export type Panel =
   | 'Import'
   | 'Version history';
 export type SelectKind = 'rect' | 'ellipse' | 'lasso' | 'wand' | 'brush';
-export type Drawer = 'Brushes' | 'Presets' | 'Selection';
+export type Drawer = 'Brushes' | 'Presets' | 'Selection' | 'References';
+export type FillKind = 'area' | 'gradient' | 'magic' | 'lasso';
+/** What a held tool key goes back to. */
+type Held = Pick<Desk, 'studio' | 'tool' | 'selectKind' | 'fillKind' | 'palette' | 'drawer' | 'selection'> & { key: string; at: number; used: number };
 type View = { page: string; selection: string[]; area: ReturnType<typeof pack> | undefined };
 /** A selection is a step of its own: the document does not change, but undo still takes it back. */
 type Step = View & { label?: string };
@@ -247,7 +251,13 @@ export class Desk {
   smoothing = 0;
   correct = true;
   symmetry: Symmetry = { mode: 'off', count: 6, x: 0, y: 0 };
-  bucketFill: 'Color' | 'Gradient' = 'Color';
+  fillKind: FillKind = 'area';
+  /** Magic fill reads its lines from every layer, or from one by id. */
+  magicFrom = 'all';
+  gap = 4;
+  shapeFill: ShapeFill = 'solid';
+  /** Grayscale on screen only, to judge light and dark. */
+  values = false;
   drawer: Drawer | null = null;
   readonly library = new Library(() => this.tell('Browser storage is full or blocked. Changes last until you close this tab.'));
   tolerance = 24;
@@ -349,7 +359,34 @@ export class Desk {
     this.size = b.size;
     this.opacity = b.opacity;
     this.hardness = b.hardness;
-    if (this.tool !== 'eraser' && this.tool !== 'brush') this.setTool('brush');
+    if (!['eraser', 'brush', 'bucket'].includes(this.tool)) this.setTool('brush');
+    this.refresh();
+  }
+  held: Held | undefined;
+  /** Counts presses on the canvas, so a held key knows whether it was used. */
+  presses = 0;
+  pressing = false;
+  /** Remembers the current tool before a key brings up another. */
+  hold(key: string) {
+    if (this.held) return;
+    const { studio, tool, selectKind, fillKind, palette, drawer, selection } = this;
+    this.held = { studio, tool, selectKind, fillKind, palette, drawer, selection, key, at: performance.now(), used: this.presses };
+  }
+  /** A tap keeps the new tool. A key that was held, or drawn with, gives the old one back when it is let go. */
+  release(key?: string) {
+    const from = this.held;
+    if (!from || (key && key !== from.key)) return;
+    if (this.pressing) {
+      from.key = '';
+      return;
+    }
+    this.held = undefined;
+    if (performance.now() - from.at < 350 && this.presses === from.used) return;
+    const kept = from.selection.length ? from.selection.filter((id) => this.layers.some((l) => l.id === id)) : this.selection;
+    this.setTool(from.tool);
+    const { studio, selectKind, fillKind, palette, drawer } = from;
+    Object.assign(this, { studio, selectKind, fillKind, palette, drawer });
+    if (from.studio !== 'pixel') this.selection = kept;
     this.refresh();
   }
   centreSymmetry() {
@@ -365,6 +402,7 @@ export class Desk {
     const points = this.lasso;
     this.lasso = [];
     if (points.length < 3) return this.refresh();
+    if (this.tool === 'bucket') return fillLasso(this, points);
     const shape = traced(this.page, (ctx) => points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))));
     this.setArea(combine(this.area, shape, mode), 'Lasso');
     this.refresh();
@@ -431,7 +469,7 @@ export class Desk {
     this.lasso = [];
     this.node = -1;
     this.tool = tool;
-    if (this.drawer === 'Brushes' && tool !== 'brush' && tool !== 'eraser') this.drawer = null;
+    if (this.drawer === 'Brushes' && tool !== 'brush' && tool !== 'eraser' && tool !== 'bucket') this.drawer = null;
     if (tool === 'clone') this.clone = undefined;
     if (this.compact || this.tablet) this.dock = false;
     if (this.studio === 'pixel' && ['brush', 'eraser', 'clone', 'bucket'].includes(tool)) this.palette = 'Color';

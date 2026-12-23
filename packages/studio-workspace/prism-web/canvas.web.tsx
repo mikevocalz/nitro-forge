@@ -7,6 +7,7 @@ import { defaultBrush } from '../../prism/embedding/brushes';
 import { combine, selection, type SelectMode, type Selection } from '../../prism/embedding/selection';
 import { layerMask, onLayer, pageSize, pick, traced } from '../../prism/embedding/select.web';
 import { guiding, SelectionView, SymmetryGuide, TipMark } from './overlays.web';
+import { fillAreas, pointer } from './selecting.web';
 import { strokeGesture } from './stroke.web';
 import { pathData, pathLayer, pathNodes, normalizePath, resizeLayer } from '../../prism/embedding/vector.web';
 import { fillPixels, floodFill, sampleColor } from '../../prism/embedding/pixel.web';
@@ -65,6 +66,7 @@ export function Canvas({ d }: { d: Desk }) {
   /** A selection being drawn: its outline in page units, or the brush's mask so far. */
   const [trace, setTrace] = useState('');
   const [painted, setPainted] = useState<Selection>();
+  const [rough, setRough] = useState('');
   const [hover, setHover] = useState<Point>();
   const [redraw, drawAgain] = useReducer((n: number) => n + 1, 0);
   const mark = useRef<SVGSVGElement>(null);
@@ -117,6 +119,8 @@ export function Canvas({ d }: { d: Desk }) {
     };
     const reset = () => {
       space.current = false;
+      d.pressing = false;
+      d.held = undefined;
       pointers.current.clear();
       cancel();
     };
@@ -183,6 +187,7 @@ export function Canvas({ d }: { d: Desk }) {
     setPreview(undefined);
     setMarquee(undefined);
     setTrace('');
+    setRough('');
     setPainted(undefined);
   }
   function transient(label: string, fn: (at: Point, e: PE) => Layer[]) {
@@ -235,7 +240,7 @@ export function Canvas({ d }: { d: Desk }) {
       d.layersTo(label, held ? d.layers.map((l) => (l.id === item.id ? next : l)) : [...d.layers, next], [item.id]);
     };
     if (tool === 'bucket') {
-      if (d.bucketFill === 'Color') {
+      if (d.fillKind === 'area') {
         if (floodFill(buf, origin, d.color, d.tolerance, d.area && layerMask(d.area, item, buf.width, buf.height))) keep(buf, hint[tool]);
         return;
       }
@@ -290,6 +295,60 @@ export function Canvas({ d }: { d: Desk }) {
     };
   }
 
+  /** Follows the pointer with the outline of a lasso. The desk decides what the closed shape does. */
+  function lasso(a: Point, mode: SelectMode) {
+    const fresh = !d.lasso.length;
+    if (fresh) d.lassoMode = mode;
+    else if (d.lasso.length > 2 && distance(a, d.lasso[0]!) * scale < 14) return d.finishLasso();
+    d.lasso = [...d.lasso, a];
+    let dragged = false;
+    gesture.current = {
+      move(b) {
+        if (distance(d.lasso.at(-1)!, b) * scale < 2.5) return;
+        dragged = true;
+        d.lasso = [...d.lasso, b];
+        d.refresh();
+      },
+      end() {
+        // A drag draws the whole outline. Clicks place corners until the shape is closed.
+        if (fresh && dragged) d.finishLasso();
+        else d.refresh();
+      },
+      cancel() {
+        if (fresh && dragged) d.lasso = [];
+      },
+    };
+    d.refresh();
+  }
+  /** Shows the rough stroke as it is drawn. The finished areas appear when it ends. */
+  function magic(a: Point) {
+    const [w, h] = pageSize(p);
+    const painter = new Painter(w, h, pointer, d.size);
+    const points = [a];
+    const middle: number[] = [];
+    painter.move(a.x, a.y, 1);
+    const show = () => setRough(points.map((q) => q.x + ' ' + q.y).join('L') + (points.length < 2 ? 'h.01' : ''));
+    show();
+    gesture.current = {
+      move(_, ev) {
+        const seen = ev.nativeEvent.getCoalescedEvents?.() ?? [];
+        for (const one of seen.length ? seen : [ev]) {
+          const at = point(one);
+          painter.move(at.x, at.y, 1);
+          points.push(at);
+        }
+        show();
+      },
+      end() {
+        painter.finish();
+        for (let i = 0; i < painter.path.length; i += 3) {
+          const [x, y] = [Math.floor(painter.path[i]!), Math.floor(painter.path[i + 1]!)];
+          if (x >= 0 && y >= 0 && x < w && y < h) middle.push(y * w + x);
+        }
+        fillAreas(d, painter.coverage, middle);
+      },
+    };
+  }
   function select(a: Point, e: PE) {
     const kind = d.selectKind;
     const mode = selectMode(d, e);
@@ -340,31 +399,7 @@ export function Canvas({ d }: { d: Desk }) {
       };
       return;
     }
-    if (kind === 'lasso') {
-      const fresh = !d.lasso.length;
-      if (fresh) d.lassoMode = mode;
-      else if (d.lasso.length > 2 && distance(a, d.lasso[0]!) * scale < 14) return d.finishLasso();
-      d.lasso = [...d.lasso, a];
-      let dragged = false;
-      gesture.current = {
-        move(b) {
-          if (distance(d.lasso.at(-1)!, b) * scale < 2.5) return;
-          dragged = true;
-          d.lasso = [...d.lasso, b];
-          d.refresh();
-        },
-        end() {
-          // A drag draws the whole outline. Clicks place corners until the shape is closed.
-          if (fresh && dragged) d.finishLasso();
-          else d.refresh();
-        },
-        cancel() {
-          if (fresh && dragged) d.lasso = [];
-        },
-      };
-      d.refresh();
-      return;
-    }
+    if (kind === 'lasso') return lasso(a, mode);
     const shiftAtStart = e.shiftKey;
     const range = (b: Point, ev: PE) => {
       const r = box(a, b);
@@ -400,6 +435,8 @@ export function Canvas({ d }: { d: Desk }) {
   }
   function begin(e: PE<HTMLDivElement>) {
     if (d.busy || d.panel || e.button === 2) return;
+    d.presses++;
+    d.pressing = true;
     e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture(e.pointerId);
     const pointer = { x: e.clientX, y: e.clientY };
@@ -448,6 +485,8 @@ export function Canvas({ d }: { d: Desk }) {
       return;
     }
     if (tool === 'selection') return select(a, e);
+    if (tool === 'bucket' && d.fillKind === 'magic') return magic(a);
+    if (tool === 'bucket' && d.fillKind === 'lasso') return lasso(a, 'new');
     if (tool === 'crop') {
       const range = (b: Point) => box(clip(a, p), clip(b, p));
       gesture.current = {
@@ -648,7 +687,7 @@ export function Canvas({ d }: { d: Desk }) {
     };
   }
 
-  const tipped = ['brush', 'eraser', 'clone'].includes(d.tool) || (d.tool === 'selection' && d.selectKind === 'brush');
+  const tipped = ['brush', 'eraser', 'clone'].includes(d.tool) || (d.tool === 'bucket' && d.fillKind === 'magic') || (d.tool === 'selection' && d.selectKind === 'brush');
   function track(e: PE) {
     const tip = mark.current;
     if (tip) {
@@ -685,6 +724,7 @@ export function Canvas({ d }: { d: Desk }) {
       role="application"
       aria-label={`${d.studioName} canvas`}
       data-tool={d.tool}
+      data-values={d.values}
       data-tip={tipped && d.size * scale > 7}
       onPointerDown={(e) => {
         try {
@@ -718,10 +758,14 @@ export function Canvas({ d }: { d: Desk }) {
           d.warn(err);
         } finally {
           cancel();
+          d.pressing = pointers.current.size > 0;
+          // The key was let go while drawing: go back now that the stroke is safe.
+          if (d.held && !d.held.key) d.release();
         }
       }}
       onPointerCancel={(e) => {
         pointers.current.delete(e.pointerId);
+        d.pressing = false;
         cancel();
       }}
       onPointerLeave={() => {
@@ -764,6 +808,11 @@ export function Canvas({ d }: { d: Desk }) {
               <path key={i} d={trace || 'M' + [...d.lasso, ...(hover && !gesture.current ? [hover] : [])].map((q) => q.x + ' ' + q.y).join('L')} />
             ))}
             {!trace && !gesture.current && <circle cx={d.lasso[0]!.x} cy={d.lasso[0]!.y} r={5 / scale} />}
+          </svg>
+        )}
+        {rough && (
+          <svg className="ps-rough" viewBox={'0 0 ' + p.width + ' ' + p.height} aria-hidden>
+            <path d={'M' + rough} stroke={d.color} strokeWidth={d.size} />
           </svg>
         )}
         {guiding(d) && <SymmetryGuide s={d.symmetry} page={p} scale={scale} />}

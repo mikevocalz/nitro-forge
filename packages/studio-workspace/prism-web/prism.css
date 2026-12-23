@@ -1899,3 +1899,19 @@
 @container prism (max-width:1080px) {
   .ps-drawer { position:absolute; z-index:3; right:0; top:0; bottom:0; box-shadow:-6px 0 16px #0005; max-width:92%; }
 }
+
+/* Shown only on screen. Files and the eyedropper keep the color. */
+.ps-stage[data-values='true'] .ps-sheet > canvas { filter:grayscale(1); }
+.ps-stage .ps-rough { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:.5; }
+.ps-rough path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.ps-app .ps-stroke-large { position:sticky; top:0; z-index:1; box-shadow:0 0 0 8px var(--panel); }
+
+.ps-references { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding-bottom:8px; }
+.ps-reference { position:relative; flex:1; min-height:120px; overflow:hidden; display:grid; place-items:center; background:var(--well); cursor:crosshair; touch-action:none; }
+.ps-reference canvas { max-width:100%; max-height:100%; min-width:0; min-height:0; }
+.ps-reference .ps-empty { padding:16px; text-align:center; }
+.ps-reference-list { display:flex; gap:4px; padding:0 12px; overflow:auto hidden; flex:none; }
+.ps-reference-list button { width:44px; height:44px; flex:none; overflow:hidden; }
+.ps-reference-list button[aria-pressed='true'] { box-shadow:inset 0 0 0 2px var(--accent); }
+.ps-reference-list img { width:100%; height:100%; object-fit:cover; display:block; }
+.ps-reference-list button[aria-pressed='true'] img { padding:3px; }

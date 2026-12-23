@@ -77,7 +77,7 @@ export function TipMark({ d, mark, scale }: { d: Desk; mark: RefObject<SVGSVGEle
     if (mark.current) mark.current.style.visibility = 'hidden';
   }, [mark, tool]);
   const across = Math.max(2, d.size * scale);
-  const plain = selecting || tool === 'clone';
+  const plain = selecting || tool === 'clone' || tool === 'bucket';
   const path = plain ? tipOutline({ tip: 'round' }) : tipOutline(brush);
   const turn = plain ? '' : `rotate(${brush.angle}) scale(1 ${brush.roundness})`;
   return (

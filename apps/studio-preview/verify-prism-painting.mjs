@@ -183,7 +183,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
 
   await layerRow('Ink').click();
   await page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name: 'Flood fill' }).click();
-  await page.getByLabel('Fill type').selectOption('Gradient');
+  await btn('Gradient fill').click();
   await drag([[60, 150], [140, 150]]);
   await done('Gradient fill');
   color = await exported();
@@ -372,6 +372,138 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await page.waitForFunction(() => !document.querySelector('[aria-label="Apply Evening"]'));
   await btn('Close adjustment presets').click();
 
+  // --- part two
+  // Line art: two boxes, the left one with a small opening. Rough strokes become finished areas under the lines.
+  const lines = await page.evaluate(([w, h]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#223355';
+    ctx.strokeRect(40, 60, 120, 160);
+    ctx.strokeRect(220, 60, 120, 160);
+    ctx.clearRect(80, 55, 6, 10);
+    return canvas.toDataURL();
+  }, [W, H]);
+  const art = structuredClone(start);
+  art.pages[0].layers = [{ ...base, id: 'lines', name: 'Lines', kind: 'image', src: lines }];
+  const drawing = async () => {
+    await open('lines.prism', Buffer.from(JSON.stringify(art)));
+    await page.waitForFunction(() => document.querySelectorAll('.ps-layer').length === 1);
+    await tab('Pixel').click();
+    await layerRow('Lines').click();
+  };
+  const white = [255, 255, 255];
+  await drawing();
+  await page.keyboard.press('j');
+  await page.getByLabel('Read lines from').selectOption('lines');
+  await page.getByLabel('Gap', { exact: true }).fill('0');
+  await page.getByLabel('Size', { exact: true }).fill('20');
+  await drag([[70, 120], [120, 140], [90, 180]]);
+  await page.getByRole('alert').getByText('open to the page edge').waitFor();
+  await btn('Close message').click();
+  await page.getByLabel('Gap', { exact: true }).fill('10');
+  await page.keyboard.press('Tab');
+  await drag([[70, 120], [280, 140], [260, 180]]);
+  await done('Magic fill');
+  color = await exported();
+  for (const spot of [[45, 66], [155, 214], [225, 66], [334, 214]]) assert.ok(near(color(...spot), paint), 'filled into the corner at ' + spot);
+  for (const spot of [[20, 20], [190, 140], [83, 50], [380, 280]]) assert.ok(near(color(...spot), white), 'nothing outside at ' + spot);
+  assert.ok(near(color(40, 140), [34, 51, 85], 6), 'the line stays on top');
+  assert.deepEqual((await save()).pages[0].layers.map((l) => l.name), ['Fill', 'Lines']);
+
+  // Each lasso fill is a different surface inside the same shape.
+  const square = [[60, 60], [340, 60], [340, 240], [60, 240], [60, 62]];
+  const inks = {};
+  for (const style of ['solid', 'wash', 'outline', 'texture']) {
+    await drawing();
+    await page.keyboard.press('u');
+    await page.getByLabel('Fill with').selectOption(style);
+    if (style === 'texture') {
+      await page.getByRole('button', { name: /^Brush: / }).click();
+      await btn('Linen').click();
+      await btn('Close brushes').click();
+    }
+    await drag(square);
+    await done('Lasso fill');
+    color = await exported();
+    assert.ok(near(color(30, 30), white) && near(color(370, 270), white), style + ' stays inside');
+    const tones = new Set();
+    let ink = 0;
+    for (let y = 90; y < 210; y += 3) for (let x = 90; x < 310; x += 3) {
+      const [, g] = color(x, y);
+      if (g < 245) ink++;
+      tones.add(g >> 3);
+    }
+    inks[style] = [ink / (40 * 74), tones.size];
+  }
+  assert.ok(inks.solid[0] > 0.99 && inks.wash[0] > 0.9 && inks.outline[0] < 0.1 && inks.texture[0] > 0.3, JSON.stringify(inks));
+  assert.ok(inks.wash[1] > inks.solid[1] + 4 && inks.texture[1] > inks.solid[1] + 4, 'wash and texture vary: ' + JSON.stringify(inks));
+
+  // Hold a key to borrow a tool. Tap it to change to it.
+  const active = () => page.getByRole('toolbar', { name: 'Tools' }).locator('[aria-pressed=true]').getAttribute('aria-label');
+  await page.keyboard.press('b');
+  await page.keyboard.down('e');
+  assert.equal(await active(), 'Eraser');
+  await drag([[100, 100], [160, 100]]);
+  await page.keyboard.up('e');
+  assert.equal(await active(), 'Paintbrush', 'a held key gives the brush back');
+  await done('Eraser');
+  await page.keyboard.press('e');
+  assert.equal(await active(), 'Eraser', 'a tapped key keeps the tool');
+
+  // Color variation, seen in the preview while it is set and in the painted stroke.
+  await fresh();
+  await layerRow('Ink').click();
+  await page.keyboard.press('b');
+  await page.keyboard.press('Shift+B');
+  await btn('Duplicate Hard round').click();
+  const hues = () => page.locator('.ps-stroke-large canvas').evaluate((c) => {
+    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    const seen = new Set();
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 250) seen.add([data[i] >> 5, data[i + 1] >> 5, data[i + 2] >> 5].join());
+    return seen.size;
+  });
+  const flat = await hues();
+  await slide('Hue variation', 0.6);
+  await page.waitForTimeout(100);
+  assert.ok((await hues()) > flat + 6, 'the preview shows the new colors');
+  await page.getByLabel('Size', { exact: true }).first().fill('16');
+  await slide('Color drift', 0);
+  await drag([[40, 200], [360, 200]]);
+  await done('Paintbrush');
+  color = await exported();
+  assert.ok(new Set(Array.from({ length: 60 }, (_, i) => color(50 + i * 5, 200).map((v) => v >> 5).join())).size > 12, 'the stroke varies from tip to tip');
+
+  // References stay beside the page: colors can be picked, the board returns with the project, and no file holds it.
+  await page.keyboard.press('Shift+E');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), btn('Import references').click()]);
+  await chooser.setFiles({ name: 'sea.png', mimeType: 'image/png', buffer: Buffer.from(src.split(',')[1], 'base64') });
+  const reference = page.locator('.ps-reference canvas');
+  await reference.waitFor();
+  await reference.click({ position: { x: 180, y: 20 } });
+  assert.equal(await page.getByLabel('Hex color', { exact: true }).inputValue(), '3060C0');
+  const width = (await reference.boundingBox()).width;
+  await btn('Zoom reference in').click();
+  assert.ok((await reference.boundingBox()).width > width * 1.2);
+  const before = JSON.stringify(await save());
+  assert.ok(!before.includes('sea'));
+  await open('again.prism', Buffer.from(before));
+  await page.locator('.ps-reference canvas[aria-label=sea]').waitFor();
+  await btn('Delete reference').click();
+  await page.getByText('Drop pictures here').waitFor();
+  await btn('Close references').click();
+
+  // Values: gray on screen, color in the file.
+  await btn('Check values').click();
+  const patch = await at([300, 60]);
+  const shot = await page.screenshot({ clip: { x: patch[0], y: patch[1], width: 4, height: 4 } });
+  const [, gray] = await pixels(shot, 'image/png');
+  assert.ok(Math.max(...gray.slice(0, 3)) - Math.min(...gray.slice(0, 3)) <= 2, 'the page is gray on screen');
+  assert.ok(near((await exported())(300, 60), blue), 'and in color in the export');
+  await btn('Check values').click();
+
   await verifyTouch(page);
   console.log('Prism selections, masks, symmetry, shape correction, smoothing, brushes and presets passed');
 }
@@ -404,5 +536,12 @@ export async function verifyTouch(page) {
   await check('Selection');
   await btn('Apply a preset').tap();
   await check('Presets');
+  await btn('Close adjustment presets').tap();
+  await touch.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name: 'Flood fill' }).tap();
+  await btn('Magic fill').tap();
+  await btn('Search commands').tap();
+  await touch.getByRole('combobox', { name: 'Search commands' }).fill('References');
+  await touch.keyboard.press('Enter');
+  await check('References');
   await context.close();
 }

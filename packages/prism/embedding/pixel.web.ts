@@ -2,7 +2,7 @@ import { layer, page, type Layer, type Page, type Point, type Project, type Rect
 import { dimensions } from './core.web';
 import { isolate, surface } from './render.web';
 import { Painter, composite, grainMap, type Affine, type Brush, type Ink } from './brush';
-import { similar } from './selection';
+import { feathered, selection, similar } from './selection';
 import type { BlendMode, Layer as PsdLayer } from 'ag-psd';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -108,7 +108,8 @@ export function beginStroke(canvas: HTMLCanvasElement, options: StrokeOptions, p
     dx: Math.round(point.x - (cloneSource?.x ?? point.x)),
     dy: Math.round(point.y - (cloneSource?.y ?? point.y)),
   };
-  const painter = new Painter(width, height, brush, clamp(options.size, 0.5, 4096), options.arms, options.seed);
+  const painter = new Painter(width, height, brush, clamp(options.size, 0.5, 4096), options.arms, options.seed, tool === 'brush' ? ink.color : undefined);
+  ink.tints = painter.tints;
   painter.move(point.x, point.y, pressure);
   /** Writes what changed since the last call and returns those boxes. Call once per frame. */
   const flush = () => {
@@ -384,4 +385,54 @@ export async function exportPSD(project: Project, current: Page, render: RenderP
     });
   }
   return writePsdUint8Array({ width, height, canvas: composite, children }, { noBackground: true });
+}
+
+export type ShapeFill = 'solid' | 'wash' | 'outline' | 'texture';
+/**
+ * Fills a drawn shape. Solid is flat; wash thins and pools like watercolor; outline runs the brush
+ * around the edge; texture works the brush back and forth inside it.
+ */
+export function fillShape(canvas: HTMLCanvasElement, style: ShapeFill, points: Point[], shape: Uint8Array, options: Omit<StrokeOptions, 'tool' | 'arms'>) {
+  const { width, height } = canvas;
+  const { mask, color, opacity, size } = options;
+  const inside = mask ? shape.map((v, i) => Math.min(v, mask[i]!)) : shape;
+  const box = selection(width, height, shape)?.box;
+  if (!box) return false;
+  if (style === 'solid' || style === 'wash') {
+    let cover = inside;
+    if (style === 'wash') {
+      const soft = feathered({ width, height, data: shape, box }, clamp(Math.min(box.width, box.height) * 0.09, 2, 60))?.data;
+      const pools = grainMap('wash', Math.min(4, Math.max(1, Math.max(box.width, box.height) / 256)))!;
+      cover = inside.map((v, i) => {
+        if (!v) return 0;
+        const pool = pools.data[(Math.floor(i / width) % pools.size) * pools.size + ((i % width) % pools.size)]! / 255;
+        return Math.min(v, (soft?.[i] ?? v) * 1.15) * (0.4 + 0.6 * pool);
+      });
+    }
+    const painted = maskCanvas(cover, width, height);
+    fillPixels(canvas, { color, opacity }, painted);
+    painted.width = 0;
+    return true;
+  }
+  const outline = style === 'outline';
+  const at = outline ? points[0]! : { x: box.x, y: box.y };
+  const stroke = beginStroke(canvas, { ...options, tool: 'brush', mask: outline ? mask : inside }, at);
+  if (outline) stroke.replay([...points, at].flatMap((p) => [p.x, p.y, 1]));
+  else {
+    const path: number[] = [];
+    const row = Math.max(1, size * 0.45);
+    for (let y = box.y - size / 4, back = false; y <= box.y + box.height + size / 4; y += row, back = !back) {
+      const ends = [box.x - size / 2, box.x + box.width + size / 2];
+      for (const x of back ? ends.reverse() : ends) path.push(x, y, 1);
+    }
+    stroke.replay(path);
+  }
+  stroke.flush();
+  return true;
+}
+/** Paints one color through a mask. */
+export function fillMask(canvas: HTMLCanvasElement, region: Uint8Array, color: string, opacity: number, mask?: Uint8Array) {
+  const painted = maskCanvas(mask ? region.map((v, i) => (v * mask[i]!) / 255) : region, canvas.width, canvas.height);
+  fillPixels(canvas, { color, opacity }, painted);
+  painted.width = 0;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { applyAdjustment } from '../../prism/embedding/adjust';
 import { type Brush, type Grain, type Tip } from '../../prism/embedding/brush';
 import { brushLimits, grainNames, sets, tipNames } from '../../prism/embedding/brushes';
@@ -8,20 +8,10 @@ import { renderPage, surface } from '../../prism/embedding/render.web';
 import type { Look } from '../../prism/embedding/selection';
 import { Btn, Field, Glyph, Menu, Range } from './controls.web';
 import type { Desk } from './desk.web';
+import { Panel } from './panel.web';
+import { References } from './references.web';
 import * as select from './selecting.web';
 
-function Panel({ d, title, actions, children }: { d: Desk; title: string; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <aside className="ps-drawer" aria-label={title}>
-      <header>
-        <strong>{title}</strong>
-        {actions}
-        <Btn label={'Close ' + title.toLowerCase()} icon="close" onClick={() => d.toggleDrawer(null)} />
-      </header>
-      {children}
-    </aside>
-  );
-}
 function TextBox({ label, value, set, enter }: { label: string; value: string; set: (v: string) => void; enter?: () => void }) {
   return (
     <input
@@ -41,7 +31,7 @@ function TextBox({ label, value, set, enter }: { label: string; value: string; s
 }
 
 /** A curve drawn by the brush engine itself, light at the ends and firm in the middle. */
-export function BrushPreview({ brush, width, height }: { brush: Brush; width: number; height: number }) {
+export function BrushPreview({ brush, width, height, color = '#f1f1f4' }: { brush: Brush; width: number; height: number; color?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { id, name, set, ...look } = brush;
   const key = JSON.stringify(look);
@@ -53,16 +43,17 @@ export function BrushPreview({ brush, width, height }: { brush: Brush; width: nu
     const [w, h] = [canvas.width, canvas.height];
     const size = Math.min(h * 0.52, Math.max(2 * ratio, Math.sqrt(brush.size) * 2.6 * ratio));
     const at = (t: number) => ({ x: w * (0.09 + 0.82 * t), y: h * (0.5 - 0.2 * Math.sin(t * Math.PI * 2)) });
-    const stroke = beginStroke(canvas, { tool: 'brush', brush, size, color: '#f1f1f4', opacity: brush.opacity, seed: 7 }, at(0), 0.1);
+    const stroke = beginStroke(canvas, { tool: 'brush', brush, size, color, opacity: brush.opacity, seed: 7 }, at(0), 0.1);
     for (let i = 1; i <= 40; i++) stroke.move(at(i / 40), 0.1 + 0.9 * Math.sin((i / 40) * Math.PI));
     stroke.end();
-  }, [key, width, height]);
+  }, [key, width, height, color]);
   return <canvas ref={ref} className="ps-stroke" style={{ width, height }} aria-hidden />;
 }
 
 const shown = (b: Brush, key: keyof Brush) => {
   const { percent, unit } = brushLimits[key]!;
   const n = b[key] as number;
+  if (key === 'jitterLength') return n ? n.toFixed(0) + '×' : 'Each tip';
   return percent ? Math.round(n * 100) + '%' : +n.toFixed(1) + (unit ? (unit === '°' ? '' : ' ') + unit : '');
 };
 function BrushEditor({ d, brush, close }: { d: Desk; brush: Brush; close: () => void }) {
@@ -82,7 +73,8 @@ function BrushEditor({ d, brush, close }: { d: Desk; brush: Brush; close: () => 
         All brushes
       </Btn>
       <div className="ps-stroke-large">
-        <BrushPreview brush={brush} width={236} height={72} />
+        {/* White has no hue to vary, so a brush that varies color shows yours. */}
+        <BrushPreview brush={brush} width={236} height={72} {...((brush.hueJitter || brush.saturationJitter || brush.lightnessJitter) && { color: d.color })} />
       </div>
       <TextBox label="Brush name" value={brush.name} set={(name) => name.trim() && edit({ name })} />
       <div className="ps-pair">
@@ -101,10 +93,13 @@ function BrushEditor({ d, brush, close }: { d: Desk; brush: Brush; close: () => 
             label={label}
             min={min}
             max={max}
-            step={max > 100 ? 1 : 0.01}
+            step={max >= 40 ? 1 : 0.01}
             value={brush[key] as number}
             reading={shown(brush, key)}
-            disabled={(key === 'grainDepth' || key === 'grainScale') && brush.grain === 'none'}
+            disabled={
+              ((key === 'grainDepth' || key === 'grainScale') && brush.grain === 'none') ||
+              (key === 'jitterLength' && !brush.hueJitter && !brush.saturationJitter && !brush.lightnessJitter)
+            }
             set={(n) => edit({ [key]: n })}
           />
         );
@@ -474,6 +469,7 @@ function SelectionPanel({ d }: { d: Desk }) {
 export function Drawer({ d }: { d: Desk }) {
   if (d.drawer === 'Brushes') return <Brushes d={d} />;
   if (d.drawer === 'Presets') return <Presets d={d} />;
+  if (d.drawer === 'References') return <References d={d} />;
   return d.drawer === 'Selection' ? <SelectionPanel d={d} /> : null;
 }
 
@@ -628,6 +624,71 @@ export function StrokeTools({ d }: { d: Desk }) {
           {symmetry.mode !== 'vertical' && <Field label="Y" min={0} max={d.page.height} value={symmetry.y} onChange={(y) => change({ y })} />}
         </>
       )}
+    </>
+  );
+}
+
+const fills = [
+  ['area', 'Flood fill', 'bucket'],
+  ['gradient', 'Gradient fill', 'gradient'],
+  ['magic', 'Magic fill', 'magicFill'],
+  ['lasso', 'Lasso fill', 'lassoFill'],
+] as const;
+export function FillTools({ d }: { d: Desk }) {
+  const set = (change: () => void) => {
+    change();
+    d.refresh();
+  };
+  const kind = d.fillKind;
+  const sources = d.layers.filter((l) => l.visible && l.kind !== 'adjust').reverse();
+  const from = sources.some((l) => l.id === d.magicFrom) ? d.magicFrom : 'all';
+  const brushed = kind === 'lasso' && (d.shapeFill === 'outline' || d.shapeFill === 'texture');
+  return (
+    <>
+      <div className="ps-group" role="group" aria-label="Fill tool">
+        {fills.map(([k, label, icon]) => (
+          <Btn key={k} label={label} icon={icon} active={kind === k} onClick={() => set(() => { d.fillKind = k; d.lasso = []; })} />
+        ))}
+      </div>
+      <i />
+      {kind === 'magic' && (
+        <>
+          <Menu
+            label="Read lines from"
+            value={from}
+            options={[['all', 'All layers'], ...sources.map((l) => [l.id, l.name] as const)]}
+            onChange={(v) => set(() => (d.magicFrom = v))}
+          />
+          <Field label="Gap" min={0} max={60} value={d.gap} onChange={(v) => set(() => (d.gap = v))} />
+        </>
+      )}
+      {kind === 'lasso' && (
+        <Menu
+          label="Fill with"
+          value={d.shapeFill}
+          options={[
+            ['solid', 'Solid'],
+            ['wash', 'Soft wash'],
+            ['outline', 'Outline'],
+            ['texture', 'Brush texture'],
+          ]}
+          onChange={(v) => set(() => (d.shapeFill = v as Desk['shapeFill']))}
+        />
+      )}
+      {brushed && <BrushTools d={d} />}
+      {!d.tablet && (kind === 'magic' || brushed) && <Field label="Size" min={1} max={2048} value={d.size} onChange={(v) => set(() => (d.size = v))} />}
+      {!d.tablet && kind !== 'area' && <Field label="Opacity %" min={1} max={100} value={100 * d.opacity} onChange={(v) => set(() => (d.opacity = v / 100))} />}
+      {kind === 'lasso' && d.lasso.length > 0 && (
+        <>
+          <Btn label="Close lasso" icon="check" disabled={d.lasso.length < 3} onClick={() => d.finishLasso()}>
+            Close
+          </Btn>
+          <Btn label="Cancel lasso" onClick={() => set(() => (d.lasso = []))}>
+            Cancel
+          </Btn>
+        </>
+      )}
+      <i />
     </>
   );
 }

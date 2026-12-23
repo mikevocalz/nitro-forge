@@ -95,6 +95,31 @@ function actions(d: Desk) {
       },
       key
     );
+  for (const [kind, label, key] of [
+    ['magic', 'Magic fill', 'J'],
+    ['lasso', 'Lasso fill', 'U'],
+    ['gradient', 'Gradient fill', undefined],
+  ] as const)
+    add(
+      'Tools',
+      label,
+      () => {
+        d.setStudio('pixel');
+        d.fillKind = kind;
+        d.setTool('bucket');
+      },
+      key
+    );
+  add('View', 'References', () => d.toggleDrawer('References'), 'Shift+E');
+  add(
+    'View',
+    d.values ? 'Show color' : 'Check values',
+    () => {
+      d.values = !d.values;
+      d.refresh();
+    },
+    'Shift+V'
+  );
   add(
     'Tools',
     'Brush library',
@@ -224,7 +249,12 @@ function keyboard(d: Desk, e: KeyboardEvent) {
     const hit = actions(d).find((c) => c.shortcut?.toUpperCase() === code.toUpperCase());
     if (!hit) return false;
     if (hit.disabled && k === 'V' && mod) return false;
-    if (!hit.disabled) hit.run();
+    if (hit.disabled) return;
+    if (hit.group === 'Tools' && !mod && !e.shiftKey) {
+      if (e.repeat) return;
+      d.hold(e.code);
+    }
+    hit.run();
   };
   if (execute() !== false) e.preventDefault();
 }
@@ -357,7 +387,7 @@ const tips: Partial<Record<Tool, string>> = {
   clone: 'Tap a source, then paint   ·   Alt-click to change source',
   selection: 'Shift to add   ·   Alt to subtract   ·   Both to intersect',
   eraser: 'Drag to erase   ·   Hold still at the end for a clean shape',
-  bucket: 'Click to fill like colors',
+  bucket: 'Fill like colors, a gradient, the areas you brush over, or a shape you draw',
   crop: 'Drag to crop the page',
   gradient: 'Select a shape and drag to set the angle',
   dropper: 'Click to sample a color',
@@ -436,6 +466,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
     const key = (e: KeyboardEvent) => {
       if (root.current?.getClientRects().length) keyboard(d, e);
     };
+    const up = (e: KeyboardEvent) => d.release(e.code);
     const flush = () => {
       void d.flush();
     };
@@ -455,6 +486,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
       }
     };
     window.addEventListener('keydown', key);
+    window.addEventListener('keyup', up);
     window.addEventListener('beforeunload', unload);
     window.addEventListener('paste', paste);
     window.addEventListener('pagehide', flush);
@@ -462,6 +494,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
     document.addEventListener('visibilitychange', flush);
     return () => {
       window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', up);
       window.removeEventListener('beforeunload', unload);
       window.removeEventListener('paste', paste);
       window.removeEventListener('pagehide', flush);
@@ -507,7 +540,8 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
         <Canvas d={d} />
         {!d.focus && d.drawer && (
           <>
-            {tablet && <button className="ps-cover" aria-label="Close panel" onClick={() => d.toggleDrawer(null)} />}
+            {/* References stay open to work beside. */}
+            {tablet && d.drawer !== 'References' && <button className="ps-cover" aria-label="Close panel" onClick={() => d.toggleDrawer(null)} />}
             <Drawer d={d} />
           </>
         )}

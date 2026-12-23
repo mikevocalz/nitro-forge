@@ -28,6 +28,10 @@ export interface Brush {
   flowCurve: number;
   taperIn: number; // in diameters
   taperOut: number;
+  hueJitter: number;
+  saturationJitter: number;
+  lightnessJitter: number;
+  jitterLength: number; // diameters over which the color drifts; 0 picks a new one for every tip
 }
 
 /** a c e / b d f, as in a canvas transform. */
@@ -154,7 +158,7 @@ export function tipMaps(tip: Tip): Mip[] {
 export type GrainMap = { size: number; data: Uint8Array };
 const grains = new Map<string, GrainMap>();
 /** How deep the surface is at each pixel, 0 for a peak. Tiles in both directions. */
-export function grainMap(grain: Grain, scale: number): GrainMap | undefined {
+export function grainMap(grain: Grain | 'wash', scale: number): GrainMap | undefined {
   if (grain === 'none') return undefined;
   const size = Math.round(256 * clamp(scale, 0.25, 4));
   const key = grain + size;
@@ -169,6 +173,7 @@ export function grainMap(grain: Grain, scale: number): GrainMap | undefined {
         v = y * each;
       let h: number;
       if (grain === 'paper') h = (a(u / 2, v / 2) * 0.55 + b(u / 4, v / 4) * 0.45 - 0.5) * 2.3 + 0.5;
+      else if (grain === 'wash') h = (c(u / 16, v / 16) * 0.75 + b(u / 4, v / 4) * 0.12 + a(u / 2, v / 2) * 0.13 - 0.5) * 1.7 + 0.5;
       else if (grain === 'noise') h = (a(u / 2 + 7, v / 2 + 3) - 0.5) * 3.2 + 0.5;
       else if (grain === 'canvas') {
         const over = (Math.floor(u / 4) + Math.floor(v / 4)) % 2;
@@ -183,6 +188,25 @@ export function grainMap(grain: Grain, scale: number): GrainMap | undefined {
   return map;
 }
 
+/** Moves a color around the wheel and up or down in saturation and lightness, each from -1 to 1. */
+export function shifted([r, g, b]: readonly number[], hue: number, saturation: number, lightness: number): [number, number, number] {
+  const [x, y, z] = [r! / 255, g! / 255, b! / 255];
+  const max = Math.max(x, y, z),
+    min = Math.min(x, y, z);
+  const d = max - min;
+  let l = (max + min) / 2;
+  let s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  let h = !d ? 0 : max === x ? (y - z) / d : max === y ? 2 + (z - x) / d : 4 + (x - y) / d;
+  h = (((h + hue * 3) % 6) + 6) % 6;
+  s = clamp(s + saturation, 0, 1);
+  l = clamp(l + lightness / 2, 0, 1);
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const m = l - c / 2,
+    k = c * (1 - Math.abs((h % 2) - 1));
+  const out = [[c, k, 0], [k, c, 0], [0, c, k], [0, k, c], [k, 0, c], [c, 0, k]][Math.floor(h) % 6]!;
+  return out.map((v) => Math.round((v + m) * 255)) as [number, number, number];
+}
+
 type Box = { left: number; top: number; right: number; bottom: number };
 const emptyBox = (): Box => ({ left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
 function grow(b: Box, left: number, top: number, right: number, bottom: number) {
@@ -195,6 +219,10 @@ function grow(b: Box, left: number, top: number, right: number, bottom: number) 
 /** Everything the stroke has covered so far, 0 to 65535 per pixel. Eight bits would stall a light airbrush. */
 export class Painter {
   readonly coverage: Uint16Array;
+  /** The color of each pixel's paint, r g b, when the brush varies it. */
+  readonly tints: Uint8ClampedArray | undefined;
+  private tip: readonly number[] = [0, 0, 0];
+  private drift: (x: number, y: number) => number;
   /** The drawn path after smoothing, as x, y, pressure triples. */
   readonly path: number[] = [];
   private arms: { m: Affine; back: Affine; dirty: Box; extent: Box }[];
@@ -209,11 +237,14 @@ export class Painter {
     readonly brush: Brush,
     readonly size: number,
     arms: Affine[] = [identity],
-    private seed = 1
+    private seed = 1,
+    private color?: readonly number[]
   ) {
     this.coverage = new Uint16Array(width * height);
     this.arms = arms.map((m) => ({ m, back: invert(m), dirty: emptyBox(), extent: emptyBox() }));
     this.roll = random(seed);
+    this.drift = noise(64, seed);
+    if (color && (brush.hueJitter || brush.saturationJitter || brush.lightnessJitter)) this.tints = new Uint8ClampedArray(width * height * 3);
   }
   /** Curves through the midpoints, so a fast stroke shows no corners between samples. */
   move(x: number, y: number, pressure: number) {
@@ -307,6 +338,11 @@ export class Painter {
     }
     if (b.sizeJitter) size *= 1 - b.sizeJitter * roll();
     const angle = turn + (b.angle * Math.PI) / 180 + (b.angleJitter ? (roll() - 0.5) * 2 * Math.PI * b.angleJitter : 0);
+    if (this.tints) {
+      const s = b.jitterLength && this.along / (b.jitterLength * this.size);
+      const vary = (row: number) => (b.jitterLength ? clamp((this.drift(s, row * 9 + 0.5) - 0.5) * 3, -1, 1) : roll() * 2 - 1);
+      this.tip = shifted(this.color!, vary(0) * b.hueJitter, vary(1) * b.saturationJitter, vary(2) * b.lightnessJitter);
+    }
     let r = size / 2;
     if (r < 0.5) {
       // Thinner than a pixel: keep the pixel and lighten it.
@@ -320,7 +356,7 @@ export class Painter {
     return step;
   }
   private dab(arm: { back: Affine; dirty: Box; extent: Box }, cx: number, cy: number, r: number, angle: number, flow: number) {
-    const { coverage, width } = this;
+    const { coverage, width, tints } = this;
     const { tip, hardness, roundness } = this.brush;
     const plain = tip === 'round' && roundness === 1;
     const reach = (tip === 'round' ? r : r * Math.SQRT2) + 1;
@@ -358,6 +394,7 @@ export class Painter {
           }
           const c = coverage[i]!;
           coverage[i] = c + (65535 - c) * a + 0.5;
+          if (tints) this.tint(i, a);
         }
       }
       return;
@@ -409,8 +446,15 @@ export class Painter {
         }
         const c = coverage[i]!;
         coverage[i] = c + (65535 - c) * a * flow + 0.5;
+        if (tints) this.tint(i, a * flow);
       }
     }
+  }
+  /** Lays this tip's color over what is there, by its share of the paint now on the pixel. */
+  private tint(i: number, a: number) {
+    const share = Math.min(1, (a * 65535) / this.coverage[i]!);
+    const at = i * 3;
+    for (let k = 0; k < 3; k++) this.tints![at + k] = this.tints![at + k]! + (this.tip[k]! - this.tints![at + k]!) * share;
   }
   /** The pixels changed since the last call, one box per copy of the stroke. */
   take(): Rect[] {
@@ -434,10 +478,11 @@ export interface Ink {
   depth?: number;
   dx?: number; // clone: from destination to source
   dy?: number;
+  tints?: Uint8ClampedArray | undefined; // a color for each pixel, in place of `color`
 }
 /** Blends the coverage once over the pixels from before the stroke, so opacity never builds up. */
 export function composite(out: Uint8ClampedArray, rect: Rect, width: number, coverage: Uint16Array, ink: Ink) {
-  const { prior, mask, opacity, tool, grain } = ink;
+  const { prior, mask, opacity, tool, grain, tints } = ink;
   const [r, g, b] = ink.color as [number, number, number];
   const height = coverage.length / width;
   const depth = (ink.depth ?? 0) / 255;
@@ -461,7 +506,7 @@ export function composite(out: Uint8ClampedArray, rect: Rect, width: number, cov
       a *= opacity;
       if (mask) a *= mask[i]! * 0.00392156862745098;
       if (!a) continue;
-      let [sr, sg, sb] = [r, g, b];
+      let [sr, sg, sb] = tints ? [tints[i * 3]!, tints[i * 3 + 1]!, tints[i * 3 + 2]!] : [r, g, b];
       if (tool === 'clone') {
         const sx = x - dx,
           sy = row - dy;

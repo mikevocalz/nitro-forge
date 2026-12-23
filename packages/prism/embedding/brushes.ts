@@ -25,6 +25,10 @@ const plain: Omit<Brush, 'id' | 'name' | 'set'> = {
   flowCurve: 1,
   taperIn: 0,
   taperOut: 0,
+  hueJitter: 0,
+  saturationJitter: 0,
+  lightnessJitter: 0,
+  jitterLength: 0,
 };
 const make = (set: string, name: string, props: Partial<Brush>): Brush => ({
   ...plain,
@@ -51,6 +55,7 @@ export const builtIn: Brush[] = [
   make('Paint', 'Dry bristle', { tip: 'bristle', size: 84, follow: true, spacing: 0.05, flow: 0.24, grain: 'canvas', grainDepth: 0.8, grainScale: 1.5, sizeLow: 0.8, flowLow: 0.2 }),
   make('Paint', 'Gouache', { hardness: 0.88, size: 52, roundness: 0.72, angle: 20, spacing: 0.06, flow: 0.85, grain: 'noise', grainDepth: 0.22, grainScale: 3, sizeLow: 0.4 }),
   make('Paint', 'Wash', { hardness: 0.55, size: 120, opacity: 0.45, flow: 0.3, spacing: 0.07, grain: 'paper', grainDepth: 0.4, grainScale: 3.2, sizeLow: 0.5, flowLow: 0.2 }),
+  make('Paint', 'Marbled oil', { tip: 'bristle', size: 72, follow: true, spacing: 0.035, flow: 0.5, sizeLow: 0.7, flowLow: 0.4, hueJitter: 0.18, saturationJitter: 0.15, lightnessJitter: 0.22, jitterLength: 3 }),
   make('Paint', 'Palette knife', { tip: 'square', hardness: 0.97, size: 70, roundness: 0.1, angle: 90, follow: true, spacing: 0.02, flow: 0.7, grain: 'noise', grainDepth: 0.4, grainScale: 3, sizeLow: 0.8 }),
   make('Air', 'Airbrush', { hardness: 0, size: 150, flow: 0.07, spacing: 0.06, sizeLow: 0.7, flowLow: 0.05, flowCurve: 1.6 }),
   make('Air', 'Mist', { tip: 'cloud', size: 210, flow: 0.12, spacing: 0.16, angleJitter: 1, scatter: 0.16, sizeJitter: 0.4, sizeLow: 0.8, flowLow: 0.15 }),
@@ -59,7 +64,8 @@ export const builtIn: Brush[] = [
   make('Texture', 'Stone', { tip: 'chalk', size: 96, flow: 0.9, spacing: 0.3, angleJitter: 1, sizeJitter: 0.35, scatter: 0.12, grain: 'noise', grainDepth: 0.6, grainScale: 2.4, sizeLow: 0.8 }),
   make('Texture', 'Linen', { tip: 'square', hardness: 0.8, size: 100, flow: 0.5, spacing: 0.1, grain: 'canvas', grainDepth: 0.95, grainScale: 2, sizeLow: 0.9, flowLow: 0.3 }),
   make('Texture', 'Engraved lines', { hardness: 0.9, size: 80, flow: 0.7, spacing: 0.08, grain: 'lines', grainDepth: 0.98, sizeLow: 0.85, flowLow: 0.2 }),
-  make('Texture', 'Confetti', { tip: 'square', hardness: 0.95, size: 20, roundness: 0.55, spacing: 1.1, scatter: 2.2, angleJitter: 1, sizeJitter: 0.7, sizeLow: 0.6 }),
+  make('Texture', 'Confetti', { tip: 'square', hardness: 0.95, size: 20, roundness: 0.55, spacing: 1.1, scatter: 2.2, angleJitter: 1, sizeJitter: 0.7, sizeLow: 0.6, hueJitter: 0.5, lightnessJitter: 0.12 }),
+  make('Texture', 'Foliage', { tip: 'chalk', size: 46, roundness: 0.5, spacing: 0.35, scatter: 0.6, angleJitter: 1, sizeJitter: 0.5, flow: 0.95, sizeLow: 0.6, hueJitter: 0.1, saturationJitter: 0.2, lightnessJitter: 0.3 }),
 ];
 export const sets = [...new Set(builtIn.map((b) => b.set))];
 export const defaultBrush = builtIn[0]!;
@@ -86,6 +92,10 @@ export const brushLimits: Partial<Record<keyof Brush, Limit>> = {
   flowCurve: { label: 'Flow response', min: 0.2, max: 5 },
   taperIn: { label: 'Start taper', min: 0, max: 30 },
   taperOut: { label: 'End taper', min: 0, max: 30 },
+  hueJitter: { label: 'Hue variation', min: 0, max: 1, percent: true },
+  saturationJitter: { label: 'Saturation variation', min: 0, max: 1, percent: true },
+  lightnessJitter: { label: 'Lightness variation', min: 0, max: 1, percent: true },
+  jitterLength: { label: 'Color drift', min: 0, max: 40 },
 };
 
 /** Keeps only known settings inside their ranges. Files and storage are never trusted. */

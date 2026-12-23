@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Painter, composite, grainMap, stabiliser, symmetryArms, tipMaps, tipOutline, type Brush } from './brush';
+import { Painter, composite, shifted, grainMap, stabiliser, symmetryArms, tipMaps, tipOutline, type Brush } from './brush';
 import { builtIn, defaultBrush, readBrush, readBrushes, sets, writeBrushes } from './brushes';
 import { fitShape } from './shape-fit';
 import { builtInPresets, currentSteps, presetLayers, readPreset } from './looks';
@@ -87,6 +87,22 @@ describe('brush engine', () => {
     composite(out, page, w, p.coverage, { tool: 'eraser', color: [0, 0, 0], opacity: 1, prior, mask });
     expect(out[(40 * w + 50) * 4 + 3]).toBe(0);
     expect(out[(40 * w + 70) * 4 + 3]).toBe(255);
+  });
+  it('varies color for each tip, or slowly along the stroke', () => {
+    const color = [200, 60, 40];
+    const paint = (jitterLength: number) => {
+      const p = new Painter(w, h, { ...hard, spacing: 1, hueJitter: 0.5, lightnessJitter: 0.3, jitterLength }, 8, undefined, 3, color);
+      for (const x of [10, 60, 110]) p.move(x, 40, 1);
+      p.finish();
+      return Array.from({ length: 12 }, (_, i) => Array.from(p.tints!.subarray((40 * w + 10 + i * 8) * 3, (40 * w + 10 + i * 8) * 3 + 3)));
+    };
+    const step = (tips: number[][]) => tips.slice(1).reduce((sum, t, i) => sum + Math.hypot(...t.map((v, k) => v - tips[i]![k]!)), 0) / 11;
+    const [each, slow] = [paint(0), paint(12)];
+    expect(step(each)).toBeGreaterThan(50);
+    expect(step(slow)).toBeLessThan(step(each) / 2);
+    expect(new Set(slow.map(String)).size).toBeGreaterThan(6);
+    expect(new Painter(w, h, hard, 8, undefined, 1, color).tints).toBeUndefined();
+    expect(shifted(color, 0, 0, 0)).toEqual(color);
   });
   it('lags with smoothing, then runs on to where the pointer lifted', () => {
     const steady = stabiliser(0.8);

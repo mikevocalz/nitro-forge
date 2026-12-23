@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { normalizePath } from '../../prism/embedding/vector.web';
-import { Btn, Field, Glyph, Menu } from './controls.web';
+import { Btn, Field, Glyph } from './controls.web';
 import { Desk, hint, keys, tools } from './desk.web';
-import { BrushTools, SelectionTools, StrokeTools } from './drawers.web';
+import { BrushTools, FillTools, SelectionTools, StrokeTools } from './drawers.web';
 
-const painting = (d: Desk) => ['brush', 'clone', 'eraser'].includes(d.tool);
+const painting = (d: Desk) => ['brush', 'clone', 'eraser'].includes(d.tool) || (d.tool === 'bucket' && d.fillKind !== 'area');
 
 /** Tablet only: brush size and opacity under the free hand, with undo and redo beneath. */
 export function BrushSliders({ d }: { d: Desk }) {
@@ -169,6 +169,7 @@ export function Toolbar({ d }: { d: Desk }) {
         </>
       )}
       {selecting && <SelectionTools d={d} />}
+      {t === 'bucket' && <FillTools d={d} />}
       {brushing && <BrushTools d={d} />}
       {d.studio === 'pixel' && !selecting && !(d.tablet && brushing) && (
         <>
@@ -220,24 +221,12 @@ export function Toolbar({ d }: { d: Desk }) {
       {paint ? (
         t === 'bucket' ? (
           <>
-            {d.bucketFill === 'Gradient' &&
+            {d.fillKind === 'gradient' &&
               color('End', d.stroke, (v) => {
                 d.stroke = v;
                 d.refresh();
               })}
-            <Menu
-              label="Fill type"
-              value={d.bucketFill}
-              options={[
-                ['Color', 'Color'],
-                ['Gradient', 'Gradient'],
-              ]}
-              onChange={(v) => {
-                d.bucketFill = v as Desk['bucketFill'];
-                d.refresh();
-              }}
-            />
-            {d.bucketFill === 'Color' && (
+            {d.fillKind === 'area' && (
               <Field
                 label="Tolerance"
                 value={d.tolerance}
@@ -379,12 +368,12 @@ export function Toolbar({ d }: { d: Desk }) {
       )}
       <span className="ps-spacer" />
       <i />
-      {(['snap', 'grid', 'guides', 'rulers', 'focus'] as const).map((k, i) => (paint || selecting) && (k === 'snap' || k === 'guides') ? null : (
+      {(['snap', 'grid', 'guides', 'rulers', 'values', 'focus'] as const).map((k, i) => (paint || selecting) && (k === 'snap' || k === 'guides') ? null : (
         <Btn
           key={k}
-          label={['Snapping', 'Show grid', 'Margin and bleed guides', 'Rulers', 'Focus mode'][i]!}
+          label={['Snapping', 'Show grid', 'Margin and bleed guides', 'Rulers', 'Check values', 'Focus mode'][i]!}
           active={d[k]}
-          icon={['snap', 'grid', 'layout', 'ruler', 'focus'][i]!}
+          icon={['snap', 'grid', 'layout', 'ruler', 'value', 'focus'][i]!}
           onClick={() => {
             d[k] = !d[k];
             d.refresh();
