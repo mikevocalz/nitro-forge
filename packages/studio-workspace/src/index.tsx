@@ -134,7 +134,7 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     const toggled = Object.values(panelNames).includes(label) ? selected : undefined;
     const icon = glyph ? <ForgeIcon name={glyph} size={18} selected={selected} disabled={disabled}
       appearance={appearance} color={primary ? colors.ink : selected ? colors.accent : colors.muted}
-      selectedColor={primary ? colors.ink : colors.accent} surfaceColor={primary ? colors.accent : selected ? colors.soft : colors.base} reducedMotion={reducedMotion} /> : undefined;
+      selectedColor={primary ? colors.ink : colors.accent} reducedMotion={reducedMotion} /> : undefined;
     const shared = { onPress, disabled, targetSize: scale.size.target, ...(toggled === undefined ? {} : { selected: toggled }), ...(testID ? { testID } : {}), cornerRadius: scale.radius.control,
       variant: primary ? 'primary' as const : 'ghost' as const, tone: 'carolina' as const,
       // A transparent edge keeps each button's shape under Windows High Contrast.
@@ -268,7 +268,7 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     <View style={{ paddingHorizontal: compact ? scale.space.inset : scale.space.group + scale.space.stack, borderBottomWidth: canvasStudio ? 0 : tokens.borderWidth.hairline, borderBottomColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: compact ? scale.space.element : scale.space.group, minHeight: canvasStudio ? scale.size.canvasHeader : scale.size.header, ...(canvasStudio ? { backgroundColor: colors.base, margin: scale.space.element, marginBottom: 0, borderRadius: scale.radius.control, boxShadow: tokens.shadow.floatSm } : {}) }}>
       {props.headerLeading}
       <View style={{ width: separateHostControls ? tokens.spacing.fixedCanvas : 38, height: separateHostControls ? tokens.spacing.fixedCanvas : 38, backgroundColor: colors.soft, borderRadius: scale.radius.control, alignItems: 'center', justifyContent: 'center' }}>
-        <ForgeIcon name={appIcons[props.studioId]} size={separateHostControls ? tokens.size.iconToolbar : 23} selected color={colors.accent} selectedColor={colors.accent} surfaceColor={colors.soft} reducedMotion={reducedMotion} />
+        <ForgeIcon name={appIcons[props.studioId]} size={separateHostControls ? tokens.size.iconToolbar : 23} selected color={colors.accent} selectedColor={colors.accent} reducedMotion={reducedMotion} />
       </View>
       <View style={{ flex: 1, minWidth: tokens.spacing.off40, gap: tokens.spacing.fixedStack }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.fixedElement }}><Text numberOfLines={1} style={{ color: colors.muted, fontSize: tokens.text.off11, fontWeight: tokens.fontWeight.semibold, letterSpacing: tokens.tracking.off0_4, flexShrink: 1 }}>{props.title}</Text>{!compact && <><Text style={{ color: colors.line, fontSize: tokens.text.off11 }}> / </Text><Text style={{ color: colors.muted, fontSize: tokens.text.off11 }}>{props.busy ? 'Working…' : 'Document'}</Text></>}</View>
