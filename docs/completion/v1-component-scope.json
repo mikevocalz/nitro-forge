@@ -60,6 +60,13 @@
       ]
     },
     {
+      "name": "@nitro-forge/pen-connect-lab",
+      "dir": "apps/pen-connect-lab",
+      "entries": [
+        "apps/pen-connect-lab/index.ts"
+      ]
+    },
+    {
       "name": "@nitro-forge/studio-preview",
       "dir": "apps/studio-preview",
       "entries": [
@@ -67,7 +74,7 @@
       ]
     }
   ],
-  "reachableFiles": 321,
+  "reachableFiles": 339,
   "v1": {
     "platforms": [
       "ios",
@@ -1266,6 +1273,15 @@
       ]
     },
     {
+      "module": "@nitro-forge/editor-controls/devices/DevicePairingDialog",
+      "names": [
+        "DevicePairingDialog"
+      ],
+      "uses": [
+        "packages/pen-connect/src/PenConnectionDialog.native.tsx:49"
+      ]
+    },
+    {
       "module": "@nitro-forge/editor-controls/document/ribbon-model",
       "names": [
         "ribbonStateFor"
@@ -1446,6 +1462,7 @@
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:542",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:554",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:562",
+        "apps/pen-connect-lab/App.tsx:43",
         "packages/studio-workspace/src/nyc-tron-button.tsx:8"
       ]
     },
@@ -1455,6 +1472,7 @@
         "Card"
       ],
       "uses": [
+        "apps/pen-connect-lab/App.tsx:42",
         "packages/studio-workspace/src/nyc-tron-host.tsx:45"
       ]
     },
