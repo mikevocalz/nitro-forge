@@ -14,7 +14,7 @@ Only the third measure can make a Forge product parity-verified.
 
 ## Imported upstream feature catalogs
 
-Ten source catalogs have been imported as individual ledger records. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
+Fourteen source inventories have been seeded: ten detailed catalogs and four README scope inventories. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
 
 | Upstream source | Forge target | Imported records | Source catalog |
 |---|---|---:|---|
@@ -28,7 +28,11 @@ Ten source catalogs have been imported as individual ledger records. Every impor
 | EffectCraft | Motion | 308 effect records | `docs/effects.md` |
 | LightCraft | Photo | 588 feature/menu/shortcut rows | `docs/parity-checklist.md` |
 | CADCraft | Draft | 491 AutoCAD menu leaves | `xtask/data/menu-catalog.txt` |
-| **Total** | | **4,752** | |
+| ProCraft | Prism | 17 README scope features (incomplete seed) | `README.md` |
+| AniCraft | Motion | 14 README scope features (incomplete seed) | `README.md` |
+| TextureCraft | Scene | 10 README scope features (incomplete seed) | `README.md` |
+| MaterialCraft | Scene | 10 README scope features (incomplete seed) | `README.md` |
+| **Total** | | **4,803** | |
 
 The imported rows are a starting source inventory, not a completed Forge inventory. They still need applicability decisions, package/command mapping, test evidence, and platform evidence. N/A or cloud-only items must receive an explicit reason; they must not disappear.
 
@@ -98,11 +102,11 @@ These discrepancies are recorded rather than silently normalized. Upstream docs 
 
 ## Next work required
 
-1. Import the remaining source catalogs, including FilmCraft's format/codec/effect inventories, VectorCraft, ProCraft, LoopCraft, AniCraft, TextureCraft, MaterialCraft, Android-native controls and shared libraries.
+1. Import the remaining source catalogs, including FilmCraft's format/codec/effect inventories, VectorCraft's feature areas, LoopCraft, Android-native controls and shared libraries; expand the four README scope seeds into complete catalogs.
 2. Reconcile every source's stale review cursor through bounded commit pages and inspect each changed file.
 3. Map each imported source feature to a Forge package, operation, UI control, data model and supported platform.
 4. Mark features `required`, `not-applicable`, `deferred` or `blocked` with reasons.
 5. Implement missing required behavior in app-specific PRs; add real engine, UI, round-trip, regression and platform tests.
 6. Only mark a Forge product `verified` after its inventory is complete and every required feature has passing evidence.
 
-**Current result:** 4,752 upstream catalog records imported across ten sources; zero Forge feature-parity claims made.
+**Current result:** 4,803 upstream feature records seeded across fourteen sources (ten detailed catalogs plus four incomplete README scope inventories); zero Forge feature-parity claims made.
