@@ -180,8 +180,9 @@ crate, version and declared licence against `closure.tsv`.
 - Every crate version named in the Prism, Quill and Ignition notices is a
   version `Cargo.lock` locks.
 
-Repeated after #162 (master `148c0e6f`, `cc` 1.13.0 to 1.14.0): `cc` is not in
-the closure, and the diff is the same.
+Repeated after #162 (master `148c0e6f`, `cc` 1.13.0 to 1.14.0) and after #161
+(master `d204a3f0`, `moxcms` 0.8.1 to 0.9.3): neither crate is in the closure,
+and the diff is the same.
 
 `closure.tsv` stays the 680346e listing. These results come from source and
 the Cargo cache on macOS with Node 26.13.0; no packet was produced and no CI
