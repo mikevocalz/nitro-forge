@@ -12,6 +12,7 @@ import { createFlow, createPickerFlow, serializeFlow } from './flow.mjs';
 import { MAESTRO, parseHierarchy, requirePassedFlow, requireSemanticLabels } from './ui-evidence.mjs';
 import { exactFlowScreenshot, iosRuntimeIdentity, iosSimulatorTemplate, newIosSimulatorId, pickerGeometry, savedDocuments, STUDIOS } from './proof.mjs';
 import { waitForIosInstallReady } from './ios-readiness.mjs';
+import { stopIosXcTestRunners } from './xctest-runner.mjs';
 import { annotation, flowFailureReport, hierarchySummary, logHighlights } from './failure-report.mjs';
 
 const { values } = parseArgs({ options: { platform: { type: 'string' }, 'artifact-root': { type: 'string' }, source: { type: 'string' }, output: { type: 'string' } } });
@@ -34,8 +35,29 @@ let failed = false;
 const execution = { runId: process.env.GITHUB_RUN_ID ?? null, runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
   job: process.env.GITHUB_JOB ?? null, driverSourceCommit: values.source };
 writeFileSync(resolve(output, 'execution.json'), JSON.stringify(execution, null, 2) + '\n');
+// Every iOS Maestro session starts its own XCTest runner and leaves none
+// behind (see xctest-runner.mjs). Cleanup after a session never replaces the
+// session's own result; cleanup before the next one must succeed.
+function stopRunners(label, { optional = false } = {}) {
+  try {
+    const record = stopIosXcTestRunners(run, { udid: device, label });
+    appendFileSync(resolve(output, 'xctest-runners.jsonl'), JSON.stringify({ at: new Date().toISOString(), ...record }) + '\n');
+    if (record.found.length || record.killed.length) {
+      console.log(`[native-ui] ${new Date().toISOString()} ios ${label}: stopped leftover Maestro XCTest runner(s) ` +
+        record.found.map(item => `${item.kind} ${item.pid}`).join(', ') + (record.killed.length ? ` (SIGKILL ${record.killed.join(', ')})` : ''));
+    }
+  } catch (error) {
+    appendFileSync(resolve(output, 'xctest-runners.jsonl'), JSON.stringify({ at: new Date().toISOString(), label, udid: device, error: error.message }) + '\n');
+    if (!optional) throw error;
+    console.error(`[native-ui] ios ${label}: ${error.message}`);
+  }
+}
 function driver(args, options, label) {
-  if (platform !== 'android') return run(maestro, args, options);
+  if (platform !== 'android') {
+    const session = 'session-' + (++cliSequence) + '-' + label;
+    stopRunners('before-' + session);
+    try { return run(maestro, args, options); } finally { stopRunners('after-' + session, { optional: true }); }
+  }
   const prefix = 'transport-' + (++cliSequence) + '-' + label;
   return observedCommand(() => run(maestro, args, options), (phase, requireOnline) =>
     androidTransport(run, { adb, device, prefix: prefix + '-' + phase, requireOnline }));
@@ -303,6 +325,7 @@ try {
   if (device && platform === 'ios') run('xcrun', ['simctl', 'spawn', device, 'log', 'show', '--last', '10m', '--style', 'compact', '--predicate', `eventMessage CONTAINS "${appId}"`], { optional: true, log: 'ios-app-system.log' });
   if (device && failed) { try { reportDeviceFailure(); } catch { /* Diagnostics never replace the original failure. */ } }
   if (ownedSimulator) {
+    stopRunners('before-simulator-delete', { optional: true });
     run('xcrun', ['simctl', 'shutdown', ownedSimulator], { optional: true, log: 'owned-simulator-shutdown.log' });
     run('xcrun', ['simctl', 'delete', ownedSimulator], { optional: true, log: 'owned-simulator-delete.log' });
   }
