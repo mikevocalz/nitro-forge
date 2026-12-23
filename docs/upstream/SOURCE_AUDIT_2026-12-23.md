@@ -14,7 +14,7 @@ Only the third measure can make a Forge product parity-verified.
 
 ## Imported upstream feature catalogs
 
-Fourteen source inventories have been seeded: ten detailed catalogs and four README scope inventories. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
+Sixteen source inventories have been seeded: twelve detailed catalogs or area inventories and four README scope inventories. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
 
 | Upstream source | Forge target | Imported records | Source catalog |
 |---|---|---:|---|
@@ -32,7 +32,9 @@ Fourteen source inventories have been seeded: ten detailed catalogs and four REA
 | AniCraft | Motion | 14 README scope features (incomplete seed) | `README.md` |
 | TextureCraft | Scene | 10 README scope features (incomplete seed) | `README.md` |
 | MaterialCraft | Scene | 10 README scope features (incomplete seed) | `README.md` |
-| **Total** | | **4,803** | |
+| VectorCraft | Prism | 24 feature areas (area-level only) | `docs/target-app-parity.md` |
+| FilmCraft | Splice | 94 codec/container/format records | `docs/codec-parity.md`, `docs/file-format-parity.md` |
+| **Total** | | **4,921** | |
 
 The imported rows are a starting source inventory, not a completed Forge inventory. They still need applicability decisions, package/command mapping, test evidence, and platform evidence. N/A or cloud-only items must receive an explicit reason; they must not disappear.
 
@@ -47,7 +49,7 @@ The imported rows are a starting source inventory, not a completed Forge invento
 | PdfCraft | Acrobat Pro | ~67% weighted measured | ~50% estimated | Assessment reports 808 features, but current TOML has 870 |
 | FilmCraft | Premiere Pro 2026 | ~86% estimated | ~56% estimated | Codec and format inventories still need importing |
 | SoundCraft | Pro Tools Ultimate | ~70% estimated | ~40% estimated | 481/512 menu leaves with engine + UI; 397/512 engine-only |
-| VectorCraft | Illustrator | Not recorded in this audit | Not recorded | Detailed assessment exists; full catalog import remains |
+| VectorCraft | Illustrator | ~99% breadth estimated/measured in part | ~71% full readiness estimated | 816/816 menu items wired; 91/92 tools; 24 area-level records imported, not a detailed catalog |
 | DesignCraft | InDesign 2026 | ~80% estimated | ~47% estimated | Current checklist has 280 rows; target assessment says 275 |
 | EffectCraft | After Effects 2026 | ~91% estimated | ~45% estimated | Current generated effects catalog has 308; assessment says 306 |
 | LightCraft | Lightroom Classic 15.5 / Lightroom 9.6 | ~77% estimated (83.9% current checklist weighted) | ~62% estimated | Target assessment says 546 in-scope rows; current checklist has 553 in-scope / 588 total |
@@ -102,11 +104,11 @@ These discrepancies are recorded rather than silently normalized. Upstream docs 
 
 ## Next work required
 
-1. Import the remaining source catalogs, including FilmCraft's format/codec/effect inventories, VectorCraft's feature areas, LoopCraft, Android-native controls and shared libraries; expand the four README scope seeds into complete catalogs.
+1. Import the remaining source catalogs, including LoopCraft, AniCraft's full catalog, Android-native controls and shared libraries; expand the four README scope seeds and VectorCraft's area-level summary into complete catalogs.
 2. Reconcile every source's stale review cursor through bounded commit pages and inspect each changed file.
 3. Map each imported source feature to a Forge package, operation, UI control, data model and supported platform.
 4. Mark features `required`, `not-applicable`, `deferred` or `blocked` with reasons.
 5. Implement missing required behavior in app-specific PRs; add real engine, UI, round-trip, regression and platform tests.
 6. Only mark a Forge product `verified` after its inventory is complete and every required feature has passing evidence.
 
-**Current result:** 4,803 upstream feature records seeded across fourteen sources (ten detailed catalogs plus four incomplete README scope inventories); zero Forge feature-parity claims made.
+**Current result:** 4,921 upstream feature records seeded across sixteen sources (twelve detailed catalogs/area inventories plus four incomplete README scope inventories); zero Forge feature-parity claims made.
