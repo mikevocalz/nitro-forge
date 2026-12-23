@@ -13,11 +13,16 @@ export const editors = {
     async write(page, text) {
       await frame(page).evaluate(() => window.gridcraft.execute('selection.set', { range: 'B2' }));
       await focus(page);
-      await page.keyboard.type(text);
+      // The first key opens the cell on the next frame, and GridCraft drops keys that arrive before it.
+      await page.keyboard.type(text[0]);
+      await page.waitForFunction(() => window.frames[0].gridcraft.uiInspect().then(({ ui }) => !!ui.editor));
+      await page.keyboard.type(text.slice(1));
       await page.keyboard.press('Enter');
     },
     async holds(page, text) {
-      return (await this.execute(page, 'cell.get', { cell: 'B2' })).text === text;
+      const { text: found } = await this.execute(page, 'cell.get', { cell: 'B2' });
+      if (found !== text && found !== this.found) console.log('tally B2 holds', JSON.stringify(this.found = found));
+      return found === text;
     },
   },
   pitch: {
