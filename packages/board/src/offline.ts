@@ -19,8 +19,10 @@ export interface BoardCheckpoint {
 }
 
 /**
- * Must be genuinely local/offline and crash-safe. replaceAtomically must
- * never leave a partial checkpoint visible after a kill or power loss.
+ * Must be genuinely local/offline. replaceAtomically must publish metadata
+ * and document bytes as one complete record; readers must never see a torn
+ * logical checkpoint. Power-loss durability depends on the storage backend
+ * and must be verified separately; a resolved write is not an fsync claim.
  * load() rejects with CorruptCheckpointError when stored bytes exist but
  * cannot be decoded; any other rejection is treated as a retryable read
  * failure.

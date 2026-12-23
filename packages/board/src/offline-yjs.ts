@@ -12,7 +12,11 @@ import {
 export interface YjsBoardDocumentPort {
   /** Y.encodeStateAsUpdate() of the EXISTING authoritative Y.Doc. */
   encode(): Uint8Array;
-  /** Y.applyUpdate() into that same document, with tracked origin. */
+  /**
+   * Y.applyUpdate() into that same document, with tracked origin. A throw
+   * disables the session because a CRDT merge may already have changed it;
+   * recover using a fresh host-owned document and the saved checkpoint.
+   */
   merge(update: Uint8Array, origin: "restore" | "remote"): void;
 }
 
@@ -142,8 +146,11 @@ export function createLocalYjsBoardSession(options: {
   };
 
   const queueObservedSave = (): void => {
-    if (suppressObserver || closing || state !== "ready") return;
+    if (suppressObserver || state !== "ready") return;
     const epoch = ++editEpoch;
+    // Closing drains observed transactions too, including a transaction
+    // arriving while the final storage write is pending.
+    if (closing) return;
     // Preserve errors for the host UI; never claim an asynchronous write
     // succeeded merely because the observer itself returned.
     void enqueue(() => save(epoch)).catch((error: unknown) => {
@@ -186,11 +193,17 @@ export function createLocalYjsBoardSession(options: {
           try {
             document.merge(new Uint8Array(loaded.data), "restore");
           } catch (cause) {
-            throw new CorruptCheckpointError(
-              documentId, "Persisted Yjs board update could not be applied", { cause });
+            // applyUpdate may have changed the live CRDT before throwing.
+            // It cannot be rolled back by merging the saved state again.
+            // Keep storage untouched and require a fresh host-owned document.
+            state = "failed";
+            ++editEpoch;
+            throw new OfflineBoardError("invalid-checkpoint",
+              "Persisted Yjs merge failed; reopen a fresh document from the saved checkpoint", { cause });
           }
         }
       } catch (error) {
+        if (state === "failed") throw error;
         const failure = classifyLoadFailure(documentId, error);
         if (!(failure instanceof CorruptCheckpointError)) {
           state = previous;
@@ -244,21 +257,28 @@ export function createLocalYjsBoardSession(options: {
     },
     mergeRemote(update) {
       if (closing) return Promise.reject(new OfflineBoardError("lifecycle", "Yjs board is closing"));
+      if (!(update instanceof Uint8Array) || update.byteLength < 1 ||
+          update.byteLength > maxBytes) {
+        return Promise.reject(new OfflineBoardError("invalid-checkpoint", "Invalid remote Yjs update"));
+      }
+      // Take ownership before entering the asynchronous queue. A caller may
+      // reuse or modify its transport buffer immediately after this returns.
+      const owned = new Uint8Array(update);
       return enqueue(async () => {
         requireReady();
-        if (!(update instanceof Uint8Array) || update.byteLength < 1 ||
-            update.byteLength > maxBytes) {
-          throw new OfflineBoardError("invalid-checkpoint", "Invalid remote Yjs update");
-        }
         // Suppress the observer for this explicit merge; it is saved once
         // below, not twice by the observer AND by mergeRemote().
         suppressObserver = true;
+        const epoch = ++editEpoch;
         try {
-          document.merge(new Uint8Array(update), "remote");
+          document.merge(owned, "remote");
+        } catch (cause) {
+          state = "failed";
+          throw new OfflineBoardError("invalid-checkpoint",
+            "Remote Yjs merge failed; reopen a fresh document from the saved checkpoint", { cause });
         } finally {
           suppressObserver = false;
         }
-        const epoch = ++editEpoch;
         return save(epoch);
       });
     },
@@ -288,7 +308,7 @@ export function createLocalYjsBoardSession(options: {
       if (closeTask) return closeTask;
       closing = true;
       closeTask = enqueue(async () => {
-        if (state === "ready" && editEpoch > durableEpoch) {
+        while (state === "ready" && editEpoch > durableEpoch) {
           // Refuse a clean close until the in-memory Yjs update is saved.
           await save(editEpoch);
         }
