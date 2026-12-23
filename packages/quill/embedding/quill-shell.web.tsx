@@ -23,6 +23,7 @@ import { useAutoSave } from './quill-autosave.web';
 import { tableTabs } from './quill-commands';
 import { studioToolsCss } from './quill-studio-tools.web';
 import { editorCss } from './quill-editor-style.web';
+import { SaveFailed, recoveryCss } from '../../studio-workspace/office-web/recovery.web';
 
 /** Keeps WordCraft's appearance in step with the host theme (light or dark). */
 function useWordCraftTheme(theme: ChromeTheme, loads: number) {
@@ -184,7 +185,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     focusCanvas();
   };
   return <QuillChrome value={context}>
-    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss}</style>
+    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss + recoveryCss}</style>
     <div ref={layout.host} className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
       style={{ ...chromeVars(palette, theme), colorScheme: theme }}>
       {editing && !desktop && <EditorHeader onRibbon={layout.wide ? () => switchLayout(false) : undefined} />}
@@ -193,6 +194,8 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
         {showDesktop && <Ribbon tab={tab} inTable={inTable} simplified={simplified} collapsed={canvas.ribbonCollapsed}
           {...(tablet && { inspector: layout.inspector, onInspector: () => { layout.setInspector(!layout.inspector); focusCanvas(); } })}
           onExpand={expand} onSimplify={() => { setSimple(!simple); focusCanvas(); }} onDocuments={openLibrary} />}
+        {editing && autoSave.failure && <SaveFailed failure={autoSave.failure} disabled={false} free={openLibrary}
+          download={() => { const { docx } = quillExportTargets(canvas.title, canvas.documents.find(doc => doc.active)?.path); void run(docx.command, docx.params); }} />}
         <div className={'qd-workspace' + (showDesktop ? ' qd-desktop' : '')}>
           {showDesktop && !tablet && <Rail inspector={layout.inspector}
             onInspector={() => layout.setInspector(!layout.inspector)} onCompact={() => switchLayout(true)} />}

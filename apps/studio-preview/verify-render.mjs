@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
 import { verifyFolio } from './verify-folio.mjs';
 import { verifyOffice } from './verify-office.mjs';
+import { verifySafety } from './verify-office-safety.mjs';
 import { verifyPrismStudio } from './verify-prism-studio.mjs';
 import { verifyFullQuill } from './verify-quill-writing.mjs';
 
@@ -89,6 +90,9 @@ try {
       pdf.on('pageerror', error => pageErrors.push(error.message));
       try { await verifyFolio(pdf, base); } finally { await pdf.close(); }
       assert.deepEqual(pageErrors, [], 'no uncaught errors in Folio');
+    }
+    for (const id of ['quill', 'folio', 'tally', 'pitch']) {
+      if (!only || only === id) await verifySafety(browser, base, id);
     }
     for (const id of ['tally', 'pitch']) {
       if (only && id !== only) continue;

@@ -25,6 +25,8 @@ export interface OfficeState {
   title: string;
   dirty: boolean;
   editing?: boolean;
+  /** Saving now would interrupt an open dialog or a half-written formula. */
+  fragile?: boolean;
   canUndo?: boolean;
   canRedo?: boolean;
   docId?: string | number;

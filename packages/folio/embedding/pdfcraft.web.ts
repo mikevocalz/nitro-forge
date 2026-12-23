@@ -108,6 +108,7 @@ async function inspect(win: Window): Promise<OfficeState> {
     documents: state.documents.map((d, index) => ({ index, title: d.name, active: d.active })),
     dirty: !!doc && (doc.dirty || session.unexported.has(doc.doc)),
     editing: !!state.dialog || state.password_prompt || !!state.progress,
+    fragile: !!state.dialog || state.password_prompt || !!state.progress,
     canUndo: !!doc && session.undo,
     canRedo: !!doc && session.redo,
     revision: session.revision,

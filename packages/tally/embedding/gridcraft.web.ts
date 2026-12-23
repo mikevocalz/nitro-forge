@@ -18,7 +18,7 @@ interface Workbook {
 interface GridUI {
   ui: { ribbonTab: string; interfaceScale: number };
   selectedChart: number | null;
-  editor: unknown;
+  editor: { text?: string } | null;
   backstage: string | null;
   dialog: unknown;
   message: unknown;
@@ -76,6 +76,8 @@ async function inspect(win: Window): Promise<OfficeState> {
     title: book.title,
     dirty: book.dirty,
     editing: !!(ui.editor || ui.dialog || ui.message),
+    // A save enters the text of the open cell, which would reject an unfinished formula.
+    fragile: !!(ui.dialog || ui.message || ui.editor?.text?.startsWith('=')),
     canUndo: history.undo.length > 0,
     canRedo: history.redo.length > 0,
     revision: JSON.stringify([history.undo, history.redo]),

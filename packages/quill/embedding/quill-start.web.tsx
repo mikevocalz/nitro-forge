@@ -11,6 +11,7 @@ import { quillExportTargets } from './quill-file-export';
 import { DraftLibrary } from './quill-versions.web';
 import { readVersion } from './quill-draft-store.web';
 import { libraryCss } from './quill-library-style.web';
+import { RecoveryOffer, recoveryCss, useRecovery } from '../../studio-workspace/office-web/recovery.web';
 
 /** The Quill launcher glyph from tooling/brand/icon-family.mjs: three set lines and a caret. */
 export const QuillName = () => <>{useStudioBrand('quill').name}</>;
@@ -89,7 +90,8 @@ export function StartScreen({ leading, trailing, startupNotice }: {
   trailing?: ReactNode;
   startupNotice?: ReactNode;
 }) {
-  const { theme, run, report } = useQuillChrome();
+  const { theme, run, report, autoSave } = useQuillChrome();
+  const recovery = useRecovery('quill');
   const canvas = useWordCraftCanvas();
   const [page, setPage] = useState<PageId>('home');
   const [dropping, setDropping] = useState(false);
@@ -108,6 +110,14 @@ export function StartScreen({ leading, trailing, startupNotice }: {
   const opening = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
   const disabled = !canvas.ready || !!busy;
+  async function openVersion(id: string, title: string) {
+    const version = await readVersion(id);
+    if (!version) throw new Error('This version is no longer available. Choose another saved version.');
+    const stem = title.replace(/[\\/:*?"<>|]/g, '').replace(/\.docx$/i, '').replace(/ \(recovered( \d+)?\)$/, '').trim() || 'Untitled';
+    let path = `${stem} (recovered).docx`;
+    for (let n = 2; canvas.documents.some(doc => doc.path === path); n++) path = `${stem} (recovered ${n}).docx`;
+    return run('file.open', { path, data: toBase64(version.bytes) });
+  }
   async function openDocument(label: string, open: () => Promise<unknown>) {
     if (!canvas.ready || opening.current) return;
     opening.current = true;
@@ -163,7 +173,7 @@ export function StartScreen({ leading, trailing, startupNotice }: {
       if (files.length !== 1 || !files[0]) { report('Drop one document at a time.'); return; }
       openFile(files[0]);
     }}>
-    <style>{libraryCss}</style>
+    <style>{libraryCss + recoveryCss}</style>
     <header className="ql-header"><div className="ql-wrap ql-mast">
       <div className="ql-lockup"><QuillMark /><span><QuillName /></span></div>
       <div className="ql-utilities">
@@ -173,6 +183,12 @@ export function StartScreen({ leading, trailing, startupNotice }: {
         </Menu>
       </div>
     </div></header>
+    <RecoveryOffer items={recovery.items} disabled={disabled} discard={recovery.discard}
+      open={item => void openDocument(item.title, async () => {
+        const result = await openVersion(item.id, item.title);
+        if (result !== undefined) { await autoSave.adopt(item.docKey, item.timestamp); recovery.take(item); }
+        return result;
+      })} />
     <main className="ql-main ql-wrap">
       {startupNotice}
       {page === 'home' ? <>
@@ -201,14 +217,7 @@ export function StartScreen({ leading, trailing, startupNotice }: {
           })}</ul>
           <p>Save your changes before closing this tab.</p>
         </section>}
-        <DraftLibrary disabled={disabled} restore={({ id, title }) => void openDocument(title, async () => {
-          const version = await readVersion(id);
-          if (!version) throw new Error('This version is no longer available. Choose another saved version.');
-          const stem = title.replace(/[\\/:*?"<>|]/g, '').replace(/\.docx$/i, '').trim() || 'Untitled';
-          let path = `${stem} (recovered).docx`;
-          for (let n = 2; canvas.documents.some(doc => doc.path === path); n++) path = `${stem} (recovered ${n}).docx`;
-          return run('file.open', { path, data: toBase64(version.bytes) });
-        })} />
+        <DraftLibrary disabled={disabled} restore={({ id, title }) => void openDocument(title, () => openVersion(id, title))} />
         <section className="ql-block" aria-labelledby="ql-templates"><h2 id="ql-templates">Templates</h2>
           <ul className="ql-templates">{templates.map(template => <li key={template.id}>
             <button type="button" className="ql-template" style={{ borderRadius: forgeRadius.sm }} disabled={disabled} aria-label={`New ${template.label} document`}

@@ -2,11 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { saveVersion, deleteDraft } from '../../quill/embedding/quill-draft-store.web';
 import type { OfficeAdapter, OfficeState } from './contract';
 import { download } from './download.web';
+import { clearUnsaved, clock, isFull, keepStorage, markUnsaved, onLeave, withFrames } from './unsaved.web';
 
 const uniqueKey = () => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
 const identity = (s: OfficeState) => String(s.docId ?? s.title);
 const stem = (s: OfficeState) => s.title.replace(/\.(xlsx|pptx|deckcraft|csv|tsv|json|pdf)$/i, '') || 'Untitled';
-type Draft = { key: string; digest?: string; status?: string };
+type Draft = { key: string; digest?: string; savedAt?: number; failed?: boolean; recovered?: boolean };
+/** Why the last AutoSave did not reach the browser's storage. */
+export interface SaveFailure { full: boolean; savedAt?: number | undefined }
+
+// Save after a pause, or this long after the first unsaved change when there is none.
+const PAUSE = 950, LONGEST = 5000, RETRY = 15000;
+const saved = (draft: Draft) => draft.savedAt ? 'Saved ' + clock(draft.savedAt) : 'Unsaved changes';
 
 /** Only one operation can change the active document during a capture. The
  * editor can still receive keyboard input, so check its identity again after
@@ -16,6 +23,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
   const [state, setState] = useState<OfficeState>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [failure, setFailure] = useState<SaveFailure>();
   const [busy, setBusy] = useState(false);
   const pref = 'nitro-' + app.id + '.autosave';
   const [enabled, setEnabled] = useState(() => {
@@ -43,7 +51,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
   useEffect(() => {
     let closed = false, connected = false, inspecting = false, dirty = false;
     let previous: OfficeState | undefined, owner: Window | undefined;
-    let lastInput = 0, lastChange = 0, pending = false;
+    let lastInput = 0, lastChange = 0, firstChange = 0, retryAt = 0, cost = 0, pending = false;
     const started = Date.now();
     const prefix = { tally: 'gridcraft:', pitch: 'deckcraft:', folio: 'pdfcraft:' }[app.id];
     function onMessage(e: MessageEvent) {
@@ -60,7 +68,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
         if (!app.capturing?.(e.source as Window)) download(data.name, data.bytes);
       }
     }
-    function onLeave(e: BeforeUnloadEvent) {
+    function warn(e: BeforeUnloadEvent) {
       if (!dirty && !previous?.dirty && !previous?.editing && !manual.current && !capture.current) return;
       e.preventDefault();
       e.returnValue = '';
@@ -68,6 +76,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
     function mark() {
       lastInput++;
       lastChange = Date.now();
+      if (!pending) firstChange = lastChange;
       pending = true;
     }
     refresh.current = mark;
@@ -78,7 +87,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
       }
     }
     async function save(win: Window, before: OfficeState, draft: Draft) {
-      const input = lastInput;
+      const input = lastInput, began = Date.now();
       setStatus('Saving…');
       try {
         const bytes = (await (app.localSnapshot ?? app.snapshot)(win)).slice().buffer;
@@ -92,16 +101,21 @@ export function useSession(app: OfficeAdapter, percent = 100) {
           await saveVersion({ id: uniqueKey(), docKey: draft.key, title: stem(before),
             bytes, timestamp: Date.now() }, app.id);
           draft.digest = digest;
+          markUnsaved(app.id, draft.key);
+          keepStorage();
         }
-        if (input === lastInput && before.revision === after.revision) {
-          draft.status = 'Saved in browser';
-          setStatus(draft.status);
-        } else pending = true;
-      } catch {
-        draft.status = 'AutoSave failed';
-        setStatus(draft.status);
-        setError('Could not save a local version. Download a copy and check browser storage.');
-      }
+        draft.savedAt = Date.now();
+        draft.failed = false;
+        setFailure(undefined);
+        if (input === lastInput && before.revision === after.revision) setStatus(saved(draft));
+        else if (!pending) { pending = true; firstChange = Date.now(); }
+      } catch (e) {
+        draft.failed = true;
+        setStatus('Not saved');
+        setFailure({ full: isFull(e), savedAt: draft.savedAt });
+        pending = true;
+        retryAt = Date.now() + RETRY;
+      } finally { cost = Date.now() - began; }
     }
     function forDocument(id: string) {
       let draft = drafts.current.get(id);
@@ -115,10 +129,23 @@ export function useSession(app: OfficeAdapter, percent = 100) {
       if (before.editing) throw new Error('Finish editing the current cell or dialog before switching files.');
       if (!auto.current || !before.dirty) return;
       const draft = forDocument(identity(before));
-      if (!pending && draft.status === 'Saved in browser' && previous?.revision === before.revision) return;
+      if (!pending && draft.savedAt && previous?.revision === before.revision) return;
       await save(win, before, draft);
-      if (draft.status !== 'Saved in browser') throw new Error('Save a copy before switching files or turn off AutoSave.');
+      if (draft.failed) throw new Error('Save a copy before switching files or turn off AutoSave.');
     };
+    /** The page may never come back, so whatever is not stored yet goes in now. */
+    async function leave() {
+      const win = owner;
+      if (!win || closed || manual.current || !auto.current || !(pending || capture.current)) return;
+      await withFrames(win, async () => {
+        await capture.current;
+        const state = await app.inspect(win);
+        if (!pending || !state.dirty || state.fragile || manual.current || capture.current) return;
+        pending = false;
+        capture.current = save(win, state, forDocument(identity(state))).finally(() => { capture.current = null; });
+        await capture.current;
+      }).catch(() => {});
+    }
     async function poll() {
       const win = frame.current?.contentWindow;
       // A hidden editor draws no frames, so it cannot answer.
@@ -144,9 +171,16 @@ export function useSession(app: OfficeAdapter, percent = 100) {
         if (JSON.stringify(next) !== JSON.stringify(previous)) setState(next);
         previous = next;
         const draft = forDocument(id);
-        if (!next.dirty) { setStatus(''); return; }
-        setStatus(!auto.current || pending ? 'Unsaved changes' : draft.status ?? 'Unsaved changes');
-        if (!auto.current || !pending || next.editing || next.modal || Date.now() - lastChange < 950) return;
+        if (!next.dirty) {
+          setStatus(draft.recovered ? saved(draft) : '');
+          if (draft.savedAt && !draft.recovered) clearUnsaved(app.id, draft.key);
+          return;
+        }
+        if (draft.failed) setStatus('Not saved');
+        else setStatus(!auto.current || pending ? 'Unsaved changes' : saved(draft));
+        const now = Date.now();
+        const due = now - lastChange >= PAUSE || now - firstChange >= Math.max(LONGEST, cost * 10);
+        if (!auto.current || !pending || next.editing || next.modal || !due || now < retryAt) return;
         pending = false;
         capture.current = save(win, next, draft).finally(() => { capture.current = null; });
       } catch (e) {
@@ -154,20 +188,23 @@ export function useSession(app: OfficeAdapter, percent = 100) {
       } finally { inspecting = false; }
     }
     window.addEventListener('message', onMessage);
-    window.addEventListener('beforeunload', onLeave);
+    window.addEventListener('beforeunload', warn);
+    const stopLeave = onLeave(frame.current!, () => { void leave(); });
     const timer = setInterval(() => { void poll(); }, 350);
     return () => {
       closed = true;
       if (owner) watch(owner, false);
       clearInterval(timer);
+      stopLeave();
       window.removeEventListener('message', onMessage);
-      window.removeEventListener('beforeunload', onLeave);
+      window.removeEventListener('beforeunload', warn);
     };
   }, [app]);
 
   async function removeDraft(docKey: string) {
     await capture.current;
     await deleteDraft(docKey, app.id);
+    clearUnsaved(app.id, docKey);
     for (const [id, draft] of drafts.current.entries()) {
       if (draft.key !== docKey) continue;
       drafts.current.delete(id);
@@ -194,6 +231,14 @@ export function useSession(app: OfficeAdapter, percent = 100) {
     } catch (e) { report(e); }
     finally { manual.current = false; setBusy(false); }
   }
+  /** Opens a recovered version and goes on saving under the same history, until the file is downloaded. */
+  function recover(docKey: string, timestamp: number, open: (win: Window) => Promise<unknown>) {
+    return execute(async win => {
+      await open(win);
+      drafts.current.set(identity(await app.inspect(win)), { key: docKey, savedAt: timestamp, recovered: true });
+      markUnsaved(app.id, docKey);
+    }, true, true);
+  }
   function saveFile(format: string = app.extension) {
     return execute(async win => {
       const title = stem(await app.inspect(win));
@@ -202,8 +247,12 @@ export function useSession(app: OfficeAdapter, percent = 100) {
         const bytes = format === app.extension ? await app.snapshot(win) : await app.exportFile?.(win, format);
         if (!bytes?.length) throw new Error('No file was returned.');
         download(title + '.' + format, bytes.slice().buffer);
+        if (format === app.extension) {
+          const draft = drafts.current.get(identity(await app.inspect(win)));
+          if (draft) { draft.recovered = false; clearUnsaved(app.id, draft.key); }
+        }
       } finally { if (format === 'pdf' && pdf.current) pdf.current = Date.now() + 1000; }
     }, false);
   }
-  return { frame, state, enabled, toggle, status, busy, error, setError, report, execute, saveFile, removeDraft };
+  return { frame, state, enabled, toggle, status, busy, error, setError, report, execute, saveFile, removeDraft, recover, failure };
 }

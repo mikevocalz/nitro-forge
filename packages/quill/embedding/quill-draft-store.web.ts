@@ -98,8 +98,22 @@ function update(studio: Studio, docKey: string, version?: DraftVersion): Promise
   });
 }
 
-export function saveVersion(version: DraftVersion, studio: Studio = 'quill'): Promise<void> {
-  return update(studio, version.docKey, version);
+/** When the browser is out of space, older versions of the same document make room for the new one. */
+export async function saveVersion(version: DraftVersion, studio: Studio = 'quill'): Promise<void> {
+  try { await update(studio, version.docKey, version); }
+  catch (error) {
+    if ((error as { name?: string } | null)?.name !== 'QuotaExceededError') throw error;
+    const [, ...older] = (await listVersions(studio)).filter(entry => entry.docKey === version.docKey);
+    if (!older.length) throw error;
+    await access(studio, [metadata, content], 'readwrite', tx => {
+      for (const { id } of older) {
+        tx.objectStore(metadata).delete(id);
+        tx.objectStore(content).delete(id);
+      }
+      return () => undefined;
+    });
+    await update(studio, version.docKey, version);
+  }
 }
 
 export function listVersions(studio: Studio = 'quill'): Promise<Metadata[]> {
