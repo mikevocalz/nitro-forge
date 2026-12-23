@@ -1,3 +1,4 @@
+import type { Brush } from '../../prism/embedding/brush';
 import { defaultBrush } from '../../prism/embedding/brushes';
 import { layer, type Layer, type Point } from '../../prism/embedding/model';
 import { lineArt, magicFill } from '../../prism/embedding/magic-fill';
@@ -139,4 +140,4 @@ export function fillAreas(d: Desk, stroke: Uint16Array, middle: number[]) {
   });
 }
 /** A plain hard tip for tools where the brush only points at things. */
-export const pointer = { ...defaultBrush, hardness: 1 };
+export const pointer: Brush = { ...defaultBrush, hardness: 1 };
