@@ -1,4 +1,5 @@
 import { base64ToBytes, bytesToBase64 } from '@nitro-forge/ignition';
+import type { ReadPart, ReadSource } from '../../studio-workspace/office-web/read-aloud.web';
 import type { Clip, OfficeAdapter, OfficeCommand, OfficeEdit, OfficeState } from '../../studio-workspace/office-web/contract';
 
 interface Presentation {
@@ -177,6 +178,38 @@ const edit: OfficeEdit = {
   },
 };
 
+type SlideText = { notes?: string; shapes: { id: number; box: [number, number, number, number]; text?: string }[] };
+
+/** Slides from the current one on. Slide text is read from top to bottom, as it is laid out. */
+function reader(win: Window): ReadSource {
+  const api = deck(win);
+  let shown = '';
+  return {
+    async parts(mode = 'Slide text') {
+      const { slides, selection } = await api.docInspect();
+      const parts: ReadPart[] = [];
+      let at = 0;
+      for (let index = 0; index < slides.length; index++) {
+        if (index === selection.slide) at = parts.length;
+        const { notes, shapes } = await api.execute<SlideText>('slide.inspect', { index });
+        if (mode === 'Speaker notes') parts.push({ id: index + ':', text: notes ?? '' });
+        else for (const { id, text } of [...shapes].sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0])) {
+          if (text?.trim()) parts.push({ id: index + ':' + id, text });
+        }
+      }
+      return { parts, at: { part: at, offset: 0 } };
+    },
+    async show({ id }) {
+      if (id === shown) return;
+      shown = String(id);
+      const [slide, shape] = shown.split(':');
+      if ((await api.docInspect()).selection.slide !== Number(slide)) await api.execute('slide.go', { index: Number(slide) });
+      if (shape) await api.execute('edit.select', { ids: [Number(shape)] });
+    },
+    hide() { shown = ''; },
+  };
+}
+
 async function snapshot(win: Window, format: 'pptx' | 'deckcraft') {
   // A query, unlike Save As, keeps the current path, undo stack and dirty flag intact.
   const { data } = await deck(win).execute<{ data: string }>('file.saveBytes', { format });
@@ -243,6 +276,7 @@ export const pitch: OfficeAdapter = {
   initialize: win => deck(win).request('ui.set', { dark: true, tab: 'Home' }),
   inspect,
   edit,
+  reader,
   async panes(win) {
     const { ui } = await deck(win).uiInspect();
     const width = win.innerWidth / ui.uiScale;

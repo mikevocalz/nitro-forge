@@ -210,7 +210,7 @@ export function StartScreen({ leading, trailing, startupNotice }: {
               <button type="button" disabled={disabled} aria-current={doc.active ? 'true' : undefined}
                 onClick={() => void openDocument(name, () => run('view.switchWindows', { id: doc.id }))}>
                 <Icon name="file" size={20} />
-                <span>{name}<small>{doc.dirty ? 'Unsaved changes' : doc.path ? 'No changes' : 'Not saved yet'}</small></span>
+                <span>{name}<small>{doc.dirty ? 'Not saved yet' : doc.path ? 'No changes' : 'Not saved yet'}</small></span>
                 {doc.active && <Icon name="check" size={20} />}
               </button>
             </li>;

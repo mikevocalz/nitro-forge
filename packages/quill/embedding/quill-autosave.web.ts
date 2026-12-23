@@ -268,7 +268,7 @@ export function useAutoSave(report: (message: string) => void) {
     setEnabled(!enabled);
   };
   const label = failed.length ? 'Save failed · Retry in Export' : writing ? 'Writing file…'
-    : canvas.dirty ? (enabled && status && status.id === id ? status.text : 'Unsaved changes')
+    : canvas.dirty ? (enabled && status && status.id === id ? status.text : 'Not saved yet')
     : id !== undefined && recovered.current.has(id) && status?.id === id ? status.text
     : enabled ? '' : 'AutoSave off';
   return { enabled, toggle, label, flush, remove, retry, adopt, failure: canvas.dirty && failure?.id === id ? failure : undefined, retryName: failed[0]?.name };

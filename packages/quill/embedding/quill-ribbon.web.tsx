@@ -1,3 +1,4 @@
+import { ReadAloudButton, type ReadAloud } from '../../studio-workspace/office-web/read-aloud.web';
 import { useRef, useState } from 'react';
 import { TabBar } from '@nitro-forge/studio-workspace/ui';
 import { FloatingGroup } from '@nitro-forge/editor-controls/chrome/FloatingGroup';
@@ -21,6 +22,7 @@ const icons: Record<RibbonTab, IconName> = {
 export const simpleTabs = { Home: 'Write', Layout: 'Layout', Draw: 'Draw', Review: 'Review' } as const;
 
 type Props = {
+  reader: ReadAloud;
   tab: string;
   inTable: boolean;
   collapsed: boolean;
@@ -38,7 +40,7 @@ type Props = {
 };
 
 /** Quill owns the tabs, WordCraft owns the command band and its menus. */
-export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onSimplify, onDocuments, onSearch, searching, onExport, exporting, inspector, onInspector }: Props) {
+export function QuillRibbon({ reader, tab, inTable, collapsed, onExpand, simplified, onSimplify, onDocuments, onSearch, searching, onExport, exporting, inspector, onInspector }: Props) {
   const { run, stack, focusCanvas, autoSave } = useQuillChrome();
   const canvas = useWordCraftCanvas();
   const save = useCommand('file.save');
@@ -80,6 +82,7 @@ export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onS
       <div className="qr-actions">
         <ChromeButton label="Undo" icon="undo" disabled={!undo.enabled} onPress={() => { void undo.run(); }} />
         <ChromeButton label="Redo" icon="redo" disabled={!redo.enabled} onPress={() => { void redo.run(); }} />
+        <ReadAloudButton reader={reader} disabled={!canvas.documentOpen} />
         <FloatingGroup label="Command search" stack={stack} regionKey="ribbon-search" unstyled>
           <ChromeButton label="Search commands" title="Search commands (Alt+Q)" className="qr-search" icon="find" expanded={searching} onPress={onSearch}>Search commands</ChromeButton>
         </FloatingGroup>

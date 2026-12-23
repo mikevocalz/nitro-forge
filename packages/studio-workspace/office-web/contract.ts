@@ -2,6 +2,7 @@
 import type { ComponentType } from 'react';
 import type { IconName } from '../../quill/embedding/quill-chrome.web';
 import type { Panes } from './panes.web';
+import type { ReadSource } from './read-aloud.web';
 
 /** A window the host adds to an editor, for work the engine cannot do in a browser. */
 export interface OfficeTool { label: string; icon: IconName; view: ComponentType<OfficeToolProps> }
@@ -84,6 +85,8 @@ export interface OfficeAdapter {
   panes(win: Window): Promise<Panes>;
   /** Runs after the host moved a side pane. */
   arrange?(win: Window, moved: ('left' | 'right')[]): Promise<unknown>;
+  /** Text for Read aloud. `marks` gives the boxes of the current sentence, in the engine page's CSS pixels. */
+  reader?(win: Window): ReadSource & { marks?(): Promise<[x: number, y: number, width: number, height: number][]> };
   tools?: OfficeTool[];
   /** Makes a scanned file searchable and returns the new file. */
   recognize?(win: Window, name: string, bytes: Uint8Array): Promise<Uint8Array>;
