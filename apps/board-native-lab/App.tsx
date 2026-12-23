@@ -5,6 +5,7 @@ import { compileNativeInkScene } from "@nitro-forge/board/ink";
 import { NativeBoardCanvasWithInput } from "@nitro-forge/board/skia/native";
 import { createNativeBoardPointerRouter } from "@nitro-forge/board/skia";
 import { createInkLabSession, type InkLabTool } from "./InkLabSession";
+import { forgeRadius } from "@nitro-forge/studio-workspace/theme";
 
 const BOARD_WIDTH = 320;
 const BOARD_HEIGHT = 200;
@@ -46,7 +47,7 @@ export default function App() {
                 minWidth: 68, minHeight: 44, paddingHorizontal: 8,
                 alignItems: "center", justifyContent: "center",
                 backgroundColor: state.tool === tool ? "#263344" : "#FFFFFF",
-                borderRadius: 10,
+                borderRadius: forgeRadius.sm,
               }}
             >
               <Text style={{ fontWeight: "700", color: state.tool === tool ? "#FFFFFF" : "#263344" }}>
@@ -71,7 +72,7 @@ export default function App() {
             accessibilityState={{ disabled: state.undoCount === 0 }}
             disabled={state.undoCount === 0}
             onPress={session.undo}
-            style={{ padding: 12, backgroundColor: "#FFFFFF", borderRadius: 8 }}
+            style={{ padding: 12, backgroundColor: "#FFFFFF", borderRadius: forgeRadius.sm }}
           ><Text>Undo</Text></Pressable>
           <Pressable
             accessibilityRole="button"
@@ -79,13 +80,13 @@ export default function App() {
             accessibilityState={{ disabled: state.redoCount === 0 }}
             disabled={state.redoCount === 0}
             onPress={session.redo}
-            style={{ padding: 12, backgroundColor: "#FFFFFF", borderRadius: 8 }}
+            style={{ padding: 12, backgroundColor: "#FFFFFF", borderRadius: forgeRadius.sm }}
           ><Text>Redo</Text></Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Clear canvas"
             onPress={session.clear}
-            style={{ padding: 12, backgroundColor: "#FFFFFF", borderRadius: 8 }}
+            style={{ padding: 12, backgroundColor: "#FFFFFF", borderRadius: forgeRadius.sm }}
           ><Text>Clear</Text></Pressable>
         </View>
         <Text style={{ fontSize: 12, color: "#526071" }}>
