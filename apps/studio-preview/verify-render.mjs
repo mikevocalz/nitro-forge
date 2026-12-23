@@ -72,10 +72,11 @@ try {
     }
     await page.close();
     if (!only || only === 'production') {
-      await verifyTablet(browser, base);
+      await verifyTablet(browser, base, ['folio', 'splice', 'cadence']);
       await verifyProduction(browser, base);
     }
     if (!only || only === 'prism') {
+      await verifyTablet(browser, base, ['prism']);
       const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
       prism.on('pageerror', error => pageErrors.push(error.message));
       try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
