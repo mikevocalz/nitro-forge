@@ -106,7 +106,7 @@ export const inspectorCss = `
 .qi-heading:first-child { border-top:none; }
 .qi-heading h2 { flex:1; color:inherit; font:inherit; font-weight:600; margin:0; }
 .qi-heading > span,.qi-heading > svg { color:var(--qd-muted); }
-.qi-heading select { font:inherit; color:inherit; background:var(--qd-well); border:1px solid var(--qd-line); height:25px; padding:0 5px; }
+.qi-heading select { font:inherit; color:inherit; background:var(--qd-well); border:0; height:28px; padding:0 6px; }
 .qi-type { flex:none; display:flex; flex-direction:column; gap:5px; padding:8px 12px 10px; }
 .qi-type .qf-row { min-height:26px; }
 .qi-type .qf-note { font-size:11px; }

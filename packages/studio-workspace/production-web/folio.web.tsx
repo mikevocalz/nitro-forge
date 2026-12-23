@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
-import { AppMark } from './mark.web';
+import { BrandLockup } from './mark.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
 import { downloadPdf, pageOrder, exportPdf, openPdf, samplePdf, validatePdfCopy, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
@@ -286,7 +286,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     }} />
     <header className="nf-head">
       <Button label={exitLabel} icon="chevronLeft" onPress={() => { if (!atRisk || confirmLoss()) onExit(); }} />
-      <span className="nf-brand"><AppMark id="folio" /><b>Folio</b></span>
+      <BrandLockup id="folio" />
       <div className="nf-title">
         <span title={source?.name}>{source?.name}{dirty && ' •'}</span>
         <small role="status" className="folio-status">{saveState}</small>

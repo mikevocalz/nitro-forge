@@ -10,6 +10,7 @@
     "./theme": "./src/theme.ts",
     "./keyboard": "./src/keyboard-shortcuts.ts",
     "./apps": "./src/app-manifest.ts",
+    "./brand": "./src/brand-context.tsx",
     "./prism": "./src/prism-editor.tsx",
     "./prism-blend": "./src/prism-blend.ts",
     "./ui": "./src/ui.tsx",

@@ -8,6 +8,8 @@ import { listVersions, readVersion, type DraftVersion } from '../../quill/embedd
 import type { OfficeAdapter, OfficeCommand } from './contract';
 import { useSession } from './session.web';
 import { officeCss } from './style.web';
+import { AppMark } from '../production-web/mark.web';
+import { useStudioBrand } from '../src/brand-context';
 
 const icons: Record<string, IconName> = {
   File: 'file', Home: 'home', Insert: 'insert', Draw: 'ink', Design: 'design', 'Page Layout': 'layout',
@@ -21,6 +23,7 @@ type Props = { studio: OfficeAdapter['id']; base: string; onExit(): void; exitLa
 export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: Props) {
   const app: OfficeAdapter = studio === 'pitch' ? pitch : tally;
   const { frame, state, enabled, toggle, status, error, busy, setError, report, execute, saveFile, removeDraft } = useSession(app);
+  const brand = useStudioBrand(studio);
   const dialog = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<Panel>();
@@ -150,13 +153,9 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     <header className="qr-header" data-busy={busy} inert={state?.modal}>
       <div className="qr-title">
         <div className="qr-actions">
-          <ChromeButton label={exitLabel} icon="back" onPress={onExit} />
+          <ChromeButton label={exitLabel} icon="chevronLeft" onPress={onExit} />
           <ChromeButton label={app.name + ' files'} className="qr-brand" onPress={() => openPanel('File')} disabled={!state || busy}>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="22" height="22" rx="5" fill="var(--qs-color)" />
-              <path stroke="#191a1d" strokeWidth="1.6" strokeLinejoin="round"
-                d={studio === 'tally' ? 'M5 5.5h14v13H5zM5 10h14M5 14.5h14M10 10v8.5' : 'M5 6h14v10H5zM12 16v3M8 19h8M9 9l6 4'} />
-            </svg><span>{app.name}</span>
+            {brand.mark ?? <AppMark id={studio} />}<span>{brand.name}</span>
           </ChromeButton>
           <span className="qr-divider" />
           <ChromeButton label="AutoSave" title="Keep five versions in this browser" className="qr-auto" pressed={enabled} onPress={toggle}>
@@ -198,7 +197,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
         src={base.replace(/\/$/, '') + '/' + app.src.replace(/^\//, '')}
         style={{ '--trim': (state?.top ?? 0) + 'px', '--inset': (state?.slide?.inset ?? 0) + 'px',
           '--toolbar': (state?.slide?.toolbar ?? 0) + 'px' } as React.CSSProperties} />
-      {!state && <div className="nf-loading">Opening {app.name}…</div>}
+      {!state && <div className="nf-loading">Opening {brand.name}…</div>}
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}
     </div>
     {panel && <dialog ref={dialog} aria-label={panel} className="rounded-md" onCancel={close} onClick={event => {

@@ -1,6 +1,8 @@
 /** Quill's document library and the File operations backed by the embedded editor. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
+import { APP_MARKS, MARK_GROUND } from '@nitro-forge/studio-workspace/apps';
+import { useStudioBrand } from '@nitro-forge/studio-workspace/brand';
 import { Menu } from '@nitro-forge/studio-workspace/ui';
 import { useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web';
 import { ChromeButton, clearInput, clickElement, groupSurface, Icon, type IconName, inputFile, inputValue } from './quill-chrome.web';
@@ -11,12 +13,13 @@ import { readVersion } from './quill-draft-store.web';
 import { libraryCss } from './quill-library-style.web';
 
 /** The Quill launcher glyph from tooling/brand/icon-family.mjs: three set lines and a caret. */
-export function QuillMark({ size = 36 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" style={{ flexShrink: 0 }}>
-    <rect width="32" height="32" rx="4" fill="#1C1F25" />
-    <g fill="#4F77E8"><rect x="7" y="9" width="18" height="3" rx=".6" />
-      <rect x="7" y="14.5" width="18" height="3" rx=".6" /><rect x="7" y="20" width="10" height="3" rx=".6" /></g>
-    <rect x="19" y="19" width="2" height="5" rx=".4" fill="#E6E8EC" />
+export const QuillName = () => <>{useStudioBrand('quill').name}</>;
+export function QuillMark({ size = 28 }: { size?: number }) {
+  const { mark } = useStudioBrand('quill');
+  if (mark) return <>{mark}</>;
+  return <svg className="q-mark" width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" focusable="false" style={{ flexShrink: 0 }}>
+    <rect width="1024" height="1024" rx="150" fill={MARK_GROUND.bottom} />
+    <g transform="translate(-256 -256) scale(1.5)" dangerouslySetInnerHTML={{ __html: APP_MARKS.quill.glyph }} />
   </svg>;
 }
 
@@ -162,7 +165,7 @@ export function StartScreen({ leading, trailing, startupNotice }: {
     }}>
     <style>{libraryCss}</style>
     <header className="ql-header"><div className="ql-wrap ql-mast">
-      <div className="ql-lockup"><QuillMark /><span>Quill</span></div>
+      <div className="ql-lockup"><QuillMark /><span><QuillName /></span></div>
       <div className="ql-utilities">
         {leading}{trailing}
         <Menu title="File actions" triggerLabel="File actions" actions={actions} onAction={chooseAction}>

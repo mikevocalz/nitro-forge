@@ -1,3 +1,4 @@
+import { useStudioBrand } from '../src/brand-context';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createCore } from '../../prism/embedding/core.web';
 import { PRISM_STUDIO } from '../../prism/embedding/model';
@@ -179,6 +180,7 @@ function keyboard(d: Desk, e: KeyboardEvent) {
 }
 
 function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props, 'base'>) {
+  const { mark } = useStudioBrand('prism');
   return (
     <header className="ps-studio-bar">
       <Btn
@@ -197,12 +199,12 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
           onExit();
         }}
       >
-        <svg aria-hidden viewBox="0 0 32 32">
+        {mark ?? <svg aria-hidden viewBox="0 0 32 32">
           <path fill="#47f3da" d="M1 27 16 2l7 12-7-3-9 16z" />
           <path fill="#479aff" d="M16 2 31 27H18l5-6z" />
           <path fill="#c18cff" d="M7 27 16 11l4 7-2 3h9l4 6z" />
           <path fill="#f0edff" d="m7 27 11-6 9 0 4 6z" />
-        </svg>
+        </svg>}
         <b>{d.studioName}</b>
       </Btn>
       <Btn label="File" className="ps-file" onClick={() => d.show('File')}>

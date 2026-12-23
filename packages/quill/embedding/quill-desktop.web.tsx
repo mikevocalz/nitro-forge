@@ -72,7 +72,7 @@ export function DesktopRail({ inspector, onInspector, onCompact, selected, toggl
       {panel('page', 'Page', 'page')}
       {panel('review', 'Review', 'review')}
       {panel('commands', 'Commands', 'docs')}
-      <div style={{ flex: 1 }} />
+      <div className="qd-rule" />
       <ChromeButton label="Compact toolbar" icon="compact" onPress={onCompact}>Compact</ChromeButton>
     </FloatingGroup>
   </div>;

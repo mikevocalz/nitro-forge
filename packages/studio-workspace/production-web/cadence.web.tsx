@@ -2,7 +2,7 @@ import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioCl
 import { decodedPeaks } from './cadence-peaks.web';
 import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
-import { AppMark } from './mark.web';
+import { BrandLockup } from './mark.web';
 import { useRecording } from './cadence-record.web';
 import { MixRange, PianoRoll } from './cadence-roll.web';
 import { MidiError, pianoNotes, renderNotes } from './cadence-midi.web';
@@ -440,7 +440,7 @@ export function Cadence({
             if (!dirty || confirm('Leave before your mix is saved?')) onExit();
           }}
         />
-        <span className="nf-brand"><AppMark id="cadence" /><b>Cadence</b></span>
+        <BrandLockup id="cadence" />
         <div className="nf-title">
           <span className="cd-title">Night transit</span>
           <small role="status">{status}</small>

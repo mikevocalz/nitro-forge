@@ -1,13 +1,14 @@
+import { accentVar } from '../src/brand-context';
+
 export const officeCss = `
-.nf-office.qd-theme.qr-mode[data-studio=tally] { --qs-color:#60dda3; }
-.nf-office.qd-theme.qr-mode[data-studio=pitch] { --qs-color:#ff9567; }
-.nf-office { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; width:100%; height:100%; background:#242425; container-type:inline-size; }
+.nf-office.qd-theme.qr-mode[data-studio=tally] { --qs-color:${accentVar('tally')}; --qr-band:#292929; --qr-desk:#1e1e1e; }
+.nf-office.qd-theme.qr-mode[data-studio=pitch] { --qs-color:${accentVar('pitch')}; --qr-band:#262626; --qr-desk:#1e1e1e; }
+.nf-office { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; width:100%; height:100%; background:var(--qr-desk); container-type:inline-size; }
 .nf-office .qr-header[inert] { display:none; }
 .nf-office .qr-title { grid-template-columns:auto 1fr auto; gap:10px; }
 .nf-office .qr-tabs { overflow:hidden; }
 .nf-office .qr-tabs [role=tablist] { overscroll-behavior-x:contain; }
-.nf-office .qr-actions .nf-present { padding:0 10px; margin-right:4px; background:var(--qs-color); color:#211c1a; font-weight:650; }
-.nf-office .qr-actions .nf-present:hover { background:#ffae86; }
+.nf-office .qr-actions .nf-present { padding:0 11px; background:var(--qr-edge); font-weight:600; }
 .nf-office .nf-stage { flex:1; min-height:0; overflow:hidden; position:relative; }
 .nf-office iframe { position:absolute; top:calc(-1 * var(--trim)); height:calc(100% + var(--trim)); border:0; width:100%; left:0; }
 .nf-office .nf-loading { position:absolute; inset:0; display:grid; place-items:center; background:var(--qr-top); font-size:14px; }
@@ -50,13 +51,13 @@ export const officeCss = `
 @container (max-width:870px) {
   .nf-office .qr-title { padding:0 4px; gap:3px; }
   .nf-office .qr-divider,.nf-office .qr-brand span,.nf-office .qr-name strong { display:none; }
-  .nf-office .qr-name span::before { display:none; }
   .nf-office .qr-actions .qr-export,.nf-office .qr-actions .nf-present { font-size:0; gap:0; padding:0; }
 }
 @container (max-width:640px) {
   .nf-office .qr-title { grid-template-columns:auto auto; height:auto; padding:3px; }
   .nf-office .qr-name { grid-column:1/-1; grid-row:2; height:20px; font-size:11px; }
-  .nf-office .qr-name strong,.nf-office .qr-name span::before { display:inline; }
+  .nf-office .qr-name strong { display:inline; }
+  .nf-office .qr-name { flex-direction:row; justify-content:center; gap:8px; }
   .nf-office .qr-actions .qf-btn { padding:0; min-width:32px; }
   .nf-office .qr-actions .qr-auto { font-size:0; gap:0; }
   .nf-office .qr-actions .qr-search { padding:0; }

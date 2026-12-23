@@ -11,7 +11,7 @@ import { chromeCss, chromePalette, chromeVars, ChromeButton, FormatToolbar, clea
 import { QuillChrome, useEditorApi, useLiveRead, useQuillChrome, type QuillChromeContext } from './quill-live.web';
 import { ChangeBarContent, CommentBarContent, InkBarContent, TableBarContent, TextBarContent, useCommand } from './quill-context-bar.web';
 import { OutlinePanel, PagePanel, ReviewPanel, StylesPanel, TypePanel } from './quill-panels.web';
-import { QuillMark, StartScreen } from './quill-start.web';
+import { QuillMark, QuillName, StartScreen } from './quill-start.web';
 import { QuillStartupNotice } from './quill-startup.web';
 import { CommandDeck, deckCss } from './quill-command-deck.web';
 import { quillExportTargets } from './quill-file-export';
@@ -310,7 +310,7 @@ function EditorHeader({ onRibbon }: { onRibbon: (() => void) | undefined }) {
   return <>
     <header className="qe-header">
       <ChromeButton label="Documents" className="qe-brand" onPress={() => { void run('ui.tab', { tab: 'File' }); }}>
-        <QuillMark size={30} /><span>Quill</span></ChromeButton>
+        <QuillMark /><span><QuillName /></span></ChromeButton>
       <div className="qe-document"><strong>{canvas.title || 'Untitled'}</strong>
         <span>{autoSave.label}</span></div>
       <div className="qe-history" role="group" aria-label="History">

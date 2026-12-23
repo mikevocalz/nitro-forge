@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
-import { AppMark } from './mark.web';
+import { BrandLockup } from './mark.web';
 import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
 import {
   grade,
@@ -538,7 +538,7 @@ export function Splice({
       <style>{spliceCss}</style>
       <header className="nf-head">
         <Button label={exitLabel} icon="chevronLeft" onPress={onExit} />
-        <span className="nf-brand"><AppMark id="splice" /><b>Splice</b></span>
+        <BrandLockup id="splice" />
         <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>
         <div className="nf-title">
           <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>

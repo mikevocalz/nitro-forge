@@ -1,0 +1,9 @@
+{
+  "prism": { "component": "PrismStudio", "about": "Vector, pixel and layout editor", "engine": "about 200 KB, inside the package" },
+  "quill": { "component": "QuillStudio", "about": "Word processor for DOCX, ODT, RTF and Markdown", "engine": "about 214 MB unpacked, downloaded by the setup command" },
+  "tally": { "component": "TallyStudio", "about": "Spreadsheet editor for XLSX and CSV", "engine": "about 38 MB unpacked, downloaded by the setup command" },
+  "pitch": { "component": "PitchStudio", "about": "Presentation editor for PPTX", "engine": "about 38 MB unpacked, downloaded by the setup command" },
+  "folio": { "component": "FolioStudio", "about": "PDF reader, annotator and form filler", "engine": "about 16 MB, inside the package" },
+  "splice": { "component": "SpliceStudio", "about": "Video and motion editor", "engine": null },
+  "cadence": { "component": "CadenceStudio", "about": "Multitrack audio and MIDI editor", "engine": null }
+}

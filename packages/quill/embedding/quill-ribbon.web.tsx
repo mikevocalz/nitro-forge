@@ -7,7 +7,8 @@ import { tableTabs } from './quill-commands';
 import { wordCraftRibbonTabs, type WordCraftRibbonTab } from './wordcraft-ribbon';
 import { ChromeButton, Icon, type IconName } from './quill-chrome.web';
 import { useCommand } from './quill-context-bar.web';
-import { QuillMark } from './quill-start.web';
+import { accentVar } from '@nitro-forge/studio-workspace/brand';
+import { QuillMark, QuillName } from './quill-start.web';
 import { StudioTools } from './quill-studio-tools.web';
 
 type RibbonTab = WordCraftRibbonTab | typeof tableTabs[number];
@@ -65,7 +66,7 @@ export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onS
     <div className="qr-title">
       <div className="qr-actions">
         <ChromeButton label="Documents" title="Quill documents" className="qr-brand" onPress={onDocuments}>
-          <QuillMark size={25} />Quill
+          <QuillMark /><QuillName />
         </ChromeButton>
         <span className="qr-divider" />
         <ChromeButton label="AutoSave" className="qr-auto" title="Keep the last five versions in this browser"
@@ -101,58 +102,63 @@ export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onS
   </header>;
 }
 
+/**
+ * Shared by Quill, Tally and Pitch. The embedded editor paints its own command
+ * band, so `--qr-band` repeats that band's grey (sampled from each editor) and
+ * the tab row above it reads as the top of the same surface.
+ */
 export const ribbonCss = `
 .qd-theme.qr-mode[data-theme="dark"] {
-  --qd-panel:#303032; --qd-well:#202022; --qd-line:#18181a; --qd-text:#f3f3f4; --qd-muted:#c3c3c8;
-  --qr-top:#252526; --qr-tray:#202022; --qr-edge:#49494c; --qr-hover:#ffffff12;
+  --qd-panel:#2b2c31; --qd-well:#1c1d20; --qd-line:#0d0e10; --qd-text:#f1f1f4; --qd-muted:#b0b3bd;
+  --qr-top:#28292d; --qr-band:#2c2c2c; --qr-tray:#1c1d20; --qr-desk:#141414; --qr-edge:#46484e; --qr-hover:#ffffff14;
+  --qr-raise:inset 0 1px #ffffff0f,0 1px 2px #0006,0 8px 24px -10px #000a;
 }
 .qd-theme.qr-mode[data-theme="light"] {
-  --qr-top:#f1f1f3; --qr-tray:#e2e3e7; --qr-edge:#fff; --qr-hover:#0000000e;
+  --qd-panel:#fcfcfd; --qd-well:#eceef2; --qd-line:#d5d8df;
+  --qr-top:#f7f7f9; --qr-band:#f1f1f3; --qr-tray:#e2e4e9; --qr-desk:#e6e6e6; --qr-edge:#fff; --qr-hover:#0000000e;
+  --qr-raise:0 0 0 1px #0000000f,0 1px 2px #1b1d2114,0 8px 24px -12px #1b1d2133;
 }
 .qd-theme.qr-mode[data-theme] {
-  --qs-color:#23cbe5; --qd-active:color-mix(in srgb,var(--qs-color) 23%,var(--qd-well));
-  --qd-accent:color-mix(in srgb,var(--qs-color) 72%,var(--qd-text));
-  --qf-accent:var(--qd-accent); --qf-text:var(--qd-text); --qf-muted:var(--qd-muted);
+  --qs-color:${accentVar('quill')}; --qd-active:color-mix(in srgb,var(--qs-color) 17%,var(--qd-well));
+  --qd-accent:var(--qs-color);
+  --qf-accent:var(--qd-accent); --qf-text:var(--qd-text); --qf-muted:var(--qd-muted); --qf-hover:var(--qr-hover);
 }
 .qd-theme.qr-mode[data-theme="light"] { --qd-accent:color-mix(in srgb,var(--qs-color) 42%,black); }
-.qd-theme.qr-mode:is([data-tab="Layout"],[data-tab="Insert"]) { --qs-color:#ff9844; }
-.qd-theme.qr-mode:is([data-tab="Draw"],[data-tab="Design"]) { --qs-color:#ed97fc; }
-.qd-theme.qr-mode:is([data-tab="Review"],[data-tab="References"],[data-tab="Citations"]) { --qs-color:#a0df67; }
-.qd-theme.qr-mode:is([data-tab="Mailings"],[data-tab="Developer"],[data-tab="View"],[data-tab="Help"]) { --qs-color:#99baff; }
-.qr-header { flex:none; background:var(--qd-panel); color:var(--qd-text); border-bottom:1px solid var(--qd-line); }
+.qr-header { flex:none; background:var(--qr-band); color:var(--qd-text); }
 .qr-header[inert] { opacity:.55; }
-.qr-title { height:39px; padding:0 10px; display:grid; grid-template-columns:1fr minmax(0,36%) 1fr;
+.qr-title { height:52px; padding:0 10px; display:grid; grid-template-columns:1fr minmax(0,34%) 1fr;
   align-items:center; background:var(--qr-top); border-bottom:1px solid var(--qd-line); }
-.qr-actions,.qr-name,.qr-tabs { display:flex; align-items:center; }
+.qr-actions,.qr-tabs { display:flex; align-items:center; }
 .qr-actions { gap:2px; }
 .qr-actions:last-child { justify-content:flex-end; }
-.qr-name { justify-content:center; gap:9px; font-size:12px; white-space:nowrap; min-width:0; }
-.qr-name strong { overflow:hidden; text-overflow:ellipsis; font-weight:550; }
+.qr-name { display:flex; flex-direction:column; align-items:center; font-size:13px; line-height:1.3; white-space:nowrap; min-width:0; }
+.qr-name > * { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.qr-name strong { font-weight:600; }
 .qr-name span { color:var(--qd-muted); font-size:11px; }
-.qr-name span::before { content:'·'; margin-right:8px; }
-.qr-divider { height:18px; width:1px; margin:0 6px; background:var(--qd-line); }
-.qr-actions .qf-btn,.qr-tabs .qf-btn { min-width:29px; height:28px; font-size:12px; color:var(--qd-text); }
-.qr-actions .qf-btn svg,.qr-tabs .qf-btn svg { width:17px; height:17px; stroke-width:1.9; }
-.qr-actions .qr-brand { padding-right:5px; font-size:15px; font-weight:650; letter-spacing:-.04em; }
-.qr-actions .qr-brand svg { width:25px; height:25px; }
-.qr-actions .qr-brand svg g { fill:var(--qs-color); }
-.qr-actions .qr-search { padding:0 10px; color:var(--qd-muted); background:var(--qd-well); }
+.qr-divider { height:20px; width:1px; margin:0 6px; background:#80828b4d; }
+.qr-actions .qf-btn,.qr-tabs .qf-btn { min-width:34px; height:34px; font-size:13px; font-weight:550; color:var(--qd-text); }
+.qr-actions .qf-btn::after { content:''; position:absolute; inset:-5px 0; }
+.qr-actions .qf-btn svg,.qr-tabs .qf-btn svg { width:17px; height:17px; stroke-width:2; }
+.qr-actions .qr-brand { padding:0 8px 0 4px; gap:9px; font-size:16px; font-weight:700; letter-spacing:-.5px; }
+.qr-actions .qr-brand svg { width:28px; height:28px; }
+.qr-actions .qr-search { padding:0 11px; color:var(--qd-muted); background:var(--qr-tray); }
 .qr-actions .qr-search svg { width:15px; height:15px; }
-.qr-actions .qr-auto { padding:0 7px; font-weight:500; gap:7px; }
+.qr-actions .qr-auto { padding:0 8px; gap:8px; }
 .qr-actions .qr-auto[aria-pressed=true] { color:var(--qd-text); background:transparent; box-shadow:none; }
-.qr-auto i { width:25px; height:14px; background:var(--qd-muted); padding:2px;  }
-.qr-auto i b { display:block; width:10px; height:10px; background:var(--qd-well);  }
+.qr-auto i { width:28px; height:16px; background:#80828b; padding:2px; }
+.qr-auto i b { display:block; width:12px; height:12px; background:#fff; transition:transform 140ms ease-out; }
 .qr-auto[aria-pressed=true] i { background:var(--qd-accent); }
-.qr-auto[aria-pressed=true] i b { transform:translateX(11px); }
-.qr-actions .qr-export { font-weight:600; padding:0 11px; background:var(--qr-edge); box-shadow:inset 0 0 0 1px #87878f44; }
-.qr-actions .qr-export:hover:not(:disabled) { background:var(--qs-color); color:#101114; }
-.qr-tabs { min-height:43px; padding:5px 9px; gap:8px; box-shadow:inset 0 1px var(--qr-edge); }
+.qr-auto[aria-pressed=true] i b { transform:translateX(12px); }
+.qr-actions .qr-export { font-weight:650; padding:0 13px; margin-left:4px; background:var(--qd-accent); color:#16171a; }
+.qd-theme[data-theme="light"] .qr-actions .qr-export { color:#fff; }
+.qr-actions .qr-export:hover:not(:disabled) { background:color-mix(in srgb,var(--qd-accent) 84%,white); }
+.qr-tabs { min-height:48px; padding:7px 9px 5px; gap:8px; }
 .qr-tabs [role=tablist] { flex-direction:row; min-width:0; flex-shrink:1; align-items:center; gap:2px; padding:2px;
-  background:var(--qr-tray); overflow-x:auto; scrollbar-width:thin; }
+  background:var(--qr-tray); overflow-x:auto; scrollbar-width:none; }
 /* Match the layer used by the shared TabBar's important utility classes. */
 @layer utilities {
 .qr-tabs [role=tab] { display:flex; flex-direction:row; justify-content:center; align-items:center; flex:none!important;
-  gap:6px!important; min-height:0!important; height:29px; padding:0 clamp(7px, .78cqi, 15px)!important;
+  gap:6px!important; min-height:0!important; height:32px; padding:0 clamp(7px, .78cqi, 15px)!important;
   color:var(--qd-muted)!important; background:transparent!important; cursor:pointer; }
 .qr-tabs [role=tab] * { font:550 12px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important; color:inherit!important; }
 .qr-tabs [role=tab] svg { width:16px; height:16px; stroke-width:1.9; }
@@ -167,13 +173,19 @@ export const ribbonCss = `
 .qr-tabs .qr-collapse { margin-left:auto; flex:none; }
 .qr-tabs .qr-collapse[aria-expanded=true] { background:transparent; color:var(--qd-muted); box-shadow:none; }
 .qr-collapse[aria-expanded=true] svg { transform:rotate(180deg); }
-.qr-mode .qd-rail { flex-basis:44px; padding-top:7px; }
+.qr-mode .qd-workspace { background:var(--qr-desk); }
+.qr-mode .qd-rail,.qr-mode .qd-inspector { border:0; border-radius:var(--radius-md); background:var(--qd-panel); box-shadow:var(--qr-raise); margin:8px; }
+.qr-mode .qd-rail { flex-basis:46px; padding:6px; align-self:flex-start; max-height:calc(100% - 16px); }
+.qr-mode .qd-rule { background:#80828b4d; width:22px; align-self:center; margin:4px 0; }
 .qr-mode .qd-rail .qf-btn { width:34px; height:34px; font-size:0; gap:0; }
 .qr-mode .qd-rail .qf-btn svg { width:19px; height:19px; }
-.qr-mode .qd-rail .qf-btn[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--qd-line); }
-.qr-mode .qd-inspector .qi-heading > svg { color:var(--qd-accent); }
-.qr-mode .qd-inspector .qi-heading { background:var(--qr-top); }
-.qr-mode .qd-inspector .qi-heading h2 { font-size:12px; }
+.qr-mode .qi-heading { height:40px; padding:0 8px 0 12px; background:none; border:0; }
+.qr-mode .qi-heading:not(:first-child) { border-top:1px solid #80828b33; }
+.qr-mode .qi-heading > svg { display:none; }
+.qr-mode .qi-heading h2 { font-size:13px; font-weight:650; letter-spacing:-.1px; }
+.qr-mode .qi-type { padding:0 12px 12px; }
+.qr-mode .qi-swatches { padding:0 11px 12px; }
+.qr-mode .qi-styles .qf-btn[aria-current=true] { font-weight:600; }
 .qr-mode .qe-panel[data-panel="export"] { top:5px; bottom:auto; left:auto; right:6px; }
 @container (max-width:1360px) {
   .qr-tabs [role=tab]:nth-child(n+7):not([aria-selected=true]) > [aria-hidden=true] { display:none; }
@@ -186,7 +198,6 @@ export const ribbonCss = `
   .qr-tabs [role=tab] { height:38px; }
   .qr-tabs [role=tab]:not([aria-selected=true]) > [aria-hidden=true] { display:none; }
   .qr-actions .qf-btn { height:36px; min-width:36px; }
-  .qr-title { height:44px; }
   .qr-mode .qd-rail .qf-btn { height:42px; width:40px; }
 }
 `;

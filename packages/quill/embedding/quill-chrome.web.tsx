@@ -10,6 +10,7 @@
  * ponytail: swap for S4's exported floatEdge/float shadow tokens when studio-workspace exports them.
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { accentVar } from '@nitro-forge/studio-workspace/brand';
 import { forgeRadius, workspaceThemes } from '@nitro-forge/studio-workspace/theme';
 
 export type ChromeTheme = 'light' | 'dark';
@@ -31,7 +32,7 @@ const floatMd = '0 4px 16px #00000030';
 
 /** Colour and depth roles for one scheme. */
 export interface ChromePalette {
-  /** Group and panel surface: `raised`, tinted a little towards the accent so it reads as Forge, not as a white card. */
+  /** Group and panel surface: `raised`, the grey every studio shares. */
   surface: string;
   /** Wells inside panels (steppers, segmented controls). */
   well: string;
@@ -59,19 +60,19 @@ export function chromePalette(theme: ChromeTheme): ChromePalette {
   const c = workspaceThemes[theme];
   if (theme === 'light') {
     return {
-      surface: '#FCFBFF', well: c.deep, edge: floatEdge.light, divider: c.line, text: c.text, muted: c.muted,
-      accent: c.accent, onAccent: c.ink, selected: c.soft, error: c.error,
+      surface: '#FCFCFD', well: c.deep, edge: floatEdge.light, divider: c.line, text: c.text, muted: c.muted,
+      accent: 'var(--studio-accent, #3559C7)', onAccent: '#FFFFFF', selected: '#E3EAFC', error: c.error,
       groupShadow: `inset 0 1px 0 #FFFFFF, 0 1px 2px #1B1D2124, ${floatSm}`,
       panelShadow: `inset 0 1px 0 #FFFFFF, 0 1px 3px #1B1D2124, ${floatMd}, 0 18px 40px -16px #1B1D2140`,
       desk: '#E9EBF1', paper: c.paper, paperInk: c.paperInk, paperMuted: c.paperMuted,
     };
   }
   return {
-    surface: '#282A36', well: c.deep, edge: floatEdge.dark, divider: c.line, text: c.text, muted: c.muted,
-    accent: c.accent, onAccent: c.ink, selected: c.soft, error: c.error,
+    surface: '#2B2C31', well: '#1C1D20', edge: floatEdge.dark, divider: '#FFFFFF1F', text: '#F1F1F4', muted: '#B0B3BD',
+    accent: accentVar('quill'), onAccent: '#16171A', selected: '#2E374F', error: c.error,
     groupShadow: `inset 0 1px 0 #FFFFFF12, 0 1px 2px #00000080, ${floatSm}, 0 8px 22px #00000059`,
     panelShadow: `inset 0 1px 0 #FFFFFF12, 0 1px 3px #00000080, ${floatMd}, 0 22px 48px -14px #000000A6`,
-    desk: '#16171C', paper: c.paper, paperInk: c.paperInk, paperMuted: c.paperMuted,
+    desk: '#17181B', paper: c.paper, paperInk: c.paperInk, paperMuted: c.paperMuted,
   };
 }
 
