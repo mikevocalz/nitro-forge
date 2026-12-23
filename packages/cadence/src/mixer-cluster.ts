@@ -1,5 +1,5 @@
-import type {AnalysisRange,AutomationMode,AutomationParam,CadenceDocument,CompressorParams,EqBand,InsertKind,TrackKind} from './index';
-import type {CadenceDescribe} from './editor-adapter';
+import type {AnalysisRange,AutomationMode,AutomationParam,CadenceDocument,CompressorParams,EqBand,InsertKind,TrackKind} from './index.ts';
+import type {CadenceDescribe} from './editor-adapter.ts';
 
 /** An authoritative insert in {@linkcode CadenceMixerState}. */
 export type MixerInsert = {readonly id:number;readonly bypassed:boolean}&(
@@ -14,7 +14,7 @@ export interface CadenceMixerState extends Omit<CadenceDescribe,'tracks'> {
     readonly kind:TrackKind;readonly output:number|null;readonly sends:readonly {bus:number;level:number}[];
     readonly group:string|null;readonly solo_safe:boolean;readonly inserts:readonly MixerInsert[];
     readonly automation:Readonly<Record<AutomationParam,{readonly mode:AutomationMode;readonly points:readonly {ticks:number;value:number}[]}>>;
-    readonly clips:readonly {id:number;start_ticks:number;length_ticks:number;notes:readonly {pitch:number;velocity:number;start_ticks:number;length_ticks:number;channel:number}[]}[];
+    readonly clips:readonly {id:number;start_ticks:number;length_ticks:number;gain_db:number;muted:boolean;notes:readonly {pitch:number;velocity:number;start_ticks:number;length_ticks:number;channel:number}[]}[];
   })[];
 }
 /** Canonical engine ID accepted by {@linkcode CadenceMixerAdapter} callbacks. */
@@ -96,7 +96,9 @@ export class CadenceMixerAdapter {
     onPointAdd:(ticks:number,value:number)=>this.commit(()=>this.doc.addAutomationPoint(id(track),param,ticks,value)),
     onPointMove:(index:number,ticks:number,value:number)=>this.commit(()=>this.doc.moveAutomationPoint(id(track),param,index,ticks,value)),
     onPointRemove:(index:number)=>this.commit(()=>this.doc.removeAutomationPoint(id(track),param,index)),
-    onModeCommit:(mode:AutomationMode)=>this.commit(()=>this.doc.setAutomationMode(id(track),param,mode)),
+    /** NYC-Tron offers write/touch/latch/trim too; those need a transport host, so they reject. */
+    onModeCommit:(mode:string)=>mode==='off'||mode==='read'?this.commit(()=>this.doc.setAutomationMode(id(track),param,mode))
+      :Promise.reject(new Error(`Cadence automation supports off and read; ${mode} needs a live transport host.`)),
   };}
   /** Batch velocity is one command/undo step; channel is zero-based 0..15. */
   midi(clip:MixerId){return {

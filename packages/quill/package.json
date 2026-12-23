@@ -1,25 +1,61 @@
 {
   "name": "@nitro-forge/quill",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Nitro-Forge quill document API.",
   "type": "module",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./lib/index.js",
+  "module": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "react-native": "./lib/index.js",
   "exports": {
-    ".": "./src/index.ts",
-    "./office-cluster": "./src/office-cluster.ts",
-    "./transfer": "./src/transfer.ts"
+    ".": {
+      "@nitro-forge/source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "react-native": "./lib/index.js",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    },
+    "./office-cluster": {
+      "@nitro-forge/source": "./src/office-cluster.ts",
+      "types": "./lib/office-cluster.d.ts",
+      "react-native": "./lib/office-cluster.js",
+      "import": "./lib/office-cluster.js",
+      "default": "./lib/office-cluster.js"
+    },
+    "./transfer": {
+      "@nitro-forge/source": "./src/transfer.ts",
+      "types": "./lib/transfer.d.ts",
+      "react-native": "./lib/transfer.js",
+      "import": "./lib/transfer.js",
+      "default": "./lib/transfer.js"
+    },
+    "./package.json": "./package.json"
   },
+  "sideEffects": false,
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
-  "dependencies": {
+  "peerDependencies": {
     "@nitro-forge/ignition": "workspace:*"
   },
   "devDependencies": {
+    "@types/react": "19.3.3",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
+    "react-native-webview": "14.0.1",
+    "@nitro-forge/ignition": "workspace:*",
     "typescript": "7.0.2",
-    "vitest": "5.1.0",
-    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v0.1.0-alpha.4/nyc-tron-ui-0.1.0-alpha.4.tgz"
-  }
+    "vitest": "5.1.2",
+    "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
+    "@nitro-forge/editor-controls": "workspace:*",
+    "@nitro-forge/studio-workspace": "workspace:*"
+  },
+  "files": [
+    "lib",
+    "src",
+    "THIRD_PARTY_NOTICES.md"
+  ]
 }

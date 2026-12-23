@@ -1,0 +1,2 @@
+patches/*.patch -text
+packages/folio/rust/tests/fuzz-regressions/*.pdf binary

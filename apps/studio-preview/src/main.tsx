@@ -1,3 +1,4 @@
+import { ProductionStudio } from '../../../packages/studio-workspace/production-web/studio.web';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createStore } from 'zustand/vanilla';
@@ -5,13 +6,18 @@ import { useStore } from 'zustand';
 import { ForgeWorkspace, QuillTextEditor, type QuillTextEditorHandle } from '@nitro-forge/studio-workspace';
 import { bytesToBase64, base64ToBytes, type DocumentHandle } from '@nitro-forge/ignition';
 import { STUDIOS, type Studio } from '@nitro-forge/studio-layout';
+import { videoHash, motionHash } from '../../example/src/video-routes';
 import { getEditorConfig } from '../../example/src/editors';
 import { useEditorDoc } from './useDocument';
-import { WORKSPACE_DENSITIES, isWorkspaceDensity, workspaceThemes, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
+import { WORKSPACE_DENSITIES, forgeRadius, isWorkspaceDensity, workspaceThemes, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
+import { isApplePlatform, shortcutLabel } from '@nitro-forge/studio-workspace/keyboard';
 import { FORGE_DIRECTION_IDS, isForgeDirection, nycTronTokens, type ForgeDirectionId } from '@nitro-forge/studio-workspace/directions';
 import { EngineStudioSurface } from './engine-studio-surfaces';
 import { exportPrismPng } from './prism-png-export';
 import { exportCadenceWav } from './cadence-wav-export';
+import { PrismStudio } from '../../../packages/studio-workspace/prism-web/studio.web';
+import { OfficeStudio } from '../../../packages/studio-workspace/office-web/studio.web';
+import { WordCraftFrame } from '../../../packages/quill/embedding/wordcraft-frame.web';
 import { AppLauncher } from './app-launcher';
 import { Page, Main, Nav, Link, Text as SemanticText } from '@nyc-tron/ui/components/html';
 import { FilePicker } from '@nyc-tron/ui/components/files/FilePicker';
@@ -55,9 +61,10 @@ function StudioEditor({ studio, theme, headerTrailing, density='standard', direc
     const bytes = await editor.save();
     const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/octet-stream' }));
     const link = document.createElement('a');
-    link.href = url; link.download = `${studio}-untitled.nfd`; link.click();
+    const fileName = `${studio}-untitled.nfd`;
+    link.href = url; link.download = fileName; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    store.setState({ notice: `Saved ${bytes.length.toLocaleString()} bytes from the Rust engine` });
+    store.setState({ notice: `Saved ${fileName} to your downloads` });
   };
   const openFile = async (file: File) => {
     await run(async () => {
@@ -73,16 +80,25 @@ function StudioEditor({ studio, theme, headerTrailing, density='standard', direc
       store.setState({ notice: `Opened ${file.name}`, documentTitle: file.name });
     });
   };
+  const applePlatform = isApplePlatform('web', navigator.platform || navigator.userAgent);
+  const accept = studio === 'quill' ? '.docx,.nfd' : '.nfd';
+  // ⌘O / Ctrl+O: the same chooser the Open button shows.
+  const chooseFile = () => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = accept;
+    input.onchange = () => { const file = input.files?.[0]; if (file) void openFile(file).catch(() => {}); };
+    input.click();
+  };
   const leadingActions = <Page className="document-actions">
     <DropZone disableObjectUrl includeBase64={false} accept={studio === 'quill' ? '.docx,.nfd' : '.nfd'}
       // Open sits in the editor's own toolbar, so the drop target draws no
       // well of its own and the label takes the theme's ink.
       unstyled
       onDrop={({ assets }) => { const file = assets.find(asset => asset.file)?.file; if (file) void openFile(file).catch(() => {}); }}>
-    <FilePicker unstyled className="document-action min-h-11 px-3 flex-row items-center justify-center rounded-control hover:bg-surface-sunken" labelClassName="text-text text-sm font-semibold" label="Open" disabled={busy || !editor.doc}
+    <FilePicker unstyled className="document-action min-h-11 px-3 flex-row items-center justify-center rounded-control hover:bg-surface-sunken" labelClassName="text-text text-sm font-semibold" label="Open" accessibilityHint={`Keyboard shortcut ${shortcutLabel('open', applePlatform)}`} disabled={busy || !editor.doc}
       accept={studio === 'quill' ? '.docx,.nfd' : '.nfd'}
       onFiles={files => { const file = files[0]; if (file) void openFile(file).catch(() => {}); }} /></DropZone>
-      {studio === 'cadence' && <Button aria-label="Export WAV, up to 60 seconds" title="Export WAV (≤60 s)" variant="ghost" tone="carolina" size="sm" cornerRadius={4} className="rounded-[4px]" disabled={busy || !editor.doc} onPress={() => {
+      {studio === 'cadence' && <Button aria-label="Export WAV, up to 60 seconds" title="Export WAV (≤60 s)" variant="ghost" tone="carolina" size="sm" cornerRadius={forgeRadius.sm} className="rounded-sm" disabled={busy || !editor.doc} onPress={() => {
         void run(async () => {
           const current = editor.doc as { handle: DocumentHandle } | null;
           const owner = exportOwner.current;
@@ -94,10 +110,10 @@ function StudioEditor({ studio, theme, headerTrailing, density='standard', direc
             const link = document.createElement('a');
             link.href = url; link.download = 'cadence-master.wav'; link.click();
           } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
-          store.setState({ notice: 'WAV download requested from the rendered master' });
+          store.setState({ notice: 'Exported cadence-master.wav to your downloads' });
         }).catch(() => {});
       }} />}
-      {studio === 'prism' && <Button aria-label="Export PNG, up to one megapixel" title="Export PNG" variant="ghost" tone="carolina" size="sm" cornerRadius={4} className="rounded-[4px]" disabled={busy || !editor.doc} onPress={() => {
+      {studio === 'prism' && <Button aria-label="Export PNG, up to one megapixel" title="Export PNG" variant="ghost" tone="carolina" size="sm" cornerRadius={forgeRadius.sm} className="rounded-sm" disabled={busy || !editor.doc} onPress={() => {
         void run(async () => {
           const current = editor.doc as { handle: DocumentHandle } | null;
           if (!current) throw new Error('The document is still opening.');
@@ -110,18 +126,19 @@ function StudioEditor({ studio, theme, headerTrailing, density='standard', direc
             const link = document.createElement('a');
             link.href = url; link.download = 'prism-canvas.png'; link.click();
           } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
-          store.setState({ notice: 'PNG download requested from the engine canvas' });
+          store.setState({ notice: 'Exported prism-canvas.png to your downloads' });
         }).catch(() => {});
       }} />}
-      {studio === 'quill' && <Button aria-label="Export Word document" title="Export Word" variant="ghost" tone="carolina" size="sm" cornerRadius={4} className="rounded-[4px]" disabled={busy || !editor.doc} onPress={() => {
+      {studio === 'quill' && <Button aria-label="Export Word document" title="Export Word" variant="ghost" tone="carolina" size="sm" cornerRadius={forgeRadius.sm} className="rounded-sm" disabled={busy || !editor.doc} onPress={() => {
         void run(async () => {
           await textEditor.current?.flush();
           const result = await editor.apply<{ bytes_b64: string }>('exportDocx');
           const bytes = base64ToBytes(result.data.bytes_b64);
           const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-          const link = document.createElement('a'); link.href = url; link.download = 'essay.docx'; link.click();
+          const fileName = documentTitle.replace(/\.(?:docx|nfd)$/i, '') + '.docx';
+          const link = document.createElement('a'); link.href = url; link.download = fileName; link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          store.setState({ notice: 'Word document exported' });
+          store.setState({ notice: `Exported ${fileName} to your downloads` });
         }).catch(() => {});
       }} />}
 
@@ -130,13 +147,13 @@ function StudioEditor({ studio, theme, headerTrailing, density='standard', direc
     <ForgeWorkspace headerLeading={<Link className="back-link" href="#/"><SemanticText className="back-chevron" aria-hidden><ComposerGlyph name="chevron-left" size={14} color="currentColor" /></SemanticText>All apps</Link>} headerTrailing={headerTrailing} leadingActions={leadingActions} studioId={studio} title={config.title} documentTitle={documentTitle}
       theme={theme} density={density} {...(onDensityChange?{onDensityChange}:{})} loadPreset={loadPreset} persistPreset={persistPreset}
       state={editor.state} rows={config.rows(editor.state)}
-      actions={config.actions.map(action => ({ title: action.title, run: () => run(() => action.run(editor)) }))}
+      actions={config.actions.map(action => ({ id: action.id, title: action.title, run: () => run(() => action.run(editor)) }))}
       onUndo={() => run(editor.undo)} onRedo={() => run(editor.redo)}
-      onSave={() => run(save)} onRefresh={() => run(editor.reload)}
+      onSave={() => run(save)} onRefresh={() => run(editor.reload)} onOpen={chooseFile}
       busy={busy || !editor.doc} error={error ?? editor.error}>
       {studio === 'quill' ? <QuillTextEditor density={density} ref={textEditor} state={editor.state} documentTitle={documentTitle} theme={theme} apply={editor.apply} reload={editor.reload} /> : studio === 'prism' || studio === 'tally' || studio === 'cadence' || studio === 'splice' ? <EngineStudioSurface disabled={busy || !editor.doc} perform={run} studio={studio} document={editor.doc} state={editor.state} reload={editor.reload} theme={theme} density={density} direction={direction} personas={studio === 'prism' ? prismPersonaStore() : undefined} onComposePersona={() => { window.location.hash = COMPOSER_LAB_HASH; }} /> : undefined}
     </ForgeWorkspace>
-    {notice && <Banner tone="info" title={notice} className="rounded-[4px]" />}
+    {notice && <Banner tone="info" title={notice} className="rounded-sm" />}
   </>;
 }
 
@@ -189,12 +206,37 @@ function PrismComparison() {
     </Page>
   </TokenScope>;
 }
-function currentApp(): Studio | null {
+const manuscriptHash = '#/apps/quill/manuscript';
+type StudioRoute = Studio | 'quill-manuscript' | 'tally-nfd' | 'pitch-nfd' | 'cadence-nfd' | 'splice-nfd' | 'folio-nfd' | 'prism-nfd';
+const studioFor = (id: StudioRoute) => id === 'quill-manuscript' ? 'quill' : id === 'tally-nfd' ? 'tally' : id === 'pitch-nfd' ? 'pitch' : id === 'cadence-nfd' ? 'cadence' : id === 'splice-nfd' ? 'splice' : id === 'folio-nfd' ? 'folio' : id === 'prism-nfd' ? 'prism' : id;
+
+function canonicalizeVideoRoute() {
+  const hash = videoHash(window.location.hash);
+  if (hash !== window.location.hash) window.history.replaceState(window.history.state, '', hash);
+}
+
+function currentApp(): StudioRoute | null {
+  if (window.location.hash === motionHash) return 'splice';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/motion/nfd') return 'motion';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/folio/nfd') return 'folio-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/splice/nfd') return 'splice-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/cadence/nfd') return 'cadence-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/prism/nfd') return 'prism-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/tally/nfd') return 'tally-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/pitch/nfd') return 'pitch-nfd';
+  if (window.location.hash === manuscriptHash) return import.meta.env.DEV ? 'quill-manuscript' : 'quill';
   const id = window.location.hash.replace(/^#\/apps\//, '');
   return STUDIOS.find(studio => studio === id) ?? null;
 }
 function App() {
-  const store = useMemo(() => createStore(() => ({ route: window.location.hash, app: currentApp(), opened: currentApp() ? [currentApp()!] : [] as Studio[], theme: 'dark' as 'dark' | 'light', density: 'standard' as WorkspaceDensity, hostWidth: 'desktop' as 'desktop' | 'tablet' | 'split' | 'phone' })), []);
+  const store = useMemo(() => {
+    const app = currentApp();
+    return createStore(() => ({
+      route: window.location.hash, app, opened: app ? [app] : [] as StudioRoute[],
+      theme: 'dark' as 'dark' | 'light', density: 'standard' as WorkspaceDensity,
+      hostWidth: 'desktop' as 'desktop' | 'tablet' | 'split' | 'phone',
+    }));
+  }, []);
   const app = useStore(store, s => s.app);
   const route = useStore(store, s => s.route);
   const opened = useStore(store, s => s.opened);
@@ -203,35 +245,50 @@ function App() {
   const density = useStore(store, s => s.density);
   useEffect(() => {
     const navigate = () => {
+      canonicalizeVideoRoute();
       const next = currentApp();
+      if (window.location.hash === motionHash && store.getState().opened.includes('splice')) {
+        window.dispatchEvent(new Event('forge:motion'));
+      }
       store.setState(current => ({ route: window.location.hash, app: next, opened: next && !current.opened.includes(next) ? [...current.opened, next] : current.opened }));
     };
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
   }, [store]);
-  const themeToggle = <Button aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={theme === 'dark' ? 'Light' : 'Dark'} variant="ghost" tone="carolina" size="sm" cornerRadius={4} className="rounded-[4px] border border-transparent"
+  const themeToggle = <Button aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={theme === 'dark' ? 'Light' : 'Dark'} variant="ghost" tone="carolina" size="sm" cornerRadius={forgeRadius.sm} className="rounded-sm border border-transparent"
     onPress={() => store.setState({ theme: theme === 'dark' ? 'light' : 'dark' })} />;
   const editorControls = <Page className="editor-host-controls">
     <Menu title="Preview width" triggerLabel="Preview controls" actions={[
       { id: 'desktop', title: 'Desktop · full' }, { id: 'tablet', title: 'Tablet · 768px' },
       { id: 'split', title: 'Split view · 724px' }, { id: 'phone', title: 'Phone · 390px' },
     ]} onAction={value => { if (value === 'desktop' || value === 'tablet' || value === 'split' || value === 'phone') store.setState({ hostWidth: value }); }}>
-      <View style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Text style={{ color: theme === 'dark' ? '#ADB3C4' : '#687287', fontSize: 11 }}>Preview</Text></View>
+      <View style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Text style={{ color: workspaceThemes[theme].muted, fontSize: 11 }}>Preview</Text></View>
     </Menu>{themeToggle}
   </Page>;
   const lab = route.startsWith('#/lab/turret') ? <TurretLab/> : isPrismComparisonRoute() ? <PrismComparison/> : isComposerLabRoute() ? <ComposerLab theme={theme}/> : null;
   return <Main dataSet={{ theme }}>
     {lab}
     {!lab && !app && <Nav className="launcher-nav" aria-label="App navigation">
-      <Link className="suite-label" href="#/"><SemanticText className="suite-mark" aria-hidden>N</SemanticText>NitroForge <SemanticText className="suite-caption">The creative collection</SemanticText></Link>
+      <Link className="suite-label" href="#/"><SemanticText className="suite-mark" aria-hidden>N</SemanticText>Nitro Forge <SemanticText className="suite-caption">The creative collection</SemanticText></Link>
       {themeToggle}
     </Nav>}
     {opened.map(id => <Page key={id} className="workspace-container" data-host-width={hostWidth} hidden={!!lab || app !== id}
       style={{ display: !lab && app === id ? 'flex' : 'none', width: hostWidth === 'desktop' ? '100%' : hostWidth === 'tablet' ? 768 : hostWidth === 'split' ? 724 : 390 }}>
-      <StudioEditor studio={id} theme={theme} density={density} onDensityChange={value=>store.setState({density:value})} headerTrailing={editorControls} />
+      {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
+        leading={<Link className="back-link" href="#/">All apps</Link>}
+        trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
+        : id === 'cadence' || id === 'splice' || id === 'folio' ? <ProductionStudio studio={id} active={app === id && !lab}
+          base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
+        : id === 'prism' ? <PrismStudio base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
+        : id === 'tally' || id === 'pitch' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
+          onExit={() => { window.location.hash = '#/'; }} />
+        : <StudioEditor studio={studioFor(id)} theme={theme} density={density}
+          onDensityChange={value => store.setState({density: value})}
+          headerTrailing={id === 'quill-manuscript' ? <><Link className="back-link" href="#/apps/quill">WordCraft</Link>{editorControls}</> : editorControls} />}
     </Page>)}
-    {!lab && !app && <AppLauncher opened={opened} theme={theme} />}
+    {!lab && !app && <AppLauncher opened={opened.map(studioFor)} theme={theme} />}
   </Main>;
 }
 
+canonicalizeVideoRoute();
 createRoot(document.getElementById('root')!).render(<StudioUIProvider components={studioUI}><App /></StudioUIProvider>);

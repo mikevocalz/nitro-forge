@@ -23,6 +23,9 @@ export const OPS = {
   removeClip: "removeClip",
   moveClip: "moveClip",
   resizeClip: "resizeClip",
+  splitClip: "splitClip",
+  setClipGain: "setClipGain",
+  setClipMute: "setClipMute",
   addNote: "addNote",
   removeNote: "removeNote",
   moveNote: "moveNote",
@@ -30,6 +33,7 @@ export const OPS = {
   setVelocity: "setVelocity",
   project: "project",
   render: "render",
+  renderStems: "renderStems",
   setTrackOutput: "setTrackOutput",
   setSend: "setSend",
   removeSend: "removeSend",
@@ -56,6 +60,12 @@ export const OPS = {
   meter: "meter",
   loudness: "loudness",
   spectrogram: "spectrogram",
+  detectBeats: "detectBeats",
+  addMarker: "addMarker",
+  addMarkers: "addMarkers",
+  updateMarker: "updateMarker",
+  removeMarker: "removeMarker",
+  listMarkers: "listMarkers",
 } as const;
 
 /** `bus` tracks sum source tracks routed or sent to them and hold no clips. */
@@ -138,6 +148,78 @@ export interface SpectrogramResult {
   hop_seconds: number;
   /** One row per hop, one dB value per band, floored at -120. */
   frames: number[][];
+}
+
+export interface BeatDetectionResult {
+  /** Onset times in seconds from the start of the range. */
+  onsets_seconds: number[];
+  /** Autocorrelation tempo estimate in BPM; null under four onsets. */
+  estimated_bpm: number | null;
+  hop_seconds: number;
+}
+
+/** Options for {@linkcode CadenceDocument.detectBeats}. */
+export interface BeatDetectionOptions {
+  /** FFT window, a power of two in 256..8192. @default 1024 */
+  fftSize?: number;
+  /** STFT hop in samples, 1..fftSize. @default fftSize / 2 */
+  hop?: number;
+  /**
+   * 0..1. The onset threshold is mean + k·σ of the spectral flux with
+   * k = 2·(1 − sensitivity): 0 keeps only flux two deviations above the
+   * mean, 1 keeps any local maximum above the mean. 0.5 gives k = 1, the
+   * threshold used before this option existed. Outside 0..1 rejects with
+   * `validation`.
+   * @default 0.5
+   */
+  sensitivity?: number;
+}
+
+/**
+ * A project marker returned by {@linkcode CadenceDocument.listMarkers}.
+ * Positions are ticks, so a marker stays on its beat when the tempo
+ * changes; clip edits never move it.
+ */
+export interface CadenceMarker {
+  /** Engine-assigned positive safe integer (1..2^53−1), stable across updates and save/load. */
+  id: number;
+  /** Absolute project position. */
+  ticks: number;
+  /** 0 is a point marker; greater than 0 is a range. */
+  length_ticks: number;
+  /** 1..120 characters. */
+  name: string;
+  /** Up to 2000 characters; absent when there is no note. */
+  note?: string;
+}
+
+/**
+ * A marker to add with {@linkcode CadenceDocument.addMarker} or
+ * {@linkcode CadenceDocument.addMarkers}. `ticks + lengthTicks` must stay at
+ * or below 2^53 − 1 (`out_of_bounds` otherwise).
+ */
+export interface MarkerInput {
+  ticks: number;
+  /** @default 0 (point marker) */
+  lengthTicks?: number;
+  /** Trimmed; blank rejects. @default "Marker N", N = marker count after adding */
+  name?: string;
+  note?: string;
+}
+
+/**
+ * Fields to change with {@linkcode CadenceDocument.updateMarker}. At least
+ * one field is required. `note: null` (or `""`) clears the note.
+ */
+export interface MarkerPatch {
+  ticks?: number;
+  lengthTicks?: number;
+  name?: string;
+  note?: string | null;
+}
+
+function markerPayload(m: MarkerInput) {
+  return { ticks: m.ticks, length_ticks: m.lengthTicks, name: m.name, note: m.note };
 }
 
 export interface InsertPreset {
@@ -232,6 +314,22 @@ export class CadenceDocument {
   }
   resizeClip(id: number, lengthTicks: number) {
     return this.call(OPS.resizeClip, { id, length_ticks: lengthTicks });
+  }
+  /**
+   * Split a clip at an absolute timeline tick strictly inside it. The left
+   * half keeps the id; the right half gets a new id and copies gain/mute.
+   * Notes spanning the split are cut into two at the boundary.
+   */
+  splitClip(id: number, atTicks: number) {
+    return this.call<{ left_id: number; right_id: number }>(OPS.splitClip, { id, at_ticks: atTicks });
+  }
+  /** Clip gain in dB, -60..=12; scales every note the clip contributes. */
+  setClipGain(id: number, gainDb: number) {
+    return this.call(OPS.setClipGain, { id, gain_db: gainDb });
+  }
+  /** A muted clip contributes silence to the mix. */
+  setClipMute(id: number, muted: boolean) {
+    return this.call(OPS.setClipMute, { id, muted });
   }
   addNote(
     clip: number,
@@ -372,6 +470,50 @@ export class CadenceDocument {
       bands: options.bands,
     });
   }
+  /**
+   * Spectral-flux onset detection and a tempo estimate over the mono
+   * master. Read-only; `estimated_bpm` is null when fewer than four onsets
+   * are found. Same range bounds as the other analysis ops.
+   * `options.sensitivity` moves the onset threshold; see
+   * {@linkcode BeatDetectionOptions}. Store the result with
+   * {@linkcode CadenceDocument.addMarkers} to make it undoable and saved.
+   */
+  detectBeats(range: AnalysisRange, options: BeatDetectionOptions = {}) {
+    return this.call<BeatDetectionResult>(OPS.detectBeats, {
+      ...analysisPayload(range),
+      fft_size: options.fftSize,
+      hop: options.hop,
+      sensitivity: options.sensitivity,
+    });
+  }
+  /** Add one marker; one undo step. */
+  addMarker(marker: MarkerInput) {
+    return this.call<{ marker_id: number }>(OPS.addMarker, markerPayload(marker));
+  }
+  /**
+   * Add 1..8192 markers in one undo step, all or nothing. Ids come back in
+   * input order. A project holds at most 8192 markers (`out_of_bounds`).
+   */
+  addMarkers(markers: readonly MarkerInput[]) {
+    return this.call<{ marker_ids: number[] }>(OPS.addMarkers, { markers: markers.map(markerPayload) });
+  }
+  /** Patch one marker; its id never changes. An unchanged patch records no undo step. */
+  updateMarker(id: number, patch: MarkerPatch) {
+    const payload: Record<string, unknown> = { id };
+    if (patch.ticks !== undefined) payload.ticks = patch.ticks;
+    if (patch.lengthTicks !== undefined) payload.length_ticks = patch.lengthTicks;
+    if (patch.name !== undefined) payload.name = patch.name;
+    if (patch.note !== undefined) payload.note = patch.note;
+    return this.call<{ ok: true }>(OPS.updateMarker, payload);
+  }
+  /** Remove one marker; `not_found` for an unknown id. */
+  removeMarker(id: number) {
+    return this.call<{ ok: true }>(OPS.removeMarker, { id });
+  }
+  /** Every marker, ordered by ticks then id. Read-only. */
+  listMarkers() {
+    return this.call<{ markers: CadenceMarker[] }>(OPS.listMarkers);
+  }
   project() {
     return this.call<ProjectInfo>(OPS.project);
   }
@@ -388,6 +530,25 @@ export class CadenceDocument {
       samples: new Float32Array(base64ToBytes(r.data.samples_b64).buffer),
       frames: r.data.frames,
     };
+  }
+  /**
+   * Offline-render the range to per-track/bus stereo stems. Each stem is the
+   * track's post-fader output before it reaches the master, in document
+   * order; muted or silent tracks return zeroed stems. Same range and
+   * sample-rate bounds as `render`. Read-only.
+   */
+  async renderStems(fromTicks: number, toTicks: number, sampleRate = 44100) {
+    const r = await this.call<{ stems_b64: string; frames: number; stems: { id: number }[] }>(
+      OPS.renderStems,
+      { from_ticks: fromTicks, to_ticks: toTicks, sample_rate: sampleRate },
+    );
+    const all = new Float32Array(base64ToBytes(r.data.stems_b64).buffer);
+    const perStem = r.data.frames * 2;
+    const stems = r.data.stems.map((s, i) => ({
+      id: s.id,
+      samples: all.subarray(i * perStem, (i + 1) * perStem),
+    }));
+    return { stems, frames: r.data.frames, channels: 2 as const };
   }
   describe<T = unknown>() {
     return this.call<T>(OPS.describe);

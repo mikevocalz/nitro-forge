@@ -182,6 +182,119 @@ describe("mixer ops against the real Rust Cadence engine", () => {
     }
   });
 
+  it("renders per-track stems through the real engine", async () => {
+    const { doc, track, bus } = await setup();
+    try {
+      await doc.setTrackOutput(track, bus);
+      await doc.setTrackGain(bus, 0.5);
+      const r = await doc.renderStems(240, 720, 8000);
+      expect(r.frames).toBe(2000);
+      expect(r.stems.map(s => s.id)).toEqual([track, bus]);
+      const peak = (s: Float32Array) => s.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      // Track stem is post-fader; bus stem carries it at the bus's half gain.
+      expect(peak(r.stems[0]!.samples)).toBeCloseTo(Math.SQRT1_2, 1);
+      expect(peak(r.stems[1]!.samples)).toBeCloseTo(Math.SQRT1_2 * 0.5, 1);
+      // The master render still works alongside; stems are read-only.
+      const master = await doc.render(240, 720, 8000);
+      expect(master.samples.some(v => v !== 0)).toBe(true);
+      await rejectsWith(doc.handle.apply(OPS.renderStems, { from_ticks: 720, to_ticks: 240, sample_rate: 8000 }), "validation");
+    } finally {
+      await doc.close();
+    }
+  });
+
+  it("detects beats on the metronome click", async () => {
+    const doc = await CadenceDocument.open(host, 120);
+    try {
+      await doc.setMetronome(true, 1);
+      // Eight beats at 120 BPM: 8 * 960 ticks = 7680 ticks = 4 s.
+      const r = (await doc.detectBeats({ fromTicks: 0, toTicks: 7680, sampleRate: 8000, includeMetronome: true })).data;
+      expect(r.onsets_seconds.length).toBeGreaterThanOrEqual(4);
+      for (let i = 1; i < r.onsets_seconds.length; i++) {
+        // Onset times are STFT-frame quantized (64 ms hops at 8 kHz).
+        const gap = r.onsets_seconds[i]! - r.onsets_seconds[i - 1]!;
+        expect(gap).toBeGreaterThan(0.35);
+        expect(gap).toBeLessThan(0.65);
+      }
+      expect(r.estimated_bpm).not.toBeNull();
+      expect(r.estimated_bpm!).toBeGreaterThan(80);
+      expect(r.estimated_bpm!).toBeLessThan(160);
+      const silent = (await doc.detectBeats({ fromTicks: 0, toTicks: 7680, sampleRate: 8000 })).data;
+      expect(silent.onsets_seconds).toHaveLength(0);
+      expect(silent.estimated_bpm).toBeNull();
+      await rejectsWith(
+        doc.detectBeats({ fromTicks: 0, toTicks: 7680, sampleRate: 8000 }, { fftSize: 1000 }),
+        "validation",
+      );
+    } finally {
+      await doc.close();
+    }
+  });
+
+  it("detectBeats sensitivity 0.5 matches the default and moves the threshold", async () => {
+    const doc = await CadenceDocument.open(host, 120);
+    try {
+      // Loud notes on each beat, quiet ones between them (velocity 30).
+      const track = (await doc.addTrack("midi")).data.track_id;
+      const clip = (await doc.addClip(track, 0, 7680)).data.clip_id;
+      for (let i = 0; i < 16; i++) {
+        await doc.addNote(clip, 81, i * 480, 96, i % 2 === 0 ? 127 : 30);
+      }
+      const range = { fromTicks: 0, toTicks: 7680, sampleRate: 8000 };
+      const byDefault = (await doc.detectBeats(range)).data;
+      const half = (await doc.detectBeats(range, { sensitivity: 0.5 })).data;
+      expect(half).toEqual(byDefault);
+      expect(byDefault.onsets_seconds).toHaveLength(7);
+      const strict = (await doc.detectBeats(range, { sensitivity: 0 })).data;
+      const loose = (await doc.detectBeats(range, { sensitivity: 1 })).data;
+      expect(strict.onsets_seconds.length).toBeLessThan(7);
+      expect(loose.onsets_seconds.length).toBeGreaterThanOrEqual(14);
+      await rejectsWith(doc.detectBeats(range, { sensitivity: 1.5 }), "validation");
+    } finally {
+      await doc.close();
+    }
+  });
+
+  it("stores markers in ticks with batch undo and save/load", async () => {
+    const doc = await CadenceDocument.open(host, 120);
+    let reopened: CadenceDocument | undefined;
+    try {
+      const { marker_ids: ids } = (
+        await doc.addMarkers([{ ticks: 1920 }, { ticks: 0, name: "Intro" }, { ticks: 960, lengthTicks: 480, note: "fill" }])
+      ).data;
+      expect(ids).toHaveLength(3);
+      let markers = (await doc.listMarkers()).data.markers;
+      expect(markers.map((m) => m.ticks)).toEqual([0, 960, 1920]);
+      expect(markers[0]).toEqual({ id: ids[1], ticks: 0, length_ticks: 0, name: "Intro" });
+      expect(markers[1]?.note).toBe("fill");
+
+      // The batch is one undo step.
+      expect(await doc.undo()).toBe(true);
+      expect((await doc.listMarkers()).data.markers).toEqual([]);
+      expect(await doc.redo()).toBe(true);
+      expect((await doc.listMarkers()).data.markers).toEqual(markers);
+
+      await doc.updateMarker(ids[0]!, { ticks: 2880, name: "Drop", note: null });
+      markers = (await doc.listMarkers()).data.markers;
+      expect(markers[2]).toEqual({ id: ids[0], ticks: 2880, length_ticks: 0, name: "Drop" });
+      await doc.removeMarker(ids[2]!);
+      expect((await doc.listMarkers()).data.markers).toHaveLength(2);
+      expect(await doc.undo()).toBe(true);
+      expect((await doc.listMarkers()).data.markers).toHaveLength(3);
+
+      reopened = await CadenceDocument.openSnapshot(host, await doc.save());
+      expect((await reopened.listMarkers()).data.markers).toEqual((await doc.listMarkers()).data.markers);
+
+      await rejectsWith(doc.addMarkers([]), "validation");
+      await rejectsWith(doc.addMarker({ ticks: 0, name: " " }), "validation");
+      await rejectsWith(doc.updateMarker(999, { ticks: 1 }), "not_found");
+      await rejectsWith(doc.removeMarker(999), "not_found");
+    } finally {
+      await reopened?.close();
+      await doc.close();
+    }
+  });
+
   it("measures loudness and a spectrogram", async () => {
     const { doc } = await setup();
     try {

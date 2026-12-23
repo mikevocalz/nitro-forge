@@ -83,10 +83,14 @@ pub(crate) fn run_command(
 
 #[cfg(test)]
 mod tests {
+    // Helpers and imports go unused in builds that leave out the engines
+    // these tests drive (see feature_matrix_tests.rs).
+    #![allow(unused_imports, dead_code)]
     use super::*;
     use crate::factory;
     use ignition_core::{EngineKind, ErrorCode};
 
+    #[cfg(feature = "tally")]
     #[test]
     fn input_bytes_are_rejected_for_ops_that_do_not_read_them() {
         let mut tally = factory(EngineKind::Tally).unwrap();
@@ -96,6 +100,35 @@ mod tests {
         assert!(err.message.contains("does not accept binary input"));
     }
 
+    #[cfg(feature = "folio")]
+    #[test]
+    fn folio_add_file_attachment_accepts_binary_sidecar() {
+        // `binary_input_ops` is the host-side gate: without
+        // "addFileAttachment" listed, `input` bytes never reach the op.
+        let mut folio = factory(EngineKind::Folio).unwrap();
+        run_command(
+            folio.as_mut(),
+            Command::new("new", json!({ "pages": 1 })),
+            None,
+        )
+        .unwrap();
+        let add = Command::new("addFileAttachment", json!({ "name": "raw.bin" }))
+            .with_binary(Some(b"sidecar bytes".to_vec()));
+        run_command(folio.as_mut(), add, None).unwrap();
+        let got = run_command(
+            folio.as_mut(),
+            Command::new("getAttachment", json!({ "name": "raw.bin" })),
+            None,
+        )
+        .unwrap();
+        let b64 = got.data["bytes_b64"].as_str().unwrap();
+        assert_eq!(
+            ignition_core::base64_decode(b64).unwrap(),
+            b"sidecar bytes".to_vec()
+        );
+    }
+
+    #[cfg(feature = "tally")]
     #[test]
     fn binary_snapshot_returns_raw_envelope_bytes() {
         let mut tally = factory(EngineKind::Tally).unwrap();
@@ -109,6 +142,7 @@ mod tests {
         assert_eq!(json.data["bytes"], base64_encode(&bytes));
     }
 
+    #[cfg(feature = "tally")]
     #[test]
     fn cancelled_task_never_runs_reserved_ops() {
         let mut tally = factory(EngineKind::Tally).unwrap();

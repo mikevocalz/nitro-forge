@@ -452,6 +452,139 @@ fn notes_carry_a_midi_channel() {
     rejects(&mut e, "setNoteChannel", json!({"clip": c, "index": 5, "channel": 1}), ErrorCode::OutOfBounds);
 }
 
+// ---- clip split / gain / mute ------------------------------------------------------
+
+#[test]
+fn split_clip_cuts_notes_at_the_boundary() {
+    let mut e = CadenceEngine::new();
+    let (_, c) = tone_track(&mut e);
+    ok(&mut e, "addNote", json!({"clip": c, "pitch": 60, "start_ticks": 240, "length_ticks": 480}));
+    ok(&mut e, "addNote", json!({"clip": c, "pitch": 62, "start_ticks": 480, "length_ticks": 240}));
+    ok(&mut e, "addNote", json!({"clip": c, "pitch": 64, "start_ticks": 720, "length_ticks": 240}));
+    ok(&mut e, "setClipGain", json!({"id": c, "gain_db": -6.0}));
+    let before = describe(&mut e);
+    let r = ok(&mut e, "splitClip", json!({"id": c, "at_ticks": 480}));
+    let right = r["right_id"].as_u64().unwrap();
+    assert_eq!(r["left_id"], c);
+    let clips = describe(&mut e)["tracks"][0]["clips"].clone();
+    let arr = clips.as_array().unwrap();
+    assert_eq!(arr.len(), 2);
+    assert_eq!(arr[0]["id"], c);
+    assert_eq!(arr[0]["start_ticks"], 0);
+    assert_eq!(arr[0]["length_ticks"], 480);
+    assert_eq!(arr[0]["gain_db"], -6.0, "gain copies to the split");
+    // tone_track's A4 runs the whole clip, so it is cut in two as well; the
+    // left half keeps [0,480) of it plus the left piece of the 240..720 note.
+    assert_eq!(
+        arr[0]["notes"],
+        json!([
+            {"pitch": 69, "velocity": 127, "start_ticks": 0, "length_ticks": 480, "channel": 0},
+            {"pitch": 60, "velocity": 100, "start_ticks": 240, "length_ticks": 240, "channel": 0},
+        ])
+    );
+    assert_eq!(arr[1]["id"], right);
+    assert_eq!(arr[1]["start_ticks"], 480);
+    assert_eq!(arr[1]["length_ticks"], 480);
+    assert_eq!(arr[1]["gain_db"], -6.0);
+    // Right halves of both spanning notes start at 0; later notes shift by 480.
+    assert_eq!(
+        arr[1]["notes"],
+        json!([
+            {"pitch": 69, "velocity": 127, "start_ticks": 0, "length_ticks": 480, "channel": 0},
+            {"pitch": 60, "velocity": 100, "start_ticks": 0, "length_ticks": 240, "channel": 0},
+            {"pitch": 62, "velocity": 100, "start_ticks": 0, "length_ticks": 240, "channel": 0},
+            {"pitch": 64, "velocity": 100, "start_ticks": 240, "length_ticks": 240, "channel": 0},
+        ])
+    );
+    // One undo step restores the whole clip.
+    assert!(e.undo().unwrap());
+    assert_eq!(describe(&mut e), before);
+    // Splitting again at the same boundary point of the right clip works.
+    let r2 = ok(&mut e, "splitClip", json!({"id": c, "at_ticks": 480}));
+    ok(&mut e, "splitClip", json!({"id": r2["right_id"], "at_ticks": 720}));
+    assert_eq!(describe(&mut e)["tracks"][0]["clips"].as_array().unwrap().len(), 3);
+    for bad in [json!({"id": c, "at_ticks": 0}), json!({"id": c, "at_ticks": 960}), json!({"id": c, "at_ticks": 2000})] {
+        rejects(&mut e, "splitClip", bad, ErrorCode::Validation);
+    }
+    rejects(&mut e, "splitClip", json!({"id": 4242, "at_ticks": 480}), ErrorCode::NotFound);
+    rejects(&mut e, "splitClip", json!({"id": c}), ErrorCode::InvalidCommand);
+}
+
+#[test]
+fn split_clip_on_an_audio_clip_and_empty_clip() {
+    let mut e = CadenceEngine::new();
+    let t = ok(&mut e, "addTrack", json!({"kind": "audio"}))["track_id"].as_u64().unwrap();
+    let c = ok(&mut e, "addClip", json!({"track": t, "start_ticks": 100, "length_ticks": 400}))["clip_id"]
+        .as_u64()
+        .unwrap();
+    let r = ok(&mut e, "splitClip", json!({"id": c, "at_ticks": 300}));
+    let clips = describe(&mut e)["tracks"][0]["clips"].clone();
+    assert_eq!(clips[0]["start_ticks"], 100);
+    assert_eq!(clips[0]["length_ticks"], 200);
+    assert_eq!(clips[1]["start_ticks"], 300);
+    assert_eq!(clips[1]["length_ticks"], 200);
+    assert_eq!(clips[1]["id"], r["right_id"]);
+    // An empty clip still splits; a clip cannot split at its own edges.
+    let m = ok(&mut e, "addTrack", json!({}))["track_id"].as_u64().unwrap();
+    let e1 = ok(&mut e, "addClip", json!({"track": m, "start_ticks": 0, "length_ticks": 100}))["clip_id"]
+        .as_u64()
+        .unwrap();
+    ok(&mut e, "splitClip", json!({"id": e1, "at_ticks": 50}));
+    rejects(&mut e, "splitClip", json!({"id": e1, "at_ticks": 100}), ErrorCode::Validation);
+}
+
+#[test]
+fn clip_gain_and_mute_reach_the_render_and_meter() {
+    let mut e = CadenceEngine::new();
+    let (_, c) = tone_track(&mut e);
+    let (l, _) = peaks(&mut e);
+    assert!((l - CENTRE).abs() < 0.02, "unity {l}");
+    ok(&mut e, "setClipGain", json!({"id": c, "gain_db": -6.0206}));
+    let (l, _) = peaks(&mut e);
+    assert!((l - CENTRE * 0.5).abs() < 0.02, "-6 dB clip {l}");
+    ok(&mut e, "setClipMute", json!({"id": c, "muted": true}));
+    assert_eq!(peaks(&mut e), (0.0, 0.0), "muted clip is silent");
+    // The meter sees the same silence.
+    let m = ok(&mut e, "meter", json!({"from_ticks": 240, "to_ticks": 720, "sample_rate": 8000}));
+    assert_eq!(m["tracks"][0]["max_peak"], 0.0);
+    // One undo each; gain survives a mute toggle.
+    ok(&mut e, "setClipMute", json!({"id": c, "muted": false}));
+    let (l, _) = peaks(&mut e);
+    assert!((l - CENTRE * 0.5).abs() < 0.02, "unmuted keeps gain {l}");
+    // Three undo steps: unmute, mute, gain — back to the untouched clip.
+    assert!(e.undo().unwrap());
+    assert!(e.undo().unwrap());
+    assert!(e.undo().unwrap());
+    let (l, _) = peaks(&mut e);
+    assert!((l - CENTRE).abs() < 0.02, "undo restores unity {l}");
+    for (bad, code) in [
+        (json!({"id": c, "gain_db": 13}), ErrorCode::Validation),
+        (json!({"id": c, "gain_db": -61}), ErrorCode::Validation),
+        (json!({"id": c, "gain_db": "loud"}), ErrorCode::InvalidCommand),
+        (json!({"id": 999, "gain_db": 0}), ErrorCode::NotFound),
+        (json!({"id": c}), ErrorCode::InvalidCommand),
+    ] {
+        rejects(&mut e, "setClipGain", bad, code);
+    }
+    rejects(&mut e, "setClipMute", json!({"id": c}), ErrorCode::InvalidCommand);
+    rejects(&mut e, "setClipMute", json!({"id": 999, "muted": true}), ErrorCode::NotFound);
+}
+
+#[test]
+fn clip_gain_defaults_on_pre_field_snapshots() {
+    let old = json!({
+        "tempo_bpm": 120.0, "time_sig": [4, 4], "ppq": 960, "playhead_ticks": 0, "next_id": 3,
+        "tracks": [{"id": 1, "name": "Keys", "kind": "midi", "volume": 1.0, "pan": 0.0, "muted": false, "solo": false,
+            "clips": [{"id": 2, "start_ticks": 0, "length_ticks": 960,
+                "notes": [{"pitch": 60, "velocity": 100, "start_ticks": 0, "length_ticks": 240}]}]}]
+    });
+    let mut e = CadenceEngine::new();
+    e.restore(&encode_envelope(&serde_json::to_vec(&old).unwrap())).unwrap();
+    let clip = describe(&mut e)["tracks"][0]["clips"][0].clone();
+    assert_eq!(clip["gain_db"], 0.0);
+    assert_eq!(clip["muted"], false);
+}
+
 // ---- metronome ------------------------------------------------------------------
 
 #[test]
@@ -515,6 +648,303 @@ fn loudness_and_spectrogram_ops() {
     rejects(&mut e, "spectrogram", json!({"from_ticks": 0, "to_ticks": 960, "sample_rate": 48000, "bands": 4}), ErrorCode::Validation);
 }
 
+#[test]
+fn detect_beats_finds_the_metronome_pulse() {
+    let mut e = CadenceEngine::new();
+    ok(&mut e, "setMetronome", json!({"enabled": true, "volume": 1.0}));
+    let depth = undo_depth(&mut e);
+    // Eight beats at 120 BPM in the 4 s range; the click sitting on the
+    // first STFT frame edge can be missed, so assert the pulse, not a count.
+    let r = ok(
+        &mut e,
+        "detectBeats",
+        json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000, "include_metronome": true}),
+    );
+    let onsets = r["onsets_seconds"].as_array().unwrap();
+    assert!(onsets.len() >= 4, "{r}");
+    let times: Vec<f64> = onsets.iter().map(|v| v.as_f64().unwrap()).collect();
+    for w in times.windows(2) {
+        assert!((w[1] - w[0] - 0.5).abs() < 0.15, "beat spacing {times:?}");
+    }
+    let bpm = r["estimated_bpm"].as_f64().unwrap();
+    assert!((80.0..=160.0).contains(&bpm), "bpm {bpm}");
+    // Without the metronome requested the mix is silent: no onsets, no bpm.
+    let silent = ok(&mut e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000}));
+    assert_eq!(silent["onsets_seconds"].as_array().unwrap().len(), 0);
+    assert!(silent["estimated_bpm"].is_null());
+    assert_eq!(undo_depth(&mut e), depth, "read-only op recorded undo");
+    rejects(&mut e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 100}), ErrorCode::Validation);
+    rejects(&mut e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000, "fft_size": 1000}), ErrorCode::Validation);
+    rejects(&mut e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000, "hop": 0}), ErrorCode::Validation);
+    // hop 1 over ~2.6 s at 8 kHz exceeds the frame cap before any FFT runs.
+    rejects(
+        &mut e,
+        "detectBeats",
+        json!({"from_ticks": 0, "to_ticks": 5000, "sample_rate": 8000, "fft_size": 256, "hop": 1}),
+        ErrorCode::Validation,
+    );
+}
+
+#[test]
+fn detect_beats_on_a_steady_tone_has_no_pulse() {
+    let mut e = CadenceEngine::new();
+    tone_track(&mut e);
+    let r = ok(&mut e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 960, "sample_rate": 8000}));
+    // One attack transient at most; below the four-onset floor for bpm.
+    assert!(r["onsets_seconds"].as_array().unwrap().len() <= 1, "{r}");
+    assert!(r["estimated_bpm"].is_null());
+}
+
+// ---- detectBeats sensitivity (E-35) --------------------------------------------------
+
+/// Sixteen A5 notes an eighth apart over 4 s at 120 BPM, alternating
+/// velocity 127 (on the beat) and `quiet` (between beats).
+fn accent_doc(quiet: u64) -> CadenceEngine {
+    let mut e = CadenceEngine::new();
+    let t = ok(&mut e, "addTrack", json!({}))["track_id"].as_u64().unwrap();
+    let c = ok(&mut e, "addClip", json!({"track": t, "start_ticks": 0, "length_ticks": 7680}))["clip_id"]
+        .as_u64()
+        .unwrap();
+    for i in 0..16u64 {
+        let v = if i % 2 == 0 { 127 } else { quiet };
+        ok(&mut e, "addNote", json!({"clip": c, "pitch": 81, "velocity": v, "start_ticks": i * 480, "length_ticks": 96}));
+    }
+    e
+}
+
+/// Output recorded from `detectBeats` at master `0ad4ed2`+F3 proposals
+/// (`1167e13`), before `sensitivity` existed. Sensitivity omitted and 0.5
+/// must reproduce every one exactly.
+#[test]
+fn sensitivity_half_reproduces_the_recorded_pre_sensitivity_output() {
+    let metro = |sr: u64, fft: Option<u64>, hop: Option<u64>| {
+        let mut p = json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": sr, "include_metronome": true});
+        if let Some(f) = fft {
+            p["fft_size"] = json!(f);
+        }
+        if let Some(h) = hop {
+            p["hop"] = json!(h);
+        }
+        p
+    };
+    let mut clicks = CadenceEngine::new();
+    ok(&mut clicks, "setMetronome", json!({"enabled": true, "volume": 1.0}));
+    let mut tone = CadenceEngine::new();
+    tone_track(&mut tone);
+    let mut accent = accent_doc(12);
+    let golden: Vec<(u8, Value, Value)> = vec![
+        (0, metro(8000, None, None), json!({"estimated_bpm":117.2,"hop_seconds":0.064,"onsets_seconds":[0.512,1.024,1.472,1.984,2.496,3.008,3.52]})),
+        (0, metro(48000, Some(2048), Some(512)), json!({"estimated_bpm":119.7,"hop_seconds":0.010666666666666666,"onsets_seconds":[0.491,0.992,1.493,1.995,2.496,2.997,3.499]})),
+        (0, metro(8000, Some(256), Some(64)), json!({"estimated_bpm":60.0,"hop_seconds":0.008,"onsets_seconds":[0.496,1.0,1.496,2.0,2.496,3.0,3.496]})),
+        (1, json!({"from_ticks": 0, "to_ticks": 960, "sample_rate": 8000}), json!({"estimated_bpm":null,"hop_seconds":0.064,"onsets_seconds":[]})),
+        (2, json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000}), json!({"estimated_bpm":117.2,"hop_seconds":0.064,"onsets_seconds":[0.512,1.024,1.536,1.984,2.496,3.008,3.52]})),
+    ];
+    for (which, payload, expected) in golden {
+        let e = match which {
+            0 => &mut clicks,
+            1 => &mut tone,
+            _ => &mut accent,
+        };
+        assert_eq!(ok(e, "detectBeats", payload.clone()), expected, "omitted {payload}");
+        let mut half = payload.clone();
+        half["sensitivity"] = json!(0.5);
+        assert_eq!(ok(e, "detectBeats", half), expected, "0.5 {payload}");
+    }
+}
+
+#[test]
+fn sensitivity_moves_the_onset_threshold() {
+    // With quiet notes at velocity 30 the default threshold keeps only the
+    // seven loud beats; sensitivity 1.0 also admits the quiet notes.
+    let mut e = accent_doc(30);
+    let depth = undo_depth(&mut e);
+    let count = |e: &mut CadenceEngine, s: f64| {
+        ok(e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000, "sensitivity": s}))
+            ["onsets_seconds"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+    let (low, mid, high) = (count(&mut e, 0.0), count(&mut e, 0.5), count(&mut e, 1.0));
+    assert!(low <= mid && mid <= high, "{low} {mid} {high}");
+    assert_eq!(mid, 7, "default finds the loud beats only");
+    assert!(high >= 14, "1.0 finds the quiet notes too: {high}");
+    assert!(low < mid, "0.0 is stricter than the default: {low}");
+    assert_eq!(undo_depth(&mut e), depth, "read-only op recorded undo");
+    for bad in [json!(1.5), json!(-0.1)] {
+        rejects(&mut e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000, "sensitivity": bad}), ErrorCode::Validation);
+    }
+    rejects(&mut e, "detectBeats", json!({"from_ticks": 0, "to_ticks": 7680, "sample_rate": 8000, "sensitivity": "high"}), ErrorCode::InvalidCommand);
+}
+
+// ---- markers (E-35) ------------------------------------------------------------------
+
+fn markers(e: &mut CadenceEngine) -> Vec<Value> {
+    ok(e, "listMarkers", json!({}))["markers"].as_array().unwrap().clone()
+}
+
+#[test]
+fn add_markers_is_one_undo_step_and_round_trips() {
+    let mut e = CadenceEngine::new();
+    let depth = undo_depth(&mut e);
+    let r = ok(
+        &mut e,
+        "addMarkers",
+        json!({"markers": [{"ticks": 1920}, {"ticks": 0, "name": " Intro "}, {"ticks": 960, "length_ticks": 480, "note": "fill"}, {"ticks": 2880}]}),
+    );
+    let ids: Vec<u64> = r["marker_ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+    assert_eq!(ids.len(), 4);
+    assert_eq!(undo_depth(&mut e), depth + 1, "batch is one undo step");
+    let m = markers(&mut e);
+    // Listed by ticks; ids follow input order; default names count up.
+    let ticks: Vec<u64> = m.iter().map(|v| v["ticks"].as_u64().unwrap()).collect();
+    assert_eq!(ticks, vec![0, 960, 1920, 2880]);
+    assert_eq!(m[0]["id"], ids[1]);
+    assert_eq!(m[0]["name"], "Intro");
+    assert_eq!(m[2]["name"], "Marker 1");
+    assert_eq!(m[3]["name"], "Marker 4");
+    assert_eq!(m[1]["length_ticks"], 480);
+    assert_eq!(m[1]["note"], "fill");
+    assert!(m[0].get("note").is_none());
+
+    assert!(e.undo().unwrap());
+    assert!(markers(&mut e).is_empty());
+    assert!(e.redo().unwrap());
+    assert_eq!(markers(&mut e), m);
+
+    // Save and load.
+    let snap = e.snapshot().unwrap();
+    let mut e2 = CadenceEngine::new();
+    e2.restore(&snap).unwrap();
+    assert_eq!(markers(&mut e2), m);
+    // A new id after restore does not collide with a marker id.
+    let next = ok(&mut e2, "addMarker", json!({"ticks": 10}))["marker_id"].as_u64().unwrap();
+    assert!(ids.iter().all(|&i| i < next));
+}
+
+#[test]
+fn update_and_remove_marker() {
+    let mut e = CadenceEngine::new();
+    let id = ok(&mut e, "addMarker", json!({"ticks": 960, "note": "x"}))["marker_id"].as_u64().unwrap();
+    let other = ok(&mut e, "addMarker", json!({"ticks": 1920}))["marker_id"].as_u64().unwrap();
+    let depth = undo_depth(&mut e);
+    ok(&mut e, "updateMarker", json!({"id": id, "ticks": 2880, "name": "Drop"}));
+    assert_eq!(undo_depth(&mut e), depth + 1);
+    let m = markers(&mut e);
+    // The id is kept and the list re-sorts by ticks.
+    assert_eq!(m[0]["id"], other);
+    assert_eq!(m[1]["id"], id);
+    assert_eq!(m[1]["ticks"], 2880);
+    assert_eq!(m[1]["name"], "Drop");
+    assert_eq!(m[1]["note"], "x");
+    // null clears the note; an unchanged patch records nothing.
+    ok(&mut e, "updateMarker", json!({"id": id, "note": null}));
+    assert!(markers(&mut e)[1].get("note").is_none());
+    let depth = undo_depth(&mut e);
+    ok(&mut e, "updateMarker", json!({"id": id, "ticks": 2880}));
+    assert_eq!(undo_depth(&mut e), depth, "no-op update recorded undo");
+    assert!(e.undo().unwrap());
+    assert_eq!(markers(&mut e)[1]["note"], "x");
+
+    ok(&mut e, "removeMarker", json!({"id": other}));
+    assert_eq!(markers(&mut e).len(), 1);
+    assert!(e.undo().unwrap());
+    assert_eq!(markers(&mut e).len(), 2);
+}
+
+#[test]
+fn marker_ops_validate_before_mutating() {
+    let mut e = CadenceEngine::new();
+    let id = ok(&mut e, "addMarker", json!({"ticks": 0}))["marker_id"].as_u64().unwrap();
+    let max = (1u64 << 53) - 1;
+    let long = "n".repeat(121);
+    let note = "n".repeat(2001);
+    for (op, p, code) in [
+        ("addMarker", json!({}), ErrorCode::InvalidCommand),
+        ("addMarker", json!({"ticks": -1}), ErrorCode::Validation),
+        ("addMarker", json!({"ticks": max, "length_ticks": 1}), ErrorCode::OutOfBounds),
+        ("addMarker", json!({"ticks": 0, "name": "  "}), ErrorCode::Validation),
+        ("addMarker", json!({"ticks": 0, "name": long}), ErrorCode::Validation),
+        ("addMarker", json!({"ticks": 0, "note": note}), ErrorCode::Validation),
+        ("addMarker", json!({"ticks": 0, "seconds": 1}), ErrorCode::InvalidCommand),
+        ("addMarkers", json!({"markers": []}), ErrorCode::Validation),
+        ("addMarkers", json!({}), ErrorCode::InvalidCommand),
+        // One bad entry rejects the whole batch.
+        ("addMarkers", json!({"markers": [{"ticks": 0}, {"ticks": 0, "name": ""}]}), ErrorCode::Validation),
+        ("updateMarker", json!({"id": id}), ErrorCode::InvalidCommand),
+        ("updateMarker", json!({"id": 999, "ticks": 1}), ErrorCode::NotFound),
+        ("updateMarker", json!({"id": id, "name": null}), ErrorCode::Validation),
+        ("updateMarker", json!({"id": id, "bogus": 1}), ErrorCode::InvalidCommand),
+        ("removeMarker", json!({"id": 999}), ErrorCode::NotFound),
+    ] {
+        rejects(&mut e, op, p, code);
+    }
+    let too_many: Vec<Value> = (0..8192).map(|i| json!({"ticks": i})).collect();
+    rejects(&mut e, "addMarkers", json!({"markers": too_many}), ErrorCode::OutOfBounds);
+    let fill: Vec<Value> = (0..8191).map(|i| json!({"ticks": i})).collect();
+    ok(&mut e, "addMarkers", json!({"markers": fill}));
+    rejects(&mut e, "addMarker", json!({"ticks": 0}), ErrorCode::OutOfBounds);
+}
+
+#[test]
+fn restore_validates_markers_and_accepts_saves_without_them() {
+    let mut e = CadenceEngine::new();
+    ok(&mut e, "addMarker", json!({"ticks": 0}));
+    let doc = describe(&mut e);
+    let before = doc.clone();
+    for mutate in [
+        |d: &mut Value| d["markers"][0]["name"] = json!(""),
+        |d: &mut Value| d["markers"][0]["ticks"] = json!(1u64 << 53),
+        |d: &mut Value| d["markers"][0]["extra"] = json!(1),
+        |d: &mut Value| d["markers"][0]["id"] = json!(0),
+        |d: &mut Value| d["markers"][0]["id"] = json!(1u64 << 53),
+        |d: &mut Value| d["markers"] = json!([d["markers"][0].clone(), d["markers"][0].clone()]),
+    ] {
+        let mut bad = doc.clone();
+        mutate(&mut bad);
+        assert!(e.restore(&encode_envelope(&serde_json::to_vec(&bad).unwrap())).is_err());
+        assert_eq!(describe(&mut e), before);
+    }
+    // A project saved before markers existed has no `markers` key.
+    let mut old = doc.clone();
+    old.as_object_mut().unwrap().remove("markers");
+    e.restore(&encode_envelope(&serde_json::to_vec(&old).unwrap())).unwrap();
+    assert!(markers(&mut e).is_empty());
+    // A marker-less project still saves without the key.
+    let bytes = e.snapshot().unwrap();
+    let (_t, payload) = ignition_core::decode_envelope(&bytes).unwrap();
+    let saved: Value = serde_json::from_slice(payload).unwrap();
+    assert!(saved.get("markers").is_none());
+}
+
+#[test]
+fn restored_markers_are_sorted_by_ticks_then_id_before_commit() {
+    let mut e = CadenceEngine::new();
+    ok(&mut e, "addMarkers", json!({"markers": [{"ticks": 960}, {"ticks": 0}, {"ticks": 960}]}));
+    let expected = markers(&mut e);
+    let mut reordered = describe(&mut e);
+    reordered["markers"].as_array_mut().unwrap().reverse();
+    e.restore(&encode_envelope(&serde_json::to_vec(&reordered).unwrap())).unwrap();
+    assert_eq!(markers(&mut e), expected);
+    assert!(!e.undo().unwrap(), "successful restore resets history");
+}
+
+#[test]
+fn marker_id_exhaustion_rejects_before_journal_or_document_mutation() {
+    let mut e = CadenceEngine::new();
+    let max_id = (1u64 << 53) - 1;
+    let mut restored = describe(&mut e);
+    restored["next_id"] = json!(max_id);
+    e.restore(&encode_envelope(&serde_json::to_vec(&restored).unwrap())).unwrap();
+    rejects(&mut e, "addMarkers", json!({"markers": [{"ticks": 0}, {"ticks": 1}]}), ErrorCode::OutOfBounds);
+    assert_eq!(ok(&mut e, "addMarker", json!({"ticks": 0}))["marker_id"], max_id);
+    rejects(&mut e, "addMarker", json!({"ticks": 1}), ErrorCode::OutOfBounds);
+    assert!(e.undo().unwrap());
+    assert!(markers(&mut e).is_empty());
+    assert!(e.redo().unwrap());
+    assert_eq!(markers(&mut e)[0]["id"], max_id);
+}
+
 // ---- compatibility -------------------------------------------------------------------
 
 #[test]
@@ -535,6 +965,56 @@ fn snapshots_from_before_the_mixer_fields_restore() {
     assert_eq!(d["tracks"][0]["clips"][0]["notes"][0]["channel"], 0);
 }
 
+// ---- renderStems -----------------------------------------------------------------
+
+#[test]
+fn render_stems_returns_one_post_fader_stem_per_track_and_bus() {
+    let mut e = CadenceEngine::new();
+    let (a, _) = tone_track(&mut e);
+    let (b, _) = tone_track(&mut e);
+    ok(&mut e, "setMuted", json!({"id": b, "muted": true}));
+    let bus = bus(&mut e);
+    ok(&mut e, "setTrackOutput", json!({"id": a, "output": bus}));
+    ok(&mut e, "setTrackGain", json!({"id": bus, "volume": 0.5}));
+    let depth = undo_depth(&mut e);
+    let r = ok(&mut e, "renderStems", json!({"from_ticks": 240, "to_ticks": 720, "sample_rate": 8000}));
+    assert_eq!(r["frames"], 2000);
+    assert_eq!(r["channels"], 2);
+    // Document order: track a, track b, bus.
+    assert_eq!(r["stems"], json!([{"id": a}, {"id": b}, {"id": bus}]));
+    let bytes = b64(r["stems_b64"].as_str().unwrap());
+    assert_eq!(bytes.len(), 3 * 2000 * 8, "three stereo f32 stems");
+    let f: Vec<f32> = bytes.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let peak = |stem: usize| -> f64 {
+        let base = stem * 2000 * 2;
+        (0..2000).fold(0f64, |m, i| m.max(f[base + i * 2].abs() as f64).max(f[base + i * 2 + 1].abs() as f64))
+    };
+    // Track a sounds through its own stem; muted b is silent; the bus stem
+    // carries a's signal at the bus fader.
+    assert!((peak(0) - CENTRE).abs() < 0.02, "stem a {}", peak(0));
+    assert_eq!(peak(1), 0.0, "muted stem b");
+    assert!((peak(2) - CENTRE * 0.5).abs() < 0.02, "bus stem {}", peak(2));
+    // Read-only: no undo entries, no events recorded by `ok`.
+    assert_eq!(undo_depth(&mut e), depth);
+    rejects(&mut e, "renderStems", json!({"from_ticks": 720, "to_ticks": 240, "sample_rate": 8000}), ErrorCode::Validation);
+    rejects(&mut e, "renderStems", json!({"from_ticks": 0, "to_ticks": 960, "sample_rate": 0}), ErrorCode::Validation);
+}
+
+#[test]
+fn task_render_stems_matches_sync_output() {
+    use ignition_core::{base64_decode, TaskContext};
+    let mut e = CadenceEngine::new();
+    tone_track(&mut e);
+    let payload = json!({"from_ticks":0,"to_ticks":960,"sample_rate":48000});
+    let before = e.snapshot().unwrap();
+    let legacy = e.apply(Command::new("renderStems",payload.clone())).unwrap();
+    let context = TaskContext::new();
+    let task = e.apply_long(Command::new("renderStems",payload).with_binary(None), &context).unwrap();
+    assert_eq!(task.output.unwrap(), base64_decode(legacy.data["stems_b64"].as_str().unwrap()).unwrap());
+    assert_eq!(context.progress(),1.0);
+    assert_eq!(e.snapshot().unwrap(),before);
+}
+
 #[test]
 fn task_render_can_cancel_inside_synthesis(){
  use ignition_core::{Engine,TaskContext};
@@ -544,6 +1024,21 @@ fn task_render_can_cancel_inside_synthesis(){
  e.apply(Command::new("addNote",json!({"clip":clip,"pitch":69,"velocity":100,"start_ticks":0,"length_ticks":57600}))).unwrap();
  let before=e.snapshot().unwrap();let ctx=TaskContext::new();let observer=ctx.clone();
  let worker=std::thread::spawn(move||{let result=e.apply_long(Command::new("render",json!({"from_ticks":0,"to_ticks":57600,"sample_rate":48000})).with_binary(None),&ctx);(e,result)});
+ while observer.progress()==0.0 && !worker.is_finished(){std::thread::yield_now();}
+ observer.cancel();let (e,result)=worker.join().unwrap();assert_eq!(result.unwrap_err().code,ignition_core::ErrorCode::Cancelled);assert_eq!(e.snapshot().unwrap(),before);
+}
+
+#[test]
+fn task_batch_render_step_can_cancel_inside_synthesis(){
+ use ignition_core::{Engine,TaskContext};
+ let mut e=CadenceEngine::new();
+ let track=e.apply(Command::new("addTrack",json!({"kind":"midi"}))).unwrap().data["track_id"].as_u64().unwrap();
+ let clip=e.apply(Command::new("addClip",json!({"track":track,"start_ticks":0,"length_ticks":57600}))).unwrap().data["clip_id"].as_u64().unwrap();
+ e.apply(Command::new("addNote",json!({"clip":clip,"pitch":69,"velocity":100,"start_ticks":0,"length_ticks":57600}))).unwrap();
+ let before=e.snapshot().unwrap();let ctx=TaskContext::new();let observer=ctx.clone();
+ // A render step inside __batch must reach apply_long so synthesis checkpoints
+ // observe the task context instead of running uninterruptible.
+ let worker=std::thread::spawn(move||{let result=e.apply_long(Command::new("__batch",json!({"commands":[{"op":"render","payload":{"from_ticks":0,"to_ticks":57600,"sample_rate":48000}}]})),&ctx);(e,result)});
  while observer.progress()==0.0 && !worker.is_finished(){std::thread::yield_now();}
  observer.cancel();let (e,result)=worker.join().unwrap();assert_eq!(result.unwrap_err().code,ignition_core::ErrorCode::Cancelled);assert_eq!(e.snapshot().unwrap(),before);
 }

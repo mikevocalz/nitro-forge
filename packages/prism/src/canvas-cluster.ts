@@ -1,7 +1,7 @@
 import {base64ToBytes} from '@nitro-forge/ignition';
-import type {PrismDocument,Shape} from './index';
-import type {Rgba} from './rgba';
-import type {AlignEdge,AlignTarget,Artboard,BlendMode,BooleanOp,FillRule,LayerTransform,NodeKind,Paint,PaintOrder,PathNode,PixelPreview,SelectionMode,SelectionShape,Stroke,Subpath} from './canvas-types';
+import type {PrismDocument,Shape} from './index.ts';
+import type {Rgba} from './rgba.ts';
+import type {AlignEdge,AlignTarget,Artboard,BlendMode,BooleanOp,FillRule,LayerTransform,NodeKind,Paint,PaintOrder,PathNode,PixelPreview,SelectionMode,SelectionShape,Stroke,Subpath} from './canvas-types.ts';
 
 type Immutable<T> = T extends object ? {readonly [K in keyof T]:Immutable<T[K]>} : T;
 export type CanvasPaint = Immutable<Paint>;
@@ -82,7 +82,7 @@ export class PrismCanvasAdapter {
     onInvertSelection: ()=>this.commit(this.doc.invertSelection()),
     onMagicWand: (request:{x:number;y:number;tolerance:number;contiguous:boolean;sample:'composite'|{readonly layer:CanvasId};mode:SelectionMode})=>
       this.commit(this.doc.magicWand({...request,sample:request.sample==='composite'?'composite':{layer:id(request.sample.layer)}})),
-    onModifySelection: (request:{op:'grow'|'shrink'|'feather';radius:number})=>this.commit(this.doc.modifySelection(request.op,request.radius)),
+    onModifySelection: (request:{op:'grow'|'shrink'|'feather'|'smooth';radius:number})=>this.commit(this.doc.modifySelection(request.op,request.radius)),
   };}
 
   masks(){return {
@@ -101,6 +101,15 @@ export class PrismCanvasAdapter {
     select:(ids:readonly CanvasId[])=>this.commit(this.doc.selectLayers(ids.map(id))),
     loadThumbnail:async(layerId:string,max:number)=>raster((await this.doc.layerThumbnail(id(layerId),max)).data),
   };}
+
+  /** Document-level ops: offset crop and eyedropper sampling. */
+  document(){
+    return {
+      onCrop:(r:{x:number;y:number;w:number;h:number})=>this.commit(this.doc.crop(r)),
+      /** Read-only composite sample; does not commit. */
+      sample:(x:number,y:number,radius=0)=>this.doc.samplePixels(x,y,radius),
+    };
+  }
 
   artboards(){return {
     onAddArtboard:(r:{name?:string;x:number;y:number;w:number;h:number})=>this.commit(this.doc.addArtboard(r,r.name)),

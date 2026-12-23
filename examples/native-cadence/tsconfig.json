@@ -14,9 +14,13 @@
     "allowImportingTsExtensions": true,
     "types": [
       "react"
+    ],
+    "customConditions": [
+      "@nitro-forge/source"
     ]
   },
   "include": [
     "App.tsx"
-  ]
+  ],
+  "extends": "expo/tsconfig.base"
 }

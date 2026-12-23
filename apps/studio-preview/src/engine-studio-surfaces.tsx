@@ -9,24 +9,26 @@ import { createStore } from 'zustand/vanilla';
 import { Button, Banner, ScrollView, Text, TokenScope, View } from '@nitro-forge/studio-workspace/ui';
 import { resolveWorkspaceScale, workspaceThemes, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
 import { nycTronTokens } from '@nitro-forge/studio-workspace/directions';
-import { SpreadsheetGrid, type SpreadsheetWindowRequest } from '@nyc-tron/ui/components/forge/SpreadsheetGrid';
-import { SheetTabs } from '@nyc-tron/ui/components/forge/spreadsheet/SheetTabs';
-import { TempoAndMetronome } from '@nyc-tron/ui/components/forge/audio/TempoAndMetronome';
-import { MixingConsole } from '@nyc-tron/ui/components/forge/audio/MixingConsole';
-import { TimelinePlayhead } from '@nyc-tron/ui/components/forge/timeline/TimelinePlayhead';
-import { TimelineZoomAndScroll } from '@nyc-tron/ui/components/forge/timeline/TimelineZoomAndScroll';
-import { FRAME_RATES, type FrameRate } from '@nyc-tron/ui/components/forge/timebase';
-import { TimelineRuler } from '@nyc-tron/ui/components/forge/timeline/TimelineRuler';
-import { OverlayAndEffectsTrackStack } from '@nyc-tron/ui/components/forge/timeline/OverlayAndEffectsTrackStack';
-import { clampViewport, followPlayhead, type TimelineViewport } from '@nyc-tron/ui/components/forge/timeline/viewport';
+import { SpreadsheetGrid, type SpreadsheetWindowRequest } from '@nitro-forge/editor-controls/SpreadsheetGrid';
+import { SheetTabs } from '@nitro-forge/editor-controls/spreadsheet/SheetTabs';
+import { TempoAndMetronome } from '@nitro-forge/editor-controls/audio/TempoAndMetronome';
+import { MixingConsole } from '@nitro-forge/editor-controls/audio/MixingConsole';
+import { TimelinePlayhead } from '@nitro-forge/editor-controls/timeline/TimelinePlayhead';
+import { TimelineZoomAndScroll } from '@nitro-forge/editor-controls/timeline/TimelineZoomAndScroll';
+import { FRAME_RATES, type FrameRate } from '@nitro-forge/editor-controls/timebase';
+import { TimelineRuler } from '@nitro-forge/editor-controls/timeline/TimelineRuler';
+import { OverlayAndEffectsTrackStack } from '@nitro-forge/editor-controls/timeline/OverlayAndEffectsTrackStack';
+import { clampViewport, followPlayhead, type TimelineViewport } from '@nitro-forge/editor-controls/timeline/viewport';
 import { TallyDetailControls, boundedTallyFreeze, useTallyDetailView } from './tally-detail-controls';
 import type { TallyDocument } from '../../../packages/tally/src/index';
 import { readTallyWindow, commitTallyGridCell, type TallyGridData } from '../../../packages/tally/src/grid-adapter';
-import { bindTallySheetTabs, readTallySheetTabs, commitTallyFill, TALLY_SHEET_BOUNDS, type TallySheetTabsBinding } from '../../../packages/tally/src/grid-cluster';
+import { bindTallySheetTabs, readTallySheetTabs, TALLY_SHEET_BOUNDS, type TallySheetTabsBinding } from '../../../packages/tally/src/grid-cluster';
+import { commitTallyAutoFill, type FillPlanShape } from './tally-rows-wiring';
 import { CadenceDetailControls } from './cadence-detail-controls';
 import { CadenceMixerAdapter, mixerClusterChannels, type CadenceMixerState } from '../../../packages/cadence/src/mixer-cluster';
 import type { CadenceDocument } from '../../../packages/cadence/src/index';
 import { createCadenceTempoBindings } from '../../../packages/cadence/src/editor-adapter';
+import { spliceTrimHandlers } from './splice-trim-wiring';
 import { SpliceDetailControls, SpliceTransitionOverlay, spliceTimelineExtent, useSpliceDetailSelection } from './splice-detail-controls';
 import type { SpliceDocument } from '../../../packages/splice/src/index';
 import { SpliceTimelineAdapter, timelineClusterCallbacks, type SpliceTimelineView } from '../../../packages/splice/src/timeline-cluster';
@@ -191,9 +193,11 @@ function TallySurface(props: EngineStudioSurfaceProps) {
         store.setState({ range: next, ready: false });
       } }}
       {...(cellWritesAllowed && document ? { onCommitCell: (address: string, raw: string) => commit(() => commitTallyGridCell(document, address, raw)),
-        onFillRange: (plan: Parameters<typeof commitTallyFill>[1]) => commit(() => commitTallyFill(document, plan)) } : {})}/>}
+        // I-07: the grid's own fill handle and Ctrl/Cmd+D/R follow the mode chosen in AutoFillModePicker.
+        onFillRange: (plan: FillPlanShape) => commit(() => commitTallyAutoFill(document, plan, details.fillMode)) } : {})}/>}
     {visibleTabs && document && <ScrollView style={{ maxHeight: 300, flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: scale.space.inset }}>
-      <TallyDetailControls document={document} sheetId={visibleTabs.activeId} cells={cells} selection={details.selection} getSelection={details.getSelection}
+      <TallyDetailControls document={document} sheetId={visibleTabs.activeId} sheetName={visibleTabs.tabs.find(tab => tab.id === visibleTabs.activeId)?.name ?? ''}
+        onSelectionChange={details.onSelectionChange} fillMode={details.fillMode} onFillModeChange={details.onFillModeChange} cells={cells} selection={details.selection} getSelection={details.getSelection}
         freeze={freeze} viewport={gridSize} window={readRange} onFreezeChange={details.onFreezeChange} disabled={!canEdit} commit={commit} density={props.density} theme={props.theme}/>
     </ScrollView>}
   </View>;
@@ -331,7 +335,7 @@ function SpliceSurface(props: EngineStudioSurfaceProps) {
   };
   if (!rate) return <Banner tone="danger" title={`The sequence rate ${fps} cannot be represented by the timeline controls.`} live="alert"/>;
   if (!adapter) return null;
-  const bindings = timelineClusterCallbacks(adapter);
+  const bindings = timelineClusterCallbacks(adapter), trim = spliceTrimHandlers(bindings, commit);
   return <ScrollView testID="splice-engine-surface" style={{ flex: 1 }} contentContainerStyle={{ padding: scale.space.element, gap: scale.space.element }}
     onLayout={event => { const width = event.nativeEvent.layout.width; if (width > 0) store.setState(current => ({ width, viewport: { ...current.viewport, widthPx: Math.max(1, width - (width < 700 ? 56 : 232) - scale.space.element * 2) } })); }}>
     {error && <Banner tone="danger" title={error} live="alert"/>}
@@ -345,9 +349,9 @@ function SpliceSurface(props: EngineStudioSurfaceProps) {
       <OverlayAndEffectsTrackStack tracks={view.tracks} viewport={viewport} onViewportChange={viewport => store.setState({ viewport })}
         rate={rate} durationFrames={extent} playheadFrame={cursor} {...(selected ? { selectedClipId: selected } : {})}
         selectedClipIds={selectedClipIds} onSelect={selection.selectClip} onToggleSelect={selection.toggleClip}
-        laneOverlay={<SpliceTransitionOverlay adapter={adapter} view={view} rate={rate} viewport={viewport} selection={selection} disabled={!ready} commit={commit} laneHeight={Math.max(56, scale.size.target)}/>} onEdit={edit => { void commit(() => bindings.onEdit(edit)).catch(() => {}); }}
+        laneOverlay={<SpliceTransitionOverlay adapter={adapter} view={view} rate={rate} viewport={viewport} selection={selection} disabled={!ready} commit={commit} laneHeight={Math.max(56, scale.size.target)}/>} onEdit={trim.onEdit} tool={selection.tool}
         compactHeaders={compact} headerWidth={headerWidth} laneHeight={Math.max(56, scale.size.target)} disabled={!ready}
-        onSetFlag={(id, flag, value) => { void commit(() => bindings.onSetFlag(id, flag, value)).catch(() => {}); }}
+        onSetFlag={trim.onSetFlag}
         onRename={(id, name) => { void commit(() => bindings.onRename(id, name)).catch(() => {}); }}
         onMoveTrack={(id, index) => { void commit(() => bindings.onMoveTrack(id, index)).catch(() => {}); }}
         onAddTrack={kind => { void commit(() => bindings.onAddTrack(kind)).catch(() => {}); }}/>
