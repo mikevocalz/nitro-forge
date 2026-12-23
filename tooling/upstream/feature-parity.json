@@ -429,11 +429,32 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Adobe Illustrator",
+        "interpretation": "ArtCraft target-product assessment exists, but no reliable breadth/readiness headline was captured in this audit; Nitro Forge parity remains unassessed.",
+        "nitroForgeParity": "not-assessed",
+        "evidence": [
+          {
+            "repository": "storytold/vectorcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "401008a07b2281c2b5a3ae8d1a09b1e8452be41b",
+            "blobSha": "460612f6402289299797cb02bb72c9c1c512dd20"
+          }
+        ],
+        "syncReviewAudit": {
+          "reviewedAfter": "4ee0ef231aa31f50192f0072554fa390957532bf",
+          "observedHead": "401008a07b2281c2b5a3ae8d1a09b1e8452be41b",
+          "commitsAhead": 26460,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
