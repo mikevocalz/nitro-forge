@@ -5,9 +5,12 @@ compiled, linked, shipped, or enabled in an editor by this change.
 
 | Candidate | Previously observed | New observed | Compare | Admitted source |
 | --- | --- | --- | --- | --- |
-| pdfcraft | `640fe6651272` | `062efe5250c4` | [review diff](https://github.com/storytold/pdfcraft/compare/640fe6651272a9624b33e842ccef125039d1862f...062efe5250c405a5c6269da1f3fa37324c4133af) | not admitted |
-| lightcraft | `1e14fd7b57d8` | `ad93b9a01ae8` | [review diff](https://github.com/storytold/lightcraft/compare/1e14fd7b57d8486c066fd92f70d35fbc6ead6320...ad93b9a01ae8515287d9ddcf9f9fceb47e90fce5) | not admitted |
-| craft-libs | `9a3c1058c89c` | `9445575783d0` | [review diff](https://github.com/storytold/craft-libs/compare/9a3c1058c89ce865e0e55185cc0cb990620f7886...9445575783d0144db44cc12f3ef4500e03ee5e4c) | not admitted |
+| photocraft | `c5f05869d511` | `1db00fb5fab0` | [review diff](https://github.com/storytold/photocraft/compare/c5f05869d51186b0b4472dddcee272c0720317a9...1db00fb5fab0bc5d4a39f18e9a59755727a32c5a) | not admitted |
+| wordcraft | `bf362cf7251d` | `c0a849c3a804` | [review diff](https://github.com/storytold/wordcraft/compare/bf362cf7251d815eb000d6f8dc9a985c5353b980...c0a849c3a8041d7141425fb9fbb67d436bc60e86) | not admitted |
+| vectorcraft | `74226bb44307` | `7acff152bd9d` | [review diff](https://github.com/storytold/vectorcraft/compare/74226bb443075db02929ee6d96d4aaaad644bfd6...7acff152bd9d679da1d8aecbf432923187a2f887) | not admitted |
+| lightcraft | `9fda79ce554a` | `a5d48c42903b` | [review diff](https://github.com/storytold/lightcraft/compare/9fda79ce554a983b0f2d868d64d2f578765c81ca...a5d48c42903b4ce4aff307fd289c05dc67eac694) | not admitted |
+| craft-libs | `2b7a350b6de8` | `56fbb719a639` | [review diff](https://github.com/storytold/craft-libs/compare/2b7a350b6de84b51ab0e53c720792906cbf7280b...56fbb719a63999d343ae590214bab7de69543740) | not admitted |
+| loopcraft | `a8f03bf63b11` | `7c9eba2ab749` | [review diff](https://github.com/storytold/loopcraft/compare/a8f03bf63b1191e0b69f4b98cdef11c6f3462890...7c9eba2ab7494d8d1ecde9a2a974866fcab8bb55) | not admitted |
 
 Required follow-up: reviewer classifies merged upstream PRs, security,
 licenses/NOTICE and transitive dependencies; updates tested adapters in a

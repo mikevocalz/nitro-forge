@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "classes": {
+    "ForgeBluetooth": {
+      "android": {
+        "implementation": {
+          "className": "HybridForgeBluetooth",
+          "package": [
+            "ble"
+          ]
+        },
+        "language": "kotlin"
+      }
+    }
+  }
+}

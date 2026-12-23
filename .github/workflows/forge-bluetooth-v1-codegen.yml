@@ -1,0 +1,76 @@
+# Nitro v1 (nightly 145) Android BLE central: the committed nitrogen output
+# must match the spec, and the Kotlin HybridObject must compile and link inside
+# a real Expo 58 app (apps/pen-connect-lab autolinks the package).
+name: Forge Bluetooth Nitro v1 codegen and Android build
+
+on:
+  pull_request:
+    paths:
+      - 'packages/bluetooth-v1/**'
+      - 'apps/pen-connect-lab/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/forge-bluetooth-v1-codegen.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  codegen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @nitro-forge/bluetooth-v1 codegen
+      - name: Committed nitrogen output matches the spec
+        run: |
+          git add -N packages/bluetooth-v1/nitrogen
+          git diff --exit-code -- packages/bluetooth-v1/nitrogen
+      - run: pnpm --filter @nitro-forge/bluetooth-v1 typecheck
+
+  android-native-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: codegen
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pnpm install --frozen-lockfile
+      - name: Generate Expo 58 Android project
+        run: pnpm --dir apps/pen-connect-lab exec expo prebuild --platform android --no-install
+      - name: Compile the app with the linked BLE central
+        working-directory: apps/pen-connect-lab/android
+        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Built APK carries the BLE central and its permissions
+        working-directory: apps/pen-connect-lab/android
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$apk"
+          unzip -l "$apk" | grep -q 'lib/arm64-v8a/libNitroForgeBluetoothV1.so'
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$aapt" dump permissions "$apk" | tee permissions.txt
+          grep -q 'android.permission.BLUETOOTH_SCAN' permissions.txt
+          grep -q 'android.permission.BLUETOOTH_CONNECT' permissions.txt

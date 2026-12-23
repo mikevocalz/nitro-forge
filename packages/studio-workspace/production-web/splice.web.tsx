@@ -22,6 +22,7 @@ import { ColorPanel, DeliverPanel, Workspaces, initialMode, type Mode } from './
 import { Monitor } from './splice-monitor.web';
 import { movie, offlineMovie, paint, download } from './splice-export.web';
 import { spliceCss } from './splice-style.web';
+import { spliceShortcut } from '../src/production-shortcuts';
 
 function clock(t: number) {
   return [Math.floor(t / 60), Math.floor(t) % 60, Math.floor(t * 30) % 30]
@@ -511,18 +512,14 @@ export function Splice({
       if (document.querySelector('.sp dialog[open]')) return;
       if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable],[role=radio],[role=slider],summary'))
         return;
-      if (e.altKey || e.defaultPrevented) return;
-      if (e.metaKey || e.ctrlKey) {
-        if (e.key.toLowerCase() === 'z') { history(!e.shiftKey); e.preventDefault(); }
-        return;
-      }
-      if (e.code === 'Space') {
+      const shortcut = spliceShortcut(e);
+      if (!shortcut) return;
+      if (shortcut === 'undo' || shortcut === 'redo') history(shortcut === 'undo');
+      else if (shortcut === 'toggle') {
         if (e.target instanceof Element && e.target.closest('button')) return;
         toggle();
-      } else if (e.key === 'ArrowLeft') seek(time - 1 / 30);
-      else if (e.key === 'ArrowRight') seek(time + 1 / 30);
-      else if (e.key.toLowerCase() === 's') split();
-      else return;
+      } else if (shortcut === 'previous-frame' || shortcut === 'next-frame') seek(time + (shortcut === 'next-frame' ? 1 : -1) / 30);
+      else if (shortcut === 'split') split();
       e.preventDefault();
     };
     window.addEventListener('keydown', keys);
