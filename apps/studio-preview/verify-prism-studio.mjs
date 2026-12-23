@@ -18,7 +18,7 @@ export async function verifyPrismStudio(page, base) {
   };
   const save = async () => JSON.parse(await download(btn('Save a copy'), 'prism'));
   const drag = async (x, y, width, height) => {
-    const box = await page.locator('.ps-sheet canvas').boundingBox();
+    const box = await page.locator('.ps-stage .ps-sheet > canvas').boundingBox();
     const start = (a, b) => [box.x + a * box.width, box.y + b * box.height];
     await page.mouse.move(...start(x, y));
     await page.mouse.down();

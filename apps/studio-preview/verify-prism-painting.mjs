@@ -27,7 +27,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
     return (x, y) => data.slice((y * width + x) * 4, (y * width + x) * 4 + 3);
   };
   const at = async ([x, y]) => {
-    const box = await page.locator('.ps-sheet canvas').boundingBox();
+    const box = await page.locator('.ps-stage .ps-sheet > canvas').boundingBox();
     return [box.x + (x / W) * box.width, box.y + (y / H) * box.height];
   };
   const drag = async (points, { hold = 0, keys = [], before } = {}) => {
@@ -239,7 +239,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await btn('Hard round').click();
   await page.getByLabel('Size', { exact: true }).fill('12');
   await page.getByLabel('Symmetry', { exact: true }).selectOption('both');
-  const screen = () => page.locator('.ps-sheet canvas').evaluate((c) => [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data]);
+  const screen = () => page.locator('.ps-stage .ps-sheet > canvas').evaluate((c) => [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data]);
   await btn('Correct shapes').click();
   let during;
   await drag([[60, 60], [120, 90]], { before: async () => { await page.waitForTimeout(300); during = await screen(); } });
@@ -356,7 +356,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await done('Apply Copper and teal');
   assert.equal((await save()).pages[0].layers.length, 4, 'a second preset replaces the first');
   await page.waitForTimeout(400);
-  assert.ok(near(await mean(page.locator('.ps-sheet canvas')), thumb, 3), 'the thumbnail shows what the page becomes');
+  assert.ok(near(await mean(page.locator('.ps-stage .ps-sheet > canvas')), thumb, 3), 'the thumbnail shows what the page becomes');
   await undo(2);
   assert.equal((await save()).pages[0].layers.length, 2, 'each preset is one undo step');
   await btn('Apply Dusk duotone').click();
@@ -458,7 +458,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await layerRow('Ink').click();
   await page.keyboard.press('b');
   await page.keyboard.press('Shift+B');
-  await btn('Duplicate Hard round').click();
+  await btn('Duplicate Hard round').first().click();
   const hues = () => page.locator('.ps-stroke-large canvas').evaluate((c) => {
     const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
     const seen = new Set();

@@ -1,3 +1,4 @@
+import type { Brush } from '../../prism/embedding/brush';
 import { defaultBrush } from '../../prism/embedding/brushes';
 import type { Brush } from '../../prism/embedding/brush';
 import { layer, type Layer, type Point } from '../../prism/embedding/model';
