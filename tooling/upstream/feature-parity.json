@@ -65031,11 +65031,98 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "lightcraft-android.color-grading",
+            "title": "Color grading",
+            "sourceCommit": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf",
+            "targetPackage": "@nitro-forge/photo",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "lightcraft-android.before-and-after",
+            "title": "Before and after",
+            "sourceCommit": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf",
+            "targetPackage": "@nitro-forge/photo",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "lightcraft-android.masking",
+            "title": "Masking",
+            "sourceCommit": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf",
+            "targetPackage": "@nitro-forge/photo",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "lightcraft-android.presets-profiles-and-the-color-mixer",
+            "title": "Presets, profiles and the Color Mixer",
+            "sourceCommit": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf",
+            "targetPackage": "@nitro-forge/photo",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "lightcraft-android.organization",
+            "title": "Organization",
+            "sourceCommit": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf",
+            "targetPackage": "@nitro-forge/photo",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "79d263a67271b50e63ab93dc2ba823656d051396",
+          "catalogType": "Android/native or product README scope seed",
+          "rawCatalogEntries": 5,
+          "uniqueFeatureIds": 5
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined Android/product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "bearcraft-studios/lightcraft-android",
+            "path": "README.md",
+            "commit": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf",
+            "blobSha": "79d263a67271b50e63ab93dc2ba823656d051396"
+          }
+        ],
+        "interpretation": "Scope seed only; not a complete feature catalog and not Nitro Forge parity.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -65049,11 +65136,98 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "wordcraft-android.reading-and-writing",
+            "title": "Reading and writing",
+            "sourceCommit": "b2b7cf913c6f61604062e2db30962f32ec921b11",
+            "targetPackage": "@nitro-forge/quill",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "wordcraft-android.insert-and-tables",
+            "title": "Insert and tables",
+            "sourceCommit": "b2b7cf913c6f61604062e2db30962f32ec921b11",
+            "targetPackage": "@nitro-forge/quill",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "wordcraft-android.review",
+            "title": "Review",
+            "sourceCommit": "b2b7cf913c6f61604062e2db30962f32ec921b11",
+            "targetPackage": "@nitro-forge/quill",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "wordcraft-android.draw-and-read-aloud",
+            "title": "Draw and Read Aloud",
+            "sourceCommit": "b2b7cf913c6f61604062e2db30962f32ec921b11",
+            "targetPackage": "@nitro-forge/quill",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "wordcraft-android.tell-me-and-home",
+            "title": "Tell Me and Home",
+            "sourceCommit": "b2b7cf913c6f61604062e2db30962f32ec921b11",
+            "targetPackage": "@nitro-forge/quill",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "7577d070cc3e542ceed606363f1734c25324fcfb",
+          "catalogType": "Android/native or product README scope seed",
+          "rawCatalogEntries": 5,
+          "uniqueFeatureIds": 5
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined Android/product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "bearcraft-studios/wordcraft-android",
+            "path": "README.md",
+            "commit": "b2b7cf913c6f61604062e2db30962f32ec921b11",
+            "blobSha": "7577d070cc3e542ceed606363f1734c25324fcfb"
+          }
+        ],
+        "interpretation": "Scope seed only; not a complete feature catalog and not Nitro Forge parity.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -65067,11 +65241,85 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "gridcraft-android.the-sheet",
+            "title": "The sheet",
+            "sourceCommit": "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff",
+            "targetPackage": "@nitro-forge/tally",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "gridcraft-android.formats-and-styles",
+            "title": "Formats and styles",
+            "sourceCommit": "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff",
+            "targetPackage": "@nitro-forge/tally",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "gridcraft-android.charts-shapes-and-pictures",
+            "title": "Charts, shapes and pictures",
+            "sourceCommit": "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff",
+            "targetPackage": "@nitro-forge/tally",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "gridcraft-android.data",
+            "title": "Data",
+            "sourceCommit": "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff",
+            "targetPackage": "@nitro-forge/tally",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "19de83fca16a0fc853874b42afcf3582fae6ab2c",
+          "catalogType": "Android/native or product README scope seed",
+          "rawCatalogEntries": 4,
+          "uniqueFeatureIds": 4
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined Android/product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "bearcraft-studios/gridcraft-android",
+            "path": "README.md",
+            "commit": "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff",
+            "blobSha": "19de83fca16a0fc853874b42afcf3582fae6ab2c"
+          }
+        ],
+        "interpretation": "Scope seed only; not a complete feature catalog and not Nitro Forge parity.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -65139,11 +65387,150 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "pdfcraft-android.reading",
+            "title": "Reading",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.navigate-long-documents",
+            "title": "Navigate long documents",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.comments",
+            "title": "Comments",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.forms-and-fill-and-sign",
+            "title": "Forms and Fill and Sign",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.edit-pdf",
+            "title": "Edit PDF",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.read-aloud",
+            "title": "Read aloud",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 6,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.tools",
+            "title": "Tools",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 7,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.home",
+            "title": "Home",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 8,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "pdfcraft-android.light-theme",
+            "title": "Light theme",
+            "sourceCommit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "targetPackage": "@nitro-forge/folio",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 9,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "56f383713f751960930198d2b1af0ae3c2afe3e5",
+          "catalogType": "Android/native or product README scope seed",
+          "rawCatalogEntries": 9,
+          "uniqueFeatureIds": 9
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined Android/product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "bearcraft-studios/pdfcraft-android",
+            "path": "README.md",
+            "commit": "6873a87e0acecae61c0ac02422deb99e890abdf7",
+            "blobSha": "56f383713f751960930198d2b1af0ae3c2afe3e5"
+          }
+        ],
+        "interpretation": "Scope seed only; not a complete feature catalog and not Nitro Forge parity.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -65157,11 +65544,111 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "filmcraft-android.editing",
+            "title": "Editing",
+            "sourceCommit": "c41b58467edd28d098336286528159b24c5203b5",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "filmcraft-android.filters-and-transitions",
+            "title": "Filters and transitions",
+            "sourceCommit": "c41b58467edd28d098336286528159b24c5203b5",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "filmcraft-android.text",
+            "title": "Text",
+            "sourceCommit": "c41b58467edd28d098336286528159b24c5203b5",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "filmcraft-android.captions-and-text-to-speech",
+            "title": "Captions and text to speech",
+            "sourceCommit": "c41b58467edd28d098336286528159b24c5203b5",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "filmcraft-android.export-and-home",
+            "title": "Export and Home",
+            "sourceCommit": "c41b58467edd28d098336286528159b24c5203b5",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "filmcraft-android.sideways-editing",
+            "title": "Sideways editing",
+            "sourceCommit": "c41b58467edd28d098336286528159b24c5203b5",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 6,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "1923b12d2730571efad81f8865cbd5889ffcc395",
+          "catalogType": "Android/native or product README scope seed",
+          "rawCatalogEntries": 6,
+          "uniqueFeatureIds": 6
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined Android/product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "bearcraft-studios/filmcraft-android",
+            "path": "README.md",
+            "commit": "c41b58467edd28d098336286528159b24c5203b5",
+            "blobSha": "1923b12d2730571efad81f8865cbd5889ffcc395"
+          }
+        ],
+        "interpretation": "Scope seed only; not a complete feature catalog and not Nitro Forge parity.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -65175,11 +65662,109 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "capcraft-android.editing",
+            "title": "Editing",
+            "sourceCommit": "31b4109dbee216612c5416eb400532e4d01a8a16",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance.",
+            "licenseReview": "required",
+            "licenseNote": "AGPL-3.0-or-later source; keep isolated behind the explicit license review/admission gate."
+          },
+          {
+            "id": "capcraft-android.filters-effects-and-transitions",
+            "title": "Filters, effects and transitions",
+            "sourceCommit": "31b4109dbee216612c5416eb400532e4d01a8a16",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance.",
+            "licenseReview": "required",
+            "licenseNote": "AGPL-3.0-or-later source; keep isolated behind the explicit license review/admission gate."
+          },
+          {
+            "id": "capcraft-android.text-and-stickers",
+            "title": "Text and stickers",
+            "sourceCommit": "31b4109dbee216612c5416eb400532e4d01a8a16",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance.",
+            "licenseReview": "required",
+            "licenseNote": "AGPL-3.0-or-later source; keep isolated behind the explicit license review/admission gate."
+          },
+          {
+            "id": "capcraft-android.captions-and-sound",
+            "title": "Captions and sound",
+            "sourceCommit": "31b4109dbee216612c5416eb400532e4d01a8a16",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance.",
+            "licenseReview": "required",
+            "licenseNote": "AGPL-3.0-or-later source; keep isolated behind the explicit license review/admission gate."
+          },
+          {
+            "id": "capcraft-android.export-and-home",
+            "title": "Export and Home",
+            "sourceCommit": "31b4109dbee216612c5416eb400532e4d01a8a16",
+            "targetPackage": "@nitro-forge/splice",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance.",
+            "licenseReview": "required",
+            "licenseNote": "AGPL-3.0-or-later source; keep isolated behind the explicit license review/admission gate."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "6d242ed4deee66d058f7390e98e209f343b227b5",
+          "catalogType": "Android/native or product README scope seed",
+          "rawCatalogEntries": 5,
+          "uniqueFeatureIds": 5
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined Android/product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "bearcraft-studios/capcraft-android",
+            "path": "README.md",
+            "commit": "31b4109dbee216612c5416eb400532e4d01a8a16",
+            "blobSha": "6d242ed4deee66d058f7390e98e209f343b227b5"
+          }
+        ],
+        "interpretation": "Scope seed only; not a complete feature catalog and not Nitro Forge parity.",
+        "nitroForgeParity": "not-assessed",
+        "licenseGate": "AGPL-3.0-or-later source; keep isolated behind the explicit license review/admission gate."
       }
     },
     {
@@ -65193,11 +65778,85 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "loopcraft.write",
+            "title": "Write",
+            "sourceCommit": "05aad58a8444c2ebab34040d3ba48c9249339bc3",
+            "targetPackage": "@nitro-forge/cadence",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "loopcraft.arrange-and-perform",
+            "title": "Arrange and perform",
+            "sourceCommit": "05aad58a8444c2ebab34040d3ba48c9249339bc3",
+            "targetPackage": "@nitro-forge/cadence",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "loopcraft.sound",
+            "title": "Sound",
+            "sourceCommit": "05aad58a8444c2ebab34040d3ba48c9249339bc3",
+            "targetPackage": "@nitro-forge/cadence",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          },
+          {
+            "id": "loopcraft.files-and-the-app",
+            "title": "Files and the app",
+            "sourceCommit": "05aad58a8444c2ebab34040d3ba48c9249339bc3",
+            "targetPackage": "@nitro-forge/cadence",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README section inventory. Expand to individual controls, workflows, accessibility and platform behavior before parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "51b4f58a6e24d1b5529ce108e706eaf2ff76082c",
+          "catalogType": "Android/native or product README scope seed",
+          "rawCatalogEntries": 4,
+          "uniqueFeatureIds": 4
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined Android/product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "storytold/loopcraft",
+            "path": "README.md",
+            "commit": "05aad58a8444c2ebab34040d3ba48c9249339bc3",
+            "blobSha": "51b4f58a6e24d1b5529ce108e706eaf2ff76082c"
+          }
+        ],
+        "interpretation": "Scope seed only; not a complete feature catalog and not Nitro Forge parity.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
