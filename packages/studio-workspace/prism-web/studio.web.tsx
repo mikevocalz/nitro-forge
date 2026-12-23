@@ -89,6 +89,10 @@ function actions(d: Desk) {
   add('Layout', 'Add page', () => d.insertPage('blank'));
   add('Layout', 'Duplicate page', () => d.insertPage('duplicate'));
   add('View', 'Fit to window', () => d.fitView(), 'Mod+0');
+  add('View', 'Transparency grid', () => d.show('Transparency grid'));
+  add('View', 'Toggle transparency grid', () => {
+    d.setTransparency({ ...d.transparency, enabled: !d.transparency.enabled });
+  }, 'Shift+G');
   add('View', 'Actual size', () => d.zoomBy(1 / d.scale), 'Mod+1');
   add(
     'View',
@@ -275,6 +279,10 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
 }
 const tips: Partial<Record<Tool, string>> = {
   move: 'Drag to move   ·   Shift to select multiple   ·   Space to pan',
+  rect: 'Drag to draw   ·   Shift for a square   ·   Alt-click to sample fill',
+  ellipse: 'Drag to draw   ·   Shift for a circle   ·   Alt-click to sample fill',
+  polygon: 'Drag to draw   ·   Alt-click to sample fill',
+  star: 'Drag to draw   ·   Alt-click to sample fill',
   node: 'Select a shape to edit its nodes',
   pen: 'Click for a corner   ·   Drag for a curve   ·   Enter to finish',
   brush: 'Paint on a pixel layer   ·   Pen pressure supported',
