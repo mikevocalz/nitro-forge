@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import './hold-help.css';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 
 type Card = { label: string; about: string; keys: string; x: number; y: number; below: boolean };
@@ -112,18 +113,8 @@ function Help() {
   if (!card) return null;
   // The control already has its name, so a screen reader skips the card.
   return <div aria-hidden="true" className="nf-help rounded-md" data-below={card.below} style={{ left: card.x, top: card.y }}>
-    <style>{css}</style>
     <b>{card.label}</b>
     {card.keys && <kbd>{card.keys}</kbd>}
     {card.about && <div>{card.about}</div>}
   </div>;
 }
-
-const css = `
-.nf-help { position:fixed; z-index:9999; max-width:280px; transform:translate(-50%,-100%); padding:8px 12px; pointer-events:none;
-  background:#111214; color:#f1f1f4; box-shadow:0 0 0 1px #ffffff29,0 10px 30px #000a; font:500 13px/1.4 system-ui; }
-.nf-help[data-below=true] { transform:translate(-50%,0); }
-.nf-help b { font-weight:650; }
-.nf-help kbd { margin-left:10px; font:inherit; opacity:.7; }
-.nf-help div { font-size:12px; opacity:.75; }
-`;
