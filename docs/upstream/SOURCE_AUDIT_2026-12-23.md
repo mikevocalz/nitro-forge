@@ -78,6 +78,17 @@ The current exported `OPS` tables contain the following number of entries:
 
 An operation count does not prove that a target feature is present, complete, exposed in the editor UI, accessible, or working on every platform. It is retained only as a mapping aid.
 
+## First app mapping: Folio
+
+The first operation-map pass is in `tooling/upstream/folio-operation-map.json`:
+- 31 PdfCraft feature IDs checked against Folio's 870-record source catalog.
+- 24 candidate mappings to existing Folio operations and 3 explicit no-operation gaps.
+- Candidate operations are validated against the actual `packages/folio/src/index.ts` OPS registry.
+- Every mapping remains `verification: not-assessed`; a registered operation is not proof of full Acrobat behavior, UI availability, or cross-platform correctness.
+- Clear initial gaps include incremental-save (no exposed incremental update operation) and cryptographic signature creation (the current signature listing operation is read-only).
+
+This is a mapping seed. The next pass must inspect implementation and regression tests, then turn each candidate into verified behavior or a concrete missing-feature PR.
+
 ## Synchronization cursor audit
 
 The stored review cursor in `tooling/upstream/review.json` is far behind the observed head in every one of the first ten primary product sources examined.
