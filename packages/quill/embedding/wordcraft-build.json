@@ -1,0 +1,21 @@
+{
+  "version": "0.21.0",
+  "upstreamSha256": "56bb1f196094694004d5439115df44375d40f852d810f1506e2b443fa4451b3f",
+  "file": "wordcraft-web-0.21.0.zip",
+  "sha256": "746ba426916243ca44ee87a32507fc861a4563433837438887a09f41dac14482",
+  "packaging": {
+    "profile": "release",
+    "trunk": "0.21.14",
+    "wasmBindgen": "0.2.129",
+    "wasmOpt": "0"
+  },
+  "gitBlob": "374850d9b64bf442c8b80bf2a5f996c5345fdb01",
+  "gitParts": [
+    "788bc35195b725a734c279b0750ef06ef6a291ef",
+    "369df2429949ae18641f967e03c1f0cacf615586",
+    "1f690a2bff442559335940bc3169b709235906ab",
+    "bd242bc62dd15ac610f38605112773962d371e91",
+    "3f196f28cb27bac190c5a4390cccfd65d3ea3251",
+    "25ea0da039dd9152bbad5b3a6dd4ff0aded5405f"
+  ]
+}

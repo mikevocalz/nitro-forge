@@ -145,7 +145,7 @@ compiled Rust. iOS/Android/WASM packaging is tracked in `docs/ROSTER.md`.
 
 ## Additive native tasks and binary commands (recovery phase 6)
 
-The pinned Nitro v1 nightly factory (`tooling/release/nitro-v1-baseline.json`, nightly-138 since 2026-11-28) returns `ForgeDocument` and `ForgeMediaCache` resources. `document.applyBinary(command, input?)` returns `{dataJson, events, output?: ArrayBuffer}`; `startTask(command, input?)` returns a native-owned `ForgeTask` with `progress`, `cancel()` and `result()`. Document work retains FIFO order with snapshot/restore/close. Cancellation uses atomic control outside that queue, so it can reach a running task. Dropping the JS resource does not free control while the accepted job holds it. These methods do not change the JSON EngineHost transport.
+The pinned Nitro v1 nightly factory (`tooling/release/nitro-v1-baseline.json`, nightly 145 since 2026-12-20) returns `ForgeDocument` and `ForgeMediaCache` resources. `document.applyBinary(command, input?)` returns `{dataJson, events, output?: ArrayBuffer}`; `startTask(command, input?)` returns a native-owned `ForgeTask` with `progress`, `cancel()` and `result()`. Document work retains FIFO order with snapshot/restore/close. Cancellation uses atomic control outside that queue, so it can reach a running task. Dropping the JS resource does not free control while the accepted job holds it. These methods do not change the JSON EngineHost transport.
 
 The additive C ABI in `nf_v1.h` preserves existing result layouts. Binary inputs and outputs are capped at 256 MiB; command JSON remains capped at 32 MiB. Input is copied before leaving JS to prevent caller mutation; Rust results are copied to owned native storage and transferred as ArrayBuffer. This is not a zero-copy claim. Callers must free each C result exactly once and retain the opaque task through all worker/observer calls.
 
@@ -175,6 +175,22 @@ Each engine in `rust/nf-sys` sits behind a Cargo feature of the same name (`pris
 Opening an engine this build left out fails with code `unsupported`, recoverable, and the message `engine '<kind>' not linked in this build (linked: ...)`. An unknown name is still `invalid_command`. `nf_v1_engine_linked(kind, len)` answers 1 (linked), 0 (left out) or -1 (unknown) without opening anything.
 
 The selection reaches the native builds in one direction: the Expo config plugin option `engines` writes `nitroForge.engines` to `android/gradle.properties` and `ios/Podfile.properties.json` at prebuild. `scripts/build-android.sh` and `scripts/build-apple.sh` read `NF_ENGINES`, else that property under `NF_APP_ROOT`, else build all engines (`scripts/resolve-engines.cjs`). They record the list in `native/android/<abi>/engines.txt` and `native/ForgeRust.engines.txt`. On Android, `android/forge-engines.cmake` fails configure when the app needs an engine the archive does not link. iOS links a prebuilt XCFramework through SwiftPM, so there is no build-time check there; the plugin checks `engines` in the packaged `native/assets.json` when the archive records one. The podspec is discovery only and reads nothing.
+
+For a source build of the branded Word app, run Expo prebuild in
+`apps/example` with `FORGE_BRAND=quill`. The brand writes the Quill selection
+to both native projects. Run the following from the repository root on each
+platform’s build machine, then build the corresponding Expo native target.
+
+```sh
+NF_APP_ROOT="$PWD/apps/example" bash packages/ignition/scripts/build-apple.sh
+NF_APP_ROOT="$PWD/apps/example" bash packages/ignition/scripts/build-android.sh
+```
+
+For a separate Expo app, set the Ignition plugin entry to
+`["@nitro-forge/ignition", {"engines":["quill"]}]` and consume a matching
+native Ignition archive. Build that archive from source with `NF_ENGINES=quill`
+on both build scripts. A shared prebuilt archive containing all engines will
+still ship their binaries. The engine selection applies to the Rust archive.
 
 ## Native memory reporting
 

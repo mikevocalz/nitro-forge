@@ -24,6 +24,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const brandLib = createRequire(import.meta.url)('./brand.cjs');
+const { parseEngineList } = createRequire(import.meta.url)('../../packages/ignition/plugin/withForge.cjs');
 const { values: args } = parseArgs({
   options: {
     app: { type: 'string' }, manifest: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
@@ -50,6 +51,12 @@ const renamed = brandLib.rebrand(original, args.from, args.to);
 const renamedFile = join(dirname(resolve(args.manifest)), `.rebrand-${basename(args.manifest)}`);
 writeFileSync(renamedFile, JSON.stringify(renamed, null, 2));
 const brand = brandLib.load(renamedFile);
+const engines = parseEngineList(brand.engine ?? 'all', brand.file).join(',');
+const checkNativeFile = file => {
+  const name = relative(app, file).replaceAll('\\', '/');
+  const identity = brandLib.nativeIdentity(name, readFileSync(file, 'utf8'), engines);
+  noOldName(identity + '\n' + name, name);
+};
 const env = { ...process.env, FORGE_BRAND_FILE: renamedFile, CI: '1', EXPO_NO_TELEMETRY: '1' };
 const expo = (...a) => execFileSync('pnpm', ['exec', 'expo', ...a], { cwd: app, env, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
 
@@ -125,14 +132,14 @@ try {
     const pbx = readFileSync(join(app, 'ios', project, 'project.pbxproj'), 'utf8');
     const ids = [...pbx.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g)].map(m => m[1]);
     check(ids.length > 0 && ids.every(id => id === brand.ios.bundleIdentifier), `iOS bundle identifier is ${[...new Set(ids)].join(', ')}`);
-    for (const file of textFiles(join(app, 'ios'))) noOldName(readFileSync(file, 'utf8') + '\n' + relative(app, file), `ios/${relative(join(app, 'ios'), file)}`);
+    for (const file of textFiles(join(app, 'ios'))) checkNativeFile(file);
   }
   if (platforms.includes('android')) {
     const strings = readFileSync(join(app, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     check(strings.includes(`<string name="app_name">${brand.shortName}</string>`), `Android launcher label (app_name) is "${brand.shortName}"`);
     const gradle = readFileSync(join(app, 'android/app/build.gradle'), 'utf8');
     check(gradle.includes(`applicationId '${brand.android.package}'`) || gradle.includes(`applicationId "${brand.android.package}"`), `Android applicationId is ${brand.android.package}`);
-    for (const file of textFiles(join(app, 'android'))) noOldName(readFileSync(file, 'utf8') + '\n' + relative(app, file), `android/${relative(join(app, 'android'), file)}`);
+    for (const file of textFiles(join(app, 'android'))) checkNativeFile(file);
   }
 
   // 5. Web build: the page title and the embedded app config.
@@ -147,13 +154,12 @@ try {
     noOldName(title, 'web <title>');
     const js = textFiles(out, Infinity).filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     check(js.includes(brand.productName), `web bundle carries "${brand.productName}"`);
-    // Old full name, slug and scheme: none may be left anywhere in the bundle.
-    // An npm scope (`@nitro-forge/ignition`) is a package name, not the app's,
-    // so a copy right after "@" does not count.
+    // The document MIME and npm scope must survive a rename.
+    const identity = brandLib.webIdentity(js);
     for (const [what, value] of [['full name', original.productName], ['slug', original.slug], ['scheme', original.scheme]]) {
       let n = 0;
-      for (let at = js.indexOf(value); at !== -1; at = js.indexOf(value, at + 1)) if (js[at - 1] !== '@') n++;
-      check(n === 0, `web bundle has ${n} copies of the old ${what} "${value}" (npm scopes excluded)`);
+      for (let at = identity.indexOf(value); at !== -1; at = identity.indexOf(value, at + 1)) if (identity[at - 1] !== '@') n++;
+      check(n === 0, `web bundle has ${n} copies of the old ${what} "${value}" (npm scopes, source docs and document MIME excluded)`);
     }
     // Old short name as a whole quoted string ("Prism", 'Prism'). A studio
     // build still bundles the suite's studio list (src/editors.tsx), which

@@ -27,7 +27,7 @@ Registry mechanics (decision 28, corrected by decision 45): the built `r/*.json`
 - Node >=24.3.0 and pnpm 12.18.0 come from the root `package.json` (`engines`, `packageManager`). CI runs `corepack enable && pnpm install --frozen-lockfile --ignore-scripts` on Node 24 (`.github/workflows/ignition-v1-integration.yml`).
 - Rust: `cargo` is required for every native archive. The Apple script builds three targets (`aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios`); install them with `rustup target add` (the script does not install them).
 - Android: `ANDROID_NDK_HOME` must point at the NDK the Expo app uses, and `cargo-ndk` must be installed.
-- The workspace pins one Nitro runtime for the whole graph: `react-native-nitro-modules` and `nitro-core` at `1.0.0-alpha.nightly.136.gdb81de61bd32` (`pnpm-workspace.yaml` overrides). Metro is pinned at 0.87.2 and ten dependencies carry pnpm patches (`patches/`). A consumer outside the monorepo needs the same pins. UNVERIFIED: whether a clean consumer app builds without the patches.
+- The workspace pins one Nitro runtime for the whole graph: `react-native-nitro-modules` and `nitro-core` at `1.0.0-nightly.145.g8bde43445887` (`pnpm-workspace.yaml` overrides). Metro is pinned at 0.87.2 and ten dependencies carry pnpm patches (`patches/`). A consumer outside the monorepo needs the same pins. UNVERIFIED: whether a clean consumer app builds without the patches.
 
 ### Step 1. `@nitro-forge/ignition` (host, native module, Nitrogen output)
 
@@ -68,7 +68,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 `studio-layout` is private, pure TypeScript, no build step (`"exports": {".": "./src/index.ts"}`). Used by `studio-workspace` (`model.ts`, `index.tsx`, `stage.tsx`, `app-manifest.ts`). Add `"@nitro-forge/studio-layout": "workspace:*"`. No tarball exists. Distribution is blocked on the versioning scheme in decision 3.
 
-`editor-controls` holds the editor controls (audio, timeline, spreadsheet, layers, color, photo, motion, office and the rest), moved unchanged from NYC-Tron UI in #95. It is private and has 450 exports, one per file: import `@nitro-forge/editor-controls/<path>`, for example `@nitro-forge/editor-controls/layers/LayerStack`. Add `"@nitro-forge/editor-controls": "workspace:*"`. It needs `@nyc-tron/ui` from step 5 and the rc.2 export patch described in `packages/editor-controls/README.md`. Never import `@nyc-tron/ui/components/forge/*`; `pnpm verify:nyc-tron` fails on it. `prism-editor` needs this step for its layers panel.
+`editor-controls` holds the editor controls (audio, timeline, spreadsheet, layers, color, photo, motion, office and the rest), moved unchanged from NYC-Tron UI in #95. It is private and has 450 exports, one per file: import `@nitro-forge/editor-controls/<path>`, for example `@nitro-forge/editor-controls/layers/LayerStack`. Add `"@nitro-forge/editor-controls": "workspace:*"`. It needs `@nyc-tron/ui` from step 5. Never import `@nyc-tron/ui/components/forge/*`; `pnpm verify:nyc-tron` fails on it. `prism-editor` needs this step for its layers panel.
 
 ### Step 4. `@nitro-forge/icons`
 
@@ -76,11 +76,7 @@ Engine contract tests need `@nyc-tron/ui` as a devDependency (URL tarball); apps
 
 ### Step 5. NYC-Tron tarballs
 
-Seven packages pinned in `tooling/nyc-tron.json`, release `v1.0.0-rc.2` of `mikevocalz/NYC-Tron-UI`, commit `0e09d3be8263b3dbb2eab1a78e5dd66b83b68e44`. They are GitHub release assets, not npm packages. The URL pattern is:
-
-```
-https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-<name>-1.0.0-rc.2.tgz
-```
+Seven NYC-Tron v2 packages are pinned in `tooling/nyc-tron.json`. Use the exact tarball URL recorded for each dependency. The pin also identifies the upstream source revision and SHA-256 for each archive.
 
 | Package | Used by |
 |---|---|

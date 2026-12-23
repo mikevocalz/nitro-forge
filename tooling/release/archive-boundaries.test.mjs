@@ -199,21 +199,30 @@ test('bundle check requires actual archive/runtime instances and rejects duplica
   mkdirSync(dir, { recursive: true });
   const names = ['react', 'react-native', 'react-native-nitro-modules', 'nitro-core', 'zustand', '@nyc-tron/ui',
     ...['ignition', 'prism', 'cadence', 'splice', 'folio', 'pitch', 'tally', 'quill'].map(n => `@nitro-forge/${n}`)];
+  const tron = JSON.parse(readFileSync(new URL('../nyc-tron.json', import.meta.url)));
+  writeFileSync(resolve(root, 'package.json'), JSON.stringify({ dependencies: { '@nyc-tron/ui': tron.packages['@nyc-tron/ui'].url } }));
+  const uiInstance = '@nyc-tron+ui@https+raw.githubusercontent.com+mikevocalz+nitro-forge_mockhash';
+  const installed = resolve(root, 'node_modules/.pnpm', uiInstance, 'node_modules/@nyc-tron/ui');
+  mkdirSync(installed, { recursive: true });
+  mkdirSync(resolve(root, 'node_modules/@nyc-tron'), { recursive: true });
+  symlinkSync(installed, resolve(root, 'node_modules/@nyc-tron/ui'));
   const sources = names.map(name => {
     const instance = name.startsWith('@nitro-forge/') ? `${name.replace('/', '+')}@file+candidate.tgz` :
-      name.startsWith('@nyc-tron/') ? '@nyc-tron+ui@https+github.com+NYC-Tron-UI+releases+download+v1.tgz' : `${name}@1`;
+      name.startsWith('@nyc-tron/') ? uiInstance : `${name}@1`;
     return `node_modules/.pnpm/${instance}/node_modules/${name}/index.js`;
   });
   const map = resolve(dir, 'bundle.map');
   const script = fileURLToPath(new URL('./check-consumer-bundle.mjs', import.meta.url));
   writeFileSync(map, JSON.stringify({ sources }));
-  execFileSync(process.execPath, [script, root, platform]);
+  execFileSync(process.execPath, [script, root, platform], { cwd: root });
+  writeFileSync(map, JSON.stringify({ sources: sources.map(src => src.replace(uiInstance, 'old-archive')) }));
+  assert.throws(() => execFileSync(process.execPath, [script, root, platform], { cwd: root, stdio: 'pipe' }), /Tron source fallback/);
   sources.push('node_modules/.pnpm/react@2/node_modules/react/index.js');
   writeFileSync(map, JSON.stringify({ sources }));
-  assert.throws(() => execFileSync(process.execPath, [script, root, platform], { stdio: 'pipe' }), /Command failed/);
+  assert.throws(() => execFileSync(process.execPath, [script, root, platform], { cwd: root, stdio: 'pipe' }), /Command failed/);
   sources.pop(); sources.pop();
   writeFileSync(map, JSON.stringify({ sources }));
-  assert.throws(() => execFileSync(process.execPath, [script, root, platform], { stdio: 'pipe' }), /Command failed/);
+  assert.throws(() => execFileSync(process.execPath, [script, root, platform], { cwd: root, stdio: 'pipe' }), /Command failed/);
 });
 
 test('prepare keeps archive specifiers and hashes portable across distinct consumer and candidate roots', t => {

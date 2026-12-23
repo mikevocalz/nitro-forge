@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { plainText, textEdit, textPosition } from './text-diff.ts';
+import { manuscriptHeadings, plainText, textEdit, textPosition } from './text-diff.ts';
 
 test('Unicode edits retain codepoint positions and unchanged prefix/suffix', () => {
   assert.deepEqual(textEdit('A😀z', 'A🦊z'), { from: { block: 0, offset: 1 }, to: { block: 0, offset: 2 }, remove: true, insert: '🦊' });
@@ -15,4 +15,19 @@ test('newline boundaries map to block ends and following block starts', () => {
 test('extracts rich runs without losing block boundaries', () => {
   assert.equal(plainText({ blocks: [{ inlines: [{ text: 'Essay' }, { text: ' title' }] }, { inlines: [] }, { inlines: [{ text: 'Body😀' }] }] }), 'Essay title\n\nBody😀');
   assert.equal(plainText(null), '');
+});
+
+test('heading navigation selects Unicode text in the input after blank and rich paragraphs', () => {
+  const state = { blocks: [
+    { kind: 'para', inlines: [{ text: '😀 Intro' }] },
+    { kind: 'table', inlines: [] },
+    { kind: 'h2', inlines: [{ text: 'Chapter ' }, { text: '📖' }] },
+    { kind: 'h1', inlines: [] },
+  ] };
+  const headings = manuscriptHeadings(state);
+  assert.deepEqual(headings, [
+    { id: '2', block: 2, level: 2, text: 'Chapter 📖', start: 10, end: 20 },
+    { id: '3', block: 3, level: 1, text: '', start: 21, end: 21 },
+  ]);
+  assert.equal(plainText(state).slice(headings[0]!.start, headings[0]!.end), 'Chapter 📖');
 });

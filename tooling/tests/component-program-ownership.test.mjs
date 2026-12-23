@@ -5,7 +5,7 @@ import { validateGateFile } from "../validate-v1.mjs";
 
 const json = path => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 
-test("F7 owns the application program, keeps every ledger platform column, scopes v1 to ios, android and web, and pins the consumer release", () => {
+test("F7 owns the application program, keeps every ledger platform column, scopes v1 to ios, android and web, and identifies the tested consumer build", () => {
   const readiness = json("docs/release/v1-readiness.json"), gate = readiness.gates.find(gate => gate.id === "F7");
   const program = gate.componentProgram;
   const completion = json(program.completionLedger), adopted = json(program.adoptedLedger);
@@ -24,7 +24,13 @@ test("F7 owns the application program, keeps every ledger platform column, scope
   assert.deepEqual(derived.postV1.platforms, scope.postV1Platforms);
   assert.ok(readFileSync(new URL("../../" + scope.derivation, import.meta.url)).length > 0);
   assert.equal(program.consumerReleasePin, "tooling/nyc-tron.json");
-  assert.ok(json(program.consumerReleasePin).tag);
-  assert.ok(gate.acceptance.some(text => text.includes("Forge owns") && text.includes("exact Tron release")));
+  const pin = json(program.consumerReleasePin);
+  assert.equal(pin.repository, "mikevocalz/NYC-Tron-UI");
+  assert.match(pin.commit, /^[0-9a-f]{40}$/);
+  assert.match(pin.sourceArtifact, /^https:\/\/github\.com\/mikevocalz\/NYC-Tron-UI\/actions\/runs\/\d+\/artifacts\/\d+$/);
+  assert.match(pin.sourceArtifactSha256, /^[0-9a-f]{64}$/);
+  assert.equal(pin.packages["@nyc-tron/ui"].version, pin.version);
+  assert.match(pin.packages["@nyc-tron/ui"].sha256, /^[0-9a-f]{64}$/);
+  assert.ok(gate.acceptance.some(text => text.includes("Forge owns") && text.includes("exact Tron build")));
   assert.deepEqual(validateGateFile(readiness).errors, []);
 });

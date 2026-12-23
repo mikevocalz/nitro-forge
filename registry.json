@@ -339,7 +339,7 @@
           "target": "@components/forge/model.ts"
         }
       ],
-      "docs": "Needs @nitro-forge/studio-ui-provider (StudioUIProvider) and a host such as nyc-tron-host. Every studio component throws without it. See docs/agent-native/install-order.md step 7.\nNeeds @nitro-forge/studio-layout first (step 3 of docs/agent-native/install-order.md). shadcn cannot install it.",
+      "docs": "Needs @nitro-forge/studio-ui-provider (StudioUIProvider) and a host such as nyc-tron-host. Every studio component throws without it. See docs/agent-native/install-order.md step 7.\nNeeds @nitro-forge/editor-controls first (step 3 of docs/agent-native/install-order.md). shadcn cannot install it.\nNeeds @nitro-forge/studio-layout first (step 3 of docs/agent-native/install-order.md). shadcn cannot install it.",
       "meta": {
         "tier": 1,
         "docs": "handwritten",
@@ -362,6 +362,13 @@
           "N07 4.1.3: status line uses accessibilityLiveRegion, Android and web only; iOS silent (index.tsx:273)"
         ],
         "prerequisites": [
+          {
+            "id": "@nitro-forge/editor-controls",
+            "step": 3,
+            "installable": false,
+            "via": "registryDependencies",
+            "reason": "Private workspace package (packages/editor-controls) with no tarball. The editor controls moved there from NYC-Tron UI in #95. Do not take them from @nyc-tron/forge/*."
+          },
           {
             "id": "@nitro-forge/studio-layout",
             "step": 3,
@@ -435,6 +442,11 @@
           "target": "@components/forge/nyc-tron-host.tsx"
         },
         {
+          "path": "tooling/registry/stage/nyc-tron-host/nyc-tron-button.tsx",
+          "type": "registry:ui",
+          "target": "@components/forge/nyc-tron-button.tsx"
+        },
+        {
           "path": "tooling/registry/stage/nyc-tron-host/nyc-tron-options.ts",
           "type": "registry:lib",
           "target": "@components/forge/nyc-tron-options.ts"
@@ -450,6 +462,7 @@
         "needsProvider": true,
         "sourceFiles": [
           "packages/studio-workspace/src/nyc-tron-host.tsx",
+          "packages/studio-workspace/src/nyc-tron-button.tsx",
           "packages/studio-workspace/src/nyc-tron-options.ts"
         ]
       }
@@ -804,6 +817,7 @@
         "@nitro-forge/studio-ui-provider",
         "@nitro-forge/studio-theme",
         "@nitro-forge/forge-directions",
+        "@nitro-forge/forge-document-stage",
         "@nitro-forge/forge-icon"
       ],
       "files": [
@@ -816,9 +830,19 @@
           "path": "tooling/registry/stage/quill-text-editor/text-diff.ts",
           "type": "registry:lib",
           "target": "@components/forge/text-diff.ts"
+        },
+        {
+          "path": "tooling/registry/stage/quill-text-editor/quill-selection.ts",
+          "type": "registry:lib",
+          "target": "@components/forge/quill-selection.ts"
+        },
+        {
+          "path": "tooling/registry/stage/quill-text-editor/quill-format-toolbar.tsx",
+          "type": "registry:ui",
+          "target": "@components/forge/quill-format-toolbar.tsx"
         }
       ],
-      "docs": "Needs @nitro-forge/studio-ui-provider (StudioUIProvider) and a host such as nyc-tron-host. Every studio component throws without it. See docs/agent-native/install-order.md step 7.",
+      "docs": "Needs @nitro-forge/studio-ui-provider (StudioUIProvider) and a host such as nyc-tron-host. Every studio component throws without it. See docs/agent-native/install-order.md step 7.\nNeeds @nitro-forge/editor-controls first (step 3 of docs/agent-native/install-order.md). shadcn cannot install it.\nNeeds @nitro-forge/studio-layout first (step 3 of docs/agent-native/install-order.md). shadcn cannot install it.",
       "meta": {
         "tier": 1,
         "docs": "handwritten",
@@ -828,11 +852,29 @@
         "needsProvider": true,
         "sourceFiles": [
           "packages/studio-workspace/src/text-editor.tsx",
-          "packages/studio-workspace/src/text-diff.ts"
+          "packages/studio-workspace/src/text-diff.ts",
+          "packages/studio-workspace/src/quill-selection.ts",
+          "packages/studio-workspace/src/quill-format-toolbar.tsx"
         ],
         "a11yFailures": [
           "N02 1.4.3: placeholder paperMuted #797F8D on #FFFEFC 3.98:1 in both schemes (text-editor.tsx:151)",
           "N01 1.4.3: word count muted on stage mat 4.01:1 in light (text-editor.tsx:140)"
+        ],
+        "prerequisites": [
+          {
+            "id": "@nitro-forge/editor-controls",
+            "step": 3,
+            "installable": false,
+            "via": "direct import",
+            "reason": "Private workspace package (packages/editor-controls) with no tarball. The editor controls moved there from NYC-Tron UI in #95. Do not take them from @nyc-tron/forge/*."
+          },
+          {
+            "id": "@nitro-forge/studio-layout",
+            "step": 3,
+            "installable": false,
+            "via": "registryDependencies",
+            "reason": "Private workspace package with no tarball. Distribution waits on the versioning scheme (decision 3)."
+          }
         ]
       }
     },
