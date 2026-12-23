@@ -32,7 +32,8 @@ test('every Gradle job restores the CI Gradle home first and saves the module ca
   const jobs = gradleJobs();
   assert.deepEqual(jobs.map(({ file, name }) => file + ':' + name).sort(), [
     'app-identity.yml:rebranded-android-build', 'audio-sdk58-native-build.yml:android-native-build',
-    'cadence-native-consumer.yml:android', 'forge-clean-consumer.yml:native-compile',
+    'cadence-native-consumer.yml:android', 'forge-bluetooth-v1-codegen.yml:android-native-build',
+    'forge-clean-consumer.yml:native-compile',
   ]);
   for (const { file, name, job } of jobs) {
     const steps = job.split(/\n(?=      - )/);
