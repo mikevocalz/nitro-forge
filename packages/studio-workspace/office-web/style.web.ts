@@ -17,6 +17,8 @@ export const officeCss = `
 .nf-office .nf-stage [role=alert] { position:absolute; top:0; right:0; max-width:100%; }
 .nf-office dialog { margin:auto; padding:0; width:min(460px,95%); max-height:92dvh; border:1px solid var(--qr-edge);
   box-shadow:0 15px 60px #0009; color:var(--qd-text); background:var(--qd-panel); color-scheme:dark; }
+.nf-office dialog.nf-wide { width:min(820px,95%); }
+.nf-office dialog.nf-wide .nf-templates { padding:10px 2px 6px; }
 .nf-office dialog::backdrop { background:#0e0f124d; }
 .nf-office dialog section { display:flex; flex-direction:column; padding:10px 16px 16px; font-size:13px; }
 .nf-office .nf-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -88,6 +90,18 @@ export const officeCss = `
   .nf-office .qr-actions .qr-search { padding:0; }
   .nf-office .qr-tabs { padding:3px; }
   .nf-office .qr-tabs [role=tablist] { scrollbar-width:none; }
+}
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .nf-office dialog h2 { font-size:17px; }
+  .nf-office dialog h3 { font-size:15px; }
+  .nf-office dialog p { font-size:13px; }
+  .nf-office dialog small { font-size:13px; }
+  .nf-office dialog .qf-btn { height:44px; min-width:44px; font-size:15px; }
+  .nf-office dialog .qf-btn svg { width:21px; height:21px; }
+  .nf-office dialog input:not([type=checkbox],[type=radio]) { min-height:44px; font-size:16px; }
+  .nf-office .nf-form label,.nf-office .nf-form legend { font-size:13px; }
+  .nf-office .nf-form .nf-check { min-height:44px; font-size:15px; }
+  .nf-office .nf-form .nf-check input { width:22px; height:22px; }
 }
 @container (max-width:374px) {
   .nf-office .qr-actions .qr-brand,.nf-office .qr-actions [aria-label="Version history"] { display:none; }

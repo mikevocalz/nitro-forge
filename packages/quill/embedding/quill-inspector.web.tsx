@@ -149,7 +149,7 @@ export const inspectorCss = `
   .qd-inspector .qi-type .qf-row { min-height:44px; }
   .qd-inspector .qi-type .qf-seg { height:48px; }
   .qd-inspector .qi-type .qf-stepper { height:44px; }
-  .qd-inspector .qi-type .qf-stepper output { min-width:46px; font-size:15px; }
+  .qd-inspector .qi-type .qf-stepper output { min-width:38px; font-size:15px; }
   .qr-mode .qi-swatches { grid-template-columns:repeat(5,1fr); padding:0 12px 8px; }
   .qr-mode .qi-swatches .qf-btn { min-width:0; }
   .qd-inspector .qi-swatches span { width:26px; height:26px; }

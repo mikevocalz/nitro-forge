@@ -14,7 +14,7 @@ export interface SaveFailure { full: boolean; savedAt?: number | undefined }
 
 // Save after a pause, or this long after the first unsaved change when there is none.
 const PAUSE = 950, LONGEST = 5000, RETRY = 15000;
-const saved = (draft: Draft) => draft.savedAt ? 'Saved ' + clock(draft.savedAt) : 'Unsaved changes';
+const saved = (draft: Draft) => draft.savedAt ? 'Saved ' + clock(draft.savedAt) : 'Not saved yet';
 
 /** Only one operation can change the active document during a capture. The
  * editor can still receive keyboard input, so check its identity again after
@@ -183,7 +183,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
           return;
         }
         if (draft.failed) setStatus('Not saved');
-        else setStatus(!auto.current || pending ? 'Unsaved changes' : saved(draft));
+        else setStatus(!auto.current || pending ? 'Not saved yet' : saved(draft));
         const now = Date.now();
         const due = now - lastChange >= PAUSE || now - firstChange >= Math.max(LONGEST, cost * 10);
         if (!auto.current || !pending || next.editing || next.modal || !due || now < retryAt) return;
@@ -214,7 +214,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
     for (const [id, draft] of drafts.current.entries()) {
       if (draft.key !== docKey) continue;
       drafts.current.delete(id);
-      if (state && id === identity(state)) setStatus(state.dirty ? 'Unsaved changes' : '');
+      if (state && id === identity(state)) setStatus(state.dirty ? 'Not saved yet' : '');
     }
   }
   async function execute(action: (win: Window) => Promise<unknown>, changed = true, switching = false) {
@@ -230,7 +230,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
       await action(win);
       const after = await app.inspect(win);
       setState(after);
-      if (switching) setStatus(after.dirty ? 'Unsaved changes' : '');
+      if (switching) setStatus(after.dirty ? 'Not saved yet' : '');
       if (changed || before.revision !== after.revision) refresh.current();
       win.focus();
       win.document.querySelector('canvas')?.focus();

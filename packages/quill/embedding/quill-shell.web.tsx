@@ -26,6 +26,8 @@ import { studioToolsCss } from './quill-studio-tools.web';
 import { editorCss } from './quill-editor-style.web';
 import { fitPanes } from '../../studio-workspace/office-web/panes.web';
 import { EditBar, editCss } from '../../studio-workspace/office-web/edit.web';
+import { ReadAloudBar, ReadAloudButton, readAloudCss, useReadAloud, type ReadAloud } from '../../studio-workspace/office-web/read-aloud.web';
+import { quillReader } from './quill-read.web';
 import { editTarget, runEdit } from './quill-edit.web';
 import { SaveFailed, recoveryCss } from '../../studio-workspace/office-web/recovery.web';
 
@@ -100,6 +102,28 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
       setRevision(value => value + 1);
     }
   }, [bridge, focusCanvas]);
+  const readable = () => {
+    const editor = (frame.current as unknown as { contentWindow?: { wordcraft?: WordCraftPageApi } } | null)?.contentWindow?.wordcraft;
+    if (!editor) throw new Error('The editor is still opening. Try again when the page appears.');
+    return quillReader(editor);
+  };
+  const reader = useReadAloud({ parts: () => readable().parts(), show: (part, span) => readable().show(part, span), hide: () => readable().hide?.(), paused: () => readable().hide?.() }, setAlert);
+  const playing = reader.state === 'playing';
+  const pauseReading = useRef(reader.pause);
+  pauseReading.current = reader.pause;
+  // The sentence being read is selected, so a key would replace it. The first key pauses instead.
+  useEffect(() => {
+    const page = (frame.current as unknown as { contentWindow?: Window } | null)?.contentWindow;
+    if (!playing || !page) return;
+    const key = (event: KeyboardEvent) => {
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pauseReading.current();
+    };
+    page.addEventListener('keydown', key, true);
+    return () => page.removeEventListener('keydown', key, true);
+  }, [playing, frame]);
   const drafts = useMemo(() => new Map<number, Map<string, string>>(), [loads]);
   useEffect(() => {
     for (const id of drafts.keys()) {
@@ -199,14 +223,14 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     focusCanvas();
   };
   return <QuillChrome value={context}>
-    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss + recoveryCss + editCss}</style>
+    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss + recoveryCss + editCss + readAloudCss}</style>
     <HoldHelp />
     <div ref={layout.host} className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
       style={{ ...chromeVars(palette, theme), colorScheme: theme }}>
-      {editing && !desktop && <EditorHeader onRibbon={layout.wide ? () => switchLayout(false) : undefined} />}
+      {editing && !desktop && <EditorHeader reader={reader} onRibbon={layout.wide ? () => switchLayout(false) : undefined} />}
       <div className={'qd-theme' + (showDesktop ? ' qr-mode' : '')} data-theme={canvas.theme ?? theme} data-tab={tab}
         style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 }}>
-        {showDesktop && <Ribbon tab={tab} inTable={inTable} simplified={simplified} collapsed={canvas.ribbonCollapsed}
+        {showDesktop && <Ribbon reader={reader} tab={tab} inTable={inTable} simplified={simplified} collapsed={canvas.ribbonCollapsed}
           {...(tablet && { inspector: layout.inspector, onInspector: () => { layout.setInspector(!layout.inspector); focusCanvas(); } })}
           onExpand={expand} onSimplify={() => { setSimple(!simple); focusCanvas(); }} onDocuments={openLibrary} />}
         {editing && autoSave.failure && <SaveFailed failure={autoSave.failure} disabled={false} free={openLibrary}
@@ -224,6 +248,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
           </DetachedPanelLayer>
           {showDesktop && layout.inspector && <DesktopInspector onClose={() => { layout.setInspector(false); focusCanvas(); }} />}
         </div>
+        <ReadAloudBar reader={reader} />
         {showDesktop && tablet && <EditSelection disabled={!editing} />}
       </div>
       {editing && !desktop && <PanelDock />}
@@ -339,7 +364,7 @@ function Rail({ inspector, onInspector, onCompact }: { inspector: boolean; onIns
     onInspector={() => { stack.getState().dismissAll('host'); onInspector(); focusCanvas(); }} onCompact={onCompact} />;
 }
 
-function EditorHeader({ onRibbon }: { onRibbon: (() => void) | undefined }) {
+function EditorHeader({ onRibbon, reader }: { onRibbon: (() => void) | undefined; reader: ReadAloud }) {
   const { run, stack } = useQuillChrome();
   const { selected, toggle } = usePanels();
   const canvas = useWordCraftCanvas();
@@ -357,6 +382,7 @@ function EditorHeader({ onRibbon }: { onRibbon: (() => void) | undefined }) {
         <ChromeButton label="Redo" icon="redo" disabled={!redo.enabled} onPress={() => { void redo.run({}); }} />
       </div>
       <div className="qe-header-actions">
+        <ReadAloudButton reader={reader} disabled={!canvas.documentOpen} />
         {onRibbon && <ChromeButton label="Show ribbon" icon="compact" className="qf-text" onPress={onRibbon}>Ribbon</ChromeButton>}
         <FloatingGroup role="group" label="Export options" stack={stack} regionKey="export-opener" style={{ padding: 0, borderWidth: 0, backgroundColor: 'transparent', boxShadow: 'none' }}>
           <ChromeButton label="Export" icon="export" className="qe-export" expanded={selected === 'export'} onPress={() => toggle('export')}><span>Export</span></ChromeButton>

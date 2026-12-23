@@ -11,6 +11,7 @@ import { quillExportTargets } from './quill-file-export';
 import { DraftLibrary } from './quill-versions.web';
 import { readVersion } from './quill-draft-store.web';
 import { libraryCss } from './quill-library-style.web';
+import { TemplateGallery, galleryCss } from '../../studio-workspace/office-web/templates/gallery.web';
 import { RecoveryOffer, recoveryCss, useRecovery } from '../../studio-workspace/office-web/recovery.web';
 
 /** The Quill launcher glyph from tooling/brand/icon-family.mjs: three set lines and a caret. */
@@ -24,35 +25,8 @@ export function QuillMark({ size = 28 }: { size?: number }) {
   </svg>;
 }
 
-const templates = [
-  { id: 'sample', label: 'Studio handbook', detail: 'Headings, lists and a table' },
-  { id: 'letter', label: 'Letter', detail: 'Personal correspondence' },
-  { id: 'resume', label: 'Résumé', detail: 'Experience and education' },
-  { id: 'report', label: 'Report', detail: 'Findings and recommendations' },
-] as const;
-type TemplateId = typeof templates[number]['id'];
-
-/** Typographic cover specimens. The names and section titles come from each bundled template. */
-function TemplateCover({ id }: { id: TemplateId }) {
-  return <span className={`ql-cover ql-cover-${id}`} style={{ borderRadius: forgeRadius.sm }} aria-hidden="true">
-    {id === 'sample' && <span className="ql-sheet ql-handbook">
-      <small>Spring edition</small><strong>The Open<br />Studio<br /><em>Handbook</em></strong>
-      <i className="ql-rule" /><small>Why share a studio?</small>
-    </span>}
-    {id === 'letter' && <span className="ql-sheet ql-letter">
-      <strong>Your Name</strong><i className="ql-rule" /><small>Recipient Name<br />Street Address</small>
-      <em>Dear Recipient,</em><i className="ql-lines" /><small>Sincerely,</small>
-    </span>}
-    {id === 'resume' && <span className="ql-sheet ql-resume">
-      <strong>Alex<br />Rivera</strong><small>Illustrator</small><i className="ql-rule" />
-      <b>Experience</b><i className="ql-lines" /><b>Education</b>
-    </span>}
-    {id === 'report' && <span className="ql-sheet ql-report">
-      <small>Summary</small><i className="ql-rule" /><strong>Report<br /><em>Title</em></strong>
-      <b>Findings</b><i className="ql-lines" />
-    </span>}
-  </span>;
-}
+/** WordCraft's own example, which shows headings, lists and a table. */
+const example = [{ id: 'sample', name: 'Studio handbook', about: 'Headings, lists and a table' }];
 
 type Recent = { path: string; name: string };
 function readRecent(entries: unknown): Recent[] {
@@ -173,7 +147,7 @@ export function StartScreen({ leading, trailing, startupNotice }: {
       if (files.length !== 1 || !files[0]) { report('Drop one document at a time.'); return; }
       openFile(files[0]);
     }}>
-    <style>{libraryCss + recoveryCss}</style>
+    <style>{libraryCss + recoveryCss + galleryCss}</style>
     <header className="ql-header"><div className="ql-wrap ql-mast">
       <div className="ql-lockup">{leading}<QuillMark /><span><QuillName /></span></div>
       <div className="ql-utilities">
@@ -210,7 +184,7 @@ export function StartScreen({ leading, trailing, startupNotice }: {
               <button type="button" disabled={disabled} aria-current={doc.active ? 'true' : undefined}
                 onClick={() => void openDocument(name, () => run('view.switchWindows', { id: doc.id }))}>
                 <Icon name="file" size={20} />
-                <span>{name}<small>{doc.dirty ? 'Unsaved changes' : doc.path ? 'No changes' : 'Not saved yet'}</small></span>
+                <span>{name}<small>{doc.dirty ? 'Not saved yet' : doc.path ? 'No changes' : 'Not saved yet'}</small></span>
                 {doc.active && <Icon name="check" size={20} />}
               </button>
             </li>;
@@ -219,14 +193,8 @@ export function StartScreen({ leading, trailing, startupNotice }: {
         </section>}
         <DraftLibrary disabled={disabled} restore={({ id, title }) => void openDocument(title, () => openVersion(id, title))} />
         <section className="ql-block" aria-labelledby="ql-templates"><h2 id="ql-templates">Templates</h2>
-          <ul className="ql-templates">{templates.map(template => <li key={template.id}>
-            <button type="button" className="ql-template" style={{ borderRadius: forgeRadius.sm }} disabled={disabled} aria-label={`New ${template.label} document`}
-              onClick={() => newDocument(template.id, template.label)}>
-              <TemplateCover id={template.id} />
-              <span className="ql-card-name">{busy === template.label ? 'Opening…' : template.label}</span>
-              <span className="ql-card-detail">{template.detail}</span>
-            </button>
-          </li>)}</ul>
+          <TemplateGallery studio="quill" disabled={disabled} busy={busy} extra={example} pick={({ id, name, make }) => void openDocument(name, () => make
+            ? run('file.newFromTemplate', { path: name + '.docx', data: toBase64(make().slice().buffer) }) : run('file.new', { template: id }))} />
         </section>
         {canvas.ready && (!canvas.documents.length || !!closed?.length) && <section className="ql-block ql-recent" aria-labelledby="ql-recent"><h2 id="ql-recent">Recent documents</h2>
           {closed?.length ? <ul className="ql-recent-list">{closed.map(item => <li key={item.path}>

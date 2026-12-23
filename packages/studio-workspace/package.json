@@ -26,12 +26,13 @@
     "./rgba-png": "./src/rgba-png.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/*.test.ts office-web/pdf/*.test.ts",
+    "test": "node --experimental-strip-types --test src/*.test.ts office-web/*.test.ts office-web/pdf/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:theme": "node build-theme.mjs"
   },
   "dependencies": {
     "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438",
     "@nitro-forge/studio-layout": "workspace:*",
     "zustand": "5.1.0",
     "@nitro-forge/icons": "workspace:*",

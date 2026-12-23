@@ -4,11 +4,15 @@ import { tally } from '../../tally/embedding/gridcraft.web';
 import { pitch } from '../../pitch/embedding/deckcraft.web';
 import { folio, showStyles } from '../../folio/embedding/pdfcraft.web';
 import { FolioBand, FolioRail, FolioSide, folioCss } from './folio-tools.web';
+import { folioReader } from '../../folio/embedding/pdfcraft-read.web';
 import { ChromeButton, Icon, chromeCss, chromeVars, chromePalette, type IconName } from '../../quill/embedding/quill-chrome.web';
 import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
 import type { Clip, EditAction, OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
 import { EditBar, editCss } from './edit.web';
+import { TemplateGallery, galleryCss } from './templates/gallery.web';
+import { templateFormat } from './templates';
+import { ReadAloudBar, ReadAloudButton, readAloudCss, useReadAloud, type ReadSource } from './read-aloud.web';
 import { useSession } from './session.web';
 import { officeCss } from './style.web';
 import { RecoveryOffer, SaveFailed, recoveryCss, useRecovery } from './recovery.web';
@@ -30,7 +34,7 @@ const documents: Record<OfficeAdapter['id'], { title: string; sample: string; ac
   pitch: { title: 'presentation', sample: 'Signal & Form', accept: '.pptx,.deckcraft' },
   folio: { title: 'PDF', sample: 'Field Notes', accept: '.pdf,application/pdf' },
 };
-type Panel = 'File' | 'Search commands' | 'Export' | { tool: OfficeTool };
+type Panel = 'File' | 'Templates' | 'Search commands' | 'Export' | { tool: OfficeTool };
 type Props = { studio: OfficeAdapter['id']; base: string; onExit(): void; exitLabel?: string };
 
 export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: Props) {
@@ -118,6 +122,38 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     return result as Clip | void;
   }
 
+  // One source per editor window: it keeps the pages it has already read.
+  const text = useRef<{ win: Window; source: NonNullable<ReturnType<NonNullable<OfficeAdapter['reader']>>> } | undefined>(undefined);
+  const source = () => {
+    const win = canvas();
+    const open = studio === 'folio' ? (win: Window) => folioReader(win, app) : app.reader;
+    if (!win || !open) throw new Error(app.name + ' is still opening.');
+    if (text.current?.win !== win) text.current = { win, source: open(win) };
+    return text.current.source;
+  };
+  const reader = useReadAloud({
+    ...(studio === 'pitch' && { modes: ['Slide text', 'Speaker notes'] }),
+    parts: mode => work(() => source().parts(mode)),
+    show: (part, span) => source().show(part, span),
+    hide: () => text.current?.source.hide?.(),
+  } satisfies ReadSource, setError);
+  const marking = reader.state !== 'idle';
+  const [marks, setMarks] = useState<[number, number, number, number][]>([]);
+  useEffect(() => {
+    if (!marking || !text.current?.source.marks) return;
+    let live = true, reading = false;
+    const timer = setInterval(async () => {
+      if (reading) return;
+      reading = true;
+      try {
+        const next = await text.current!.source.marks!();
+        if (live) setMarks(next);
+      } catch { /* The editor is between frames. */ }
+      finally { reading = false; }
+    }, 150);
+    return () => { live = false; clearInterval(timer); setMarks([]); };
+  }, [marking]);
+
   useEffect(() => {
     if (!panel) return;
     const modal = dialog.current!;
@@ -165,6 +201,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const actions = [
     { label: 'Open ' + title, icon: 'folder', run: () => picker.current?.click() },
     { label: 'New ' + title, icon: 'plus', run: () => switchFile(app.create) },
+    ...(studio === 'folio' ? [] : [{ label: 'New from template', icon: 'layout', run: () => openPanel('Templates') } as const]),
     { label: 'Save ' + app.extension.toUpperCase(), icon: 'save', run: () => save() },
     { label: 'Export', icon: 'export', run: exportFile },
     ...(app.tools ?? []).map(tool => ({ label: tool.label, icon: tool.icon, run: () => openPanel({ tool }) })),
@@ -179,7 +216,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const heading = typeof panel === 'object' ? panel.tool.label : panel;
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
-    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + folioCss}</style>
+    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + folioCss + readAloudCss + galleryCss}</style>
     <HoldHelp />
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
@@ -204,6 +241,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
         <div className="qr-actions">
           <ChromeButton label="Undo" icon="undo" disabled={!ready || busy || state?.canUndo === false} onPress={() => act(app.undo)} />
           <ChromeButton label="Redo" icon="redo" disabled={!ready || busy || state?.canRedo === false} onPress={() => act(app.redo)} />
+          {studio !== 'tally' && <ReadAloudButton reader={reader} disabled={!ready || busy} />}
           <ChromeButton label="Search commands" icon="find" title="Search commands (Alt+Q)" className="qr-search" disabled={!ready || busy}
             onPress={() => openPanel('Search commands')}>Search commands</ChromeButton>
           <ChromeButton label="Version history" icon="recover" disabled={!ready || busy} onPress={() => openPanel('File')} />
@@ -242,14 +280,16 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
         src={base.replace(/\/$/, '') + '/' + app.src.replace(/^\//, '')}
         style={{ '--magnify': magnify, '--crop': (state?.crop ?? 0) * magnify + 'px', '--trim': (state?.top ?? 0) * magnify + 'px', '--inset': (state?.slide?.inset ?? 0) + 'px',
           '--toolbar': (state?.slide?.toolbar ?? 0) + 'px' } as React.CSSProperties} />
+      {marks.map(([x, y, width, height], i) => <i key={i} className="nf-said" aria-hidden="true" style={{ left: x + (frame.current?.offsetLeft ?? 0), top: y + (frame.current?.offsetTop ?? 0), width, height }} />)}
       {state?.pdf && <FolioSide state={state} busy={busy} run={id => act(win => app.run(win, id), false)} />}
       {!state && <div className="nf-loading">Opening {brand.name}…</div>}
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}
     </div>
     </div>
+    <ReadAloudBar reader={reader} />
     {tablet && ready && !state.modal && <EditBar disabled={busy} act={editSelection}
       target={async () => { const win = canvas(); return win && !busy ? app.edit.target(win) : undefined; }} />}
-    {panel && <dialog ref={dialog} aria-label={heading} className="rounded-md" onCancel={event => {
+    {panel && <dialog ref={dialog} aria-label={heading} className={'rounded-md' + (panel === 'Templates' ? ' nf-wide' : '')} onCancel={event => {
       if (tool && busy) event.preventDefault();
       else close();
     }} onClick={event => {
@@ -259,6 +299,8 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
         <div className="nf-row"><h2>{heading}</h2><ChromeButton label="Close" icon="close" disabled={!!tool && busy} onPress={close} /></div>
         {error && <div role="alert">{error}</div>}
         {tool ? <tool.view app={app} title={(state?.title ?? '').replace(/\.pdf$/i, '')} work={work} close={close} /> :
+        panel === 'Templates' && studio !== 'folio' ? <TemplateGallery studio={studio} disabled={!ready || busy}
+          pick={({ name, make }) => switchFile(win => app.open(win, name + '.' + templateFormat[studio], make!()))} /> :
         panel === 'Search commands' ? <>
           <input type="search" aria-label="Search commands" placeholder={'Search ' + app.name + ' commands'} value={query}
             className="rounded-sm" onChange={e => setQuery(e.currentTarget.value)}
