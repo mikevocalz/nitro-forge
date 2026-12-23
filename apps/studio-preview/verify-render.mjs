@@ -1,3 +1,4 @@
+import { verifyCadenceSound } from './verify-cadence-sound.mjs';
 import { verifyProduction } from './verify-production.mjs';
 import { verifyTablet } from './verify-tablet.mjs';
 import assert from 'node:assert/strict';
@@ -75,6 +76,7 @@ try {
     if (!only || only === 'production') {
       await verifyTablet(browser, base, ['splice', 'cadence']);
       await verifyProduction(browser, base);
+      await verifyCadenceSound(browser, base);
     }
     if (!only || only === 'prism') {
       await verifyTablet(browser, base, ['prism']);

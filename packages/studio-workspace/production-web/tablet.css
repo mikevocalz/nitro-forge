@@ -92,7 +92,7 @@
   .nf-production .cd .cd-region b { height:24px; font-size:13px; line-height:24px; }
   .nf-production .cd .cd-peaks { height:calc(100% - 24px); }
   .nf-production .cd .nf-body { order:1; }
-  .nf-production .cd :is(.cd-mix,.cd-roll) { order:2; margin:0; border-radius:0; border-top:1px solid var(--nf-edge); }
+  .nf-production .cd :is(.cd-mix,.cd-roll,.cd-dock) { order:2; margin:0; border-radius:0; border-top:1px solid var(--nf-edge); }
   .nf-production .cd > .nf-tools { order:3; margin:0; border-radius:0; padding:5px 10px; gap:4px; min-height:66px; background:var(--nf-bar); border-top:1px solid var(--nf-edge); box-shadow:none; }
   .nf-production .cd > .nf-tools > .qf-btn { flex-direction:column; gap:4px; min-width:70px; height:54px; padding:0 6px; font-size:11px; }
   .nf-production .cd > .nf-tools strong { max-width:120px; overflow:hidden; text-overflow:ellipsis; }
@@ -103,6 +103,8 @@
   .nf-production .cd .cd-strip .cd-pan { height:40px; margin:0; }
   .nf-production .cd .cd-strip .cd-level { height:150px; margin:0; padding:0; background-size:7px 129px; }
   .nf-production .cd .cd-strip .cd-level input::-webkit-slider-thumb { width:40px; height:26px; }
+  .nf-production .cd .cd-dock { padding-bottom:4px; }
+  .nf-production .cd .cd-auto button { width:44px; height:44px; margin:-22px; }
   .nf-production .cd .cd-key { height:34px; }
   .nf-production .cd .cd-key span { font-size:13px; }
 }
