@@ -14,7 +14,7 @@ Only the third measure can make a Forge product parity-verified.
 
 ## Imported upstream feature catalogs
 
-Eight source catalogs have been imported as individual ledger records. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
+Ten source catalogs have been imported as individual ledger records. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
 
 | Upstream source | Forge target | Imported records | Source catalog |
 |---|---|---:|---|
@@ -26,7 +26,9 @@ Eight source catalogs have been imported as individual ledger records. Every imp
 | SoundCraft | Cadence | 512 menu leaves | `crates/engine/catalog/menus.txt` |
 | DesignCraft | Design | 280 feature checklist rows | `docs/parity-checklist.md` |
 | EffectCraft | Motion | 308 effect records | `docs/effects.md` |
-| **Total** | | **3,673** | |
+| LightCraft | Photo | 588 feature/menu/shortcut rows | `docs/parity-checklist.md` |
+| CADCraft | Draft | 491 AutoCAD menu leaves | `xtask/data/menu-catalog.txt` |
+| **Total** | | **4,752** | |
 
 The imported rows are a starting source inventory, not a completed Forge inventory. They still need applicability decisions, package/command mapping, test evidence, and platform evidence. N/A or cloud-only items must receive an explicit reason; they must not disappear.
 
@@ -44,6 +46,8 @@ The imported rows are a starting source inventory, not a completed Forge invento
 | VectorCraft | Illustrator | Not recorded in this audit | Not recorded | Detailed assessment exists; full catalog import remains |
 | DesignCraft | InDesign 2026 | ~80% estimated | ~47% estimated | Current checklist has 280 rows; target assessment says 275 |
 | EffectCraft | After Effects 2026 | ~91% estimated | ~45% estimated | Current generated effects catalog has 308; assessment says 306 |
+| LightCraft | Lightroom Classic 15.5 / Lightroom 9.6 | ~77% estimated (83.9% current checklist weighted) | ~62% estimated | Target assessment says 546 in-scope rows; current checklist has 553 in-scope / 588 total |
+| CADCraft | AutoCAD 2027 | ~50% measured-stale | ~38% estimated | Current checklist says 306/491; target assessment text also reports 298/491 and older 245/491 |
 
 These are source-project statements and use different methodologies. They are not directly comparable and are not substituted for Nitro Forge scores.
 
@@ -94,11 +98,11 @@ These discrepancies are recorded rather than silently normalized. Upstream docs 
 
 ## Next work required
 
-1. Import the remaining source catalogs, including FilmCraft's format/codec/effect inventories, VectorCraft, LightCraft, ProCraft, LoopCraft, AniCraft, CADCraft, TextureCraft, MaterialCraft, and shared libraries.
+1. Import the remaining source catalogs, including FilmCraft's format/codec/effect inventories, VectorCraft, ProCraft, LoopCraft, AniCraft, TextureCraft, MaterialCraft, Android-native controls and shared libraries.
 2. Reconcile every source's stale review cursor through bounded commit pages and inspect each changed file.
 3. Map each imported source feature to a Forge package, operation, UI control, data model and supported platform.
 4. Mark features `required`, `not-applicable`, `deferred` or `blocked` with reasons.
 5. Implement missing required behavior in app-specific PRs; add real engine, UI, round-trip, regression and platform tests.
 6. Only mark a Forge product `verified` after its inventory is complete and every required feature has passing evidence.
 
-**Current result:** 3,673 upstream catalog records imported across eight sources; zero Forge feature-parity claims made.
+**Current result:** 4,752 upstream catalog records imported across ten sources; zero Forge feature-parity claims made.
