@@ -62,7 +62,7 @@ zero inventory entries mean **not yet assessed**, never zero gaps or 100% parity
 
 The first catalog import and review-cursor findings are recorded in
 [SOURCE_AUDIT_2026-12-23.md](SOURCE_AUDIT_2026-12-23.md). The current ledger contains
-6,454 upstream feature records across all 28 tracked source routes (ten complete catalog snapshots and eighteen partial/area/README scope inventories). They remain unclassified
+6,454 upstream feature records across all 28 tracked source routes (thirteen complete catalog snapshots and fifteen partial/area/README scope inventories). They remain unclassified
 and Forge implementation/test state remains not-assessed until mapped and verified.
 The report also records source-document/catalog count discrepancies and stale review
 cursors. Do not advance those cursors from capped compare responses.
