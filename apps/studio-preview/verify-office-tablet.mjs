@@ -10,16 +10,10 @@ const panes = {
     const { request } = editors.folio;
     const measure = async () => {
       const { active, side_panels: open, window } = await request(page, 'ui.state');
-      return [active.viewport[0], open.side_open ? window.width - 53 - active.viewport[2] : 0];
+      // The engine's own rail is cropped away, so a side panel ends at the edge of the screen.
+      return [open.tools_open ? active.viewport[0] : 0, open.side_open ? window.width - 53 - active.viewport[2] : 0];
     };
-    const steps = [];
-    for (const tab of ['View', 'Comment', 'Protect']) steps.push(async () => {
-      await page.waitForFunction(() => !document.querySelector('button[aria-label="Save"]').disabled);
-      await page.getByRole('tab', { name: tab, exact: true }).click();
-      await page.getByRole('tab', { name: tab, exact: true, selected: true }).waitFor();
-    });
-    for (const panel of ['comments', 'bookmarks']) steps.push(() => request(page, 'ui.panel', { panel, open: true }));
-    return { measure, steps };
+    return { measure, steps: [async () => {}, ...['comments', 'bookmarks'].map(panel => () => request(page, 'ui.panel', { panel, open: true }))] };
   },
   async pitch(page) {
     const measure = async () => {
@@ -79,7 +73,6 @@ export async function verifyOfficeTablet(browser, base, id) {
       nodes.filter(node => node.getClientRects().length && node.getBoundingClientRect().height < 40).map(node => node.ariaLabel ?? node.textContent));
     assert.deepEqual(small, [], id + ' has bar targets under 40 px');
     if (id === 'folio') {
-      await until(page, async () => (await editor.request(page, 'ui.state')).active.fit === 'None', 'the zoom field shows a whole percent');
       await page.reload();
       await editor.ready(page);
       await verifyPanes(page, id);

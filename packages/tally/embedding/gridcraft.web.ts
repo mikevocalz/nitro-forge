@@ -1,4 +1,5 @@
 import { base64ToBytes, bytesToBase64 } from '@nitro-forge/ignition';
+import { clickCanvas, fitPanes } from '../../studio-workspace/office-web/panes.web';
 import type { Clip, OfficeAdapter, OfficeCommand, OfficeEdit, OfficeState } from '../../studio-workspace/office-web/contract';
 
 interface Workbook {
@@ -221,6 +222,13 @@ export const tally: OfficeAdapter = {
   initialize: async (win, percent) => {
     await grid(win).request('ui.set', { dark: true, ribbonCollapsed: false });
     await grid(win).execute('view.interfaceScale', { percent });
+    // Side panes share one width and start wide. Size it now, behind the loading screen, so none is seen to shrink.
+    await grid(win).request('ui.dialog', { name: 'selectionPane' });
+    await fitPanes(win, () => tally.panes(win), percent > 100);
+    const { grid: [, top], window: [width] } = await grid(win).uiInspect();
+    const unit = win.innerWidth / width;
+    // GridCraft closes a pane only from its own button.
+    await clickCanvas(win, [(width - 22) * unit, (top - 1) * unit]);
   },
   inspect,
   edit,

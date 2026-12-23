@@ -16,7 +16,11 @@ const width = { left: [264, 280], right: [280, 300] } as const;
 export const PANE_SHARE = 0.24;
 
 const known = new WeakMap<Window, { left: number; right: number; width: number }>();
-const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
+/** The engine reads its input once a frame. The timer covers a page that draws none. */
+const frame = (win: Window) => new Promise<void>(done => {
+  const timer = setTimeout(done, 120);
+  win.requestAnimationFrame(() => win.requestAnimationFrame(() => { clearTimeout(timer); done(); }));
+});
 
 /** Drags across the engine's canvas the way a mouse does, one frame at a time. */
 export async function dragCanvas(win: Window, from: readonly [number, number], to: readonly [number, number]) {
@@ -29,7 +33,7 @@ export async function dragCanvas(win: Window, from: readonly [number, number], t
     canvas.dispatchEvent(new Page.MouseEvent('mouse' + type, at));
     // PdfCraft draws no frame on its own while idle, and repaints on this event.
     win.dispatchEvent(new Page.Event('hashchange'));
-    await pause(50);
+    await frame(win);
   };
   await send('move', [from[0] - 3, from[1]], 0);
   await send('move', from, 0);
@@ -41,6 +45,9 @@ export async function dragCanvas(win: Window, from: readonly [number, number], t
   // Leave the handle, or it stays lit.
   await send('move', [win.innerWidth / 2, win.innerHeight / 2], 0);
 }
+
+/** A plain click on the engine's canvas. */
+export const clickCanvas = (win: Window, at: readonly [number, number]) => dragCanvas(win, at, at);
 
 /**
  * The engines open their panes wide and have no command for the width, so this
@@ -60,7 +67,7 @@ export async function fitPanes(win: Window, read: () => Promise<Panes>, tablet: 
       const x = now.edge[side] + nudge, y = win.innerHeight * .7;
       const by = side === 'left' ? limit - now[side] : now[side] - limit;
       await dragCanvas(win, [x * now.unit, y], [(x + by) * now.unit, y]);
-      await pause(100);
+      await frame(win);
       now = await read();
       if (!moved.includes(side)) moved.push(side);
     }

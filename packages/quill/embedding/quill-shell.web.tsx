@@ -24,7 +24,7 @@ import { useAutoSave } from './quill-autosave.web';
 import { tableTabs } from './quill-commands';
 import { studioToolsCss } from './quill-studio-tools.web';
 import { editorCss } from './quill-editor-style.web';
-import { fitPanes } from '../../studio-workspace/office-web/panes.web';
+import { clickCanvas, fitPanes } from '../../studio-workspace/office-web/panes.web';
 import { EditBar, editCss } from '../../studio-workspace/office-web/edit.web';
 import { ReadAloudBar, ReadAloudButton, readAloudCss, useReadAloud, type ReadAloud } from '../../studio-workspace/office-web/read-aloud.web';
 import { quillReader } from './quill-read.web';
@@ -134,7 +134,11 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     [theme, stack, run, revision, focusCanvas, drafts, autoSave]);
   useWordCraftTheme(theme, loads);
   usePhonePage(canvas.documentOpen && !canvas.backstage, canvas.window?.width, run);
-  const editing = canvas.ready && canvas.documentOpen && !canvas.backstage && !canvas.dialogs.length;
+  const [sized, setSized] = useState(false);
+  const page = canvas.ready && canvas.documentOpen && !canvas.backstage;
+  // The first document stays covered until the side panes have their width.
+  const sizing = page && layout.desktop && !sized;
+  const editing = !sizing && canvas.ready && canvas.documentOpen && !canvas.backstage && !canvas.dialogs.length;
   // The library keeps the iframe inert until it unmounts. Restore typing only
   // when entering the editor, never on a selection or command state refresh.
   useEffect(() => {
@@ -148,15 +152,41 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   }, [canvas.status?.text, canvas.status?.tone]);
   const desktop = layout.desktop;
   const pane = canvas.canvasRect && canvas.window ? [canvas.canvasRect.x > 0, canvas.canvasRect.x + canvas.canvasRect.width < canvas.window.width - 1, canvas.window.width].join() : '';
-  useEffect(() => {
+  const fit = useCallback(async () => {
     const win = (frame.current as unknown as { contentWindow?: Window & { wordcraft?: WordCraftPageApi } } | null)?.contentWindow;
     const editor = win?.wordcraft;
-    if (!editing || !desktop || !win || !editor) return;
-    void fitPanes(win, async () => {
+    if (!win || !editor) return;
+    const moved = await fitPanes(win, async () => {
       const { canvasRect: [x, , page], window: [width] } = await editor.uiInspect({}) as { canvasRect: [number, number, number, number]; window: [number, number] };
       return { left: Math.round(x), right: Math.round(width - x - page), edge: { left: x, right: x + page }, width, unit: win.innerWidth / width };
-    }, tablet).then(moved => { if (moved.length) bridge.refresh(); }, () => {});
-  }, [editing, pane, frame, bridge, tablet]);
+    }, tablet);
+    if (moved.length) bridge.refresh();
+  }, [frame, bridge, tablet]);
+  useEffect(() => { if (sized && editing && desktop) void fit().catch(() => {}); }, [sized, editing, desktop, pane, fit]);
+  // Each pane starts wide and forgets its width with the page. Size them once under cover, so none is seen to shrink.
+  useEffect(() => {
+    const editor = (frame.current as unknown as { contentWindow?: { wordcraft?: WordCraftPageApi } } | null)?.contentWindow?.wordcraft;
+    if (!sizing || !editor) return;
+    let live = true;
+    const began = Date.now();
+    void (async () => {
+      for (const id of ['view.commentsPane', 'view.navigationPane', 'view.stylesPane']) {
+        // A slow computer gets its document first, and sizes the rest as they open.
+        if (Date.now() - began > 4000) break;
+        await editor.execute(id, {});
+        try { await fit(); } finally { await editor.execute(id, {}); }
+        await fit();
+      }
+      // Dragging a divider takes the keyboard away from the page. A click gives it back, then the caret returns to its place.
+      const win = (frame.current as unknown as { contentWindow: Window }).contentWindow;
+      const { anchor, focus } = await editor.execute('document.selection', {}) as { anchor: object; focus: object };
+      const { canvasRect: [x, y, width, height], window: [all] } = await editor.uiInspect({}) as { canvasRect: [number, number, number, number]; window: [number, number] };
+      const unit = win.innerWidth / all;
+      await clickCanvas(win, [(x + width / 2) * unit, (y + height / 2) * unit]);
+      await editor.execute('select.range', { anchor, focus });
+    })().catch(() => {}).then(() => { if (live) { setSized(true); bridge.refresh(); } });
+    return () => { live = false; };
+  }, [sizing, fit, frame, bridge]);
   useEffect(() => { if (!editing) stack.getState().dismissAll('host'); }, [editing, stack]);
   useEffect(() => {
     if (!alert) return;
@@ -190,7 +220,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   }, [canvasDocuments, editing, layout.host, stack]);
   // A modal belongs to the same frame. Keep both docks in place and inert
   // so WordCraft never has to move a dialog after the user starts typing.
-  const showDesktop = desktop && canvas.documentOpen && !canvas.backstage;
+  const showDesktop = desktop && canvas.documentOpen && !canvas.backstage && !sizing;
   const tab = canvas.tab ?? 'Home';
   const inTable = selection === 'table' || tableTabs.some(name => name === tab);
   const simplified = simple && !inTable && !canvas.ribbonCollapsed && Object.hasOwn(simpleTabs, tab);
@@ -211,7 +241,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     }
     bridge.refresh();
   };
-  const showLibrary = !canvas.ready || (!canvas.documentOpen && !canvas.dialogs.length) || (canvas.backstage && !canvas.dialogs.length
+  const showLibrary = sizing || !canvas.ready || (!canvas.documentOpen && !canvas.dialogs.length) || (canvas.backstage && !canvas.dialogs.length
     && (!desktop || library || !canvas.documentOpen));
   const openLibrary = () => {
     setLibrary(true);
@@ -242,7 +272,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
             <WordCraftCanvasFrame src={src + (src.includes('?') ? '&' : '?') + 'host=parent'} title={title} theme={theme} ribbonInset={ribbonInset} wholeWorkspace={desktop} onLoad={() => setLoads(count => count + 1)}>
               {() => showLibrary
                 ? <StartScreen leading={leading} trailing={trailing}
-                    startupNotice={canvas.ready ? undefined : <QuillStartupNotice />} />
+                    starting={sizing} startupNotice={canvas.ready ? undefined : <QuillStartupNotice />} />
                 : editing ? <>{!desktop && <TouchScrollMargin />}<PanelSurface /></> : null}
             </WordCraftCanvasFrame>
           </DetachedPanelLayer>
