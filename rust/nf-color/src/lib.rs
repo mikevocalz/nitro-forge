@@ -2,8 +2,7 @@
 //!
 //! This crate is the "provider outside the engines" described in
 //! `docs/completion/reports/P07-icc-color-management-decision.md`. It wraps
-//! **moxcms 0.8.1** (BSD-3-Clause OR Apache-2.0, pure Rust, already in the
-//! workspace lockfile via `image` 0.25 / `folio-render`) and serves bounded,
+//! **moxcms 0.9.3** (BSD-3-Clause OR Apache-2.0, pure Rust) and serves bounded,
 //! synchronous CPU transforms over in-memory buffers. Like `nf-raw` and
 //! `folio-render` it is **not** an `ignition_core::Engine`: no `EngineKind`,
 //! no `Command`/`Journal`, no `NFD1` snapshot, no document I/O. Engines keep
@@ -76,7 +75,7 @@ pub enum ColorError {
     /// ICC profile bytes failed to parse or exceeded parse limits.
     ProfileParse(String),
     /// The profile pair / channel layout has no supported transform
-    /// connection in moxcms 0.8.1.
+    /// connection in moxcms.
     Unsupported(String),
     /// Transform construction or execution failed inside moxcms.
     Transform(String),
