@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { saveVersion, deleteDraft } from '../../quill/embedding/quill-draft-store.web';
 import type { OfficeAdapter, OfficeState } from './contract';
 import { download } from './download.web';
+import { fitPanes } from './panes.web';
 import { clearUnsaved, clock, isFull, keepStorage, markUnsaved, onLeave, withFrames } from './unsaved.web';
 
 const uniqueKey = () => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
@@ -170,6 +171,11 @@ export function useSession(app: OfficeAdapter, percent = 100) {
         if (!previous || id !== identity(previous) || previous.revision !== next.revision || previous.dirty !== next.dirty) mark();
         if (JSON.stringify(next) !== JSON.stringify(previous)) setState(next);
         previous = next;
+        if (!next.editing && !next.modal && next.title) {
+          const moved = await fitPanes(win, () => app.panes(win), scale.current > 100);
+          if (moved.length) await app.arrange?.(win, moved);
+        }
+        if (closed || manual.current) return;
         const draft = forDocument(id);
         if (!next.dirty) {
           setStatus(draft.recovered ? saved(draft) : '');

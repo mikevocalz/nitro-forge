@@ -4,7 +4,7 @@ import { createPanelStack } from '@nitro-forge/editor-controls/chrome/chrome-mod
 import { useReduceMotion } from '@nitro-forge/editor-controls/chrome/chrome-motion';
 import { FloatingGroup } from '@nitro-forge/editor-controls/chrome/FloatingGroup';
 import { DetachedPanel, DetachedPanelLayer, type ChromeEventDocument } from '@nitro-forge/editor-controls/chrome/DetachedPanel';
-import { useSelectionContext, useWordCraftBridge, useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web';
+import { useSelectionContext, useWordCraftBridge, useWordCraftCanvas, useWordCraftFrameRef, type WordCraftPageApi } from './wordcraft-bridge.web';
 import { WordCraftCanvasFrame } from './wordcraft-canvas.web';
 import { focusWordCraftCanvas } from './wordcraft-focus.web';
 import { chromeCss, chromePalette, chromeVars, ChromeButton, FormatToolbar, clearInput, clickElement, frameWindow, groupSurface, Icon, inputFile, type ChromeTheme, type IconName } from './quill-chrome.web';
@@ -23,6 +23,9 @@ import { useAutoSave } from './quill-autosave.web';
 import { tableTabs } from './quill-commands';
 import { studioToolsCss } from './quill-studio-tools.web';
 import { editorCss } from './quill-editor-style.web';
+import { fitPanes } from '../../studio-workspace/office-web/panes.web';
+import { EditBar, editCss } from '../../studio-workspace/office-web/edit.web';
+import { editTarget, runEdit } from './quill-edit.web';
 import { SaveFailed, recoveryCss } from '../../studio-workspace/office-web/recovery.web';
 
 /** Keeps WordCraft's appearance in step with the host theme (light or dark). */
@@ -118,6 +121,17 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   useEffect(() => {
     if (canvas.status?.tone === 'error') setAlert(canvas.status.text);
   }, [canvas.status?.text, canvas.status?.tone]);
+  const desktop = layout.desktop;
+  const pane = canvas.canvasRect && canvas.window ? [canvas.canvasRect.x > 0, canvas.canvasRect.x + canvas.canvasRect.width < canvas.window.width - 1, canvas.window.width].join() : '';
+  useEffect(() => {
+    const win = (frame.current as unknown as { contentWindow?: Window & { wordcraft?: WordCraftPageApi } } | null)?.contentWindow;
+    const editor = win?.wordcraft;
+    if (!editing || !desktop || !win || !editor) return;
+    void fitPanes(win, async () => {
+      const { canvasRect: [x, , page], window: [width] } = await editor.uiInspect({}) as { canvasRect: [number, number, number, number]; window: [number, number] };
+      return { left: Math.round(x), right: Math.round(width - x - page), edge: { left: x, right: x + page }, width, unit: win.innerWidth / width };
+    }, tablet).then(moved => { if (moved.length) bridge.refresh(); }, () => {});
+  }, [editing, pane, frame, bridge, tablet]);
   useEffect(() => { if (!editing) stack.getState().dismissAll('host'); }, [editing, stack]);
   useEffect(() => {
     if (!alert) return;
@@ -149,7 +163,6 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     for (const target of targets) target.addEventListener('keydown', search, true);
     return () => { for (const target of targets) target.removeEventListener('keydown', search, true); };
   }, [canvasDocuments, editing, layout.host, stack]);
-  const desktop = layout.desktop;
   // A modal belongs to the same frame. Keep both docks in place and inert
   // so WordCraft never has to move a dialog after the user starts typing.
   const showDesktop = desktop && canvas.documentOpen && !canvas.backstage;
@@ -185,7 +198,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
     focusCanvas();
   };
   return <QuillChrome value={context}>
-    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss + recoveryCss}</style>
+    <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss + recoveryCss + editCss}</style>
     <div ref={layout.host} className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
       style={{ ...chromeVars(palette, theme), colorScheme: theme }}>
       {editing && !desktop && <EditorHeader onRibbon={layout.wide ? () => switchLayout(false) : undefined} />}
@@ -209,12 +222,28 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
           </DetachedPanelLayer>
           {showDesktop && layout.inspector && <DesktopInspector onClose={() => { layout.setInspector(false); focusCanvas(); }} />}
         </div>
+        {showDesktop && tablet && <EditSelection disabled={!editing} />}
       </div>
       {editing && !desktop && <PanelDock />}
       {!!alert && <div role="alert" className="qe-alert" style={{ borderRadius: forgeRadius.sm }}><span>{alert}</span>
         <ChromeButton label="Dismiss message" icon="close" onPress={() => setAlert('')} /></div>}
     </div>
   </QuillChrome>;
+}
+
+function EditSelection({ disabled }: { disabled: boolean }) {
+  const bridge = useWordCraftBridge();
+  const { report, focusCanvas } = useQuillChrome();
+  const editor = useEditorApi();
+  const execute = (id: string, params: object = {}) => bridge.run(id, params);
+  return <EditBar disabled={disabled} target={async () => {
+    const api = editor();
+    return api && !disabled ? editTarget((id, params = {}) => api.execute(id, params)) : undefined;
+  }} act={async (action, clip) => {
+    try { return await runEdit(execute, action, await clip); }
+    catch (cause) { report(cause instanceof Error ? cause.message : String(cause)); }
+    finally { focusCanvas(); }
+  }} />;
 }
 
 /** The browser view reflows type to a phone's width without changing document formatting. */

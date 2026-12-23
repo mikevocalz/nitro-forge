@@ -10,6 +10,7 @@ import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
 import { verifyFolio } from './verify-folio.mjs';
 import { verifyOffice } from './verify-office.mjs';
 import { verifySafety } from './verify-office-safety.mjs';
+import { verifyOfficeTablet } from './verify-office-tablet.mjs';
 import { verifyPrismStudio } from './verify-prism-studio.mjs';
 import { verifyFullQuill } from './verify-quill-writing.mjs';
 
@@ -92,7 +93,9 @@ try {
       assert.deepEqual(pageErrors, [], 'no uncaught errors in Folio');
     }
     for (const id of ['quill', 'folio', 'tally', 'pitch']) {
-      if (!only || only === id) await verifySafety(browser, base, id);
+      if (only && only !== id) continue;
+      await verifySafety(browser, base, id);
+      await verifyOfficeTablet(browser, base, id);
     }
     for (const id of ['tally', 'pitch']) {
       if (only && id !== only) continue;

@@ -1,10 +1,11 @@
 import { base64ToBytes, bytesToBase64 } from '@nitro-forge/ignition';
-import type { OfficeAdapter, OfficeCommand, OfficeState } from '../../studio-workspace/office-web/contract';
+import type { Clip, OfficeAdapter, OfficeCommand, OfficeEdit, OfficeState } from '../../studio-workspace/office-web/contract';
 
 interface Workbook {
   title: string;
   dirty: boolean;
   activeCell: string;
+  selection: string;
   activeSheet: number;
   sheets: Array<{
     name: string;
@@ -18,12 +19,15 @@ interface Workbook {
 interface GridUI {
   ui: { ribbonTab: string; interfaceScale: number };
   selectedChart: number | null;
+  selectedObject: { id: number; kind: string } | null;
   editor: { text?: string } | null;
   backstage: string | null;
   dialog: unknown;
   message: unknown;
   activeDocument: number;
   documents: Array<{ title: string }>;
+  grid: [number, number, number, number];
+  window: [number, number];
   windows: Array<{ active: boolean; doc: number }>;
 }
 
@@ -176,6 +180,38 @@ async function sample(win: Window) {
   ]);
 }
 
+const edit: OfficeEdit = {
+  async target(win) {
+    const [ui, book] = await Promise.all([grid(win).uiInspect(), grid(win).docInspect()]);
+    // GridCraft copies cells only, even while a chart or picture is selected.
+    if (ui.selectedObject) return { label: 'Selected ' + ui.selectedObject.kind, can: { delete: true, selectAll: true } };
+    return { label: book.selection.replace(':', ' to '), can: { cut: true, copy: true, paste: true, duplicate: !book.selection.includes(','), delete: true, selectAll: true } };
+  },
+  async run(win, action, clip) {
+    const api = grid(win);
+    switch (action) {
+      case 'cut': case 'copy': return api.execute<Clip>('edit.' + action, { html: true });
+      case 'paste':
+        if (clip?.image) return api.execute('insert.picture', { base64: clip.image.base64, mime: clip.image.type });
+        return api.execute('edit.paste', clip ? { text: clip.text, ...(clip.html && { html: clip.html }) } : {});
+      case 'duplicate': {
+        // The copy goes straight below, and the cells there move down.
+        const range = (await api.docInspect()).selection;
+        const [first, last = first] = range.split(':');
+        await api.execute('edit.copy', { range });
+        await api.execute('home.insertCopiedCells', { at: /^\D*/.exec(first!)![0] + (Number(/\d+$/.exec(last!)![0]) + 1), shift: 'down' });
+        await api.execute('edit.clearClipboard', {});
+        return;
+      }
+      case 'delete': {
+        const { selectedObject } = await api.uiInspect();
+        return selectedObject ? api.execute('object.delete', selectedObject) : api.execute('edit.clearContents', {});
+      }
+      case 'selectAll': return api.execute('edit.selectAll', {});
+    }
+  },
+};
+
 export const tally: OfficeAdapter = {
   id: 'tally',
   name: 'Tally',
@@ -187,6 +223,13 @@ export const tally: OfficeAdapter = {
     await grid(win).execute('view.interfaceScale', { percent });
   },
   inspect,
+  edit,
+  async panes(win) {
+    const { grid: [x, , cells], window: [width] } = await grid(win).uiInspect();
+    // The scroll bar and its edge sit between the cells and a pane.
+    const edge = x + cells + 15;
+    return { left: 0, right: Math.max(0, Math.round(width - edge)), edge: { left: 0, right: edge }, width, unit: win.innerWidth / width };
+  },
   activate: (win, index) => grid(win).execute('window.activate', { index }),
   choose: (win, tab) => grid(win).request('ui.ribbon', { tab }),
   create: win => grid(win).execute('file.new', {}),

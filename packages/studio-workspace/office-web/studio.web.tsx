@@ -6,7 +6,8 @@ import { folio } from '../../folio/embedding/pdfcraft.web';
 import { ChromeButton, Icon, chromeCss, chromeVars, chromePalette, type IconName } from '../../quill/embedding/quill-chrome.web';
 import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
-import type { OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
+import type { Clip, EditAction, OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
+import { EditBar, editCss } from './edit.web';
 import { useSession } from './session.web';
 import { officeCss } from './style.web';
 import { RecoveryOffer, SaveFailed, recoveryCss, useRecovery } from './recovery.web';
@@ -108,6 +109,12 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     } catch (e) { report(e); }
   }
 
+  async function editSelection(action: EditAction, clip?: Promise<Clip | undefined>) {
+    let result: Clip | void = undefined;
+    await execute(async win => { result = await app.edit.run(win, action, await clip); });
+    return result as Clip | void;
+  }
+
   useEffect(() => {
     if (!panel) return;
     const modal = dialog.current!;
@@ -169,7 +176,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const heading = typeof panel === 'object' ? panel.tool.label : panel;
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
-    <style>{chromeCss + ribbonCss + officeCss + recoveryCss}</style>
+    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss}</style>
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
         const file = event.currentTarget.files?.[0];
@@ -229,6 +236,8 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
       {!state && <div className="nf-loading">Opening {brand.name}…</div>}
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}
     </div>
+    {tablet && ready && !state.modal && <EditBar disabled={busy} act={editSelection}
+      target={async () => { const win = canvas(); return win && !busy ? app.edit.target(win) : undefined; }} />}
     {panel && <dialog ref={dialog} aria-label={heading} className="rounded-md" onCancel={event => {
       if (tool && busy) event.preventDefault();
       else close();
