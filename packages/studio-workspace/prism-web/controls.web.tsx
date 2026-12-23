@@ -18,6 +18,14 @@ const art: Record<string, string> = {
   text: 'M4 8V4h16v4M12 4v16m-4 0h8',
   brush: 'M8 15 18 3q4-3 3 2L11 17M9 15c-5-2-3 4-7 5 7 2 11-1 7-5z',
   selection: 'M3 7V4h4m3 0h4m3 0h4v3m0 3v4m0 3v3h-4m-3 0h-4m-3 0H3v-3m0-3v-4',
+  selectEllipse: 'M3 10.5q.5-2.6 2.4-4.3M8.5 4.2q3.4-1.6 7 0M18.6 6.2q1.9 1.7 2.4 4.3M21 13.5q-.5 2.6-2.4 4.3M15.5 19.8q-3.4 1.6-7 0M5.4 17.8q-1.9-1.7-2.4-4.3',
+  lasso: 'M7 16C3 15 2 12 3 9c2-6 15-7 18-1 2 5-5 9-12 8M7 16a2 2 0 1 0 2 0c1 3-1 5-4 6',
+  wand: 'M3 21 14 10M12.5 8.5l3 3M17 2v4m0 4v3m-5-6h3m4 0h3M13.5 3.5l1.5 1.5m4.5 4.5 1.5 1.5M20.5 3.5 19 5',
+  selectBrush: 'M10 14 19 4q3-1 2 2l-9 10M10 14c-4-1-3 3-6 4 5 2 8 0 8-2M3 9V6m0-3h3m4 0h3M3 21h3m4 0h4m4 0h3v-3m0-3v-3',
+  selectNew: 'M4 4h16v16H4z',
+  mask: 'M3 4h18v16H3zM7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M7 12h10M8 9.5h8M8 14.5h8',
+  shape: 'M3 18c2-9 5 1 7-6s3-7 5-7M13 13h8v8h-8z',
+  import: 'M12 3v12m-5-5 5 5 5-5M4 19h16',
   crop: 'M6 2v16h16M2 6h16v16M8 16 21 3',
   bucket: 'M3 11 12 2l8 8-9 9zM5 10h14M8 2l4 5m8 8q-4 5 0 6 4-1 0-6',
   dropper: 'M4 16 15 5l4 4L8 20l-5 1zM12 5l7 7m-4-7 3-3q5-1 4 4l-3 3',
@@ -62,6 +70,12 @@ const art: Record<string, string> = {
   ruler: 'M3 15 15 3l6 6L9 21zM7 11l3 3m0-6 2 2m1-5 3 3',
 };
 export function Glyph({ name }: { name: string }) {
+  if (name === 'starred')
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={art.star} />
+      </svg>
+    );
   if (!art[name]) return <Icon name={name as IconName} />;
   return (
     <svg
@@ -110,6 +124,37 @@ export function Btn({
       {icon && <Glyph name={icon} />}
       {children}
     </button>
+  );
+}
+/** A plain slider with its reading. Every change counts, so use it only outside the document. */
+export function Range({ label, min, max, step = 1, value, reading, disabled, set }: {
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  reading: string;
+  disabled?: boolean;
+  set: (n: number) => void;
+}) {
+  const at = (100 * (value - min)) / (max - min);
+  return (
+    <label>
+      {label}
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={reading}
+        disabled={disabled}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={{ backgroundImage: `linear-gradient(to right, var(--accent) ${at}%, var(--well) ${at}%)` }}
+        onChange={(e) => set(e.currentTarget.valueAsNumber)}
+      />
+      <output>{reading}</output>
+    </label>
   );
 }
 export function Field({

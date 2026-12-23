@@ -1817,3 +1817,81 @@
     display: flex;
   }
 }
+
+/* Selections, symmetry and the brush tip over the canvas. */
+.ps-stage .ps-selected,
+.ps-stage .ps-trace,
+.ps-stage .ps-symmetry,
+.ps-tipmark { position:absolute; pointer-events:none; }
+.ps-stage .ps-selected { inset:0; width:100%; height:100%; }
+.ps-stage :is(.ps-trace,.ps-symmetry) { inset:0; width:100%; height:100%; overflow:visible; }
+.ps-stage :is(.ps-trace,.ps-symmetry,.ps-tipmark) path { fill:none; vector-effect:non-scaling-stroke; stroke:white; stroke-width:1.2; }
+.ps-stage .ps-trace path:first-child { stroke:#12131a; }
+.ps-stage .ps-trace path + path { stroke-dasharray:5 5; }
+.ps-stage .ps-trace circle { fill:white; stroke:#12131a; vector-effect:non-scaling-stroke; }
+.ps-stage .ps-symmetry path { stroke:var(--accent); }
+.ps-stage :is(.ps-symmetry,.ps-tipmark) .ps-under { stroke:#12131a; stroke-width:3; opacity:.5; }
+.ps-stage .ps-symmetry circle { fill:var(--accent); stroke:#12131a; stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.ps-stage .ps-symmetry .ps-reach { fill:transparent; stroke:none; pointer-events:auto; cursor:move; }
+.ps-app .ps-tipmark { left:0; top:0; overflow:visible; visibility:hidden; }
+.ps-stage[data-tip='true'] { cursor:none; }
+
+/* Brushes, presets and selection options: a column beside the inspector. */
+.ps-drawer {
+  width:264px; flex:none; min-height:0; display:flex; flex-direction:column;
+  background:var(--panel); border-left:1px solid var(--border);
+}
+.ps-drawer > header { display:flex; align-items:center; gap:2px; flex:none; height:38px; padding:0 6px 0 12px; background:var(--bar); border-bottom:1px solid var(--border); }
+.ps-drawer > header strong { flex:1; font-weight:600; }
+.ps-drawer-find { display:flex; gap:6px; padding:8px; flex:none; border-bottom:1px solid var(--border); }
+.ps-drawer-find .ps-textbox { flex:1; }
+.ps-drawer-find select { max-width:104px; }
+.ps-drawer-find .ps-btn { background:var(--well); padding:0 12px; }
+.ps-app .ps-textbox { height:28px; min-width:0; width:100%; padding:0 8px; color:var(--text); background:var(--well); border:1px solid var(--border); }
+.ps-app .ps-textbox::placeholder { color:var(--muted); }
+.ps-drawer-body { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; }
+.ps-drawer h3 { margin:0; padding:10px 12px 4px; font-size:11.5px; font-weight:600; color:var(--muted); }
+.ps-drawer .ps-empty { margin:0; padding:4px 12px 8px; }
+.ps-brush { display:flex; align-items:center; padding-right:4px; border-bottom:1px solid #ffffff08; }
+.ps-brush > button:first-child { display:grid; grid-template-columns:1fr; justify-items:start; flex:1; min-width:0; padding:4px 0 6px 12px; text-align:left; }
+.ps-brush > button:first-child span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+.ps-brush:hover { background:#ffffff0d; }
+.ps-brush[data-active='true'] { background:color-mix(in srgb,var(--accent) 19%,var(--well)); box-shadow:inset 2px 0 var(--accent); }
+.ps-app :is(.ps-brush,.ps-preset) .ps-btn { color:var(--muted); }
+.ps-app .ps-btn.ps-starred { color:var(--accent); }
+.ps-app .ps-btn.ps-starred svg { stroke:none; }
+.ps-stroke { display:block; }
+.ps-stroke-large { display:grid; place-items:center; padding:6px 0; background:var(--well); border-radius:var(--radius-sm); }
+.ps-app .ps-drawer .ps-adjust label:not(.ps-toggle) { grid-template-columns:84px minmax(0,1fr) 52px; }
+.ps-app .ps-drawer-body.ps-adjust { height:auto; padding:8px 12px 12px; }
+.ps-app .ps-back { justify-self:start; margin-left:-6px; }
+.ps-pair { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.ps-presets { display:grid; grid-template-columns:1fr 1fr; gap:10px 8px; padding:4px 12px 10px; }
+.ps-preset { min-width:0; position:relative; }
+/* Over the picture's corner, so the names stay close together. */
+.ps-app .ps-preset > .ps-btn { position:absolute; top:4px; right:4px; background:#15161cb3; }
+.ps-app .ps-preset > .ps-btn.ps-unstarred { color:white; }
+.ps-preset > button:first-child { display:grid; gap:4px; width:100%; text-align:left; }
+.ps-preset canvas { width:100%; object-fit:cover; background:var(--well); }
+.ps-preset > button:first-child:hover canvas { outline:2px solid var(--accent); outline-offset:1px; }
+.ps-preset > button:first-child span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ps-preset > div { display:flex; margin-left:-6px; }
+.ps-row { display:flex; gap:4px; padding:2px 12px; }
+.ps-app .ps-row .ps-btn { flex:1; background:var(--well); }
+.ps-app .ps-selecting > section > .ps-btn,
+.ps-app .ps-fill .ps-btn { justify-content:flex-start; width:100%; height:32px; padding:0 12px; gap:10px; }
+.ps-fill { display:flex; align-items:center; padding-right:12px; }
+.ps-app .ps-fill .ps-btn { width:auto; flex:1; }
+.ps-app .ps-fill input { width:32px; height:22px; padding:0; border:0; background:none; }
+.ps-app .ps-selecting .ps-adjust { height:auto; padding:0 12px 4px; }
+
+.ps-app .ps-adjust-list > .ps-btn:first-child:not(.ps-back) { background:var(--well); }
+.ps-group { display:flex; gap:2px; }
+.ps-app .ps-pick-brush { padding:0 6px; background:var(--well); gap:8px; }
+.ps-app .ps-toolbar select { max-width:132px; }
+.ps-smooth { display:flex; align-items:center; gap:7px; margin:0 4px; color:var(--muted); }
+.ps-smooth input { width:84px; accent-color:var(--accent); }
+.ps-smooth output { width:22px; color:var(--text); }
+@container prism (max-width:1080px) {
+  .ps-drawer { position:absolute; z-index:3; right:0; top:0; bottom:0; box-shadow:-6px 0 16px #0005; max-width:92%; }
+}

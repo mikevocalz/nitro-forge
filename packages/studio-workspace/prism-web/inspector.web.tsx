@@ -118,6 +118,16 @@ function Layers({ d }: { d: Desk }) {
               <Mini l={l} />
               <span>{l.name}</span>
             </button>
+            {l.mask && (
+              <Btn
+                label={'Mask on ' + l.name}
+                icon="mask"
+                onClick={() => {
+                  d.select(l.id);
+                  if (d.drawer !== 'Selection') d.toggleDrawer('Selection');
+                }}
+              />
+            )}
             {Object.values(l.effects ?? {}).some(Boolean) && (
               <Btn
                 label={'Effects on ' + l.name}
@@ -263,11 +273,11 @@ function Transform({ d }: { d: Desk }) {
 function History({ d }: { d: Desk }) {
   return (
     <div className="ps-scroll ps-history">
-      <Btn label="Undo last edit" icon="undo" disabled={!d.core.undoLabel} onClick={() => d.undo()}>
-        Undo {d.core.undoLabel}
+      <Btn label="Undo last edit" icon="undo" disabled={!d.undoLabel} onClick={() => d.undo()}>
+        Undo {d.undoLabel}
       </Btn>
-      <Btn label="Redo last edit" icon="redo" disabled={!d.core.redoLabel} onClick={() => d.undo(true)}>
-        Redo {d.core.redoLabel}
+      <Btn label="Redo last edit" icon="redo" disabled={!d.redoLabel} onClick={() => d.undo(true)}>
+        Redo {d.redoLabel}
       </Btn>
       <Btn label="Version history" icon="recover" onClick={() => d.show('Version history')}>
         All saved versions

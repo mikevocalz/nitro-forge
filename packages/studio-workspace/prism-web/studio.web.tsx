@@ -9,6 +9,8 @@ import { Desk, duplicate, hint, keys, report, tools, type Tool } from './desk.we
 import { Btn, Glyph, Tabs } from './controls.web';
 import { BrushSliders, Rail, Toolbar, align, deleteNode } from './toolbar.web';
 import { Canvas } from './canvas.web';
+import { Drawer } from './drawers.web';
+import * as select from './selecting.web';
 import { Inspector } from './inspector.web';
 import { Dialogs, type Command } from './dialogs.web';
 import './prism.css';
@@ -33,12 +35,13 @@ function actions(d: Desk) {
   add('File', 'Rename project', () => d.rename('Project'));
   add('File', 'Version history', () => d.show('Version history'));
   add('File', d.auto ? 'Turn off AutoSave' : 'Turn on AutoSave', () => d.toggleAuto());
-  add('Edit', 'Undo ' + d.core.undoLabel, () => d.undo(), 'Mod+Z', !d.core.undoLabel);
-  add('Edit', 'Redo ' + d.core.redoLabel, () => d.undo(true), 'Mod+Shift+Z', !d.core.redoLabel);
+  add('Edit', 'Undo ' + d.undoLabel, () => d.undo(), 'Mod+Z', !d.undoLabel);
+  add('Edit', 'Redo ' + d.redoLabel, () => d.undo(true), 'Mod+Shift+Z', !d.redoLabel);
   add(
     'Edit',
-    'Select all layers',
+    d.tool === 'selection' ? 'Select all pixels' : 'Select all layers',
     () => {
+      if (d.tool === 'selection') return select.selectAll(d);
       d.selection = d.layers.filter((l) => !l.locked && l.visible).map((l) => l.id);
       d.refresh();
     },
@@ -66,7 +69,42 @@ function actions(d: Desk) {
     !d.canEdit
   );
   add('Edit', 'Paste layers', () => d.add(duplicate(d.clipboard), 'Paste layers'), 'Mod+V', !d.clipboard.length);
-  add('Edit', 'Delete layers', () => d.remove(), 'Delete', !d.chosen.some((l) => !l.locked));
+  // With pixels selected, Delete clears them and keeps the layer.
+  const pixels = d.studio === 'pixel' && select.canErase(d);
+  add('Edit', 'Delete layers', () => d.remove(), pixels ? undefined : 'Delete', !d.chosen.some((l) => !l.locked));
+  add('Select', 'Erase selection', () => select.erase(d), pixels ? 'Delete' : undefined, !select.canErase(d));
+  add('Select', 'Deselect', () => select.deselect(d), 'Mod+Shift+A', !d.area);
+  add('Select', 'Invert selection', () => select.invert(d), 'Mod+Shift+I', !d.area);
+  add('Select', 'Fill selection', () => select.fill(d), 'Shift+F', !d.area);
+  add('Select', 'Copy selection to new layer', () => select.copyToLayer(d), 'Mod+J', !select.canCopy(d));
+  add('Select', 'Mask layer from selection', () => select.addMask(d), undefined, !d.area || !select.canMask(d));
+  add('Select', 'Select from mask', () => select.selectMask(d), undefined, !d.selected?.mask);
+  add('Select', 'Remove mask', () => select.removeMask(d), undefined, !d.selected?.mask || d.selected.locked);
+  add('Select', 'Selection options', () => d.toggleDrawer('Selection'));
+  for (const [kind, label, key] of [
+    ['lasso', 'Lasso', 'L'],
+    ['wand', 'Magic wand', 'W'],
+    ['brush', 'Selection brush', 'K'],
+  ] as const)
+    add(
+      'Tools',
+      label,
+      () => {
+        d.selectKind = kind;
+        setTool(d, 'selection');
+      },
+      key
+    );
+  add(
+    'Tools',
+    'Brush library',
+    () => {
+      if (d.tool !== 'eraser') setTool(d, 'brush');
+      d.toggleDrawer('Brushes');
+    },
+    'Shift+B'
+  );
+  add('Adjust', 'Adjustment presets', () => d.toggleDrawer('Presets'));
   add('Edit', 'Edit text', () => d.show('Edit text'), 'Enter', !d.canEdit || d.selected?.kind !== 'text');
   add(
     'Layer',
@@ -160,15 +198,19 @@ function keyboard(d: Desk, e: KeyboardEvent) {
     if ((e.altKey && k === 'Q') || (mod && k === 'K')) return d.show('Commands');
     if (e.altKey) return false;
     if (k === 'ESCAPE') {
-      if (d.focus) d.focus = false;
+      if (d.lasso.length) d.lasso = [];
+      else if (d.focus) d.focus = false;
+      else if (d.drawer) d.drawer = null;
+      else if (d.tool === 'selection' && d.area) select.deselect(d);
       else if (d.dock && d.compact) d.dock = false;
       else if (d.points.length || d.tool !== 'move') d.setTool('move');
       else {
-        d.area = undefined;
+        select.deselect(d);
         d.select();
       }
       return d.refresh();
     }
+    if (k === 'ENTER' && d.lasso.length) return d.finishLasso();
     if (k === 'ENTER' && d.tool === 'pen') return d.finishPath(false);
     if ((k === 'ENTER' || k.startsWith('ARROW')) && (e.target as HTMLElement)?.closest?.('button,[role=tab]'))
       return false;
@@ -254,16 +296,16 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
       <div className="ps-quick">
         <Btn
           label="Undo"
-          title={'Undo ' + d.core.undoLabel}
+          title={'Undo ' + d.undoLabel}
           icon="undo"
-          disabled={!d.core.undoLabel}
+          disabled={!d.undoLabel}
           onClick={() => d.undo()}
         />
         <Btn
           label="Redo"
-          title={'Redo ' + d.core.redoLabel}
+          title={'Redo ' + d.redoLabel}
           icon="redo"
-          disabled={!d.core.redoLabel}
+          disabled={!d.redoLabel}
           onClick={() => d.undo(true)}
         />
         <Btn label="Save a copy" icon="save" onClick={() => d.save()} />
@@ -281,6 +323,7 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
               className={'ps-sheet-' + sheet}
               active={d.dock && d.sheet === sheet}
               onClick={() => {
+                d.drawer = null;
                 d.dock = !d.dock || d.sheet !== sheet;
                 d.sheet = sheet;
                 d.refresh();
@@ -308,9 +351,11 @@ const tips: Partial<Record<Tool, string>> = {
   move: 'Drag to move   ·   Shift to select multiple   ·   Space to pan',
   node: 'Select a shape to edit its nodes',
   pen: 'Click for a corner   ·   Drag for a curve   ·   Enter to finish',
-  brush: 'Paint on a pixel layer   ·   Pen pressure supported',
+  brush: 'Drag to paint   ·   Hold still at the end for a clean shape',
   clone: 'Tap a source, then paint   ·   Alt-click to change source',
-  selection: 'Drag to limit painting to a region',
+  selection: 'Shift to add   ·   Alt to subtract   ·   Both to intersect',
+  eraser: 'Drag to erase   ·   Hold still at the end for a clean shape',
+  bucket: 'Click to fill like colors',
   crop: 'Drag to crop the page',
   gradient: 'Select a shape and drag to set the angle',
   dropper: 'Click to sample a color',
@@ -347,8 +392,8 @@ function Footer({ d }: { d: Desk }) {
       </span>
       <span className="ps-tip">{tips[d.tool] ?? 'Drag to draw   ·   Hold Shift for equal sides'}</span>
       <div className="ps-mobile-actions">
-        <Btn label="Undo" icon="undo" disabled={!d.core.undoLabel} onClick={() => d.undo()} />
-        <Btn label="Redo" icon="redo" disabled={!d.core.redoLabel} onClick={() => d.undo(true)} />
+        <Btn label="Undo" icon="undo" disabled={!d.undoLabel} onClick={() => d.undo()} />
+        <Btn label="Redo" icon="redo" disabled={!d.redoLabel} onClick={() => d.undo(true)} />
       </div>
       <Btn label="Zoom out" icon="minus" onClick={() => d.zoomBy(0.8)} />
       <Btn label="Actual size" onClick={() => d.zoomBy(1 / d.scale)}>
@@ -458,6 +503,12 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
         {!d.focus && <Rail d={d} />}
         {!d.focus && tablet && <BrushSliders d={d} />}
         <Canvas d={d} />
+        {!d.focus && d.drawer && (
+          <>
+            {tablet && <button className="ps-cover" aria-label="Dismiss panel" onClick={() => d.toggleDrawer(null)} />}
+            <Drawer d={d} />
+          </>
+        )}
         {!d.focus && d.dock && (
           <>
             {(d.compact || tablet) && (

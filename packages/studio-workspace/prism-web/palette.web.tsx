@@ -381,7 +381,10 @@ function Adjust({ d }: { d: Desk }) {
     item && Object.entries(neutral).some(([key, value]) => (item[key as keyof typeof neutral] ?? value) !== value);
   return (
     <div className="ps-adjust ps-adjust-list">
-      <strong>Add an adjustment layer</strong>
+      <Btn label="Browse adjustment presets" icon="effects" onClick={() => d.drawer !== 'Presets' && d.toggleDrawer('Presets')}>
+        Browse presets
+      </Btn>
+      <strong>{d.area ? 'Adjust the selected area' : 'Add an adjustment layer'}</strong>
       <div className="ps-adjust-kinds">
         {(Object.keys(adjustments) as AdjustType[]).map((type) => (
           <Btn key={type} label={'Add ' + adjustments[type].label} onClick={() => d.adjust(type)}>
