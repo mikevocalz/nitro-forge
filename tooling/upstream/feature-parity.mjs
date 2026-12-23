@@ -5,9 +5,9 @@ import { resolve, dirname } from "node:path";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ledgerPath = resolve(root, "tooling/upstream/feature-parity.json");
 const allowedParity = new Set(["not-assessed", "inventory-in-progress", "implementation-in-progress", "verified", "blocked"]);
-const allowedDisposition = new Set(["required", "not-applicable", "deferred", "blocked"]);
-const allowedImplementation = new Set(["not-started", "in-progress", "implemented"]);
-const allowedTests = new Set(["not-run", "passing", "failing", "not-applicable"]);
+const allowedDisposition = new Set(["required", "not-applicable", "deferred", "blocked", "unclassified"]);
+const allowedImplementation = new Set(["not-assessed", "not-started", "in-progress", "implemented"]);
+const allowedTests = new Set(["not-assessed", "not-run", "passing", "failing", "not-applicable"]);
 
 export function validateFeatureParity(ledger) {
   if (ledger?.schemaVersion !== 1 || !Array.isArray(ledger.sources) || ledger.sources.length !== 28) {
@@ -44,7 +44,7 @@ export function validateFeatureParity(ledger) {
     if (parity.status === "verified") {
       if (!parity.inventoryComplete || parity.features.length === 0
         || parity.features.some(f => f.disposition === "required" && (f.implementation !== "implemented" || f.tests !== "passing"))
-        || parity.features.some(f => ["deferred", "blocked"].includes(f.disposition))) {
+        || parity.features.some(f => ["deferred", "blocked", "unclassified"].includes(f.disposition))) {
         throw new Error(source.name + ": cannot be verified with incomplete inventory or unresolved parity gaps");
       }
       if (!parity.lastAssessedAt || !parity.reviewedBy) {
