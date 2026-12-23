@@ -120,11 +120,11 @@ export function fitShape(drawn: Point[]): Fit | undefined {
   let round = false;
   const centre = { x: long.mid * tc - short.mid * ts, y: long.mid * ts + short.mid * tc };
   if (b / a > 0.86) {
-    a = b = (right - left + bottom - top) / 4;
+    // Averages, so one bump in the drawing does not pull the circle to its side.
+    a = b = p.reduce((sum, q) => sum + away(q, mid), 0) / p.length;
     turn = 0;
     round = true;
-    centre.x = (left + right) / 2;
-    centre.y = (top + bottom) / 2;
+    Object.assign(centre, mid);
   } else if (Math.abs(Math.sin(2 * tilt)) < 0.2) turn = Math.round(tilt / (Math.PI / 2)) * (Math.PI / 2);
   const [ec, es] = [Math.cos(turn), Math.sin(turn)];
   const ring = Array.from({ length: 120 }, (_, i) => {

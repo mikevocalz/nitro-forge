@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { verifyPrismPainting } from './verify-prism-painting.mjs';
 
 /** Exercise the browser's actual WASM, pointer gestures, drafts and interchange files. */
 export async function verifyPrismStudio(page, base) {
@@ -17,7 +18,7 @@ export async function verifyPrismStudio(page, base) {
   };
   const save = async () => JSON.parse(await download(btn('Save a copy'), 'prism'));
   const drag = async (x, y, width, height) => {
-    const box = await page.locator('.ps-stage canvas').boundingBox();
+    const box = await page.locator('.ps-sheet canvas').boundingBox();
     const start = (a, b) => [box.x + a * box.width, box.y + b * box.height];
     await page.mouse.move(...start(x, y));
     await page.mouse.down();
@@ -104,6 +105,9 @@ export async function verifyPrismStudio(page, base) {
     assert.ok(data.subarray(0, 256).includes(header), format + ' header');
     assert.ok(data.length > 1024, format + ' content');
   }
+  await verifyPrismPainting(page, { btn, tab, open, save, download });
+  await open('example.prism', Buffer.from(JSON.stringify(edited)));
+  await btn('Page navigator').filter({ hasText: '1 / 3' }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.ps-inspector').waitFor({ state: 'detached' });
   await tab('Layout').click();
