@@ -47,6 +47,12 @@ export function assertCoherentNitroV1(manifests, baseline) {
       assert.equal(pin.version, baseline,
         `${path} ${pin.section}:${pin.name} must match the accepted v1 release`);
     }
+    // Qt hosts (QNX, Marathon) read the Nitro core version they must compile
+    // against from rnqnxNative. It has to follow the same pin.
+    for (const [platform, native] of Object.entries(pkg.rnqnxNative?.platforms ?? {})) {
+      assert.deepEqual(native.nitroCoreVersions, [baseline],
+        `${path} rnqnxNative.platforms.${platform}.nitroCoreVersions must be [the accepted v1 release]`);
+    }
   }
 }
 
