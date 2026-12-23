@@ -301,6 +301,7 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
     });
     assert.ok(specs.length > 10, `only ${specs.length} Node exports found`);
     writeFileSync(join(consumer, "smoke.mjs"), [
+      "import { existsSync } from 'node:fs';",
       `const specs = ${JSON.stringify(specs)};`,
       "const failures = [];",
       "for (const spec of specs) {",
@@ -308,6 +309,10 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
       "    const url = import.meta.resolve(spec);",
       "    if (!url.startsWith(new URL('./node_modules/', import.meta.url).href)) throw new Error(`resolved outside the consumer: ${url}`);",
       "    if (spec.endsWith('/package.json')) await import(spec, { with: { type: 'json' } });",
+      // Non-module exports such as ignition/native (CMakeLists.txt, found with
+      // require.resolve by CMake hosts) must resolve to a packed file; Node
+      // cannot import them.
+      "    else if (!/\\.[cm]?js$/.test(new URL(url).pathname)) { if (!existsSync(new URL(url))) throw new Error(`missing file: ${url}`); }",
       "    else await import(spec);",
       "  } catch (error) { failures.push(`${spec}: ${error.message}`); }",
       "}",
