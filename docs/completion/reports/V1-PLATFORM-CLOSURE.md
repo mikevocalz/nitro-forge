@@ -5,6 +5,14 @@ alongside the NYC-Tron v1 candidate. The frozen 341-ID roster and all eight requ
 platforms remain unchanged. Source ownership and fully accepted delivery are
 recorded independently.
 
+The evidence below was produced on the original #70 branch at Nitro
+`1.0.0-alpha.nightly.120.g33ef045b96c0` with an in-repository MMKV 4.3.2 patch.
+It is kept as the record of that run. The branch that landed on `master` was
+rebuilt at Nitro `1.0.0-nightly.145.g8bde43445887` and uses the Nitro v1 MMKV
+port regenerated at that nightly (see
+[the MMKV port guide](../../native/MMKV_V1_PORT.md)); the nightly-120 runs do
+not verify it. Its own checks are recorded in its pull request.
+
 ## Candidate revisions and evidence
 
 - [Forge PR #70](https://github.com/mikevocalz/nitro-forge/pull/70) builds on Board PR #69; native/MMKV source checkpoint `cc4893b29f6182c71705a64785a41f5bbf3f5507` (following the first checkpoint `23f08c3b050c766222e5a8f33386fcca7bb8b6ac`).

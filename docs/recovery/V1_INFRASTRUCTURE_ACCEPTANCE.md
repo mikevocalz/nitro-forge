@@ -4,6 +4,9 @@ This audit extends the existing Ignition owners. It adds no parallel UI or
 replacement engine API. Work began from Forge `f9fae4c` on
 `codex/v1-platform-completion`. The canonical completion ledger is maintained
 separately; this report records source changes and executed evidence.
+The commands and results below ran on that branch at Nitro nightly 120. The
+rebuilt branch that landed at nightly 145 has its own checks in its pull
+request; this report does not verify it.
 
 ## Changes and ownership
 
