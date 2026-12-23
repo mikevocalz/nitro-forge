@@ -258,7 +258,7 @@
 .ps-title .ps-btn::after {
   content: '';
   position: absolute;
-  inset: -11px 0;
+  inset: -5px 0;
 }
 .ps-title button + button {
   font-size: 11px;

@@ -191,3 +191,18 @@
   .nf-production { --nf-line:#ffffff66; --nf-muted:#dcdee6 }
   .nf-tools,.nf-panel { outline:1px solid #ffffff66 }
 }
+
+@media(max-width:700px) {
+  /* The mark is enough on a phone; undo and redo need the room. */
+  .nf-head { gap:2px; padding:0 6px; }
+  .nf-head .nf-brand { margin:0; }
+  .nf-head .nf-brand b,.nf-head .sp-wide { display:none; }
+  .nf-head .cd-wav-channels { display:none; }
+}
+.nf-head .nf-group { background:none; padding:0; }
+@media(max-width:430px) {
+  /* Deliver has the still export too, so a narrow phone drops the shortcut. */
+  .nf-head [aria-label="Save frame as PNG"],.nf-head .nf-title > span:not(.cd-title) { display:none; }
+  .nf-head [aria-label="Import video"] { font-size:0; gap:0; padding:0; }
+  .nf-head .nf-title small { font-size:11px; }
+}
