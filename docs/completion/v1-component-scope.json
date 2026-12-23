@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 385,
+  "reachableFiles": 391,
   "v1": {
     "platforms": [
       "ios",
@@ -1245,8 +1245,8 @@
       ],
       "uses": [
         "packages/quill/embedding/quill-desktop.web.tsx:63",
-        "packages/quill/embedding/quill-ribbon.web.tsx:86",
-        "packages/quill/embedding/quill-ribbon.web.tsx:93",
+        "packages/quill/embedding/quill-ribbon.web.tsx:89",
+        "packages/quill/embedding/quill-ribbon.web.tsx:96",
         "packages/quill/embedding/quill-shell.web.tsx:417",
         "packages/quill/embedding/quill-shell.web.tsx:461"
       ]

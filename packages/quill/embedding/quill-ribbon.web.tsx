@@ -2,6 +2,7 @@ import { ReadAloudButton, type ReadAloud } from '../../studio-workspace/office-w
 import { useRef, useState } from 'react';
 import { TabBar } from '@nitro-forge/studio-workspace/ui';
 import { FloatingGroup } from '@nitro-forge/editor-controls/chrome/FloatingGroup';
+import { useTabInView } from './tab-in-view.web';
 import { useQuillChrome } from './quill-live.web';
 import { useWordCraftCanvas } from './wordcraft-bridge.web';
 import { tableTabs } from './quill-commands';
@@ -48,6 +49,7 @@ export function QuillRibbon({ reader, tab, inTable, collapsed, onExpand, simplif
   const redo = useCommand('edit.redo');
   const comments = useCommand('view.commentsPane');
   const pointer = useRef(false);
+  const row = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState(false);
   const choose = async (next: RibbonTab) => {
     if (pending) return;
@@ -65,6 +67,7 @@ export function QuillRibbon({ reader, tab, inTable, collapsed, onExpand, simplif
       if (restoreFocus) focusCanvas();
     } finally { setPending(false); }
   };
+  useTabInView(row, tab);
   const studio = !inTable && Object.hasOwn(simpleTabs, tab) ? simpleTabs[tab as keyof typeof simpleTabs] : undefined;
   const tabs: readonly RibbonTab[] = inTable ? [...wordCraftRibbonTabs, ...tableTabs] : wordCraftRibbonTabs;
   return <header className="qr-header" data-tab={tab} inert={canvas.dialogs.length > 0}>
@@ -95,7 +98,7 @@ export function QuillRibbon({ reader, tab, inTable, collapsed, onExpand, simplif
         </FloatingGroup>
       </div>
     </div>
-    <div className="qr-tabs" data-table={inTable} onPointerDownCapture={() => { pointer.current = true; }}
+    <div className="qr-tabs" ref={row} data-table={inTable} onPointerDownCapture={() => { pointer.current = true; }}
       onKeyDownCapture={() => { pointer.current = false; }}>
       <TabBar className="rounded-md" semantics="tabs" density="compact" aria-label="WordCraft ribbon"
         tabs={tabs.map(key => ({ key, label: key, icon: <Icon name={icons[key]} />,

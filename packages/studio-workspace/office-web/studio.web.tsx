@@ -7,6 +7,7 @@ import { FolioBand, FolioRail, FolioSide, folioCss } from './folio-tools.web';
 import { folioReader } from '../../folio/embedding/pdfcraft-read.web';
 import { ChromeButton, Icon, chromeCss, chromeVars, chromePalette, type IconName } from '../../quill/embedding/quill-chrome.web';
 import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
+import { useTabInView } from '../../quill/embedding/tab-in-view.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
 import type { Clip, EditAction, OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
 import { importCss, importPagesTool, slidesFromPdfTool } from './pdf/import-panel.web';
@@ -45,6 +46,8 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const app: OfficeAdapter = { tally, pitch, folio }[studio];
   const { title, sample, accept } = documents[studio];
   const { frame, state, enabled, toggle, status, error, busy, setError, report, execute, saveFile, removeDraft, recover, failure } = useSession(app, tablet ? TABLET_SCALE : 100);
+  const tabRow = useRef<HTMLDivElement>(null);
+  useTabInView(tabRow, state?.tab ?? '');
   const magnify = tablet && app.magnify ? TABLET_SCALE / 100 : 1;
   const brand = useStudioBrand(studio);
   const recovery = useRecovery(studio);
@@ -256,7 +259,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
           <ChromeButton label="Export" className="qr-export" icon="export" disabled={!ready || busy} onPress={exportFile}>Export</ChromeButton>
         </div>
       </div>
-      {state && <div className="qr-tabs">
+      {state && <div className="qr-tabs" ref={tabRow}>
         <TabBar className="rounded-md" semantics="tabs" density="compact" aria-label={app.name + ' ribbon'}
           tabs={['File', ...tabs].map(key => ({ key, label: key, icon: <Icon name={icons[key] ?? 'design'} />,
             active: key === state.tab, onPress: () => choose(key) }))} />

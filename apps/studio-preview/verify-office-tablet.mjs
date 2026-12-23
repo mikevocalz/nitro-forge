@@ -89,6 +89,12 @@ export async function verifyOfficeTablet(browser, base, id) {
       await editor.ready(page);
       await verifyPanes(page, id);
     }
+    // Turning the iPad must not leave the selected tab off the end of the row.
+    await page.setViewportSize({ width: screen.height, height: screen.width });
+    await until(page, () => page.locator('.qr-tabs [role=tab][aria-selected=true]').evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth;
+    }), id + ' shows the selected tab in portrait');
     assert.deepEqual(errors, [], 'no uncaught errors in ' + id);
   } finally { await context.close(); }
   console.log(id + ' iPad panes and edit bar passed');
