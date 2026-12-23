@@ -15,6 +15,7 @@ import { verifyOffice } from './verify-office.mjs';
 import { verifySafety } from './verify-office-safety.mjs';
 import { verifyTemplates } from './verify-office-templates.mjs';
 import { verifyImport } from './verify-office-import.mjs';
+import { verifyRehearsal } from './verify-office-rehearse.mjs';
 import { verifyReadAloud } from './verify-office-read.mjs';
 import { verifyOfficeTablet } from './verify-office-tablet.mjs';
 import { verifyPrismStudio } from './verify-prism-studio.mjs';
@@ -108,6 +109,7 @@ try {
       if (id !== 'tally') await verifyReadAloud(browser, base, id);
       if (id !== 'folio') await verifyTemplates(browser, base, id);
       if (id === 'folio' || id === 'pitch') await verifyImport(browser, base, id);
+      if (id === 'pitch') await verifyRehearsal(browser, base);
     }
     for (const id of ['tally', 'pitch']) {
       if (only && id !== only) continue;
