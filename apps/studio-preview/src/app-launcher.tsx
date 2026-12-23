@@ -30,7 +30,7 @@ export function AppLauncher({ opened }: { opened: readonly Studio[] }) {
         <LauncherArt id={id} hue={hue} />
         <Page className="launch-label">
           {hasMark(id) ? <AppMark id={id} size={36} />
-            : <Text className="launch-glyph" aria-hidden><ForgeIcon name={info.glyph} size={20} color={hue} appearance="dark" surfaceColor="#1C1F25" reducedMotion /></Text>}
+            : <Text className="launch-glyph" aria-hidden><ForgeIcon name={info.glyph} size={20} color={hue} appearance="dark" reducedMotion /></Text>}
           <Page className="launch-copy">
             <Heading level={3} className="app-name">{name}</Heading>
             <Text className="app-category">{info.category}</Text>

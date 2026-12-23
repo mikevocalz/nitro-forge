@@ -75,6 +75,17 @@ export const until = async (page, test, message, wait = 60_000) => {
   }
 };
 
+/** Whether a draft was committed at or after `since`. */
+const stored = (page, id, since) => page.evaluate(([name, since]) => new Promise((resolve, reject) => {
+  const open = indexedDB.open(name);
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const list = open.result.transaction('versions').objectStore('versions').getAll();
+    list.onerror = () => reject(list.error);
+    list.onsuccess = () => { open.result.close(); resolve(list.result.some(item => new Date(item.timestamp).getTime() >= since)); };
+  };
+}), [`nitro-${id}.drafts`, since]);
+
 /** End the page the way iPadOS or a crash does: no unload events, no goodbye. */
 export async function kill(page) {
   const session = await page.context().newCDPSession(page);
@@ -122,8 +133,10 @@ export async function verifySafety(browser, base, id) {
 
     // Switched away before AutoSave's pause ends, then killed.
     await editor.write(page, 'Kept after leaving');
-    await page.evaluate(() => { location.hash = '#/'; });
-    await page.waitForTimeout(2500);
+    // The editor takes keys on its next frame, so leave once it has them all.
+    await until(page, () => editor.holds(page, 'Kept after leaving', 2), id + ' takes the typing');
+    const left = await page.evaluate(() => { location.hash = '#/'; return Date.now(); });
+    await until(page, () => stored(page, id, left), id + ' stores the last edit when its app is left', 30_000);
     await kill(page);
     page = await reopen();
     await until(page, () => editor.holds(page, 'Kept after leaving', 2), id + ' stores the last edit when its app is left');

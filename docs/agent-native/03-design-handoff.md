@@ -1604,7 +1604,7 @@ Extends: Helpers: `resolveIconState`, `riveIconInputs`, `getGlyph`, `hasIconId`,
 | status | `"idle" \| "success" \| "error" \| "recording"` | `"idle"` | no |  |
 | size | `number \| "xs" \| "sm" \| "toolbar" \| "default" \| "touch" \| "feature" \| "hero"` | `"default"` | no | 12, 16, 20, 24, 28, 32, 48; numbers 8 to 256. |
 | appearance | `"light" \| "dark"` | `"light"` | no |  |
-| color, selectedColor, disabledColor, successColor, errorColor, surfaceColor | `string` | token defaults | no | Per-instance overrides. |
+| color, selectedColor, disabledColor, successColor, errorColor | `string` | token defaults | no | Per-instance overrides. |
 | reducedMotion | `boolean` | false | no |  |
 | renderRive | `(inputs) => ReactNode` | none | no | Host Rive hook; no runtime bundled. |
 | testID | `string` | none | no |  |
