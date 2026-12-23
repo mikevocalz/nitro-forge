@@ -1,9 +1,9 @@
 import { SegmentedControl, TabBar } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button, Icon, type IconName } from '../../quill/embedding/quill-chrome.web';
-import type { Shot } from './splice-project';
+import { aspects, frameSize, type Aspect, type Shot } from './splice-project';
 import { movieFormat } from './splice-export.web';
 
-const modes = ['Edit', 'Motion', 'Color', 'Audio', 'Deliver'] as const;
+const modes = ['Edit', 'Motion', 'Captions', 'Color', 'Audio', 'Deliver'] as const;
 export type Mode = typeof modes[number];
 
 export const initialMode = (): Mode => {
@@ -11,7 +11,7 @@ export const initialMode = (): Mode => {
   const params = new URLSearchParams(location.hash.split('?')[1] || location.search);
   return params.get('workspace') === 'motion' || /\/editor\/motion\/?$/.test(location.pathname) ? 'Motion' : 'Edit';
 };
-const icons: Record<Mode, IconName> = { Edit: 'cut', Motion: 'track', Color: 'design', Audio: 'options', Deliver: 'export' };
+const icons: Record<Mode, IconName> = { Edit: 'cut', Motion: 'track', Captions: 'textBox', Color: 'design', Audio: 'options', Deliver: 'export' };
 
 export function Workspaces({ mode, select, tablet = false }: { mode: Mode; select: (mode: Mode) => void; tablet?: boolean }) {
   return <div className="nf-group nf-modes sp-modes">
@@ -48,19 +48,33 @@ export function ColorPanel({item, patch}: {item: Shot; patch: (s: Partial<Shot>)
   </>;
 }
 
-export function DeliverPanel({height, change, frame, movie, offline, disabled, count, duration}: {
+export function DeliverPanel({height, change, frame, movie, offline, disabled, count, duration, aspect, reshape, fill, captions}: {
   height: 720 | 1080; change: (size: 720 | 1080) => void; frame: () => void; movie: () => void; offline: () => void;
   disabled: boolean; count: number; duration: string;
+  aspect: Aspect; reshape: (next: Aspect) => void; fill: (all: boolean) => void;
+  /** Whether captions are burned in. Undefined without captions. */
+  captions: boolean | undefined;
 }) {
   const format = movieFormat();
+  const size = frameSize(aspect, height);
   return <>
     <h3>Deliver · {duration}</h3>
-    <p>{count} {count === 1 ? 'shot' : 'shots'} · 16∶9 · 30 fps target</p>
+    <p>{count} {count === 1 ? 'shot' : 'shots'} · 30 fps target</p>
+    <div className="nf-group nf-modes sp-modes">
+      <SegmentedControl aria-label="Frame shape" options={aspects.map(value => ({ value, label: value }))}
+        value={aspect} onChange={v => reshape(v as Aspect)} />
+    </div>
+    <div className="nf-group">
+      <Button label="Fit every shot" onPress={() => fill(false)}>Fit all shots</Button>
+      <Button label="Fill the frame with every shot" onPress={() => fill(true)}>Fill all shots</Button>
+    </div>
+    <p>Fit keeps the whole picture. Fill crops it to the frame. Change one shot in Edit.</p>
     <div className="nf-group nf-modes sp-modes">
       <SegmentedControl aria-label="Output resolution" options={[{value:'720',label:'720p'},{value:'1080',label:'1080p'}]}
         value={String(height)} onChange={v => change(v === '1080' ? 1080 : 720)} />
     </div>
-    <p>{height === 720 ? '1280 × 720' : '1920 × 1080'} · {format?.startsWith('video/mp4') ? 'MP4' : 'WebM'}</p>
+    <p>{size.width} × {size.height} · {format?.startsWith('video/mp4') ? 'MP4' : 'WebM'}
+      {captions !== undefined && (captions ? ' · captions burned in' : ' · captions left out')}</p>
     <Button label="Download still" disabled={disabled} onPress={frame}>Download PNG</Button>
     {typeof VideoEncoder !== 'undefined' && <>
       <Button label="Render offline" disabled={disabled} className="sp-add" onPress={offline}>Render offline</Button>

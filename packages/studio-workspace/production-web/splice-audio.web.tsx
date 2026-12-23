@@ -1,6 +1,6 @@
 import { decodedPeaks } from './cadence-peaks.web';
 import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioClipWaveform';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Soundtrack } from './splice-project';
 
@@ -169,11 +169,13 @@ export function Mix({
   total,
   edit,
   replace,
+  children,
 }: {
   track: Soundtrack;
   total: number;
   edit: (value: Soundtrack | null) => void;
   replace: () => void;
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -224,6 +226,7 @@ export function Mix({
           />
         </label>
       ))}
+      {children}
     </>
   );
 }

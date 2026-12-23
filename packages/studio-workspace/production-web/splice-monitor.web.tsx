@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { Shot } from './splice-project';
 
 const skies = [
@@ -48,7 +48,7 @@ export function landscape(c: CanvasRenderingContext2D, id: number, t: number) {
   c.globalAlpha = 1;
 }
 
-export function Monitor({ item, time, full = false }: { item: Shot; time: number; full?: boolean }) {
+export function Monitor({ item, time, full = false, style }: { item: Shot; time: number; full?: boolean; style?: CSSProperties | undefined }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const c = ref.current?.getContext('2d');
@@ -58,5 +58,5 @@ export function Monitor({ item, time, full = false }: { item: Shot; time: number
     landscape(c, item.source, time);
     c.restore();
   }, [item.source, time]);
-  return <canvas ref={ref} width={full ? 1280 : 256} height={full ? 720 : 144} />;
+  return <canvas ref={ref} width={full ? 1280 : 256} height={full ? 720 : 144} style={style} />;
 }
