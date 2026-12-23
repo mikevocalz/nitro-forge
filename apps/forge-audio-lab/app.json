@@ -15,7 +15,7 @@
         {
           "manifest": "./brand.json",
           "infoPlist": {
-            "NSMicrophoneUsageDescription": "Allow {shortName} to record audio for your project."
+            "NSMicrophoneUsageDescription": "{shortName} uses the microphone to record audio onto a track."
           }
         }
       ],

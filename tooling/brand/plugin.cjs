@@ -4,7 +4,7 @@
 //   ["../../tooling/brand/plugin.cjs", { "manifest": "./brand.json" }]
 //   ["../../tooling/brand/plugin.cjs", { "brands": "./brands", "default": "suite" }]
 //   ["../../tooling/brand/plugin.cjs", { "manifest": "./brand.json",
-//     "infoPlist": { "NSMicrophoneUsageDescription": "Allow {shortName} to record audio." } }]
+//     "infoPlist": { "NSMicrophoneUsageDescription": "{shortName} uses the microphone to record audio." } }]
 //
 // With `brands`, FORGE_BRAND=<id> picks brands/<id>.json, so one Expo app
 // builds the suite or any single studio as its own installable app.
