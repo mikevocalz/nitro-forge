@@ -36,14 +36,14 @@
 <p class="lead">Gesture primitive: one-finger pan recognizer, PanResponder on web, Gesture Handler on native. No provider needed.</p><div class="strip" role="note"><strong>Prerequisite</strong><p>No provider needed.</p></div>
 <div class="block"><header><span>Install command</span><button type="button" class="btn" hidden data-copy="cmd-studio-gesture" hidden>Copy</button></header><pre id="cmd-studio-gesture">npx shadcn@4.23.0 add @nitro-forge/studio-gesture</pre></div>
 <button type="button" class="btn copypage" id="copypage" hidden>Copy page</button><h2 id="purpose">Purpose</h2>
-<p>One-finger gesture recogniser with a shared contract. Web uses <code>PanResponder</code>; native uses a Gesture Handler Pan raced against a Tap.</p>
+<p>Forge's one-finger drag recogniser: <code>forgeDragTransport</code> selects NYC-Tron UI's drag transport for the platform. Web uses <code>PanResponderDrag</code>; native uses <code>GestureHandlerDrag</code>, a Gesture Handler Pan raced against a Tap. Props are NYC-Tron's <code>DragTransportProps</code>. <code>StudioGesture</code>, <code>StudioGestureProps</code> and <code>GesturePoint</code> in <code>studio-gesture.ts</code> are deprecated aliases of <code>forgeDragTransport</code>, <code>DragTransportProps</code> and <code>DragPoint</code>.</p>
 <h2 id="install">Install</h2>
-<ul><li>Package: <code>@nitro-forge/studio-gesture</code> (registry item)</li><li>Import: <code>import { StudioGesture } from '@/components/forge/studio-gesture';</code></li><li>Peers: <code>react</code> &gt;=19, <code>react-native</code> &gt;=0.81, <code>react-native-gesture-handler</code> &gt;=3.4 &lt;4 (native file)</li><li>Requires: <code>@nyc-tron/gestures/GestureHandlerDrag</code>; <code>@nyc-tron/gestures/PanResponderDrag</code></li><li>Command: <code>npx shadcn@4.23.0 add @nitro-forge/studio-gesture</code></li><li>Installs: <code>react-native-gesture-handler@^3.5.0</code> (the CLI adds them when they are absent)</li><li>Files: <code>components/forge/studio-gesture.tsx</code>, <code>components/forge/studio-gesture.native.tsx</code>, <code>components/forge/studio-gesture-types.ts</code>, <code>components/forge/keyboard-event.ts</code>, <code>components/forge/drag-transport.ts</code>, <code>components/forge/drag-transport.native.ts</code></li></ul>
+<ul><li>Package: <code>@nitro-forge/studio-gesture</code> (registry item)</li><li>Import: <code>import { forgeDragTransport } from '@/components/forge/drag-transport';</code></li><li>Peers: <code>react</code> &gt;=19, <code>react-native</code> &gt;=0.81, <code>react-native-gesture-handler</code> &gt;=3.4 &lt;4 (native file)</li><li>Requires: <code>@nyc-tron/gestures/GestureHandlerDrag</code>; <code>@nyc-tron/gestures/PanResponderDrag</code></li><li>Command: <code>npx shadcn@4.23.0 add @nitro-forge/studio-gesture</code></li><li>Installs: none (the CLI adds them when they are absent)</li><li>Files: <code>components/forge/studio-gesture.ts</code>, <code>components/forge/drag-transport.ts</code>, <code>components/forge/drag-transport.native.ts</code></li></ul>
 <h2 id="props">Props</h2>
 <table><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Required</th><th scope="col">Description</th></tr></thead><tbody><tr><td data-l="Name">children</td><td data-l="Type"><code>ReactElement</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description">One element; it receives the handlers.</td></tr><tr><td data-l="Name">onBegin</td><td data-l="Type"><code>(point) =&gt; void</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description"></td></tr><tr><td data-l="Name">onMove</td><td data-l="Type"><code>(point, touches) =&gt; void</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description"></td></tr><tr><td data-l="Name">onRelease</td><td data-l="Type"><code>(point) =&gt; void</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description"></td></tr><tr><td data-l="Name">onCancel</td><td data-l="Type"><code>() =&gt; void</code></td><td data-l="Default">none</td><td data-l="Required">yes</td><td data-l="Description"></td></tr><tr><td data-l="Name">disabled</td><td data-l="Type"><code>boolean</code></td><td data-l="Default">falsy</td><td data-l="Required">no</td><td data-l="Description"></td></tr></tbody></table>
 <h2 id="variants">Variants</h2>
 <h3 id="file">file</h3>
-<table><thead><tr><th scope="col">Value</th><th scope="col">Effect</th></tr></thead><tbody><tr><td data-l="Value"><code>studio-gesture.tsx</code></td><td data-l="Effect">Web <code>PanResponder</code>.</td></tr><tr><td data-l="Value"><code>studio-gesture.native.tsx</code></td><td data-l="Effect">Gesture Handler <code>Pan</code> (minDistance 0, maxPointers 1) raced with <code>Tap</code> (maxDistance 4).</td></tr></tbody></table>
+<table><thead><tr><th scope="col">Value</th><th scope="col">Effect</th></tr></thead><tbody><tr><td data-l="Value"><code>drag-transport.ts</code></td><td data-l="Effect">Web: NYC-Tron <code>PanResponderDrag</code>.</td></tr><tr><td data-l="Value"><code>drag-transport.native.ts</code></td><td data-l="Effect">Native: NYC-Tron <code>GestureHandlerDrag</code>, Gesture Handler <code>Pan</code> (minDistance 0, maxPointers 1) raced with <code>Tap</code> (maxDistance 4).</td></tr></tbody></table>
 <h2 id="states">States</h2>
 <table><thead><tr><th scope="col">State</th><th scope="col">How it is set</th><th scope="col">What the code does</th></tr></thead><tbody><tr><td data-l="State">Disabled</td><td data-l="How it is set"><code>disabled</code></td><td data-l="What the code does">Gestures not enabled.</td></tr><tr><td data-l="State">Second touch</td><td data-l="How it is set">more than one pointer</td><td data-l="What the code does"><code>onCancel</code>.</td></tr><tr><td data-l="State">Pan loses to Tap</td><td data-l="How it is set">native race</td><td data-l="What the code does">Tap release still fires; the lost Pan does not cancel it.</td></tr></tbody></table>
 <h3 id="motion">Motion</h3>
@@ -52,10 +52,10 @@
 <ul><li>Sets no role, label or state; it clones handlers onto its child.</li><li>Review status: reviewed-pass, reviewed, no failures found in the source read. Nothing was rendered, so no item is verified (decision 34).</li></ul>
 <h2 id="example">Example</h2>
 <pre><code>import { View } from 'react-native';
-import { StudioGesture } from '@/components/forge/studio-gesture';
+import { forgeDragTransport as ForgeDrag } from '@/components/forge/drag-transport';
 
 export const Demo = () =&gt; (
-  &lt;StudioGesture onBegin={() =&gt; {}} onMove={() =&gt; {}} onRelease={() =&gt; {}} onCancel={() =&gt; {}}&gt;&lt;View /&gt;&lt;/StudioGesture&gt;
+  &lt;ForgeDrag onBegin={() =&gt; {}} onMove={() =&gt; {}} onRelease={() =&gt; {}} onCancel={() =&gt; {}}&gt;&lt;View /&gt;&lt;/ForgeDrag&gt;
 );</code></pre>
 <h2 id="do-don-t">Do/Don't</h2>
 <h3 id="do">Do</h3>
@@ -69,9 +69,9 @@ export const Demo = () =&gt; (
 <dt>Needs studio-layout</dt><dd>no</dd>
 <dt>Accessibility</dt><dd>reviewed-pass: source read, no failures found</dd>
 <dt>Peers</dt><dd><code>react</code> &gt;=19, <code>react-native</code> &gt;=0.81, <code>react-native-gesture-handler</code> &gt;=3.4 &lt;4 (native file)</dd>
-<dt>Installs</dt><dd><code>react-native-gesture-handler@^3.5.0</code></dd>
-<dt>Source files</dt><dd class="mono">studio-workspace/src/studio-gesture.tsx<br>studio-workspace/src/studio-gesture.native.tsx<br>studio-workspace/src/studio-gesture-types.ts<br>studio-workspace/src/keyboard-event.ts<br>studio-workspace/src/drag-transport.ts<br>studio-workspace/src/drag-transport.native.ts</dd>
-<dt>Generated from</dt><dd class="mono">b78a9ef3</dd>
+<dt>Installs</dt><dd>none</dd>
+<dt>Source files</dt><dd class="mono">studio-workspace/src/studio-gesture.ts<br>studio-workspace/src/drag-transport.ts<br>studio-workspace/src/drag-transport.native.ts</dd>
+<dt>Generated from</dt><dd class="mono">f39e2fad</dd>
 </dl></aside>
 </div>
 </main>
@@ -79,7 +79,7 @@ export const Demo = () =&gt; (
 <footer class="status" role="contentinfo">
 <span>Registry: r/ built, 18 items, ref <code>master</code> (moving branch)</span>
 <span>Packages 0.1.0, no tag or tarball cut, npm not-used, distribution status NOT RUN</span>
-<span>Generated from inputs <code>b78a9ef3</code></span>
+<span>Generated from inputs <code>f39e2fad</code></span>
 <span><a href="../../../llms.txt">llms.txt</a> <a href="../../../AGENTS.md">AGENTS.md</a></span>
 </footer>
 <script src="../site.js"></script>

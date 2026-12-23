@@ -1,4 +1,4 @@
-import { keyboardKey, type StudioKeyboardEvent } from './keyboard-event';
+import { keyboardKey, type KeyEventLike } from '@nyc-tron/ui/components/gestures/drag-transport';
 import type { StudioViewRef } from './ui';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, useColorScheme, type LayoutChangeEvent, type ViewStyle } from 'react-native';
@@ -243,7 +243,7 @@ export function ForgeWorkspace(props: ForgeWorkspaceProps) {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
-  const keyboardProps = { onKeyDown: (event: StudioKeyboardEvent) => {
+  const keyboardProps = { onKeyDown: (event: KeyEventLike) => {
     if (keyboardKey(event) === 'Escape') { store.getState().cancelDrag(); if (ui.getState().shortcutsOpen) ui.setState({ shortcutsOpen: false }); return; }
     // Native hardware keyboards (iPad, Android, desktop) deliver keys to the focused view.
     if (Platform.OS !== 'web') dispatchStudioShortcut(event as unknown as ShortcutKeyEvent, applePlatform, shortcuts.current);

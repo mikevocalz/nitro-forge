@@ -2296,7 +2296,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs tests/render/*.test.mjs"
   },
   "dependencies": {
-    "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
+    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz",
     "zustand": "^5.1.0"
   },
   "peerDependencies": {
@@ -2308,7 +2308,7 @@
     "react-native-skia": ">=3.9.1 <4"
   },
   "devDependencies": {
-    "@nyc-tron/core": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-core-1.0.0-rc.3.tgz",
+    "@nyc-tron/core": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz",
     "@types/react": "~19.3.4",
     "@typescript/typescript6": "6.0.2",
     "typescript": "7.0.2"

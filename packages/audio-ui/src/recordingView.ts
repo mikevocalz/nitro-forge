@@ -1,5 +1,5 @@
 import type { RecordingViewState } from "@nitro-forge/editor-controls/audio/recording-model";
-import type { WaveformPeak } from "@nitro-forge/media-ui";
+import type { WaveformPeak } from "@nitro-forge/editor-controls/waveform";
 import type { RecordingPhase } from "./recording";
 
 /**

@@ -383,7 +383,7 @@
       "name": "instrument-system",
       "type": "registry:lib",
       "title": "Instrument System",
-      "description": "Instrument policy, not UI: 18 blueprints, precision scrubbing math, ruler ticks, motion budgets, overlay planner. No provider needed.",
+      "description": "Instrument policy, not UI: 18 blueprints, motion budgets, hit targets, overlay planner. No provider needed.",
       "files": [
         {
           "path": "tooling/registry/stage/instrument-system/instrument-system.ts",
@@ -714,7 +714,6 @@
         "@nitro-forge/persona-model",
         "@nitro-forge/persona-turret",
         "@nitro-forge/prism-canvas",
-        "@nitro-forge/studio-gesture",
         "@nyc-tron/shell/MenuButton",
         "@nyc-tron/shell/PrecisionScrubber"
       ],
@@ -883,33 +882,15 @@
       "type": "registry:ui",
       "title": "Studio Gesture",
       "description": "Gesture primitive: one-finger pan recognizer, PanResponder on web, Gesture Handler on native. No provider needed.",
-      "dependencies": [
-        "react-native-gesture-handler@^3.5.0"
-      ],
       "registryDependencies": [
         "@nyc-tron/gestures/GestureHandlerDrag",
         "@nyc-tron/gestures/PanResponderDrag"
       ],
       "files": [
         {
-          "path": "tooling/registry/stage/studio-gesture/studio-gesture.tsx",
-          "type": "registry:ui",
-          "target": "@components/forge/studio-gesture.tsx"
-        },
-        {
-          "path": "tooling/registry/stage/studio-gesture/studio-gesture.native.tsx",
-          "type": "registry:ui",
-          "target": "@components/forge/studio-gesture.native.tsx"
-        },
-        {
-          "path": "tooling/registry/stage/studio-gesture/studio-gesture-types.ts",
+          "path": "tooling/registry/stage/studio-gesture/studio-gesture.ts",
           "type": "registry:lib",
-          "target": "@components/forge/studio-gesture-types.ts"
-        },
-        {
-          "path": "tooling/registry/stage/studio-gesture/keyboard-event.ts",
-          "type": "registry:lib",
-          "target": "@components/forge/keyboard-event.ts"
+          "target": "@components/forge/studio-gesture.ts"
         },
         {
           "path": "tooling/registry/stage/studio-gesture/drag-transport.ts",
@@ -930,10 +911,7 @@
         "a11yStatus": "reviewed-pass",
         "needsProvider": false,
         "sourceFiles": [
-          "packages/studio-workspace/src/studio-gesture.tsx",
-          "packages/studio-workspace/src/studio-gesture.native.tsx",
-          "packages/studio-workspace/src/studio-gesture-types.ts",
-          "packages/studio-workspace/src/keyboard-event.ts",
+          "packages/studio-workspace/src/studio-gesture.ts",
           "packages/studio-workspace/src/drag-transport.ts",
           "packages/studio-workspace/src/drag-transport.native.ts"
         ],

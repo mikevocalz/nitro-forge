@@ -1,8 +1,34 @@
 # NYC-Tron UI and Nitro Forge: package handoff
 
-## NYC-Tron v2 integration, 2026-12-09
+## Current pin: NYC-Tron v2.0.0-alpha.1, 2026-12-21
 
-Forge consumes seven packages from NYC-Tron's integrated v2 commit `6c944e66dfe7686324aa7fca9bd95ad0db1db5ff`. Upstream CI identified these packages as `1.0.0-rc.3`. Forge retains the original archives at immutable URLs so installs continue after CI artifact expiry. `tooling/nyc-tron.json` records their source, URLs and SHA-256 checksums. Run `node tooling/verify-nyc-tron-pin.mjs --download` to verify the copies. The archives include the public export paths used by Forge's editor controls.
+`tooling/nyc-tron.json` selects the published NYC-Tron release
+[`v2.0.0-alpha.1`](https://github.com/mikevocalz/NYC-Tron-UI/releases/tag/v2.0.0-alpha.1),
+tag commit `749a8ab7411b6f490c0c4769d8923807e6595af9`. The release has
+21 archives and `SHA256SUMS`
+(SHA-256 `849270469829b25d8ef131efc98472b039235fd0e4c2de5544d75c9641d6ca08`).
+Forge consumes seven: ui, core, expo-controls, reserved-regions,
+platform-services, native-controls and hardware-keys. Every `@nyc-tron/*`
+reference in the workspace manifests uses the release download URL
+`https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/<archive>`,
+and both lockfiles (root and `examples/native-cadence`) resolve those URLs.
+Each archive's SHA-256 in the pin was checked against the release's
+`SHA256SUMS` before the pin changed; `node tooling/verify-nyc-tron-pin.mjs
+--download` re-checks them.
+
+The tag contains the previous integration commit `6c944e66` (below) and 108
+later Tron commits. It does not contain Tron `cd3d72c6` (2026-12-15: fold
+geometry for overlapping separators and `Select` scrolling), which landed on
+Tron `main` after the tag; Forge picks it up with the next Tron release.
+
+Changes Forge absorbed: Tron's `Button` now sets its 44-point minimum in
+`style` (`minHeight`) instead of a `min-h-11` class, so the editor-controls
+pairing render test checks the style. The `@nyc-tron/ui` export map is the
+same 169 subpaths as the integration archives.
+
+## Previous integration pin, 2026-12-09
+
+Forge consumed seven packages from NYC-Tron's integrated v2 commit `6c944e66dfe7686324aa7fca9bd95ad0db1db5ff`. Upstream CI identified these packages as `1.0.0-rc.3`, built from the unreleased branch `v2/integrated-verification-20261204`. Forge served copies of the CI archives from a Forge commit (`a0d523fe`, branch `artifacts/nyc-tron-v2-6c944e66`) that was never on `master`. The 2026-12-21 repin above replaced them with a published release.
 
 ## Independent library and application acceptance, 2026-11-22
 
@@ -118,7 +144,7 @@ was cut from, and for each package the tarball URL and its sha256 from
 exact URL in `package.json`:
 
 ```json
-"@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v1.0.0-rc.2/nyc-tron-ui-1.0.0-rc.2.tgz"
+"@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz"
 ```
 
 Then run `pnpm install` so the lockfile records it, and check the pin:
