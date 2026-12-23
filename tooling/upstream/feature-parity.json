@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 1,
+  "policy": "Commit observation is not feature parity. Each upstream feature must be inventoried, mapped, implemented or explicitly dispositioned, and tested independently.",
+  "requiredFeatureFields": [
+    "id",
+    "title",
+    "sourceCommit",
+    "targetPackage",
+    "disposition",
+    "implementation",
+    "tests",
+    "evidence"
+  ],
+  "featureDispositions": [
+    "required",
+    "not-applicable",
+    "deferred",
+    "blocked"
+  ],
+  "implementationStates": [
+    "not-started",
+    "in-progress",
+    "implemented"
+  ],
+  "testStates": [
+    "not-run",
+    "passing",
+    "failing",
+    "not-applicable"
+  ],
+  "sources": [
+    {
+      "name": "photocraft",
+      "repository": "storytold/photocraft",
+      "product": "Prism",
+      "scope": "Pixel / photo editing",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "wordcraft",
+      "repository": "storytold/wordcraft",
+      "product": "Quill",
+      "scope": "Embedded document editor",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "gridcraft",
+      "repository": "storytold/gridcraft",
+      "product": "Tally",
+      "scope": "Embedded spreadsheet editor",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "deckcraft",
+      "repository": "storytold/deckcraft",
+      "product": "Pitch",
+      "scope": "Embedded presentation editor",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "pdfcraft",
+      "repository": "storytold/pdfcraft",
+      "product": "Folio",
+      "scope": "PDF editor and document workflows",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "filmcraft",
+      "repository": "storytold/filmcraft",
+      "product": "Splice",
+      "scope": "Video editing and timeline",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "soundcraft",
+      "repository": "storytold/soundcraft",
+      "product": "Cadence",
+      "scope": "Audio production and MIDI",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "vectorcraft",
+      "repository": "storytold/vectorcraft",
+      "product": "Prism",
+      "scope": "Vector editing",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "designcraft",
+      "repository": "storytold/designcraft",
+      "product": "Prism",
+      "scope": "Layout and design",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "effectcraft",
+      "repository": "storytold/effectcraft",
+      "product": "Splice",
+      "scope": "Video effects and motion",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "figcraft",
+      "repository": "storytold/figcraft",
+      "product": "Prism",
+      "scope": "Design interchange",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "lightcraft",
+      "repository": "storytold/lightcraft",
+      "product": "Prism",
+      "scope": "Color and photo development",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "procraft",
+      "repository": "bearcraft-studios/procraft",
+      "product": "Prism",
+      "scope": "Brushes and painting",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "lightcraft-android",
+      "repository": "bearcraft-studios/lightcraft-android",
+      "product": "Prism",
+      "scope": "Android native color/photo controls",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "wordcraft-android",
+      "repository": "bearcraft-studios/wordcraft-android",
+      "product": "Quill",
+      "scope": "Android native document controls",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "gridcraft-android",
+      "repository": "bearcraft-studios/gridcraft-android",
+      "product": "Tally",
+      "scope": "Android native spreadsheet controls",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "craft-libs",
+      "repository": "storytold/craft-libs",
+      "product": "Shared engines",
+      "scope": "Document and rendering libraries",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "craft-fonts",
+      "repository": "storytold/craft-fonts",
+      "product": "Shared assets",
+      "scope": "Fonts and licensing",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "craft-i18n",
+      "repository": "storytold/craft-i18n",
+      "product": "Shared assets",
+      "scope": "Localization",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "pdfcraft-android",
+      "repository": "bearcraft-studios/pdfcraft-android",
+      "product": "Folio",
+      "scope": "Android native PDF controls",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "filmcraft-android",
+      "repository": "bearcraft-studios/filmcraft-android",
+      "product": "Splice",
+      "scope": "Android native video controls",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "capcraft-android",
+      "repository": "bearcraft-studios/capcraft-android",
+      "product": "Splice",
+      "scope": "Opt-in AGPL components only",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "loopcraft",
+      "repository": "storytold/loopcraft",
+      "product": "Cadence",
+      "scope": "Patterns and sequencing",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "anicraft",
+      "repository": "storytold/anicraft",
+      "product": "Splice / Motion",
+      "scope": "Animation",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "cadcraft",
+      "repository": "storytold/cadcraft",
+      "product": "Draft",
+      "scope": "CAD drafting",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "texturecraft",
+      "repository": "storytold/texturecraft",
+      "product": "Scene",
+      "scope": "Texture authoring",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "materialcraft",
+      "repository": "storytold/materialcraft",
+      "product": "Scene",
+      "scope": "Material authoring",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    },
+    {
+      "name": "solidcraft",
+      "repository": "tangency-labs/solidcraft",
+      "product": "Draft / Scene",
+      "scope": "Solid modeling",
+      "synchronization": {
+        "observedHead": "from-upstream.candidates.json",
+        "reviewedThrough": "from-tooling/upstream/review.json",
+        "status": "tracked-separately"
+      },
+      "featureParity": {
+        "status": "not-assessed",
+        "inventoryComplete": false,
+        "features": [],
+        "lastAssessedAt": null,
+        "reviewedBy": null
+      }
+    }
+  ]
+}
