@@ -16,11 +16,11 @@ The two ledgers are deliberately independent:
 
 ## Required lifecycle for every source and Forge target
 
-1. **Inventory:** inspect the full source diff, reachable merged PRs, release notes and user-visible workflows. Record each distinct capability, not merely commit titles.
+1. **Inventory:** inspect the source catalog, full source diff, reachable merged PRs, release notes and user-visible workflows. Import catalog entries as individual records with stable source IDs and exact source SHAs. Record each distinct capability, not merely commit titles. An upstream project's own target-product parity score is context only; it is never a Nitro Forge score.
 2. **Map:** link each capability to the owning Forge app, package, engine operation, shared control or explicit non-goal. Do not map by name alone.
-3. **Disposition:** mark each item `required`, `not-applicable`, `deferred` or `blocked`, with a reason for every non-required item.
-4. **Implement:** required features move through `not-started`, `in-progress`, `implemented`. A placeholder, disabled control, mock response or TODO is not implemented.
-5. **Verify:** attach automated test names/results and user-workflow evidence. Tests must exercise real engine behavior, undo/redo, save/reopen and relevant import/export where applicable.
+3. **Disposition:** new imports start `unclassified`; after review mark each item `required`, `not-applicable`, `deferred` or `blocked`, with a reason for every non-required item. Unclassified rows are unresolved gaps, not implicit N/A.
+4. **Implement:** Forge implementation starts `not-assessed`, then moves through `not-started`, `in-progress`, `implemented`. A placeholder, disabled control, mock response or TODO is not implemented.
+5. **Verify:** test state starts `not-assessed`, then `not-run`, `passing`, `failing` or `not-applicable`; attach automated test names/results and user-workflow evidence. Tests must exercise real engine behavior, undo/redo, save/reopen and relevant import/export where applicable.
 6. **Accept:** only a complete inventory with every required feature implemented and passing may be marked `verified`. Deferred or blocked items prevent full parity; they remain visible and are never silently waived.
 
 ## What counts as evidence
@@ -56,3 +56,13 @@ The CI check validates the ledger's structure and prevents a source from being l
 
 All 28 currently tracked upstream routes are seeded as `not-assessed`. This is intentional:
 zero inventory entries mean **not yet assessed**, never zero gaps or 100% parity.
+
+
+## Source audit snapshot
+
+The first catalog import and review-cursor findings are recorded in
+[SOURCE_AUDIT_2026-12-23.md](SOURCE_AUDIT_2026-12-23.md). The current ledger contains
+3,673 individual upstream catalog records across eight sources. They remain unclassified
+and Forge implementation/test state remains not-assessed until mapped and verified.
+The report also records source-document/catalog count discrepancies and stale review
+cursors. Do not advance those cursors from capped compare responses.
