@@ -6,9 +6,11 @@ import { folio } from '../../folio/embedding/pdfcraft.web';
 import { ChromeButton, Icon, chromeCss, chromeVars, chromePalette, type IconName } from '../../quill/embedding/quill-chrome.web';
 import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
-import type { OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
+import type { Clip, EditAction, OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
+import { EditBar, editCss } from './edit.web';
 import { useSession } from './session.web';
 import { officeCss } from './style.web';
+import { RecoveryOffer, SaveFailed, recoveryCss, useRecovery } from './recovery.web';
 import { AppMark } from '../production-web/mark.web';
 import { useStudioBrand } from '../src/brand-context';
 import { HoldHelp } from '../src/hold-help.web';
@@ -34,9 +36,10 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const tablet = useTablet();
   const app: OfficeAdapter = { tally, pitch, folio }[studio];
   const { title, sample, accept } = documents[studio];
-  const { frame, state, enabled, toggle, status, error, busy, setError, report, execute, saveFile, removeDraft } = useSession(app, tablet ? TABLET_SCALE : 100);
+  const { frame, state, enabled, toggle, status, error, busy, setError, report, execute, saveFile, removeDraft, recover, failure } = useSession(app, tablet ? TABLET_SCALE : 100);
   const magnify = tablet && app.magnify ? TABLET_SCALE / 100 : 1;
   const brand = useStudioBrand(studio);
+  const recovery = useRecovery(studio);
   const dialog = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<Panel>();
@@ -93,19 +96,24 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     if ('error' in outcome) throw outcome.error;
     return outcome.value;
   }
-  function restore(id: string) {
-    switchFile(async win => {
-      const version = await readVersion(id, app.id);
-      if (!version) throw new Error('This version is no longer available.');
-      await app.open(win, version.title + '.' + (app.localExtension ?? app.extension), new Uint8Array(version.bytes));
-    });
+  async function openVersion(win: Window, id: string) {
+    const version = await readVersion(id, app.id);
+    if (!version) throw new Error('This version is no longer available.');
+    await app.open(win, version.title + '.' + (app.localExtension ?? app.extension), new Uint8Array(version.bytes));
   }
+  const restore = (id: string) => switchFile(win => openVersion(win, id));
   async function remove(docKey: string) {
     if (!window.confirm('Delete all local versions of this ' + title + '?')) return;
     try {
       await removeDraft(docKey);
       setVersions(await listVersions(app.id));
     } catch (e) { report(e); }
+  }
+
+  async function editSelection(action: EditAction, clip?: Promise<Clip | undefined>) {
+    let result: Clip | void = undefined;
+    await execute(async win => { result = await app.edit.run(win, action, await clip); });
+    return result as Clip | void;
   }
 
   useEffect(() => {
@@ -169,7 +177,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const heading = typeof panel === 'object' ? panel.tool.label : panel;
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
-    <style>{chromeCss + ribbonCss + officeCss}</style>
+    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss}</style>
     <HoldHelp />
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
@@ -190,7 +198,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
           </ChromeButton>
           <ChromeButton label="Save" title={'Download ' + app.extension.toUpperCase() + ' (Ctrl+S)'} icon="save" disabled={!ready || busy} onPress={() => save()} />
         </div>
-        <div className="qr-name"><strong>{state?.title || app.name}</strong><span role="status">{status || (enabled ? 'AutoSave on' : 'AutoSave off')}</span></div>
+        <div className="qr-name"><strong>{state?.title || app.name}</strong><span role="status" title={/^Saved/.test(status) ? 'Kept in this browser. Save downloads the file.' : undefined}>{status || (enabled ? '' : 'AutoSave off')}</span></div>
         <div className="qr-actions">
           <ChromeButton label="Undo" icon="undo" disabled={!ready || busy || state?.canUndo === false} onPress={() => act(app.undo)} />
           <ChromeButton label="Redo" icon="redo" disabled={!ready || busy || state?.canRedo === false} onPress={() => act(app.redo)} />
@@ -219,6 +227,9 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
       <ChromeButton label="Next slide" icon="chevronRight" disabled={busy || state.slide.index + 1 >= state.slide.count}
         onPress={() => act(win => app.run(win, 'slide.next'), false)} />
     </div>}
+    <RecoveryOffer items={recovery.items} disabled={!ready || busy} discard={recovery.discard}
+      open={item => void recover(item.docKey, item.timestamp, async win => { await openVersion(win, item.id); recovery.take(item); })} />
+    {failure && <SaveFailed failure={failure} disabled={busy} download={() => save()} free={() => openPanel('File')} />}
     <div className="nf-stage" data-focus={!!state?.slide && !tools}>
       <iframe title={app.name + ' editor'} ref={frame} allow="clipboard-read; clipboard-write; fullscreen"
         src={base.replace(/\/$/, '') + '/' + app.src.replace(/^\//, '')}
@@ -227,6 +238,8 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
       {!state && <div className="nf-loading">Opening {brand.name}…</div>}
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}
     </div>
+    {tablet && ready && !state.modal && <EditBar disabled={busy} act={editSelection}
+      target={async () => { const win = canvas(); return win && !busy ? app.edit.target(win) : undefined; }} />}
     {panel && <dialog ref={dialog} aria-label={heading} className="rounded-md" onCancel={event => {
       if (tool && busy) event.preventDefault();
       else close();

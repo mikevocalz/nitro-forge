@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { ComponentType } from 'react';
 import type { IconName } from '../../quill/embedding/quill-chrome.web';
+import type { Panes } from './panes.web';
 
 /** A window the host adds to an editor, for work the engine cannot do in a browser. */
 export interface OfficeTool { label: string; icon: IconName; view: ComponentType<OfficeToolProps> }
@@ -21,10 +22,22 @@ export interface OfficeCommand {
   enabled?: boolean;
 }
 
+export type EditAction = 'cut' | 'copy' | 'paste' | 'duplicate' | 'delete' | 'selectAll';
+export interface Clip { text: string; html?: string; image?: { type: string; base64: string } }
+/** What the edit bar would act on now, and which actions that allows. */
+export interface EditTarget { label: string; can: Partial<Record<EditAction, boolean>> }
+export interface OfficeEdit {
+  target(win: Window): Promise<EditTarget>;
+  /** `paste` without a clip pastes what the editor itself last copied, formatting included. */
+  run(win: Window, action: EditAction, clip?: Clip): Promise<Clip | void>;
+}
+
 export interface OfficeState {
   title: string;
   dirty: boolean;
   editing?: boolean;
+  /** Saving now would interrupt an open dialog or a half-written formula. */
+  fragile?: boolean;
   canUndo?: boolean;
   canRedo?: boolean;
   docId?: string | number;
@@ -66,6 +79,11 @@ export interface OfficeAdapter {
   undo(win: Window): Promise<unknown>;
   redo(win: Window): Promise<unknown>;
   present?(win: Window): Promise<unknown>;
+  edit: OfficeEdit;
+  /** The engine's own side panes, so the host can keep them to the shared widths. */
+  panes(win: Window): Promise<Panes>;
+  /** Runs after the host moved a side pane. */
+  arrange?(win: Window, moved: ('left' | 'right')[]): Promise<unknown>;
   tools?: OfficeTool[];
   /** Makes a scanned file searchable and returns the new file. */
   recognize?(win: Window, name: string, bytes: Uint8Array): Promise<Uint8Array>;

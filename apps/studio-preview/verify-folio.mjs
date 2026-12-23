@@ -75,7 +75,7 @@ export async function verifyFolio(page, base) {
   console.log('folio tabs passed');
 
   await run('page.rotate');
-  await page.getByText('Saved in browser', { exact: true }).waitFor();
+  await page.getByText(/^Saved \d/).waitFor();
   assert.deepEqual(downloads, [], 'AutoSave does not download files');
   const turned = await PDFDocument.load((await exported()).bytes);
   assert.equal(turned.getPage(0).getRotation().angle, 90);

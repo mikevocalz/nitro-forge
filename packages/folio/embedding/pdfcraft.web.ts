@@ -1,12 +1,18 @@
 import { batchTool } from '../../studio-workspace/office-web/pdf/batch-panel.web';
 import { signTool } from '../../studio-workspace/office-web/pdf/sign-panel.web';
-import type { OfficeAdapter, OfficeCommand, OfficeState } from '../../studio-workspace/office-web/contract';
+import { dragCanvas } from '../../studio-workspace/office-web/panes.web';
+import type { Clip, OfficeAdapter, OfficeCommand, OfficeEdit, OfficeState } from '../../studio-workspace/office-web/contract';
 
 interface PdfDocument { doc: number; name: string; active: boolean; dirty: boolean; pages: number }
 
 interface PdfState {
   documents: PdfDocument[];
-  active: { page: number } | null;
+  active: {
+    page: number; selected_pages: number[]; selected_comments: unknown[]; organize: boolean; find_open: boolean;
+    fit: string; zoom_percent: number; viewport: [number, number, number, number];
+  } | null;
+  window: { width: number; height: number };
+  side_panels: { tools_open: boolean; side_open: boolean };
   dialog: string | null;
   password_prompt: boolean;
   progress: unknown;
@@ -32,12 +38,17 @@ interface Session {
   scale: number;
   /** The host asked for the next save, so it is not a download. */
   saving: boolean;
+  placed?: boolean;
+  /** The zoom last written as a whole percent. */
+  whole?: number;
+  fitted?: { zoom: number; width: number };
+  zoom: number;
 }
 const sessions = new WeakMap<Window, Session>();
 const sessionOf = (win: Window): Session => {
   let session = sessions.get(win);
   if (!session) {
-    session = { unexported: new Set(), dirty: new Set(), revision: 0, undo: false, redo: false, readAt: 0, scale: 1, saving: false };
+    session = { unexported: new Set(), dirty: new Set(), revision: 0, undo: false, redo: false, readAt: 0, scale: 1, saving: false, zoom: 0 };
     sessions.set(win, session);
   }
   return session;
@@ -78,9 +89,35 @@ const groups = [
 
 // PdfCraft draws a 38 pt title row and a 42 pt menu row. Folio's own bar replaces both.
 const ROWS = 80;
+// Below them is an empty strip where side panels can be docked. The Find bar and the page grid need that space.
+const STRIP = 25;
+// The icon rail down the right side.
+const RAIL = 53;
 
 // These dialogs fill PdfCraft's height, so their titles sit behind the hidden rows. Show the rows while one is open.
 const tall = new Set(['a11y.options', 'marks.header_footer', 'marks.watermark', 'ocr.recognize', 'optimize', 'preferences']);
+
+/**
+ * The zoom field has room for whole percents, and Fit to width gives two decimals
+ * that `ui.state` rounds away. Setting the rounded value drops the fit, so keep it here.
+ */
+async function wholeZoom(win: Window, active: NonNullable<PdfState['active']>) {
+  const session = sessionOf(win);
+  const { zoom_percent: zoom, fit, viewport: [left, , right] } = active;
+  const width = right - left;
+  if (session.fitted && fit === 'None' && session.fitted.zoom === zoom && session.fitted.width !== width) {
+    delete session.fitted;
+    await run(win, 'view.zoom.fit_width');
+  } else if (zoom !== session.whole && zoom === session.zoom) {
+    // Steady since the last look, so no pinch is under way.
+    session.whole = zoom;
+    if (fit === 'Width') session.fitted = { zoom, width };
+    else delete session.fitted;
+    await set(win, 'zoom', String(zoom));
+  }
+  if (fit === 'Width') delete session.whole;
+  session.zoom = zoom;
+}
 
 async function inspect(win: Window): Promise<OfficeState> {
   const session = sessionOf(win);
@@ -101,6 +138,7 @@ async function inspect(win: Window): Promise<OfficeState> {
     session.redo = enabled('edit.redo');
     session.readAt = Date.now();
   }
+  if (state.active && !state.dialog && !state.active.organize) await wholeZoom(win, state.active);
   const group = /^Tool\("(.+)"\)$/.exec(state.left_panel ?? '')?.[1];
   return {
     title: doc?.name ?? '',
@@ -108,13 +146,15 @@ async function inspect(win: Window): Promise<OfficeState> {
     documents: state.documents.map((d, index) => ({ index, title: d.name, active: d.active })),
     dirty: !!doc && (doc.dirty || session.unexported.has(doc.doc)),
     editing: !!state.dialog || state.password_prompt || !!state.progress,
+    fragile: !!state.dialog || state.password_prompt || !!state.progress,
     canUndo: !!doc && session.undo,
     canRedo: !!doc && session.redo,
     revision: session.revision,
     detail: doc && state.active ? `Page ${state.active.page} of ${doc.pages}` : 'No PDF open',
     tab: groups.find(g => g.group === group)?.tab ?? 'All tools',
     tabs: doc ? groups.map(g => g.tab) : [],
-    top: doc && !tall.has(state.dialog ?? '') ? Math.round(ROWS * session.scale) : 0,
+    top: !doc || tall.has(state.dialog ?? '') ? 0
+      : Math.round((state.active?.organize || state.active?.find_open || state.dialog ? ROWS : ROWS + STRIP) * session.scale),
   };
 }
 
@@ -150,6 +190,55 @@ async function save(win: Window) {
     return bytes;
   } finally { stop(); }
 }
+
+/** PdfCraft puts copied text on the clipboard itself, so take it on the way. */
+async function copyText(win: Window): Promise<Clip> {
+  const { clipboard } = win.navigator;
+  let text = '';
+  const own = Object.getOwnPropertyDescriptor(clipboard, 'writeText');
+  Object.defineProperty(clipboard, 'writeText', { configurable: true, value: async (value: string) => { text = value; } });
+  try {
+    await run(win, 'edit.copy');
+    for (let wait = 0; !text && wait < 20; wait++) await pause(50);
+  } finally {
+    if (own) Object.defineProperty(clipboard, 'writeText', own);
+    else Reflect.deleteProperty(clipboard, 'writeText');
+  }
+  if (!text) throw new Error('No text could be read from this selection.');
+  return { text };
+}
+const key = (win: Window, name: string, held: object = {}) => call(win, 'ui.key', { key: name, ...held });
+const copyable = async (win: Window) => (await call<{ commands: PdfCommand[] }>(win, 'ui.commands')).commands.some(c => c.id === 'edit.copy' && c.enabled);
+
+const edit: OfficeEdit = {
+  async target(win) {
+    const { active } = await inspectState(win);
+    if (!active) return { label: '', can: {} };
+    if (active.selected_comments.length) return {
+      label: active.selected_comments.length > 1 ? active.selected_comments.length + ' comments' : '1 comment',
+      can: { cut: true, copy: true, paste: true, duplicate: true, delete: true },
+    };
+    // Text on a PDF page can be copied. Changing it belongs to the Edit tab.
+    if (await copyable(win)) return { label: 'Selected text', can: { copy: true } };
+    const pages = active.selected_pages;
+    return {
+      label: pages.length > 1 ? pages.length + ' pages' : 'Page ' + (pages[0] ?? active.page),
+      can: { cut: true, copy: true, paste: true, duplicate: true, delete: true, selectAll: active.organize },
+    };
+  },
+  async run(win, action) {
+    const { active } = await inspectState(win);
+    if (active?.selected_comments.length) {
+      if (action === 'copy' || action === 'cut' || action === 'duplicate') await run(win, 'comment.copy');
+      if (action === 'paste' || action === 'duplicate') await run(win, 'comment.paste');
+      if (action === 'delete' || action === 'cut') await key(win, 'Delete');
+      return;
+    }
+    if (action === 'copy' && await copyable(win)) return copyText(win);
+    if (action === 'selectAll') await key(win, 'a', { ctrl: true });
+    else await run(win, 'page.' + action);
+  },
+};
 
 async function activate(win: Window, index: number) {
   for (let step = 0; step < 100; step++) {
@@ -220,6 +309,23 @@ export const folio: OfficeAdapter = {
     await set(win, 'left', win.innerWidth < 1000 ? 'closed' : 'open');
   },
   inspect,
+  edit,
+  async panes(win) {
+    const { active, side_panels: open, window: { width } } = await inspectState(win);
+    const [left, , right] = active?.viewport ?? [0, 0, width - RAIL];
+    return {
+      left: open.tools_open ? left : 0, right: open.side_open ? width - RAIL - right : 0,
+      edge: { left: left - 2, right: right + 1 }, width, unit: win.innerWidth / width,
+    };
+  },
+  async arrange(win, moved) {
+    const session = sessionOf(win);
+    if (session.placed || !moved.includes('left')) return;
+    session.placed = true;
+    // The floating toolbar starts beside the old edge, with its handle under the hidden strip.
+    const { left, unit } = await folio.panes(win);
+    await dragCanvas(win, [308 * unit, 94 * unit], [(left + 33) * unit, (94 + STRIP) * unit]);
+  },
   choose,
   create: win => run(win, 'create.blank'),
   activate,
