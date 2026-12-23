@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WordCraftBridgeProvider } from './wordcraft-bridge.web';
 import { QuillShell } from './quill-shell.web';
-import { restoreWordCraftChrome, type ConfigStorage } from './wordcraft-config';
+import { enlargeWordCraft, restoreWordCraftChrome, type ConfigStorage } from './wordcraft-config';
 import { focusWordCraftCanvas } from './wordcraft-focus.web';
 import { WordCraftInspector } from './wordcraft-inspector.web';
 import { wordCraftDocumentTools, wordCraftRibbonTabs } from './wordcraft-ribbon';
 import { Button, Menu, Text, View } from '@nitro-forge/studio-workspace/ui';
+import { TABLET_SCALE, isTablet } from '@nitro-forge/studio-workspace/tablet';
 import { workspaceThemes, workspaceScale } from '@nitro-forge/studio-workspace/theme';
 
 // The WordCraft page API dispatches the same commands as the editor ribbon.
@@ -34,7 +35,11 @@ interface WordCraftFrameProps {
 export function WordCraftFrame({ layout = 'quill', ...props }: WordCraftFrameProps) {
   const [prepared, setPrepared] = useState(false);
   useEffect(() => {
-    try { restoreWordCraftChrome((globalThis as { localStorage?: ConfigStorage }).localStorage); } catch { /* Storage may be disabled. */ }
+    try {
+      const storage = (globalThis as { localStorage?: ConfigStorage }).localStorage;
+      restoreWordCraftChrome(storage);
+      if (isTablet()) enlargeWordCraft(storage, TABLET_SCALE);
+    } catch { /* Storage may be disabled. */ }
     setPrepared(true);
   }, []);
   if (!prepared) return null;

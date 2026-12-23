@@ -37,6 +37,12 @@ function withForgeBrand(config, props = {}) {
   config.scheme = brand.scheme;
   config.icon = rel(icons.app);
   config.ios = { ...config.ios, bundleIdentifier: brand.ios.bundleIdentifier, icon: rel(icons.app) };
+  // A single-studio build of a timeline editor stays sideways on iPad.
+  if (brand.engine === 'splice' || brand.engine === 'cadence') {
+    config.ios.requireFullScreen = true;
+    config.ios.infoPlist = { ...config.ios.infoPlist,
+      'UISupportedInterfaceOrientations~ipad': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'] };
+  }
   config.android = {
     ...config.android,
     package: brand.android.package,

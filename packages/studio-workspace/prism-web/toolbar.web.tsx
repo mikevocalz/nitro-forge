@@ -3,6 +3,42 @@ import { normalizePath } from '../../prism/embedding/vector.web';
 import { Btn, Field, Glyph } from './controls.web';
 import { Desk, hint, keys, tools } from './desk.web';
 
+const painting = (d: Desk) => ['brush', 'clone', 'eraser'].includes(d.tool);
+
+/** Tablet only: brush size and opacity under the free hand, with undo and redo beneath. */
+export function BrushSliders({ d }: { d: Desk }) {
+  if (!painting(d)) return null;
+  const slider = (label: string, reading: string, value: number, set: (v: number) => void) => (
+    <label>
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={reading}
+        min={0}
+        max={100}
+        step={0.5}
+        value={value}
+        onChange={(e) => {
+          set(e.currentTarget.valueAsNumber);
+          d.refresh();
+        }}
+      />
+      <output>{reading}</output>
+    </label>
+  );
+  // The square gives small brushes most of the travel.
+  return (
+    <div className="ps-sliders" role="group" aria-label="Brush">
+      {slider('Brush size', Math.round(d.size) + ' px', Math.sqrt((d.size - 1) / 511) * 100, (v) => {
+        d.size = 1 + (v / 100) ** 2 * 511;
+      })}
+      {slider('Brush opacity', Math.round(d.opacity * 100) + '%', d.opacity * 100, (v) => {
+        d.opacity = Math.max(1, v) / 100;
+      })}
+    </div>
+  );
+}
+
 export function Rail({ d }: { d: Desk }) {
   return (
     <div className="ps-rail" role="toolbar" aria-label="Tools" aria-orientation="vertical">
@@ -22,7 +58,8 @@ export function Rail({ d }: { d: Desk }) {
         label="Color panel"
         className="ps-colors"
         onClick={() => {
-          d.dock = true;
+          d.dock = !d.tablet || !d.dock || d.sheet !== 'color';
+          d.sheet = 'color';
           d.palette = 'Color';
           d.refresh();
         }}
@@ -185,6 +222,8 @@ export function Toolbar({ d }: { d: Desk }) {
           />
         ) : (
           <>
+            {!d.tablet && (
+              <>
             <Field
               label="Size"
               value={d.size}
@@ -205,6 +244,8 @@ export function Toolbar({ d }: { d: Desk }) {
                 d.refresh();
               }}
             />
+              </>
+            )}
             <Field
               label="Hardness %"
               value={100 * d.hardness}

@@ -32,10 +32,13 @@ type Props = {
   searching: boolean;
   onExport(): void;
   exporting: boolean;
+  /** On tablets the bar holds the inspector button and there is no side rail. */
+  inspector?: boolean;
+  onInspector?(): void;
 };
 
 /** Quill owns the tabs, WordCraft owns the command band and its menus. */
-export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onSimplify, onDocuments, onSearch, searching, onExport, exporting }: Props) {
+export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onSimplify, onDocuments, onSearch, searching, onExport, exporting, inspector, onInspector }: Props) {
   const { run, stack, focusCanvas, autoSave } = useQuillChrome();
   const canvas = useWordCraftCanvas();
   const save = useCommand('file.save');
@@ -83,6 +86,7 @@ export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onS
         </FloatingGroup>
         <ChromeButton label="Comments pane" icon="comment" disabled={!comments.enabled}
           onPress={() => { void comments.run(); }} />
+        {onInspector && <ChromeButton label="Inspector" icon="inspector" pressed={inspector} onPress={onInspector} />}
         <span className="qr-divider" />
         <FloatingGroup label="Export options" stack={stack} regionKey="ribbon-export" unstyled>
           <ChromeButton label="Export" icon="export" className="qr-export" expanded={exporting} onPress={onExport}>Export</ChromeButton>
@@ -199,5 +203,34 @@ export const ribbonCss = `
   .qr-tabs [role=tab]:not([aria-selected=true]) > [aria-hidden=true] { display:none; }
   .qr-actions .qf-btn { height:36px; min-width:36px; }
   .qr-mode .qd-rail .qf-btn { height:42px; width:40px; }
+}
+/* Tablet: Word and Excel's touch bar. TABLET_QUERY in studio-workspace/src/tablet.ts. */
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .qr-mode .qr-title { height:56px; padding:0 8px; }
+  .qr-mode .qr-actions .qf-btn,.qr-mode .qr-tabs .qf-btn { height:44px; min-width:44px; font-size:15px; }
+  .qr-mode .qr-actions .qf-btn::after { inset:0; }
+  .qr-mode .qr-actions .qf-btn svg { width:21px; height:21px; }
+  .qr-mode .qr-actions .qr-brand { font-size:18px; }
+  .qr-mode .qr-actions .qr-brand svg { width:30px; height:30px; }
+  .qr-mode .qr-actions .qr-search { background:none; padding:0; font-size:0; gap:0; }
+  .qr-mode .qr-actions .qr-export,.qr-mode .qr-actions .nf-present { height:40px; }
+  .qr-mode .qr-name { font-size:15px; }
+  .qr-mode .qr-name span { font-size:12px; }
+  .qr-mode .qr-auto i { width:44px; height:26px; padding:3px; }
+  .qr-mode .qr-auto i b { width:20px; height:20px; }
+  .qr-mode .qr-auto[aria-pressed=true] i b { transform:translateX(18px); }
+  .qr-mode .qr-divider { display:none; }
+  .qr-mode .qr-tabs { min-height:52px; padding:4px 8px; justify-content:safe center; }
+  .qr-mode .qr-tabs [role=tablist] { background:none; padding:0; gap:4px; }
+  .qr-mode .qr-tabs .qr-collapse { margin-left:0; }
+  .qr-mode .qd-inspector { font-size:15px; }
+}
+@layer utilities {
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .qr-mode .qr-tabs [role=tab] { height:44px; padding:0 13px!important; }
+  .qr-mode .qr-tabs [role=tab] * { font-size:15px!important; }
+  /* The open tab is tinted: a filled one is louder than the document. */
+  .qr-mode .qr-tabs [role=tab][aria-selected=true] { background:var(--qd-active)!important; color:var(--qd-accent)!important; box-shadow:none; }
+}
 }
 `;

@@ -1,0 +1,146 @@
+/* Tablet layout for Folio, Splice and Cadence: one slim bar, 44 px targets, the
+   document edge to edge, and tools and panels floating over it. The query is
+   TABLET_QUERY in ../src/tablet.ts. */
+.nf-turn {
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:32px;
+  text-align:center;
+  background:var(--nf-desk);
+  color:#f1f1f4;
+}
+.nf-turn svg { width:112px; height:112px; margin-bottom:12px; color:var(--accent); }
+.nf-turn h2 { margin:0; font-size:26px; font-weight:700; letter-spacing:-.6px; }
+.nf-turn p { max-width:340px; margin:0 0 18px; font-size:16px; line-height:1.5; color:var(--nf-muted); }
+.nf-production .nf-turn .qf-btn { height:48px; padding:0 20px; font-size:16px; background:var(--nf-panel); }
+
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .nf-production { font-size:15px; }
+  .nf-production .nf-desk { overscroll-behavior:none; -webkit-tap-highlight-color:transparent; --nf-float:inset 0 1px #ffffff14,0 0 0 1px #0008,0 14px 36px -8px #000c; }
+  .nf-production .nf-desk :where(.nf-head,.nf-tools,.nf-panel) { user-select:none; -webkit-user-select:none; }
+
+  /* Bar */
+  .nf-production .nf-desk .nf-head { flex-wrap:nowrap; min-height:56px; gap:4px; padding:0 10px; }
+  .nf-production .nf-desk .qf-btn { height:44px; min-width:44px; font-size:15px; padding:0 11px; }
+  .nf-production .nf-desk .qf-btn::after { inset:0; }
+  .nf-production .nf-desk .qf-btn svg { width:21px; height:21px; }
+  .nf-production .nf-desk .nf-group { gap:0; padding:0; background:none; }
+  .nf-production .nf-brand b { font-size:18px; }
+  .nf-production .nf-title { font-size:15px; }
+  .nf-production .nf-title small { font-size:12px; }
+  .nf-production .nf-desk select { height:44px; padding:0 30px 0 12px; font-size:15px; background-position:right 12px center; }
+
+  /* Panels float over the work instead of squeezing it. */
+  .nf-production .nf-desk .nf-body { padding:0; gap:0; }
+  .nf-production .nf-desk .nf-stage { border-radius:0; }
+  .nf-production .nf-desk .nf-panel h3 { font-size:17px; margin-bottom:14px; }
+  .nf-production .nf-desk .nf-panel p { font-size:14px; }
+  .nf-production .nf-desk label:has(> input[type=range]) { height:44px; margin-bottom:8px; padding:0 14px; font-size:15px; }
+  .nf-production .nf-desk label > output { font-size:15px; }
+  .nf-production .nf-desk label > input[type=range] { touch-action:pan-y; }
+  .nf-production .nf-desk label > input[type=range]::-webkit-slider-thumb { height:44px; width:4px; }
+  .nf-production .nf-desk input:is([type=text],[type=search],[type=number]) { font-size:16px; min-height:44px; }
+
+  /* Folio: pages at the left, tools down the right, like a sheet of paper on a desk. */
+  .nf-production .folio .nf-panel { flex:0 0 188px; width:188px; padding:14px; border-radius:0; box-shadow:1px 0 #0d0e10; }
+  .nf-production .folio .folio-thumb { font-size:14px; padding:10px 16px; height:auto; }
+  .nf-production .folio .folio-pages-head .qf-btn { min-width:44px; height:44px; padding:0; }
+  .nf-production .folio .nf-stage { padding:0 92px 96px 24px; }
+  .nf-production .folio .folio-strip {
+    position:absolute; z-index:4; right:12px; top:50%; transform:translateY(-50%); margin:28px 0 0; padding:6px;
+    flex-direction:column; align-items:stretch; gap:2px; max-height:calc(100% - 80px); overflow:hidden auto; box-shadow:var(--nf-float);
+  }
+  .folio .folio-strip > .nf-gap { flex:none; height:1px; margin:4px 8px; background:#ffffff1f; }
+  .folio .folio-strip > .nf-gap:first-child { display:none; }
+  .folio .folio-strip:has(> [role=status]) { top:68px; right:auto; left:50%; transform:translateX(-50%); margin:0; padding:10px 14px; white-space:normal; }
+  .folio .folio-tools { display:flex; flex-direction:column; gap:2px; }
+  .folio .folio-tools button,.nf-production .folio .folio-strip > .qf-btn {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:72px; height:54px; padding:0;
+    border:0; background:none; color:#dfe0e6; font-size:11px; font-weight:550; line-height:1.1; white-space:normal; text-align:center;
+  }
+  .folio .folio-tools button svg,.nf-production .folio .folio-strip > .qf-btn svg { width:23px; height:23px; }
+  .folio .folio-tools button[aria-checked=true] { background:var(--accent); color:var(--qf-on-accent); font-weight:680; }
+  .folio .folio-tools button:active { background:#ffffff1f; }
+  .nf-production .folio .folio-options { position:absolute; z-index:4; top:68px; left:50%; transform:translateX(-50%); margin:0; padding:6px 10px; max-width:calc(100% - 220px); box-shadow:var(--nf-float); }
+  .nf-production .folio .folio-options .folio-color { width:44px; height:44px; min-height:0; }
+  .nf-production .folio .nf-tools label:has(> input[type=range]) { width:220px; height:44px; margin:0; }
+  .nf-production .folio footer { bottom:20px; padding:4px; gap:0; font-size:15px; }
+  .nf-production .folio footer input { width:48px; height:36px; min-height:0; font-size:16px; }
+  .nf-production .folio .folio-history { position:absolute; z-index:5; top:12px; left:12px; width:300px; max-height:calc(100% - 24px); padding:18px; border-radius:var(--radius-md); box-shadow:var(--nf-float); }
+  .nf-production .folio .nf-panel + .nf-stage + .folio-history { left:200px; }
+
+  /* Splice: a large monitor, a tall reel, pages along the bottom edge. */
+  .nf-production .sp .nf-title { position:static; transform:none; flex:0 1 auto; padding-left:8px; }
+  .nf-production .sp .nf-stage { background:#000; }
+  .nf-production .sp .nf-body { order:1; }
+  .nf-production .sp .sp-transport { order:2; margin:0; border-radius:0; padding:4px 16px; min-height:60px; }
+  .nf-production .sp .sp-tracks { order:3; margin:0; border-radius:0; padding:0 16px 14px 0; }
+  .nf-production .sp .nf-tools { order:4; margin:0; border-radius:0; padding:5px 10px; gap:4px; min-height:66px; background:var(--nf-bar); border-top:1px solid var(--nf-edge); box-shadow:none; }
+  .sp .sp-touch { flex:1; }
+  .nf-production .sp .sp-tracks,.nf-production .sp .sp-reel { --reel:clamp(84px,14vh,136px); }
+  .nf-production .sp .sp-play { min-width:64px; height:48px; margin:0 6px; }
+  .nf-production .sp .sp-play svg { width:24px; height:24px; }
+  .nf-production .sp time { font-size:19px; }
+  .nf-production .sp .sp-line > input { height:40px; }
+  .nf-production .sp .sp-ruler { height:36px; font-size:12px; }
+  .nf-production .sp .sp-heads { padding-top:38px; font-size:13px; }
+  .nf-production .sp .sp-shot span { font-size:13px; height:24px; line-height:24px; }
+  .nf-production .sp .sp-shot :is(video,canvas) { height:calc(100% - 24px); }
+  .nf-production .sp .nf-tools .qf-btn { flex-direction:column; gap:4px; min-width:64px; height:54px; padding:0 6px; font-size:11px; }
+  .nf-production .sp .nf-tools .qf-btn svg { width:22px; height:22px; }
+  .nf-production .sp .nf-panel { position:absolute; z-index:5; top:12px; bottom:12px; padding:16px; box-shadow:var(--nf-float); }
+  .nf-production .sp .sp-list { left:12px; width:280px; }
+  .nf-production .sp .sp-inspect { right:12px; width:320px; bottom:auto; max-height:calc(100% - 24px); }
+  .nf-production .sp .sp-list .qf-btn { height:auto; padding:8px; }
+
+  /* Cadence: transport and display in the bar, tracks edge to edge, tools at the bottom. */
+  .nf-production .cd { --names:clamp(168px,17vw,232px); }
+  .nf-production .cd .nf-title { position:static; transform:none; flex:0 1 auto; max-width:150px; text-align:left; }
+  .nf-production .cd .cd-count-in { display:none; }
+  .nf-production .cd .cd-play { min-width:58px; }
+  .nf-production .cd .cd-lcd { height:44px; font-size:18px; }
+  .nf-production .cd .cd-lcd input { width:44px; height:32px; min-height:0; font-size:18px; }
+  .nf-production .cd .nf-stage { box-shadow:none; }
+  .nf-production .cd .cd-row { flex-basis:88px; }
+  .nf-production .cd .cd-scale { flex-basis:40px; font-size:13px; }
+  .nf-production .cd .cd-bars span { padding-top:12px; }
+  .nf-production .cd .cd-scale .cd-name { font-size:14px; }
+  .nf-production .cd .cd-name { gap:6px; padding-left:20px; }
+  .nf-production .cd .cd-name::before { width:4px; }
+  .nf-production .cd .cd-name .cd-title-btn { height:30px; font-size:16px; padding:0; }
+  .nf-production .cd .cd-name :is(.cd-m,.cd-s) { min-width:48px; height:38px; font-size:14px; padding:0; }
+  .nf-production .cd .cd-region b { height:24px; font-size:13px; line-height:24px; }
+  .nf-production .cd .cd-peaks { height:calc(100% - 24px); }
+  .nf-production .cd .nf-body { order:1; }
+  .nf-production .cd :is(.cd-mix,.cd-roll) { order:2; margin:0; border-radius:0; border-top:1px solid var(--nf-edge); }
+  .nf-production .cd > .nf-tools { order:3; margin:0; border-radius:0; padding:5px 10px; gap:4px; min-height:66px; background:var(--nf-bar); border-top:1px solid var(--nf-edge); box-shadow:none; }
+  .nf-production .cd > .nf-tools > .qf-btn { flex-direction:column; gap:4px; min-width:70px; height:54px; padding:0 6px; font-size:11px; }
+  .nf-production .cd > .nf-tools strong { max-width:120px; overflow:hidden; text-overflow:ellipsis; }
+  .nf-production .cd > .nf-tools .nf-group span { min-width:58px; text-align:center; }
+  .nf-production .cd .cd-strip { min-width:200px; padding:14px; font-size:15px; }
+  .nf-production .cd .cd-strip > b { font-size:15px; }
+  .nf-production .cd .cd-strip select { height:40px; font-size:14px; }
+  .nf-production .cd .cd-strip .cd-pan { height:40px; margin:0; }
+  .nf-production .cd .cd-strip .cd-level { height:150px; margin:0; padding:0; background-size:7px 129px; }
+  .nf-production .cd .cd-strip .cd-level input::-webkit-slider-thumb { width:40px; height:26px; }
+  .nf-production .cd .cd-key { height:34px; }
+  .nf-production .cd .cd-key span { font-size:13px; }
+}
+
+@layer utilities {
+  @media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+    .nf-desk .nf-modes :is([role=tab],[role=radio]) { height:44px!important; padding:0 16px!important; }
+    .nf-desk .nf-modes :is([role=tab],[role=radio]) * { font-size:15px!important; }
+    .nf-desk .nf-tools .sp-modes [role=tab] { flex-direction:column!important; gap:4px!important; width:72px; height:54px!important; padding:0!important; }
+    .nf-desk .nf-tools .sp-modes [role=tab] * { font-size:11px!important; }
+    .nf-desk .nf-tools .sp-modes svg { width:22px; height:22px; }
+    /* In the bottom bar the current page is tinted, as in a tab bar, not filled. */
+    .nf-desk .nf-tools .sp-modes [role=tab][aria-selected=true] { background:var(--qf-selected)!important; color:var(--accent)!important; }
+  }
+}

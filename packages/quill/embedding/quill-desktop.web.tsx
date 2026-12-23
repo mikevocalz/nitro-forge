@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FloatingGroup } from '@nitro-forge/editor-controls/chrome/FloatingGroup';
+import { isTablet } from '@nitro-forge/studio-workspace/tablet';
 import { ChromeButton, type IconName } from './quill-chrome.web';
 import { useQuillChrome } from './quill-live.web';
 import { useWordCraftCanvas } from './wordcraft-bridge.web';
@@ -23,9 +24,9 @@ export function useDesktopLayout() {
     return () => observer.disconnect();
   }, []);
   // Keep room for WordCraft's native menus and a full print sheet.
-  const wide = width >= 1024;
+  const wide = width >= (isTablet() ? 700 : 1024);
   return { host, wide, desktop: wide && !compact, setCompact, setInspector,
-    inspector: inspector ?? width >= 1360 };
+    inspector: inspector ?? (width >= 1360 && !isTablet()) };
 }
 
 type RailProps = {

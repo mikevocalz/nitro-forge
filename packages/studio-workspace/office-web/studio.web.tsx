@@ -10,6 +10,7 @@ import { useSession } from './session.web';
 import { officeCss } from './style.web';
 import { AppMark } from '../production-web/mark.web';
 import { useStudioBrand } from '../src/brand-context';
+import { TABLET_SCALE, useTablet } from '../src/tablet';
 
 const icons: Record<string, IconName> = {
   File: 'file', Home: 'home', Insert: 'insert', Draw: 'ink', Design: 'design', 'Page Layout': 'layout',
@@ -21,8 +22,10 @@ type Panel = 'File' | 'Search commands' | 'Export';
 type Props = { studio: OfficeAdapter['id']; base: string; onExit(): void; exitLabel?: string };
 
 export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: Props) {
+  const tablet = useTablet();
   const app: OfficeAdapter = studio === 'pitch' ? pitch : tally;
-  const { frame, state, enabled, toggle, status, error, busy, setError, report, execute, saveFile, removeDraft } = useSession(app);
+  const { frame, state, enabled, toggle, status, error, busy, setError, report, execute, saveFile, removeDraft } = useSession(app, tablet ? TABLET_SCALE : 100);
+  const magnify = tablet && app.magnify ? TABLET_SCALE / 100 : 1;
   const brand = useStudioBrand(studio);
   const dialog = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -195,7 +198,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     <div className="nf-stage" data-focus={!!state?.slide && !tools}>
       <iframe title={app.name + ' editor'} ref={frame} allow="clipboard-read; clipboard-write; fullscreen"
         src={base.replace(/\/$/, '') + '/' + app.src.replace(/^\//, '')}
-        style={{ '--trim': (state?.top ?? 0) + 'px', '--inset': (state?.slide?.inset ?? 0) + 'px',
+        style={{ '--magnify': magnify, '--trim': (state?.top ?? 0) * magnify + 'px', '--inset': (state?.slide?.inset ?? 0) + 'px',
           '--toolbar': (state?.slide?.toolbar ?? 0) + 'px' } as React.CSSProperties} />
       {!state && <div className="nf-loading">Opening {brand.name}…</div>}
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}

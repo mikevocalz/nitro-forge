@@ -1,15 +1,17 @@
 import { useStudioBrand } from '../src/brand-context';
+import { useTablet } from '../src/tablet';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createCore } from '../../prism/embedding/core.web';
 import { PRISM_STUDIO } from '../../prism/embedding/model';
 import { example } from '../../prism/embedding/sample.web';
 import { Desk, duplicate, hint, keys, report, tools, type Tool } from './desk.web';
 import { Btn, Glyph, Tabs } from './controls.web';
-import { Rail, Toolbar, align, deleteNode } from './toolbar.web';
+import { BrushSliders, Rail, Toolbar, align, deleteNode } from './toolbar.web';
 import { Canvas } from './canvas.web';
 import { Inspector } from './inspector.web';
 import { Dialogs, type Command } from './dialogs.web';
 import './prism.css';
+import './tablet.css';
 
 type Props = { base: string; onExit: () => void; exitLabel?: string; studioName?: string };
 
@@ -263,15 +265,36 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
       <Btn label="Export" icon="export" className="ps-export" onClick={() => d.show('Export')}>
         <span>Export</span>
       </Btn>
-      <Btn
-        label="Toggle inspector"
-        icon="inspector"
-        active={d.dock}
-        onClick={() => {
-          d.dock = !d.dock;
-          d.refresh();
-        }}
-      />
+      {d.tablet ? (
+        <>
+          {(['layers', 'color'] as const).map((sheet) => (
+            <Btn
+              key={sheet}
+              label={sheet === 'layers' ? 'Layers' : 'Color and adjustments'}
+              {...(sheet === 'layers' && { icon: 'layers' })}
+              className={'ps-sheet-' + sheet}
+              active={d.dock && d.sheet === sheet}
+              onClick={() => {
+                d.dock = !d.dock || d.sheet !== sheet;
+                d.sheet = sheet;
+                d.refresh();
+              }}
+            >
+              {sheet === 'color' && <i className="rounded-md" style={{ background: d.fill }} />}
+            </Btn>
+          ))}
+        </>
+      ) : (
+        <Btn
+          label="Toggle inspector"
+          icon="inspector"
+          active={d.dock}
+          onClick={() => {
+            d.dock = !d.dock;
+            d.refresh();
+          }}
+        />
+      )}
     </header>
   );
 }
@@ -299,6 +322,7 @@ function Footer({ d }: { d: Desk }) {
         label="Page navigator"
         onClick={() => {
           d.dock = true;
+          d.sheet = 'layers';
           d.inspector = 'Pages';
           d.refresh();
         }}
@@ -334,18 +358,27 @@ function Footer({ d }: { d: Desk }) {
 
 function Workspace({ d, ...props }: { d: Desk } & Props) {
   const root = useRef<HTMLDivElement>(null);
+  const tablet = useTablet();
   useSyncExternalStore(d.subscribe, d.snapshot, d.snapshot);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const w = entry?.contentRect.width;
-      if (!w || d.compact === w < 880) return;
+      if (!w || tablet || d.compact === w < 880) return;
       d.compact = w < 880;
       d.dock = !d.compact;
       d.refresh();
     });
     observer.observe(root.current!);
     return () => observer.disconnect();
-  }, [d]);
+  }, [d, tablet]);
+  useLayoutEffect(() => {
+    if (d.tablet === tablet) return;
+    d.tablet = tablet;
+    d.compact = false;
+    d.dock = !tablet;
+    d.rulers = !tablet;
+    d.refresh();
+  }, [d, tablet]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (root.current?.getClientRects().length) keyboard(d, e);
@@ -389,6 +422,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
       ref={root}
       className="ps-app prism-app"
       data-studio={d.studio}
+      data-sheet={tablet ? d.sheet : undefined}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -416,10 +450,11 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
       )}
       <div className="ps-body">
         {!d.focus && <Rail d={d} />}
+        {!d.focus && tablet && <BrushSliders d={d} />}
         <Canvas d={d} />
         {!d.focus && d.dock && (
           <>
-            {d.compact && (
+            {(d.compact || tablet) && (
               <button
                 className="ps-cover"
                 aria-label="Dismiss inspector"

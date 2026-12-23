@@ -30,7 +30,10 @@ export interface OfficeAdapter {
   extension: 'xlsx' | 'pptx';
   src: string; // /engines/gridcraft/index.html?... or deckcraft
   ready(win: Window): boolean;
-  initialize?(win: Window): Promise<unknown>;
+  /** `scale` is the size of the engine's own ribbon and menus, in percent. */
+  initialize?(win: Window, scale: number): Promise<unknown>;
+  /** Set when the engine has no scale command: the host magnifies its frame instead. */
+  magnify?: boolean;
   inspect(win: Window): Promise<OfficeState>;
   choose(win: Window, tab: string): Promise<unknown>;
   create(win: Window): Promise<unknown>;

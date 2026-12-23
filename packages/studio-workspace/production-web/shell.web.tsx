@@ -3,6 +3,7 @@ import { Suspense, type CSSProperties, type ReactNode } from 'react';
 import { chromeCss, chromePalette, chromeVars } from '../../quill/embedding/quill-chrome.web';
 import { accentVar, useStudioBrand } from '../src/brand-context';
 import './desk.css';
+import './tablet.css';
 
 export type ProductionId = 'cadence' | 'splice' | 'folio';
 

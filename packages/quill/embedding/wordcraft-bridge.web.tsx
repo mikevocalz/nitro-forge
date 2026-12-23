@@ -13,7 +13,7 @@ import { createContext, use, useEffect, useRef, useSyncExternalStore, type React
 // NYC-Tron's Zustand-backed store: Quill's embedding has no direct zustand dependency.
 import { createLocalStore, type LocalStore } from '@nyc-tron/ui/components/local-store';
 import { WORDCRAFT_HOST_SETTINGS, seedWordCraftStorage, type ConfigStorage, type WordCraftHostSettings } from './wordcraft-config';
-import { nextHostDialog, readCanvasRect, readCaret, readWindowSize, type FrameRect, type FrameSize } from './wordcraft-canvas-layout';
+import { nextHostDialog, readCanvasRect, readCaret, readWindowSize, scaleRect, scaleSize, type FrameRect, type FrameSize } from './wordcraft-canvas-layout';
 import {
   classifySelection, type SelectionContext, type WordCraftChange, type WordCraftParagraph, type WordCraftSelection,
 } from './wordcraft-selection';
@@ -56,6 +56,8 @@ export interface WordCraftCanvasState {
   readonly canvasRect: FrameRect | null;
   /** The iframe's own size as WordCraft sees it. */
   readonly window: FrameSize | null;
+  /** Frame pixels per WordCraft point: 1.25 on a tablet. */
+  readonly scale: number;
   /** True on the start screen and in File. */
   readonly backstage: boolean;
   /** Open dialogs: WordCraft's `uiInspect().dialogs` plus a dialog the host opened with `ui.dialog`. */
@@ -104,7 +106,7 @@ export interface WordCraftBridge {
 }
 
 const INITIAL_CANVAS: WordCraftCanvasState = {
-  tab: null, ribbonCollapsed: false, navigation: false, theme: null, documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, backstage: false, dialogs: [],
+  tab: null, ribbonCollapsed: false, navigation: false, theme: null, documents: [], changeCount: null, paperHeight: null, counts: null, ready: false, documentOpen: false, canvasRect: null, window: null, scale: 1, backstage: false, dialogs: [],
   status: null, caret: null, title: null, dirty: false, focused: false,
 };
 const TABLE_PROBE = 'table.insertRowBelow';
@@ -238,6 +240,8 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
       }
       const documentOpen = !!selection;
       const historyRecord = record(history);
+      // WordCraft answers in its own points. Its interface size turns them into frame pixels.
+      const scale = typeof ui?.uiScale === 'number' && ui.uiScale > 0 ? ui.uiScale / 100 : 1;
       const canvas: WordCraftCanvasState = {
         ribbonCollapsed: ui?.ribbonCollapsed === true,
         tab: typeof ui?.tab === 'string' ? ui.tab : null,
@@ -251,18 +255,19 @@ export function createWordCraftBridge(getFrame: () => WordCraftFrameElement | nu
         }) : [],
         changeCount: Array.isArray(changes) ? changes.length : null,
         paperHeight: record(inspect?.view)?.mode === 'web' && Array.isArray(inspect?.pages) && inspect.pages.length === 1
-          ? readCanvasRect(inspect.pages[0])?.height ?? null : null,
+          ? scaleRect(readCanvasRect(inspect.pages[0]), scale)?.height ?? null : null,
         counts: typeof historyRecord?.pages === 'number' && typeof historyRecord.words === 'number'
           ? { pages: historyRecord.pages, words: historyRecord.words } : null,
         ready: true,
         documentOpen,
-        canvasRect: readCanvasRect(inspect?.canvasRect),
-        window: readWindowSize(inspect?.window),
+        canvasRect: scaleRect(readCanvasRect(inspect?.canvasRect), scale),
+        window: scaleSize(readWindowSize(inspect?.window), scale),
+        scale,
         backstage,
         dialogs,
         status: statusRecord && typeof statusRecord.text === 'string'
           ? { text: statusRecord.text, tone: typeof statusRecord.tone === 'string' ? statusRecord.tone : 'neutral' } : null,
-        caret: readCaret(inspect?.caret),
+        caret: scaleRect(readCaret(inspect?.caret), scale),
         title: typeof inspect?.title === 'string' ? inspect.title : null,
         dirty: inspect?.dirty === true,
         focused: inspect?.focused === true,

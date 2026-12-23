@@ -88,3 +88,22 @@ button:disabled { opacity: .45; cursor: default; }
 }
 
 
+
+/* Tablet home: large tiles, four across held sideways and three held upright.
+   TABLET_QUERY in packages/studio-workspace/src/tablet.ts. */
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .launcher-nav { min-height: 56px; padding: 0 32px; background: transparent; border: 0; }
+  #root > main[data-theme="dark"] > .launcher-nav { background: #17181b; }
+  .suite-label { font-size: 18px; }
+  .app-launcher { padding: 20px 32px 40px; }
+  .launcher-heading h1 { font-size: 40px; }
+  .launcher-intro { font-size: 17px; }
+  .app-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
+  .app-name { font-size: 18px; }
+  .app-category { font-size: 14px; }
+  .launch-tile:active { opacity: .7; }
+}
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) and (orientation:portrait) {
+  .launch-art { aspect-ratio: 4 / 3; }
+  .app-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

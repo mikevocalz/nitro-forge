@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
-import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { ChromeButton as Button, Icon, type IconName } from '../../quill/embedding/quill-chrome.web';
+import { useTablet, isTablet } from '../src/tablet';
 import { BrandLockup } from './mark.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
@@ -12,6 +13,10 @@ import { listDrafts, readDraft, deleteDraft, draftWriter } from './folio-drafts.
 
 const toolOptions = (['Read', 'Ink', 'Highlight', 'Eraser', 'Text', 'Signature', 'Stamp', 'Watermark'] as const)
   .map(value => ({ value, label: value }));
+
+const toolIcons: Record<Tool, IconName> = {
+  Read: 'book', Ink: 'ink', Highlight: 'highlighter', Eraser: 'eraser', Text: 'type', Signature: 'write', Stamp: 'resolve', Watermark: 'page',
+};
 
 const stamps = ['Approved', 'Draft', 'For review', 'Confidential']
   .map(label => ({ label, value: label.toUpperCase() }));
@@ -77,6 +82,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const [savedView, setSavedView] = useState<{ page: number; zoom: number }>();
 
   const [page, setPage] = useState(1);
+  const tablet = useTablet();
   const [pages, setPages] = useState(false);
   const [history, setHistory] = useState(false);
   const [edits, setEdits] = useState<HistoryEntry[]>([]);
@@ -211,7 +217,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     const collapse = () => { if (media.matches) { setPages(false); setHistory(false); } };
     media.addEventListener('change', collapse);
     setPages(!compact());
-    setHistory(window.innerWidth > 1100);
+    setHistory(window.innerWidth > 1100 && !isTablet());
     void open();
     return () => { media.removeEventListener('change', collapse); generation.current++; };
   }, []);
@@ -277,6 +283,24 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
+  const views = <div className="nf-group">
+    <Button label="Pages" icon="docs" pressed={pages} onPress={() => { setPages(!pages); if (compact()) setHistory(false); }} />
+    <Button label="Find in PDF" icon="find" pressed={find} onPress={() => setFind(!find)} />
+    <Button label="Edit history" icon="inspector" pressed={history} onPress={() => { setHistory(!history); if (compact()) setPages(false); }} />
+  </div>;
+  const undoRedo = <div className="nf-group">
+    <Button label="Undo" icon="undo" disabled={!cursor} onPress={() => step(-1)} />
+    <Button label="Redo" icon="redo" disabled={cursor === edits.length} onPress={() => step(1)} />
+  </div>;
+  function chooseTool(value: string) {
+    const next = toolOptions.find(option => option.value === value)?.value;
+    if (!next || next === tool) return;
+    setTool(next);
+    setWidth(next === 'Ink' ? 3 : next === 'Watermark' ? 40 : next === 'Signature' ? 24 : 18);
+    setLabel(next === 'Watermark' ? 'DRAFT' : next === 'Stamp' ? stamps[0]!.value : '');
+    setColor(next === 'Highlight' ? '#ffcd00' : next === 'Signature' ? '#183866' : '#fa4826');
+    if (compact()) { setHistory(false); setPages(false); }
+  }
   return <div className="nf-desk folio">
     <style>{styles}</style>
     <input type="file" accept=".pdf,application/pdf" hidden ref={picker} onChange={e => {
@@ -287,11 +311,13 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     <header className="nf-head">
       <Button label={exitLabel} icon="chevronLeft" onPress={() => { if (!atRisk || confirmLoss()) onExit(); }} />
       <BrandLockup id="folio" />
+      {tablet && source && views}
       <div className="nf-title">
         <span title={source?.name}>{source?.name}{dirty && ' •'}</span>
         <small role="status" className="folio-status">{saveState}</small>
       </div>
         <span className="nf-gap" />
+      {tablet && source && undoRedo}
       <Button label="Local drafts" className="qf-text" disabled={busy} onPress={() => void showDrafts()}>Drafts</Button>
       <Button label="Open PDF" icon="folder" className="qf-text" disabled={busy} onPress={() => picker.current?.click()}>Open</Button>
       <Button label="Export PDF" icon="export" className="qf-primary" disabled={!source || busy} onPress={() => void download()}>Export PDF</Button>
@@ -318,40 +344,28 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
     {error && <div role="alert">{error}</div>}
     {busy && <div role="status">Preparing PDF…</div>}
     {source && <>
-      <div className="nf-tools" inert={busy}>
-        <div className="nf-group">
-          <Button label="Find in PDF" icon="find" pressed={find} onPress={() => setFind(!find)} />
-          <Button label="Pages" icon="docs" pressed={pages} onPress={() => { setPages(!pages); if (compact()) setHistory(false); }} />
-          <Button label="Edit history" icon="inspector" pressed={history} onPress={() => { setHistory(!history); if (compact()) setPages(false); }} />
-        </div>
-        <div className="nf-group">
-          <Button label="Undo" icon="undo" disabled={!cursor} onPress={() => step(-1)} />
-          <Button label="Redo" icon="redo" disabled={cursor === edits.length} onPress={() => step(1)} />
-        </div>
+      <div className="nf-tools folio-strip" inert={busy}>
+        {!tablet && views}
+        {!tablet && undoRedo}
         {locked ? <div role="status">
           {source.signatures.unreadable ? 'Read only · Could not check digital signatures.' :
             'Read only · Digital signatures detected. Identity and validity are unverified.'}
         </div> : <>
         <span className="nf-gap" />
-        <div className="nf-group nf-modes">
+        {tablet ? <div className="folio-tools" role="radiogroup" aria-label="Folio tool">
+          {toolOptions.map(({ value }) => <button key={value} type="button" role="radio" aria-checked={tool === value}
+            className="rounded-md" onClick={() => chooseTool(value)}><Icon name={toolIcons[value]} />{value}</button>)}
+        </div> : <div className="nf-group nf-modes">
           <SegmentedControl aria-label="Folio tool" options={toolOptions} value={tool}
-            onChange={value => {
-              const next = toolOptions.find(option => option.value === value)?.value;
-              if (!next || next === tool) return;
-              setTool(next);
-              setWidth(next === 'Ink' ? 3 : next === 'Watermark' ? 40 : next === 'Signature' ? 24 : 18);
-              setLabel(next === 'Watermark' ? 'DRAFT' : next === 'Stamp' ? stamps[0]!.value : '');
-              setColor(next === 'Highlight' ? '#ffcd00' : next === 'Signature' ? '#183866' : '#fa4826');
-              if (compact()) { setHistory(false); setPages(false); }
-            }} />
-        </div>
+            onChange={chooseTool} />
+        </div>}
         <span className="nf-gap" />
         <FillCopy base={base} source={source} edits={active} />
-        <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>
+        <Button label="Rotate page clockwise" className="qf-text" icon={tablet ? 'redo' : undefined} onPress={() => add({ kind: 'Rotate', page })}>{tablet ? 'Rotate' : 'Rotate 90°'}</Button>
         </>}
       </div>
       {find && focused && <FolioFind base={base} source={source} edits={active} order={order} jump={jump} close={() => setFind(false)} />}
-      {tool !== 'Read' && <div className="nf-tools" inert={busy}>
+      {tool !== 'Read' && <div className="nf-tools folio-options" inert={busy}>
         {tool === 'Stamp' ? <div className="nf-group nf-modes" onKeyDownCapture={e => {
           if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
           const option = (e.target as Element).closest<HTMLElement>('[role=radio]');

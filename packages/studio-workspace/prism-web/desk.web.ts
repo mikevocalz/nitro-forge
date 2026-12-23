@@ -212,6 +212,9 @@ export class Desk {
   palette: 'Color' | 'Swatches' | 'Adjust' = 'Color';
   dock = true;
   compact = false;
+  /** Tablet layout: panels are popovers, and `sheet` is the one that is open. */
+  tablet = false;
+  sheet: 'color' | 'layers' = 'layers';
   focus = false;
   grid = false;
   guides = false;
@@ -343,7 +346,7 @@ export class Desk {
     this.node = -1;
     this.tool = tool;
     if (tool === 'clone') this.clone = undefined;
-    if (this.compact) this.dock = false;
+    if (this.compact || this.tablet) this.dock = false;
     if (this.studio === 'pixel' && ['brush', 'eraser', 'clone', 'bucket'].includes(tool)) this.palette = 'Color';
     this.refresh();
   }

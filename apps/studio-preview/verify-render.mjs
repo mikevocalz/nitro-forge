@@ -1,4 +1,5 @@
 import { verifyProduction } from './verify-production.mjs';
+import { verifyTablet } from './verify-tablet.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -58,7 +59,8 @@ try {
     throw new Error(`Studio shell did not render (${mode}). #root holds ${html.length} characters.\n`
       + `Uncaught page errors:\n${pageErrors.join('\n') || '(none)'}`, { cause: error });
   }
-  assert.ok(await page.getByText('Choose where to work').isVisible(), 'launcher hint is visible');
+  for (const name of ['Quill', 'Prism', 'Tally', 'Pitch', 'Folio', 'Splice', 'Cadence'])
+    assert.ok(await page.getByRole('link', { name: `Open ${name} ` }).isVisible(), `launcher offers ${name}`);
   assert.deepEqual(pageErrors, [], 'no uncaught errors while the shell renders');
   if (mode === 'preview') {
     if (!only || only === 'quill') {
@@ -69,7 +71,10 @@ try {
       assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
     }
     await page.close();
-    if (!only || only === 'production') await verifyProduction(browser, base);
+    if (!only || only === 'production') {
+      await verifyTablet(browser, base);
+      await verifyProduction(browser, base);
+    }
     if (!only || only === 'prism') {
       const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
       prism.on('pageerror', error => pageErrors.push(error.message));

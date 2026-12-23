@@ -18,7 +18,7 @@ type Draft = { key: string; digest?: string; status?: string };
 /** Only one operation can change the active document during a capture. The
  * editor can still receive keyboard input, so check its identity again after
  * serialization and queue a new capture if the user continued typing. */
-export function useSession(app: OfficeAdapter) {
+export function useSession(app: OfficeAdapter, percent = 100) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<OfficeState>();
   const [status, setStatus] = useState('');
@@ -34,6 +34,8 @@ export function useSession(app: OfficeAdapter) {
   const manual = useRef(false);
   const capture = useRef<Promise<void> | null>(null);
   const pdf = useRef(0);
+  const scale = useRef(percent);
+  scale.current = percent;
   const refresh = useRef<() => void>(() => {});
   const report = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
 
@@ -134,7 +136,7 @@ export function useSession(app: OfficeAdapter) {
             if (Date.now() - started > 30000) setError('The editor did not start. Check the web assets and WebGL support.');
             return;
           }
-          await app.initialize?.(win);
+          await app.initialize?.(win, scale.current);
           if (closed) return;
           connected = true;
           owner = win;

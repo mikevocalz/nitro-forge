@@ -195,6 +195,8 @@ export const pitch: OfficeAdapter = {
   localExtension: 'deckcraft',
   src: '/engines/deckcraft/index.html?host=parent&webgl',
   ready: win => typeof deck(win)?.execute === 'function',
+  // DeckCraft 0.20.0 has an interface size slider in Preferences but no command for it.
+  magnify: true,
   initialize: win => deck(win).request('ui.set', { dark: true, tab: 'Home' }),
   inspect,
   choose: (win, tab) => tab === 'File'

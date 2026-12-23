@@ -17,6 +17,7 @@ import { CommandDeck, deckCss } from './quill-command-deck.web';
 import { quillExportTargets } from './quill-file-export';
 import { DesktopInspector, inspectorCss } from './quill-inspector.web';
 import { DesktopRail, desktopCss, useDesktopLayout } from './quill-desktop.web';
+import { isTablet, useTablet } from '@nitro-forge/studio-workspace/tablet';
 import { QuillRibbon, ribbonCss, simpleTabs } from './quill-ribbon.web';
 import { useAutoSave } from './quill-autosave.web';
 import { tableTabs } from './quill-commands';
@@ -72,6 +73,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   const autoSave = useAutoSave(setAlert);
   const [loads, setLoads] = useState(0);
   const layout = useDesktopLayout();
+  const tablet = useTablet();
   const [simple, setSimple] = useState(false);
   const selection = useSelectionContext();
   // The rail opens Quill's document library. A desktop File tab press must
@@ -189,9 +191,10 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
       <div className={'qd-theme' + (showDesktop ? ' qr-mode' : '')} data-theme={canvas.theme ?? theme} data-tab={tab}
         style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 }}>
         {showDesktop && <Ribbon tab={tab} inTable={inTable} simplified={simplified} collapsed={canvas.ribbonCollapsed}
+          {...(tablet && { inspector: layout.inspector, onInspector: () => { layout.setInspector(!layout.inspector); focusCanvas(); } })}
           onExpand={expand} onSimplify={() => { setSimple(!simple); focusCanvas(); }} onDocuments={openLibrary} />}
         <div className={'qd-workspace' + (showDesktop ? ' qd-desktop' : '')}>
-          {showDesktop && <Rail inspector={layout.inspector}
+          {showDesktop && !tablet && <Rail inspector={layout.inspector}
             onInspector={() => layout.setInspector(!layout.inspector)} onCompact={() => switchLayout(true)} />}
           <DetachedPanelLayer stack={stack} canvasDocuments={canvasDocuments} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
             <WordCraftCanvasFrame src={src + (src.includes('?') ? '&' : '?') + 'host=parent'} title={title} theme={theme} ribbonInset={ribbonInset} wholeWorkspace={desktop} onLoad={() => setLoads(count => count + 1)}>
@@ -216,13 +219,15 @@ function usePhonePage(editing: boolean, width: number | undefined, run: QuillChr
   const frame = useWordCraftFrameRef();
   const seen = useRef(new Set<number>());
   useEffect(() => {
-    if (!editing || !width || width >= 600) return;
+    // An upright tablet keeps the page and fits its width, as word processors do there.
+    const upright = !!width && width >= 600 && width < 1000 && isTablet();
+    if (!editing || !width || (width >= 600 && !upright)) return;
     let current = true;
     const editor = (frame.current as unknown as { contentWindow?: { wordcraft?: { uiInspect(params: object): Promise<{document: number}> } } } | null)?.contentWindow?.wordcraft;
     void editor?.uiInspect({}).then(async ({ document }) => {
       if (!current || seen.current.has(document)) return;
       seen.current.add(document);
-      await run('view.webLayout');
+      await (upright ? run('view.zoom', { value: 'pageWidth' }) : run('view.webLayout'));
     }).catch(() => {});
     return () => { current = false; };
   }, [editing, width, run, frame]);
@@ -236,7 +241,7 @@ function usePhonePage(editing: boolean, width: number | undefined, run: QuillChr
 function TouchScrollMargin() {
   const getEditor = useEditorApi();
   const editor = getEditor();
-  const { canvasRect, paperHeight, window: size } = useWordCraftCanvas();
+  const { canvasRect, paperHeight, window: size, scale: points } = useWordCraftCanvas();
   const { report } = useQuillChrome();
   const drag = useRef<{ pointer: number; lastY: number; pending: number; busy: boolean } | null>(null);
   useEffect(() => () => { drag.current = null; }, [editor]);
@@ -252,7 +257,7 @@ function TouchScrollMargin() {
       while (drag.current === state && state.pending) {
         const dy = -state.pending * scale;
         state.pending = 0;
-        await send('ui.wheel', { x: x + width / 2, y: y + height / 2, dx: 0, dy, unit: 'points' });
+        await send('ui.wheel', { x: (x + width / 2) / points, y: (y + height / 2) / points, dx: 0, dy: dy / points, unit: 'points' });
       }
     } catch {
       drag.current = null;

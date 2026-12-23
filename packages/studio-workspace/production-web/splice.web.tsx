@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { isTablet, useTablet } from '../src/tablet';
 import { BrandLockup } from './mark.web';
+import { LandscapeGate } from './landscape.web';
+import { useStudioBrand } from '../src/brand-context';
 import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
 import {
   grade,
@@ -119,8 +122,10 @@ export function Splice({
     if (!active) play(false);
   }, [active]);
   const [seekId, sync] = useState(0);
+  const tablet = useTablet();
+  const brandName = useStudioBrand('splice').name;
   const [panel, setPanel] = useState<'shots' | 'edit' | 'both' | 'none'>(() =>
-    typeof window !== 'undefined' && window.innerWidth > 860 ? 'both' : mode === 'Motion' ? 'edit' : 'none',
+    typeof window !== 'undefined' && window.innerWidth > 860 && !isTablet() ? 'both' : mode === 'Motion' ? 'edit' : 'none',
   );
   const [status, setStatus] = useState('Opening…');
   const edited = useRef(false);
@@ -146,7 +151,7 @@ export function Splice({
   const [progress, setProgress] = useState<number>();
   useEffect(() => {
     const mq = window.matchMedia('(max-width:860px)');
-    const resize = () => setPanel(mq.matches ? 'none' : 'both');
+    const resize = () => setPanel(mq.matches || isTablet() ? 'none' : 'both');
     mq.addEventListener('change', resize);
     return () => {
       mq.removeEventListener('change', resize);
@@ -533,17 +538,73 @@ export function Splice({
     showEdit = panel === 'both' || panel === 'edit';
   // Whole-second marks, at most ten labels however long the reel is.
   const rule = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => total / s <= 10) ?? Math.ceil(total / 10);
+  const shotList = (
+        <Button
+          label="Shot list"
+          icon="layout"
+          pressed={showShots}
+          onPress={() =>
+            setPanel(
+              showShots
+                ? showEdit
+                  ? 'edit'
+                  : 'none'
+                : showEdit && window.innerWidth > 860
+                  ? 'both'
+                  : 'shots',
+            )
+          }
+        />
+  );
+  const undoRedo = (
+        <div className="nf-group">
+          <Button
+            label="Undo"
+            icon="undo"
+            disabled={busy || !undo.current.length}
+            onPress={() => history(true)}
+          />
+          <Button
+            label="Redo"
+            icon="redo"
+            disabled={busy || !redo.current.length}
+            onPress={() => history(false)}
+          />
+        </div>
+  );
+  const inspector = (
+        <Button
+          label="Inspector"
+          icon="inspector"
+          pressed={showEdit}
+          onPress={() =>
+            setPanel(
+              showEdit
+                ? showShots
+                  ? 'shots'
+                  : 'none'
+                : showShots && window.innerWidth > 860
+                  ? 'both'
+                  : 'edit',
+            )
+          }
+        >
+          <span className="sp-wide">Inspector</span>
+        </Button>
+  );
   return (
     <div className="nf-desk sp">
+      <LandscapeGate name={brandName} onExit={onExit} exitLabel={exitLabel} />
       <style>{spliceCss}</style>
       <header className="nf-head">
         <Button label={exitLabel} icon="chevronLeft" onPress={onExit} />
         <BrandLockup id="splice" />
-        <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>
+        {tablet ? shotList : <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>}
         <div className="nf-title">
           <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>
         </div>
         <span className="nf-gap" />
+        {tablet && undoRedo}
         <input
           ref={picker}
           hidden
@@ -580,6 +641,7 @@ export function Splice({
         >
           <span className="sp-wide">Export movie</span>
         </Button>
+        {tablet && inspector}
       </header>
       {progress !== undefined && (
         <div className="sp-progress" role="status">
@@ -590,36 +652,8 @@ export function Splice({
         </div>
       )}
       <div className="nf-tools">
-        <Button
-          label="Shot list"
-          icon="layout"
-          pressed={showShots}
-          onPress={() =>
-            setPanel(
-              showShots
-                ? showEdit
-                  ? 'edit'
-                  : 'none'
-                : showEdit && window.innerWidth > 860
-                  ? 'both'
-                  : 'shots',
-            )
-          }
-        />
-        <div className="nf-group">
-          <Button
-            label="Undo"
-            icon="undo"
-            disabled={busy || !undo.current.length}
-            onPress={() => history(true)}
-          />
-          <Button
-            label="Redo"
-            icon="redo"
-            disabled={busy || !redo.current.length}
-            onPress={() => history(false)}
-          />
-        </div>
+        {tablet ? <Workspaces mode={mode} select={selectMode} tablet /> : <>{shotList}{undoRedo}</>}
+        <span className="nf-gap sp-touch" />
         <input ref={replacement} type="file" accept="video/*" hidden onChange={e => {
           const file = e.currentTarget.files?.[0];
           e.currentTarget.value = '';
@@ -662,7 +696,9 @@ export function Splice({
               item &&
               change([...shots.slice(0, index + 1), item, ...shots.slice(index + 1)], offset + length(item))
             }
-          />
+          >
+            {tablet && 'Copy'}
+          </Button>
           <Button
             label="Remove shot"
             icon="close"
@@ -673,7 +709,9 @@ export function Splice({
                 offset,
               )
             }
-          />
+          >
+            {tablet && 'Delete'}
+          </Button>
         </div>
         <input
           type="file"
@@ -703,25 +741,7 @@ export function Splice({
           </svg>
           <span className="sp-wide">Soundtrack</span>
         </Button>
-        <span className="nf-gap" />
-        <Button
-          label="Inspector"
-          icon="inspector"
-          pressed={showEdit}
-          onPress={() =>
-            setPanel(
-              showEdit
-                ? showShots
-                  ? 'shots'
-                  : 'none'
-                : showShots && window.innerWidth > 860
-                  ? 'both'
-                  : 'edit',
-            )
-          }
-        >
-          <span className="sp-wide">Inspector</span>
-        </Button>
+        {!tablet && <><span className="nf-gap" />{inspector}</>}
       </div>
       {error && (
         <div role="alert">
@@ -1076,7 +1096,7 @@ function ShotLog({ shots, index, active, pause, change }: {
     return changed ? { ...s, log } : s;
   }
   return <>
-    <Button label="Edit shot metadata" onPress={() => {
+    <Button label="Edit shot metadata" icon="write" onPress={() => {
       pause();
       setOpen(true);
       select([index]);

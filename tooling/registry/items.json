@@ -509,6 +509,10 @@
      "target": "app-manifest.ts"
     },
     {
+     "from": "packages/studio-workspace/src/app-marks.ts",
+     "target": "app-marks.ts"
+    },
+    {
      "from": "packages/studio-workspace/src/json-problem.ts",
      "target": "json-problem.ts"
     }

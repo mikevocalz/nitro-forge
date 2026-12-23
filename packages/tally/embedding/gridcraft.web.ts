@@ -180,7 +180,10 @@ export const tally: OfficeAdapter = {
   extension: 'xlsx',
   src: '/engines/gridcraft/index.html?host=parent&chrome=none&webgl',
   ready: win => typeof grid(win)?.execute === 'function',
-  initialize: win => grid(win).request('ui.set', { dark: true, ribbonCollapsed: false }),
+  initialize: async (win, percent) => {
+    await grid(win).request('ui.set', { dark: true, ribbonCollapsed: false });
+    await grid(win).execute('view.interfaceScale', { percent });
+  },
   inspect,
   activate: (win, index) => grid(win).execute('window.activate', { index }),
   choose: (win, tab) => grid(win).request('ui.ribbon', { tab }),

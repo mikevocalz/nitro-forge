@@ -2,7 +2,10 @@ import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioCl
 import { decodedPeaks } from './cadence-peaks.web';
 import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { isTablet, useTablet } from '../src/tablet';
 import { BrandLockup } from './mark.web';
+import { LandscapeGate } from './landscape.web';
+import { useStudioBrand } from '../src/brand-context';
 import { useRecording } from './cadence-record.web';
 import { MixRange, PianoRoll } from './cadence-roll.web';
 import { MidiError, pianoNotes, renderNotes } from './cadence-midi.web';
@@ -76,7 +79,9 @@ export function Cadence({
     if (index !== selected) selectNote(0);
     selectTrack(index);
   }
-  const [mixer, setMixer] = useState(true);
+  const tablet = useTablet();
+  const brandName = useStudioBrand('cadence').name;
+  const [mixer, setMixer] = useState(() => !isTablet());
   const [includeMaster, setIncludeMaster] = useState(false);
   const [wavChannels, setWavChannels] = useState<WavChannels>('stereo');
   const [zoom, setZoom] = useState(1);
@@ -429,63 +434,10 @@ export function Cadence({
       </label>
     );
   }
-  return (
-    <div className="nf-desk cd">
-      <style>{cadenceCss}</style>
-      <header className="nf-head">
-        <Button
-          icon="chevronLeft"
-          label={exitLabel}
-          onPress={() => {
-            if (!dirty || confirm('Leave before your mix is saved?')) onExit();
-          }}
-        />
-        <BrandLockup id="cadence" />
-        <div className="nf-title">
-          <span className="cd-title">Night transit</span>
-          <small role="status">{status}</small>
-        </div>
-        <span className="nf-gap" />
-        <label className="cd-wav-channels">
-          <span>Channels</span>
-          <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
-            onChange={e => setWavChannels(e.currentTarget.value as WavChannels)}>
-            <option value="stereo">Stereo</option>
-            <option value="mono">Mono mix</option>
-            <option value="left">Left only</option>
-            <option value="right">Right only</option>
-          </select>
-        </label>
-        <Button
-          icon="export"
-          label="Export WAV"
-          className="qf-primary"
-          disabled={!current || busy}
-          onPress={() => {
-            setBusy(true);
-            setError('');
-            void bounce(tracks, end, wavChannels)
-              .catch(() => setError('Could not export this mix.'))
-              .finally(() => setBusy(false));
-          }}
-        >
-          Export WAV
-        </Button>
-      </header>
-      {conflict && (
-        <div role="alert">
-          Another tab saved this mix. Your changes are still here. Export WAV before reloading to open the saved mix.
-        </div>
-      )}
-      {error && (
-        <div role="alert">
-          {error}
-          <Button icon="close" label="Dismiss" onPress={() => setError('')} />
-        </div>
-      )}
-      {current && (
-        <>
-          <div className="nf-tools">
+  const leave = () => {
+    if (!dirty || confirm('Leave before your mix is saved?')) onExit();
+  };
+  const transport = (
             <div className="nf-group">
               <Button label="Return to start" onPress={() => seek(0)}>
                 <svg viewBox="0 0 20 20">
@@ -544,7 +496,8 @@ export function Cadence({
                 </select>
               </label>
             </div>
-            <span className="nf-gap" />
+  );
+  const lcd = (
             <div className="cd-lcd">
               {counting > 0 && (
                 <span aria-live="polite">
@@ -595,7 +548,123 @@ export function Cadence({
                 4/4
               </span>
             </div>
-            <span className="nf-gap" />
+  );
+  const undoRedo = <>
+            <Button
+              label="Undo"
+              icon="undo"
+              disabled={busy || !history.length}
+              onPress={() => restore(false)}
+            />
+            <Button label="Redo" icon="redo" disabled={busy || !future.length} onPress={() => restore(true)} />
+  </>;
+  const trackTools = current && <>
+            <strong>{current.name}</strong>
+            {current.notes && (
+              <Button label="Piano roll" disabled={busy} pressed={roll} onPress={() => showRoll(!roll)}>
+                Piano roll
+              </Button>
+            )}
+            <div className="nf-group">
+              <Button
+                icon="minus"
+                label="Move earlier one beat"
+                disabled={busy || current.start === 0}
+                onPress={() => {
+                  stop();
+                  setPos(0);
+                  change(selected, { start: current.start - 1 });
+                }}
+              />
+              <span>Beat {1 + current.start}</span>
+              <Button
+                icon="plus"
+                label="Move later one beat"
+                disabled={busy || current.start >= 128}
+                onPress={() => {
+                  stop();
+                  change(selected, { start: current.start + 1 });
+                }}
+              />
+            </div>
+            <Button
+              icon="copy"
+              label="Duplicate track"
+              disabled={busy}
+              onPress={() => {
+                replace([...tracks, { ...current, name: current.name + ' copy' }]);
+                select(tracks.length);
+              }}
+            >
+              {tablet && 'Copy'}
+            </Button>
+            <Button
+              icon="close"
+              label="Remove track"
+              disabled={busy || tracks.length <= 1}
+              onPress={() => replace(tracks.filter((_, i) => selected !== i))}
+            >
+              Remove
+            </Button>
+  </>;
+  return (
+    <div className="nf-desk cd">
+      <LandscapeGate name={brandName} onExit={leave} exitLabel={exitLabel} />
+      <style>{cadenceCss}</style>
+      <header className="nf-head">
+        <Button
+          icon="chevronLeft"
+          label={exitLabel}
+          onPress={leave}
+        />
+        <BrandLockup id="cadence" />
+        <div className="nf-title">
+          <span className="cd-title">Night transit</span>
+          <small role="status">{status}</small>
+        </div>
+        <span className="nf-gap" />
+        {tablet && current && <>{transport}{lcd}<span className="nf-gap" />{undoRedo}</>}
+        <label className="cd-wav-channels">
+          <span>Channels</span>
+          <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
+            onChange={e => setWavChannels(e.currentTarget.value as WavChannels)}>
+            <option value="stereo">Stereo</option>
+            <option value="mono">Mono mix</option>
+            <option value="left">Left only</option>
+            <option value="right">Right only</option>
+          </select>
+        </label>
+        <Button
+          icon="export"
+          label="Export WAV"
+          className="qf-primary"
+          disabled={!current || busy}
+          onPress={() => {
+            setBusy(true);
+            setError('');
+            void bounce(tracks, end, wavChannels)
+              .catch(() => setError('Could not export this mix.'))
+              .finally(() => setBusy(false));
+          }}
+        >
+          Export WAV
+        </Button>
+      </header>
+      {conflict && (
+        <div role="alert">
+          Another tab saved this mix. Your changes are still here. Export WAV before reloading to open the saved mix.
+        </div>
+      )}
+      {error && (
+        <div role="alert">
+          {error}
+          <Button icon="close" label="Dismiss" onPress={() => setError('')} />
+        </div>
+      )}
+      {current && (
+        <>
+          <div className="nf-tools">
+            {!tablet && <>{transport}<span className="nf-gap" />{lcd}<span className="nf-gap" /></>}
             <Button
               label="Mixer"
               pressed={mixer && !(current.notes && roll)}
@@ -674,13 +743,7 @@ export function Cadence({
                 e.currentTarget.value = '';
               }}
             />
-            <Button
-              label="Undo"
-              icon="undo"
-              disabled={busy || !history.length}
-              onPress={() => restore(false)}
-            />
-            <Button label="Redo" icon="redo" disabled={busy || !future.length} onPress={() => restore(true)} />
+            {tablet ? <><span className="nf-gap" />{trackTools}</> : undoRedo}
             <div className="nf-group">
               <Button icon="zoomOut" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom(zoom / 2)} />
               <Button icon="zoomIn" label="Zoom in" disabled={zoom >= 4} onPress={() => setZoom(zoom * 2)} />
@@ -769,53 +832,7 @@ export function Cadence({
             </div>
           </div>
           </div>
-          <div className="nf-tools cd-edit">
-            <strong>{current.name}</strong>
-            {current.notes && (
-              <Button label="Piano roll" disabled={busy} pressed={roll} onPress={() => showRoll(!roll)}>
-                Piano roll
-              </Button>
-            )}
-            <div className="nf-group">
-              <Button
-                icon="minus"
-                label="Move earlier one beat"
-                disabled={busy || current.start === 0}
-                onPress={() => {
-                  stop();
-                  setPos(0);
-                  change(selected, { start: current.start - 1 });
-                }}
-              />
-              <span>Beat {1 + current.start}</span>
-              <Button
-                icon="plus"
-                label="Move later one beat"
-                disabled={busy || current.start >= 128}
-                onPress={() => {
-                  stop();
-                  change(selected, { start: current.start + 1 });
-                }}
-              />
-            </div>
-            <Button
-              icon="copy"
-              label="Duplicate track"
-              disabled={busy}
-              onPress={() => {
-                replace([...tracks, { ...current, name: current.name + ' copy' }]);
-                select(tracks.length);
-              }}
-            />
-            <Button
-              icon="close"
-              label="Remove track"
-              disabled={busy || tracks.length <= 1}
-              onPress={() => replace(tracks.filter((_, i) => selected !== i))}
-            >
-              Remove
-            </Button>
-          </div>
+          {!tablet && <div className="nf-tools cd-edit">{trackTools}</div>}
           {current.notes && roll && !busy ? (
             <PianoRoll
               key={selected}

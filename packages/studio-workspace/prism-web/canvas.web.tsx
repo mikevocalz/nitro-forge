@@ -51,6 +51,8 @@ export function Canvas({ d }: { d: Desk }) {
   const gesture = useRef<Gesture | undefined>(undefined);
   const pointers = useRef(new Map<number, Point>());
   const space = useRef(false);
+  /** A quick two or three finger tap: undo or redo, as painting apps on tablets do. */
+  const tap = useRef({ fingers: 0, since: 0, moved: false });
   const p = d.page,
     doc = d.doc;
   const patch = d.preview;
@@ -59,7 +61,9 @@ export function Canvas({ d }: { d: Desk }) {
     (patch ? p.layers.map((l) => (l.id === patch.id ? { ...l, ...patch.props } : l)) : p.layers);
   const rulerSize = !d.focus && d.rulers && size.width >= 530 ? 19 : 0;
   const margin = (size.width < 530 ? 30 : 68) + rulerSize;
-  const fit = Math.max(0.01, Math.min((size.width - margin) / p.width, (size.height - margin) / p.height));
+  // On tablets the rail, page control and tool options float over the canvas.
+  const [marginX, marginY] = d.tablet && !d.focus ? [152, 112] : [margin, margin];
+  const fit = Math.max(0.01, Math.min((size.width - marginX) / p.width, (size.height - marginY) / p.height));
   const scale = fit * d.zoom;
   const ox = (size.width + rulerSize - p.width * scale) / 2 + d.pan.x;
   const oy = (size.height + rulerSize - p.height * scale) / 2 + d.pan.y;
@@ -238,6 +242,10 @@ export function Canvas({ d }: { d: Desk }) {
     e.currentTarget.setPointerCapture(e.pointerId);
     const pointer = { x: e.clientX, y: e.clientY };
     pointers.current.set(e.pointerId, pointer);
+    if (e.pointerType === 'touch') {
+      if (pointers.current.size === 1) tap.current = { fingers: 1, since: e.timeStamp, moved: false };
+      else tap.current.fingers = Math.max(tap.current.fingers, pointers.current.size);
+    }
     if (pointers.current.size > 1) {
       cancel();
       return;
@@ -481,6 +489,7 @@ export function Canvas({ d }: { d: Desk }) {
     const [a, b] = [...pts.values()];
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (a && b) {
+      if (distance(e.pointerId === [...pts.keys()][0] ? a : b, { x: e.clientX, y: e.clientY }) > 6) tap.current.moved = true;
       const [s, t] = [...pts.values()];
       const ratio = distance(s!, t!) / Math.max(1, distance(a, b));
       d.zoomBy(ratio, offset((a.x + b.x) / 2, (a.y + b.y) / 2));
@@ -519,6 +528,14 @@ export function Canvas({ d }: { d: Desk }) {
       }}
       onPointerUp={(e) => {
         pointers.current.delete(e.pointerId);
+        const { fingers, since, moved } = tap.current;
+        if (!pointers.current.size && fingers > 1) {
+          tap.current.fingers = 0;
+          if (!moved && fingers < 4 && e.timeStamp - since < 350) {
+            const redo = fingers === 3;
+            if (redo ? d.core.redoLabel : d.core.undoLabel) d.undo(redo);
+          }
+        }
         try {
           gesture.current?.end(point(e), e);
         } catch (err) {

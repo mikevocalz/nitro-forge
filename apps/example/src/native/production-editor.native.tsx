@@ -1,5 +1,5 @@
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
-import { Alert, useColorScheme } from 'react-native';
+import { Alert, Platform, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
 import { File } from 'expo-file-system';
@@ -67,7 +67,9 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
   });
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <Stack.Screen options={{ headerShown: false }} />
+      {/* Timelines run sideways on iPad. iPadOS honours this only in full-screen builds. */}
+      <Stack.Screen options={{ headerShown: false,
+        ...(Platform.OS === 'ios' && Platform.isPad && studio !== 'folio' && { orientation: 'landscape' as const }) }} />
       {studio === 'splice' && (
         <TabBar semantics="tabs" density="compact" aria-label="Splice workspace"
           tabs={[
