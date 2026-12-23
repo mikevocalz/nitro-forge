@@ -4,12 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
 import { File } from 'expo-file-system';
 import { ForgeWorkspace } from '@nitro-forge/studio-workspace';
-import { Banner, Button } from '@nitro-forge/studio-workspace/ui';
+import { Banner, Button, TabBar, View } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
-import { runExport, runImport } from '@nitro-forge/ignition/transfer';
+import { NFD_EXPORT, NFD_IMPORT, runExport, runImport } from '@nitro-forge/ignition/transfer';
 import { CADENCE_EXPORT_FORMATS, CADENCE_IMPORT_FORMATS } from '@nitro-forge/cadence/transfer';
-import { SPLICE_EXPORT_FORMATS, SPLICE_IMPORT_FORMATS } from '@nitro-forge/splice/transfer';
+import { spliceMotionPlan, SPLICE_EXPORT_FORMATS, SPLICE_IMPORT_FORMATS } from '@nitro-forge/splice/transfer';
 import { FOLIO_EXPORT_FORMATS, FOLIO_IMPORT_FORMATS } from '@nitro-forge/folio/transfer';
+import { MotionDocument } from '@nitro-forge/motion';
+import { MotionInspector } from './motion-inspector.native';
 import { FolioDocument } from '@nitro-forge/folio';
 import { EngineStudioSurface } from '../../../studio-preview/src/engine-studio-surfaces';
 import { surfaces } from '../brand';
@@ -20,6 +22,7 @@ import { productionFormat, type ProductionId } from './production-format';
 import { FolioInspector } from './folio-inspector.native';
 
 const formats = {
+  motion: { input: [NFD_IMPORT], output: [NFD_EXPORT], exportId: 'nfd', label: 'Save composition' },
   cadence: { input: CADENCE_IMPORT_FORMATS, output: CADENCE_EXPORT_FORMATS, exportId: 'wav', label: 'Export WAV' },
   splice: {
     input: SPLICE_IMPORT_FORMATS,
@@ -30,11 +33,11 @@ const formats = {
   folio: { input: FOLIO_IMPORT_FORMATS, output: FOLIO_EXPORT_FORMATS, exportId: 'pdf', label: 'Export PDF' },
 };
 
-function confirmDiscard() {
+function confirmDiscard(detail?: string) {
   return new Promise<boolean>((resolve) =>
     Alert.alert(
       'Discard unsaved changes?',
-      'Save a Forge project first to keep your edits.',
+      detail ?? 'Save a Forge project first to keep your edits.',
       [
         { text: 'Keep editing', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Discard', style: 'destructive', onPress: () => resolve(true) },
@@ -45,28 +48,74 @@ function confirmDiscard() {
 }
 
 export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
-  const router = useRouter();
-  const config = getEditorConfig(studio);
-  const doc = useEditorDoc(config.open);
-  const handle = doc.doc?.handle;
-  const theme = useColorScheme() === 'light' ? 'light' : 'dark';
-  const [density, setDensity] = useState<WorkspaceDensity>('standard');
-  const [title, setTitle] = useState(surfaces.documentTitle(config.title));
+  const [mode, setMode] = useState<'edit' | 'motion'>('edit');
+  const [composition, setComposition] = useState<MotionDocument>();
+  const [opened, setOpened] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [animating, setAnimating] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [status, setStatus] = useState('');
-  const [epoch, remount] = useState(0);
-  const locked = useRef(false);
-  const [dirty, setDirty] = useState(false);
-  usePreventRemove(dirty || busy, ({ repeat }) => {
-    if (locked.current) return;
-    void confirmDiscard().then((discard) => {
+  usePreventRemove(editing || animating || busy, ({ repeat }) => {
+    if (busy) return;
+    void confirmDiscard(editing && animating ? 'Both the edit and composition have unsaved changes.'
+      : animating ? 'The Motion composition has unsaved changes.' : undefined).then(discard => {
       if (discard) {
-        setDirty(false);
+        setEditing(false);
+        setAnimating(false);
         repeat();
       }
     });
   });
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {studio === 'splice' && (
+        <TabBar semantics="tabs" density="compact" aria-label="Splice workspace"
+          tabs={[
+            { key: 'edit', label: editing ? 'Edit •' : 'Edit', icon: null, active: mode === 'edit',
+              onPress: () => { if (!busy) setMode('edit'); } },
+            { key: 'motion', label: animating ? 'Motion •' : 'Motion', icon: null, active: mode === 'motion',
+              onPress: () => {
+                if (busy) return;
+                setOpened(true);
+                setMode('motion');
+              } },
+          ]} />
+      )}
+      <View style={{ flex: 1, display: mode === 'edit' ? 'flex' : 'none' }}>
+        <DocumentWorkspace studio={studio} composition={composition} setDirty={setEditing} dirty={editing} setBusy={setBusy} busy={busy} />
+      </View>
+      {opened && (
+        <View style={{ flex: 1, display: mode === 'motion' ? 'flex' : 'none' }}>
+          <DocumentWorkspace studio="motion" onComposition={setComposition} setDirty={setAnimating} dirty={animating} setBusy={setBusy} busy={busy} />
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+// Each engine keeps its own document handle, undo journal and NFD file.
+function DocumentWorkspace({ studio, setDirty, dirty, setBusy, busy, composition, onComposition }: {
+  composition?: MotionDocument | undefined;
+  onComposition?: (doc: MotionDocument | undefined) => void;
+  studio: ProductionId | 'motion'; dirty: boolean; setDirty: (v: boolean) => void;
+  busy: boolean; setBusy: (v: boolean) => void;
+}) {
+  const router = useRouter();
+  const config = getEditorConfig(studio);
+  const doc = useEditorDoc(config.open);
+  useEffect(() => {
+    if (!onComposition || !(doc.doc instanceof MotionDocument)) return;
+    onComposition(doc.doc);
+    return () => onComposition(undefined);
+  }, [doc.doc, onComposition]);
+  const handle = doc.doc?.handle;
+  const theme = useColorScheme() === 'light' ? 'light' : 'dark';
+  const [density, setDensity] = useState<WorkspaceDensity>('standard');
+  const [title, setTitle] = useState(surfaces.documentTitle(config.title));
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [epoch, remount] = useState(0);
+  const locked = useRef(false);
   const format = formats[studio];
   useEffect(
     () =>
@@ -115,9 +164,24 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
     });
   const save = (formatId: string) =>
     run(async () => {
+      let outputs: Parameters<typeof runExport>[1] = format.output;
+      if (composition && studio === 'splice' && formatId === 'render-plan') {
+        const choice = await new Promise<'cut' | 'both' | 'cancel'>(resolve =>
+          Alert.alert('Export render plan', 'Include the open Motion composition from the start of this cut?', [
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
+            { text: 'Edit only', onPress: () => resolve('cut') },
+            { text: 'Include Motion', onPress: () => resolve('both') },
+          ], { cancelable: true, onDismiss: () => resolve('cancel') }));
+        if (choice === 'cancel') return false;
+        if (choice === 'both') {
+          const paired = spliceMotionPlan(composition.handle);
+          outputs = [paired];
+          formatId = paired.id;
+        }
+      }
       const folder = await pickOutputDirectory();
       if (!folder || !handle) return false;
-      const result = await runExport(handle, format.output, {
+      const result = await runExport(handle, outputs, {
         formatId,
         filename: title.replace(/\.(pdf|nfd)$/i, ''),
       });
@@ -135,8 +199,7 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
   };
   const disabled = busy || !doc.state;
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Stack.Screen options={{ headerShown: false }} />
+    <>
       <ForgeWorkspace
         studioId={studio}
         title={surfaces.workspaceTitle(config.title)}
@@ -173,7 +236,7 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
         }
         state={doc.state}
         rows={doc.state ? config.rows(doc.state) : []}
-        actions={config.actions.map((action) => ({ ...action, run: () => perform(async () => action.run(doc)) }))}
+        actions={config.actions.filter(action => studio !== 'motion' || action.id !== 'preview-frame').map((action) => ({ ...action, run: () => perform(async () => action.run(doc)) }))}
         onOpen={open}
         onSave={() => save('nfd')}
         onRefresh={() => run(doc.reload)}
@@ -182,7 +245,11 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
         busy={disabled}
         error={error || doc.error}
       >
-        {studio === 'folio' ? (
+        {studio === 'motion' ? (
+          doc.doc instanceof MotionDocument && (
+            <MotionInspector key={epoch} document={doc.doc} state={doc.state} theme={theme} disabled={disabled} perform={perform} />
+          )
+        ) : studio === 'folio' ? (
           doc.doc instanceof FolioDocument && (
             <FolioInspector
               key={epoch}
@@ -208,6 +275,6 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
         )}
       </ForgeWorkspace>
       {!!status && <Banner tone="success" title={status} />}
-    </SafeAreaView>
+    </>
   );
 }

@@ -15,8 +15,8 @@ test('all counterpart and shared-source routes are present and pinned to their o
     Prism: 'photocraft vectorcraft designcraft figcraft lightcraft procraft lightcraft-android',
     Quill: 'wordcraft wordcraft-android', Tally: 'gridcraft gridcraft-android', Pitch: 'deckcraft',
     Shared: 'craft-i18n craft-fonts craft-libs', Folio: 'pdfcraft pdfcraft-android',
-    Splice: 'filmcraft filmcraft-android capcraft-android effectcraft', Cadence: 'soundcraft loopcraft',
-    Draft: 'cadcraft solidcraft', Motion: 'anicraft', Scene: 'texturecraft materialcraft',
+    Splice: 'filmcraft filmcraft-android capcraft-android effectcraft anicraft', Cadence: 'soundcraft loopcraft',
+    Draft: 'cadcraft solidcraft', Scene: 'texturecraft materialcraft',
   };
   for (const [target, sources] of Object.entries(required)) {
     for (const name of sources.split(' ')) assert.equal(routes[name].target.split(' ')[0], target);
