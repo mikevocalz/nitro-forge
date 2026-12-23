@@ -1,0 +1,14 @@
+{
+  "tally": {
+    "name": "gridcraft",
+    "version": "0.20.0",
+    "url": "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-web-0.20.0.zip",
+    "sha256": "0ae1cc078775c692fcdb1f034367024d56f41cd143d9e47086f1b63796f07e4e"
+  },
+  "pitch": {
+    "name": "deckcraft",
+    "version": "0.20.0",
+    "url": "https://github.com/storytold/deckcraft/releases/download/v0.20.0/deckcraft-web-0.20.0.zip",
+    "sha256": "43df09982a8472b7abf3519b9018c049f3b5024e77f7983ed7fd9644860e0551"
+  }
+}

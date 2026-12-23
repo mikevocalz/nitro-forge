@@ -57,6 +57,10 @@ if (values.platform === 'apple') {
 }
 mkdirSync(output, { recursive: true });
 for (const folder of folders) cpSync(resolve(native, folder), resolve(output, folder), { recursive: true });
+if (values.platform === 'apple') {
+  const engineMarker = 'ForgeRust.engines.txt';
+  cpSync(resolve(native, engineMarker), resolve(output, engineMarker), { dereference: false });
+}
 const payload = files(output).map(path => ({ path, sha256: hash(resolve(output, path)) }));
 // Bind post-build source bytes on this actual producing runner, not a later
 // assembly runner's independent Cargo extraction. No source mutation follows.

@@ -40,7 +40,7 @@ if (acceptanceEntry) {
 }
 
 module.exports = withNycTronDevLink(
-  pinToApp(config, { projectRoot, packages: [...SHARED_RUNTIME, "react-native-nitro-modules", "react-native-video"] }),
+  pinToApp(config, { projectRoot, packages: [...SHARED_RUNTIME, "@nyc-tron/ui", "react-native-nitro-modules", "react-native-video"] }),
   { projectRoot, ...(process.env.NYC_TRON_PACKAGES ? {
     includePackages: process.env.NYC_TRON_PACKAGES.split(",").map(name => name.trim()).filter(Boolean),
   } : {}) },

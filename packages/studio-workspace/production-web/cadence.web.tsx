@@ -1,0 +1,877 @@
+import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioClipWaveform';
+import { decodedPeaks } from './cadence-peaks.web';
+import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { useRecording } from './cadence-record.web';
+import { MixRange, PianoRoll } from './cadence-roll.web';
+import { MidiError, pianoNotes, renderNotes } from './cadence-midi.web';
+import {
+  projectBpm as defaultTempo,
+  retime,
+  bounce,
+  mix, MixConflict, exportStems, busNames, type Bus, type WavChannels,
+  openSession,
+  session,
+  track,
+  type Track,
+} from './cadence-audio.web';
+import { readTempo } from './cadence-tempo.web';
+import { cadenceCss } from './cadence-style.web';
+
+const wholeClip = { start: 0, end: 1 };
+const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
+  const sourceId = useId();
+  const frame = useRef<HTMLDivElement>(null);
+  const [size, measure] = useState({ height: 44, columns: 96 });
+  const loadPeaks = useMemo(() => decodedPeaks(audio), [audio]);
+  useLayoutEffect(() => {
+    const host = frame.current;
+    if (!host || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const height = Math.min(8192, Math.max(44, Math.floor(entry.contentRect.height)));
+      const columns = Math.min(128, Math.max(1, Math.floor(entry.contentRect.width / 2)));
+      measure((old) => (old.height === height && old.columns === columns ? old : { height, columns }));
+    });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="cd-peaks" ref={frame}>
+      <AudioClipWaveform
+        unstyled
+        sourceId={sourceId}
+        sourceRevision={0}
+        loadPeaks={loadPeaks}
+        range={wholeClip}
+        {...size}
+      />
+    </div>
+  );
+});
+
+type Snapshot = { tracks: Track[]; selected: number; note: number; roll: boolean };
+
+export function Cadence({
+  onExit,
+  exitLabel,
+  active = true,
+}: {
+  onExit: () => void;
+  exitLabel: string;
+  active?: boolean;
+}) {
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [history, setHistory] = useState<Snapshot[]>([]);
+  const [future, setFuture] = useState<Snapshot[]>([]);
+  const [selected, selectTrack] = useState(0);
+  const [note, selectNote] = useState(0);
+  function select(index: number) {
+    if (index !== selected) selectNote(0);
+    selectTrack(index);
+  }
+  const [mixer, setMixer] = useState(true);
+  const [includeMaster, setIncludeMaster] = useState(false);
+  const [wavChannels, setWavChannels] = useState<WavChannels>('stereo');
+  const [zoom, setZoom] = useState(1);
+  const [playing, play] = useState(false);
+  const [loop, setLoop] = useState(false);
+  const [countIn, setCountIn] = useState(0);
+  const [counting, setCounting] = useState(0);
+  const [pos, setPos] = useState(0);
+  const [status, setStatus] = useState('Opening…');
+  const [conflict, setConflict] = useState(false);
+  const [error, setError] = useState('');
+  const [working, setBusy] = useState(false);
+  const storage = useRef<Awaited<ReturnType<typeof openSession>> | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const run = useRef<ReturnType<typeof mix> | null>(null);
+  const countTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [roll, showRoll] = useState(false);
+  const current = tracks[selected];
+  const projectBpm = tracks[0]?.bpm ?? defaultTempo;
+  const beat = 60 / projectBpm;
+  const latest = useRef(tracks);
+  useLayoutEffect(() => {
+    latest.current = tracks;
+  }, [tracks]);
+  const mic = useRecording(
+    active,
+    async (blob) => {
+      const decoded = await getAudio().decodeAudioData(await blob.arrayBuffer());
+      const list = latest.current;
+      const names = new Set(list.map((t) => t.name));
+      let number = list.length + 1;
+      while (names.has('Take ' + number)) number++;
+      const take = track('Take ' + number, decoded, list.length, Math.round(pos / beat));
+      replace([...list, { ...take, bpm: projectBpm, output: list[selected]?.output }]);
+      select(list.length);
+    },
+    setError,
+  );
+  const busy = working || mic.phase !== 'idle';
+  function tempo(value: number) {
+    if (value === projectBpm || busy) return;
+    if (!Number.isInteger(value) || value < 40 || value > 240) {
+      setError('Enter a tempo between 40 and 240 BPM.');
+      return;
+    }
+    try {
+      replace(retime(tracks, value));
+      setError('');
+    } catch {
+      setError('Cannot render this mix at the requested tempo. Check MIDI duration.');
+    }
+  }
+  const end = Math.max(beat, ...tracks.map((t) => t.start * beat + t.audio.duration));
+  const bars = Math.ceil(end / (beat * 4) - 0.0001);
+  const duration = bars * beat * 4;
+
+  useEffect(() => {
+    let dead = false;
+    void (async () => {
+      try {
+        const db = await openSession();
+        if (dead) {
+          db.close();
+          return;
+        }
+        storage.current = db;
+        const saved = await db.read();
+        if (!dead) {
+          setTracks(saved?.length ? saved : session());
+          setStatus(saved?.length ? 'Saved locally' : 'Ready');
+        }
+      } catch {
+        if (!dead) {
+          storage.current?.close();
+          storage.current = null;
+          setTracks(session());
+          setStatus('Storage unavailable');
+        }
+      }
+    })();
+    return () => {
+      dead = true;
+      countTimers.current.forEach(clearTimeout);
+      countTimers.current = [];
+      storage.current?.close();
+      storage.current = null;
+      void audio.current?.close();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    // Hydrating an existing session (including a pre-revision mix) is read-only.
+    if ((!history.length && !future.length) || !storage.current || conflict) return;
+    let active = true;
+    setStatus('Saving…');
+    const timer = setTimeout(() => {
+      storage.current?.save(tracks).then(
+        () => {
+          if (active) setStatus('Saved locally');
+        },
+        (cause) => {
+          if (!active) return;
+          if (cause instanceof MixConflict) {
+            setStatus('Unsaved');
+            setConflict(true);
+          } else setStatus('Save failed');
+        },
+      );
+    }, 240);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [tracks, history, future, conflict]);
+
+  const dirty = mic.phase !== 'idle' || (status !== 'Saved locally' && status !== 'Ready' && tracks.length > 0);
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const getAudio = () => (audio.current ??= new AudioContext());
+  function clearCountIn() {
+    countTimers.current.forEach(clearTimeout);
+    countTimers.current = [];
+    setCounting(0);
+  }
+  function stop() {
+    clearCountIn();
+    run.current?.stop();
+    run.current = null;
+    play(false);
+  }
+  useEffect(() => {
+    if (!active) stop();
+  }, [active]);
+  function begin(from: number) {
+    try {
+      const ctx = getAudio();
+      void ctx.resume().catch(() => {
+        stop();
+        setError('Playback unavailable');
+      });
+      run.current?.stop();
+      run.current = mix(ctx, tracks, from);
+      run.current.anchor -= from;
+      play(true);
+    } catch {
+      stop();
+      setError('Playback unavailable');
+    }
+  }
+  function start(from: number, leadIn = false) {
+    clearCountIn();
+    if (!leadIn || !countIn) {
+      begin(from);
+      return;
+    }
+    try {
+      const ctx = getAudio();
+      void ctx.resume().catch(() => {
+        stop();
+        setError('Playback unavailable');
+      });
+      run.current?.stop();
+      run.current = null;
+      const clicks = countIn * 4;
+      setCounting(clicks);
+      play(true);
+      for (let i = 0; i < clicks; i++) {
+        countTimers.current.push(setTimeout(() => {
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.frequency.value = i % 4 ? 880 : 1320;
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.045);
+          oscillator.connect(gain).connect(ctx.destination);
+          oscillator.start();
+          oscillator.stop(ctx.currentTime + 0.05);
+          setCounting(clicks - i);
+        }, Math.round(i * beat * 1000)));
+      }
+      countTimers.current.push(setTimeout(() => {
+        countTimers.current = [];
+        setCounting(0);
+        begin(from);
+      }, Math.round(clicks * beat * 1000)));
+    } catch {
+      stop();
+      setError('Playback unavailable');
+    }
+  }
+  function seek(to: number) {
+    setPos(to);
+    if (playing) start(to);
+  }
+  function toggle() {
+    if (playing) stop();
+    else start(pos >= duration ? 0 : pos, true);
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.altKey) return;
+      if (e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.closest('textarea, select, input:not([type=range])'))) return;
+      if (e.ctrlKey || e.metaKey) {
+        const key = e.key.toLowerCase();
+        if (key === 'z' || (key === 'y' && !e.shiftKey)) {
+          e.preventDefault();
+          restore(key === 'y' || e.shiftKey);
+        }
+        return;
+      }
+      if (e.code === 'Space' && !e.repeat && (e.target === document.body || e.target instanceof HTMLDivElement)) {
+        e.preventDefault();
+        toggle();
+      }
+    }
+    if (active && current) window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => {
+      if (!run.current || !audio.current) return;
+      const at = audio.current.currentTime - run.current.anchor;
+      if (at >= duration) {
+        setPos(0);
+        if (loop) start(0);
+        else stop();
+      } else setPos(at);
+    }, 32);
+    return () => clearInterval(timer);
+  }, [playing, duration, tracks, loop]);
+
+  function snapshot(): Snapshot {
+    return { tracks: latest.current, selected, note, roll };
+  }
+  function restore(redo: boolean) {
+    const entry = (redo ? future : history)[0];
+    if (busy || !entry) return;
+    stop();
+    setPos(0);
+    if (redo) {
+      setHistory([snapshot(), ...history]);
+      setFuture(future.slice(1));
+    } else {
+      setFuture([snapshot(), ...future]);
+      setHistory(history.slice(1));
+    }
+    setTracks(entry.tracks);
+    selectTrack(entry.selected);
+    selectNote(entry.note);
+    showRoll(entry.roll);
+  }
+  function edit(list: Track[], remember = true) {
+    if (remember) setHistory([snapshot(), ...history].slice(0, 12));
+    if (future.length) setFuture([]);
+    run.current?.update(list);
+    setTracks(list);
+  }
+  function change(i: number, patch: Partial<Track>, remember = true) {
+    edit(
+      tracks.map((t, j) => (i === j ? { ...t, ...patch } : t)),
+      remember,
+    );
+  }
+  function replace(list: Track[]) {
+    stop();
+    setPos(0);
+    select(Math.min(selected, list.length - 1));
+    edit(list);
+    if (list[selected]?.notes !== tracks[selected]?.notes) {
+      selectNote(0);
+    }
+  }
+  async function add(file: File) {
+    if (busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      if (file.size > 32 * 1024 * 1024) throw Error();
+      const bytes = await file.arrayBuffer();
+      const data = new Uint8Array(bytes);
+      const midi = /\.midi?$/i.test(file.name) || String.fromCharCode(...data.subarray(0, 4)) === 'MThd';
+      const notes = midi ? pianoNotes(data, projectBpm) : undefined;
+      const buffer = notes ? renderNotes(notes, projectBpm) : await getAudio().decodeAudioData(bytes);
+      if (buffer.duration > 300 || buffer.numberOfChannels > 2) throw Error();
+      const list = [
+        ...latest.current,
+        {
+          ...track(midi ? file.name + ' · MIDI notes' : file.name, buffer, latest.current.length),
+          bpm: projectBpm,
+          ...(notes ? { notes } : {}),
+        },
+      ];
+      showRoll(!!notes);
+      replace(list);
+      select(list.length - 1);
+    } catch (cause) {
+      setError(
+        cause instanceof MidiError
+          ? cause.message
+          : 'Choose a supported mono or stereo file up to 32 MB and 5 minutes.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const buses = new Map<Bus['name'], Bus>();
+  for (const t of tracks) if (t.output) buses.set(t.output.name, t.output);
+  function downloadStems(grouped: boolean) {
+    setBusy(true);
+    setError('');
+    void exportStems(tracks, end, grouped ? { includeMaster } : undefined)
+      .catch(e => setError(e instanceof Error ? e.message : 'Could not export stems.'))
+      .finally(() => setBusy(false));
+  }
+  function route(i: number, value: string) {
+    const name = busNames.find((key) => key === value);
+    change(i, { output: name ? buses.get(name) ?? { name, level: 100, pan: 0, mute: false } : undefined });
+  }
+  function changeBus(bus: Bus, patch: Partial<Omit<Bus, 'name'>>, remember = true) {
+    const output = { ...bus, ...patch };
+    edit(tracks.map((t) => t.output?.name === bus.name ? { ...t, output } : t), remember);
+  }
+  function fader(t: Track | Bus, k: 'pan' | 'level', i?: number) {
+    const v = t[k];
+    return (
+      <label>
+        {k === 'level' ? 'Level' : 'Pan'}{' '}
+        <output>{k === 'level' ? v + '%' : !v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output>
+        <MixRange
+          disabled={busy}
+          min={k === 'pan' ? -100 : 0}
+          max={100}
+          value={v}
+          aria-label={t.name + ' ' + k}
+          change={(value, remember) => {
+            if ('audio' in t) change(i!, { [k]: value }, remember);
+            else changeBus(t, { [k]: value }, remember);
+          }}
+        />
+      </label>
+    );
+  }
+  return (
+    <div className="nf-desk cd">
+      <style>{cadenceCss}</style>
+      <header className="nf-head">
+        <Button
+          icon="chevronLeft"
+          label={exitLabel}
+          onPress={() => {
+            if (!dirty || confirm('Leave before your mix is saved?')) onExit();
+          }}
+        />
+        <b>Cadence</b>
+        <span className="cd-title">Night transit</span>
+        <small role="status" style={{ marginLeft: 'auto' }}>
+          {status}
+        </small>
+        <Button
+          icon="export"
+          label="Export WAV"
+          disabled={!current || busy}
+          onPress={() => {
+            setBusy(true);
+            setError('');
+            void bounce(tracks, end, wavChannels)
+              .catch(() => setError('Could not export this mix.'))
+              .finally(() => setBusy(false));
+          }}
+        >
+          WAV
+        </Button>
+        <label className="cd-wav-channels">
+          <span>Channels</span>
+          <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
+            onChange={e => setWavChannels(e.currentTarget.value as WavChannels)}>
+            <option value="stereo">Stereo</option>
+            <option value="mono">Mono mix</option>
+            <option value="left">Left only</option>
+            <option value="right">Right only</option>
+          </select>
+        </label>
+      </header>
+      {conflict && (
+        <div role="alert">
+          Another tab saved this mix. Your changes are still here. Export WAV before reloading to open the saved mix.
+        </div>
+      )}
+      {error && (
+        <div role="alert">
+          {error}
+          <Button icon="close" label="Dismiss" onPress={() => setError('')} />
+        </div>
+      )}
+      {current && (
+        <>
+          <div className="nf-tools">
+            <div className="nf-group">
+              <Button label="Return to start" onPress={() => seek(0)}>
+                <svg viewBox="0 0 20 20">
+                  <path d="M3 3h2v14H3zm14 0L6 10l11 7z" />
+                </svg>
+              </Button>
+              <Button label={counting ? 'Cancel count-in' : playing ? 'Pause' : 'Play'} className="cd-play" onPress={toggle}>
+                <svg viewBox="0 0 20 20">
+                  <path d={playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M4 2l14 8-14 8z'} />
+                </svg>
+              </Button>
+              <Button
+                label={
+                  mic.phase === 'recording'
+                    ? 'Stop recording'
+                    : mic.phase === 'asking'
+                      ? 'Cancel microphone'
+                      : 'Record microphone'
+                }
+                disabled={working || mic.phase === 'decoding'}
+                className="cd-record"
+                pressed={mic.phase === 'recording'}
+                onPress={() => {
+                  stop();
+                  void mic.toggle();
+                }}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  {mic.phase === 'recording' ? (
+                    <rect x="4" y="4" width="12" height="12" />
+                  ) : (
+                    <circle cx="10" cy="10" r="7" />
+                  )}
+                </svg>
+                {mic.phase === 'recording' ? mic.elapsed + 's' : mic.phase === 'asking' ? 'Cancel' : null}
+              </Button>
+              <Button label="Loop" pressed={loop} onPress={() => setLoop(!loop)}>
+                <svg viewBox="0 0 20 20">
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    d="M2 10V7q0-2 2-2h12m-3-3 3 3-3 3M18 10v3q0 2-2 2H4m3 3-3-3 3-3"
+                  />
+                </svg>
+              </Button>
+              <label className="cd-count-in">
+                <span>Count-in</span>
+                <select aria-label="Count-in bars" value={countIn} disabled={playing || busy}
+                  onChange={e => setCountIn(Number(e.currentTarget.value))}>
+                  <option value="0">Off</option>
+                  <option value="1">1 bar</option>
+                  <option value="2">2 bars</option>
+                  <option value="3">3 bars</option>
+                  <option value="4">4 bars</option>
+                </select>
+              </label>
+            </div>
+            <div className="cd-lcd">
+              {counting > 0 && (
+                <span aria-live="polite">
+                  {Math.floor((counting - 1) / 4) + 1} · {1 + ((4 - (counting % 4 || 4)) % 4)}
+                  <small>Count in</small>
+                </span>
+              )}
+              <span>
+                {String(1 + Math.floor(pos / beat / 4)).padStart(2, '0')} · {1 + (Math.floor(pos / beat) % 4)}
+                <small>Bar · Beat</small>
+              </span>
+              <span>
+                <input
+                  type="text"
+                  role="spinbutton"
+                  inputMode="numeric"
+                  aria-valuemin={40}
+                  aria-valuemax={240}
+                  aria-valuenow={projectBpm}
+                  key={projectBpm}
+                  aria-label="Project tempo"
+                  disabled={busy}
+                  defaultValue={projectBpm}
+                  onKeyDown={(e) => {
+                    const input = e.currentTarget;
+                    if (e.key === 'Escape') {
+                      input.value = String(projectBpm);
+                      input.blur();
+                    } else if (e.key === 'Enter') input.blur();
+                    else if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+                      e.preventDefault();
+                      const value = readTempo(input.value) || projectBpm;
+                      const step = e.key === 'ArrowUp' ? 1 : -1;
+                      input.value = String(e.key === 'Home' ? 40 : e.key === 'End' ? 240 :
+                        Math.min(240, Math.max(40, value + step)));
+                      input.setAttribute('aria-valuenow', input.value);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    tempo(readTempo(e.currentTarget.value));
+                    e.currentTarget.setAttribute('aria-valuenow', String(projectBpm));
+                    e.currentTarget.value = String(projectBpm);
+                  }}
+                />
+                <small>BPM</small>
+              </span>
+              <span>
+                4/4<small>Meter</small>
+              </span>
+            </div>
+            <Button
+              label="Mixer"
+              pressed={mixer && !(current.notes && roll)}
+              onPress={() => {
+                setMixer(current.notes && roll ? true : !mixer);
+                showRoll(false);
+              }}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M4 2v5m0 4v7m6-16v10m0 4v2m6-16v3m0 4v9M2 7h4v4H2zm6 5h4v4H8zm6-7h4v4h-4z" />
+              </svg>
+              Mixer
+            </Button>
+            {tracks.some(t => t.solo) && (
+              <Button label="Clear all solos" pressed disabled={busy}
+                onPress={() => edit(tracks.map(t => t.solo ? { ...t, solo: false } : t))}>
+                Clear solos ({tracks.filter(t => t.solo).length})
+              </Button>
+            )}
+            <Button icon="export" label="Export WAV stems"
+              title="One aligned 32-bit float WAV per track in a ZIP. Includes track and bus levels, pan, mute and track solos."
+              disabled={busy} onPress={() => downloadStems(false)}>
+              {buses.size ? 'Track stems' : 'Stems'}
+            </Button>
+            {buses.size > 0 && (
+              <div className="nf-group" role="group" aria-label="Bus stem export">
+                <Button icon="export" label="Export bus stems" disabled={busy}
+                  title="One 32-bit float WAV per bus after level and pan. Unrouted tracks share Direct.wav."
+                  onPress={() => downloadStems(true)}>
+                  Bus stems
+                </Button>
+                <label title="Also export the full mix as Master.wav for reference">
+                  <input type="checkbox" disabled={busy} checked={includeMaster}
+                    onChange={e => setIncludeMaster(e.currentTarget.checked)} /> Include master
+                </label>
+              </div>
+            )}
+            <Button
+              icon="plus"
+              label="Import audio"
+              title="Import audio or MIDI notes. Sustain extends note lengths on one synth track. Instrument changes and automation are omitted."
+              disabled={busy}
+              onPress={() => input.current?.click()}
+            >
+              Audio / MIDI
+            </Button>
+            <Button
+              icon="plus"
+              label="New MIDI track"
+              disabled={busy}
+              onPress={() => {
+                const notes = [{ pitch: 60, start: 0, end: 1, velocity: 90 }];
+                replace([
+                  ...tracks,
+                  {
+                    ...track('Synth ' + (tracks.length + 1), renderNotes(notes, projectBpm), tracks.length),
+                    notes,
+                    bpm: projectBpm,
+                  },
+                ]);
+                select(tracks.length);
+                showRoll(true);
+              }}
+            >
+              Synth
+            </Button>
+            <input
+              type="file"
+              disabled={busy}
+              hidden
+              accept="audio/*,.mid,.midi"
+              ref={input}
+              onChange={(e) => {
+                const f = e.currentTarget.files?.[0];
+                if (f) void add(f);
+                e.currentTarget.value = '';
+              }}
+            />
+            <Button
+              label="Undo"
+              icon="undo"
+              disabled={busy || !history.length}
+              onPress={() => restore(false)}
+            />
+            <Button label="Redo" icon="redo" disabled={busy || !future.length} onPress={() => restore(true)} />
+            <div className="nf-group">
+              <Button icon="zoomOut" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom(zoom / 2)} />
+              <Button icon="zoomIn" label="Zoom in" disabled={zoom >= 4} onPress={() => setZoom(zoom * 2)} />
+            </div>
+          </div>
+          <div className="nf-stage">
+            <div
+              className="cd-sheet"
+              style={
+                {
+                  '--bar': 100 / bars + '%',
+                  width: 'calc(var(--names) + (100% - var(--names)) * ' + zoom + ')',
+                  minWidth: 'calc(var(--names) + ' + Math.max(300, bars * 35) * zoom + 'px)',
+                } as React.CSSProperties
+              }
+            >
+              <div className="cd-row cd-scale">
+                <div className="cd-name">{tracks.length} tracks</div>
+                <div className="cd-bars">
+                  {Array.from({ length: bars }, (_, i) => (
+                    <span key={i}>{i + 1}</span>
+                  ))}
+                  <input
+                    aria-label="Playhead"
+                    type="range"
+                    min={0}
+                    max={duration}
+                    step="0.01"
+                    value={pos}
+                    onChange={(e) => seek(Number(e.currentTarget.value))}
+                  />
+                </div>
+              </div>
+              {tracks.map((t, i) => (
+                <div
+                  className="cd-row"
+                  key={i}
+                  data-selected={selected === i}
+                  style={{ '--hue': t.color } as React.CSSProperties}
+                >
+                  <div className="cd-name">
+                    <Button label={'Select ' + t.name} className="cd-title-btn" pressed={selected === i} onPress={() => select(i)}>
+                      <span>{t.name}</span>
+                    </Button>
+                    <Button
+                      label={'Mute ' + t.name}
+                      className="cd-m"
+                      pressed={t.mute}
+                      disabled={busy}
+                      onPress={() => change(i, { mute: !t.mute })}
+                    >
+                      M
+                    </Button>
+                    <Button
+                      label={'Solo ' + t.name}
+                      className="cd-s"
+                      pressed={t.solo}
+                      disabled={busy}
+                      onPress={() => change(i, { solo: !t.solo })}
+                    >
+                      S
+                    </Button>
+                  </div>
+                  <div className="cd-lane">
+                    <button
+                      className="cd-region"
+                      aria-label={'Edit ' + t.name}
+                      onClick={() => select(i)}
+                      style={{
+                        left: ((t.start * beat) / duration) * 100 + '%',
+                        width: (t.audio.duration / duration) * 100 + '%',
+                        opacity: t.mute || t.output?.mute || (tracks.some((r) => r.solo) && !t.solo) ? 0.42 : 1,
+                      }}
+                    >
+                      <b>{t.name}</b>
+                      <ClipPeaks audio={t.audio} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              <div
+                className="cd-line"
+                style={{ left: 'calc(var(--names) + (100% - var(--names)) * ' + pos / duration + ')' }}
+              />
+            </div>
+          </div>
+          <div className="nf-tools cd-edit">
+            <strong style={{ color: current.color }}>{current.name}</strong>
+            {current.notes && (
+              <Button label="Piano roll" disabled={busy} pressed={roll} onPress={() => showRoll(!roll)}>
+                Piano roll
+              </Button>
+            )}
+            <div className="nf-group">
+              <Button
+                icon="minus"
+                label="Move earlier one beat"
+                disabled={busy || current.start === 0}
+                onPress={() => {
+                  stop();
+                  setPos(0);
+                  change(selected, { start: current.start - 1 });
+                }}
+              />
+              <span>Start · {1 + current.start}</span>
+              <Button
+                icon="plus"
+                label="Move later one beat"
+                disabled={busy || current.start >= 128}
+                onPress={() => {
+                  stop();
+                  change(selected, { start: current.start + 1 });
+                }}
+              />
+            </div>
+            <Button
+              icon="copy"
+              label="Duplicate track"
+              disabled={busy}
+              onPress={() => {
+                replace([...tracks, { ...current, name: current.name + ' copy' }]);
+                select(tracks.length);
+              }}
+            />
+            <Button
+              icon="close"
+              label="Remove track"
+              disabled={busy || tracks.length <= 1}
+              onPress={() => replace(tracks.filter((_, i) => selected !== i))}
+            >
+              Remove
+            </Button>
+          </div>
+          {current.notes && roll && !busy ? (
+            <PianoRoll
+              key={selected}
+              notes={current.notes}
+              bpm={projectBpm}
+              selected={note}
+              select={selectNote}
+              close={() => showRoll(false)}
+              save={(notes, next, remember) => {
+                try {
+                  const audio = renderNotes(notes, projectBpm);
+                  stop();
+                  setPos(0);
+                  change(selected, { notes, audio }, remember);
+                  selectNote(next);
+                  setError('');
+                } catch {
+                  setError('Cannot render notes beyond the five-minute or polyphony limit.');
+                }
+              }}
+            />
+          ) : (
+            mixer && (
+              <div className="cd-mix">
+                {tracks.map((t, i) => (
+                  <div
+                    key={i}
+                    style={{ '--hue': t.color } as React.CSSProperties}
+                    data-selected={selected === i}
+                    onFocus={() => select(i)}
+                  >
+                    <b>{t.name}</b>
+                    <select
+                      aria-label={t.name + ' output'}
+                      title="Route to master or a shared mix bus"
+                      disabled={busy}
+                      value={t.output?.name ?? ''}
+                      onChange={(e) => route(i, e.currentTarget.value)}
+                    >
+                      <option value="">Master</option>
+                      {busNames.map((name) => <option key={name}>{name}</option>)}
+                    </select>
+                    {fader(t, 'pan', i)}
+                    {fader(t, 'level', i)}
+                  </div>
+                ))}
+                {busNames.map((name) => buses.get(name)).map((bus) => bus && (
+                  <div className="cd-bus" key={bus.name}>
+                    <b>{bus.name}</b>
+                    <Button
+                      className="cd-m"
+                      label={'Mute ' + bus.name}
+                      pressed={bus.mute}
+                      disabled={busy}
+                      onPress={() => changeBus(bus, { mute: !bus.mute })}
+                    >
+                      Mute
+                    </Button>
+                    {fader(bus, 'pan')}
+                    {fader(bus, 'level')}
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -7,6 +7,8 @@
  *   node tooling/upstream/watch.mjs --check   # exit code 2 if drift detected
  *   node tooling/upstream/watch.mjs --write   # update observed pins only
  */
+import { collect, digest, validateRoutes } from "./queue.mjs";
+import { studioReview } from "./studio-review.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname, join } from "node:path";
@@ -17,6 +19,12 @@ const outputReport = join(root, "reports/upstream/last-observed-update.md");
 const shaPattern = /^[a-f0-9]{40}$/;
 const namePattern = /^[a-z][a-z0-9-]{1,80}$/;
 
+function repositoryFor(name) {
+  if (name === "solidcraft") return "tangency-labs/solidcraft";
+  const owner = name.endsWith("-android") || name === "procraft" ? "bearcraft-studios" : "storytold";
+  return owner + "/" + name;
+}
+
 export function validateCatalog(catalog) {
   if (catalog === null || typeof catalog !== "object"
     || catalog.schemaVersion !== 1 || !Array.isArray(catalog.candidates)) {
@@ -26,7 +34,7 @@ export function validateCatalog(catalog) {
   for (const candidate of catalog.candidates) {
     if (candidate === null || typeof candidate !== "object"
       || typeof candidate.name !== "string" || !namePattern.test(candidate.name)
-      || candidate.repository !== "storytold/" + candidate.name
+      || candidate.repository !== repositoryFor(candidate.name)
       || candidate.baseRef !== "main"
       || typeof candidate.lastObservedSha !== "string"
       || !shaPattern.test(candidate.lastObservedSha)
@@ -41,7 +49,7 @@ export function validateCatalog(catalog) {
     if (names.has(candidate.name)) throw new Error("Duplicate upstream candidate: " + candidate.name);
     names.add(candidate.name);
   }
-  if (names.size === 0 || names.size > 25) throw new Error("Expected 1..25 candidates");
+  if (names.size === 0 || names.size > 40) throw new Error("Expected 1..40 candidates");
   return catalog;
 }
 
@@ -107,62 +115,71 @@ export function buildReport(changes) {
   return lines.join("\n");
 }
 
-async function fetchHead(entry) {
-  // Fixed API origin and validated repo/branch; never fetch an arbitrary URL
-  // out of untrusted source config. No credentials exposed in reports.
-  const url = "https://api.github.com/repos/" + entry.repository
-    + "/git/ref/heads/" + entry.baseRef;
-  const token = process.env.GITHUB_TOKEN;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "NitroForge-ArtCraft-Observation-Watcher",
-        ...(token ? { Authorization: "Bearer " + token } : {}),
-      },
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error("GitHub API status " + response.status + " for " + entry.repository);
-    const result = await response.json();
-    if (result?.object?.type !== "commit" || !shaPattern.test(result.object.sha)) {
-      throw new Error("Non-commit or malformed HEAD for " + entry.repository);
-    }
-    return [entry.name, result.object.sha];
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 async function main() {
   const args = process.argv.slice(2);
   if (args.length !== 1 || !["--validate", "--check", "--write"].includes(args[0])) {
     throw new Error("Usage: watch.mjs --validate|--check|--write");
   }
   const catalog = validateCatalog(JSON.parse(await readFile(sourceFile, "utf8")));
+  const routes = JSON.parse(await readFile(new URL("./review.json", import.meta.url), "utf8"));
+  validateRoutes(catalog, routes);
   if (args[0] === "--validate") {
     console.log("Validated " + catalog.candidates.length + " ArtCraft observation candidates (no network)");
     return;
   }
-  const observed = Object.fromEntries(await Promise.all(catalog.candidates.map(fetchHead)));
-  const changes = compareObserved(catalog, observed);
+  const { queues, heads, failures } = collect(catalog, routes);
+  const changes = compareObserved(catalog, heads);
+  const summary = digest(routes, queues);
   console.log(changes.length + " upstream source changes since last observation");
   for (const change of changes) console.log(change.name + ": " + change.before + " -> " + change.after);
+  for (const name of failures) console.error("Could not verify history for " + name + ". Check connectivity and ancestry.");
   if (process.env.GITHUB_STEP_SUMMARY) {
-    await writeFile(process.env.GITHUB_STEP_SUMMARY, buildReport(changes), { flag: "a" });
+    await writeFile(process.env.GITHUB_STEP_SUMMARY, summary, { flag: "a" });
   }
-  if (args[0] === "--check" && changes.length > 0) {
-    process.exitCode = 2;
+  // The run artifact is independent of branch publication. Even on a partial
+  // outage reviewers can inspect all successfully fetched records.
+  if (process.env.FORGE_REVIEW_DIR) {
+    const dest = resolve(process.env.FORGE_REVIEW_DIR);
+    const worklist = studioReview(queues);
+    await mkdir(dest, { recursive: true });
+    await writeFile(join(dest, "studio-review.json"), JSON.stringify({ failures, worklist }, null, 2) + "\n");
+    await writeFile(join(dest, "review-queue.md"), summary);
+    // One small inbox across every source. Keep unclassified commits and failures
+    // visible and preserve the full per-source review backlog separately.
+    const incoming = Object.entries(queues).flatMap(([source, queue]) => {
+      const fresh = new Set(queue.newSinceObservation);
+      return queue.commits.filter(c => fresh.has(c.id)).map(c => ({
+        source, target: queue.target, ...c,
+        url: 'https://github.com/' + queue.repository + '/commit/' + c.id,
+      }));
+    });
+    await writeFile(join(dest, 'incoming.json'), JSON.stringify({ failures, incoming }, null, 2) + '\n');
+    for (const [name, queue] of Object.entries(queues)) {
+      await writeFile(join(dest, name + ".json"), JSON.stringify(queue, null, 2) + "\n");
+    }
+  }
+  if (failures.length) {
+    // Do not roll an in-flight bot branch back to master for a failed source.
+    process.exitCode = 1;
     return;
   }
-  if (args[0] === "--write" && changes.length > 0) {
-    const next = updateObserved(catalog, changes);
-    validateCatalog(next);
+  if (args[0] === "--check") {
+    if (changes.length) process.exitCode = 2;
+    return;
+  }
+  await mkdir(dirname(outputReport), { recursive: true });
+  await writeFile(join(dirname(outputReport), "review-queue.md"), summary);
+  if (changes.length) {
+    const next = validateCatalog(updateObserved(catalog, changes));
     await writeFile(sourceFile, JSON.stringify(next, null, 2) + "\n");
-    await mkdir(dirname(outputReport), { recursive: true });
     await writeFile(outputReport, buildReport(changes));
+  } else {
+    // A new catalog may not yet have a previous observation report.
+    try {
+      await writeFile(outputReport, buildReport([]), { flag: "wx" });
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
   }
 }
 

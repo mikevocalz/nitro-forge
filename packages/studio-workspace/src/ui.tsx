@@ -74,7 +74,7 @@ export interface StudioUIComponents {
   Text: ComponentType<TextProps>;
   Pressable: ComponentType<PressableProps>;
   ScrollView: ComponentType<ScrollViewProps & RefAttributes<NativeScrollView>>;
-  TextInput: ComponentType<TextInputProps & RefAttributes<NativeTextInput>>;
+  TextInput: ComponentType<TextInputProps & RefAttributes<ComponentRef<typeof NativeTextInput>>>;
   Image: ComponentType<ImageProps>;
   Menu: ComponentType<StudioMenuProps>;
   /** Optional for custom hosts; the NYC-Tron host supplies its measured trigger popover. */
@@ -102,20 +102,28 @@ export interface StudioUIComponents {
   ErrorMessage: ComponentType<StudioErrorMessageProps>;
   FieldGroup: ComponentType<StudioFieldGroupProps> & { Section: ComponentType<StudioFieldSectionProps> };
 }
+export type QuillUIComponents = Pick<StudioUIComponents, 'View' | 'Text' | 'ScrollView' | 'TextInput' | 'Select' | 'SegmentedControl' | 'Button' | 'Banner'>;
+const QuillContext = createContext<QuillUIComponents | null>(null);
+export const QuillUIProvider = QuillContext.Provider;
+function useQuillComponents() {
+  const components = useContext(QuillContext);
+  if (!components) throw new Error('The editor requires a Quill or Studio UI provider.');
+  return components;
+}
 const Context = createContext<StudioUIComponents | null>(null);
 export function StudioUIProvider({ components, children }: { components: StudioUIComponents; children: ReactNode }) {
-  return <Context.Provider value={components}>{children}</Context.Provider>;
+  return <Context.Provider value={components}><QuillUIProvider value={components}>{children}</QuillUIProvider></Context.Provider>;
 }
 function useComponents() {
   const components = useContext(Context);
   if (!components) throw new Error('Studio requires StudioUIProvider with your application UI components. No substitute UI is installed.');
   return components;
 }
-export const View: ForwardRefExoticComponent<PropsWithoutRef<StudioViewProps> & RefAttributes<StudioViewRef>> = forwardRef<StudioViewRef, StudioViewProps>((props, ref) => { const C = useComponents().View; return <C {...props} ref={ref} />; });
-export const Text = (props: TextProps) => { const C = useComponents().Text; return <C {...props} />; };
+export const View: ForwardRefExoticComponent<PropsWithoutRef<StudioViewProps> & RefAttributes<StudioViewRef>> = forwardRef<StudioViewRef, StudioViewProps>((props, ref) => { const C = useQuillComponents().View; return <C {...props} ref={ref} />; });
+export const Text = (props: TextProps) => { const C = useQuillComponents().Text; return <C {...props} />; };
 export const Pressable = (props: PressableProps) => { const C = useComponents().Pressable; return <C {...props} />; };
-export const ScrollView = forwardRef<NativeScrollView, ScrollViewProps>((props, ref) => { const C = useComponents().ScrollView; return <C {...props} ref={ref} />; });
-export const TextInput: ForwardRefExoticComponent<PropsWithoutRef<TextInputProps> & RefAttributes<NativeTextInput>> = forwardRef<NativeTextInput, TextInputProps>((props, ref) => { const C = useComponents().TextInput; return <C {...props} ref={ref} />; });
+export const ScrollView = forwardRef<NativeScrollView, ScrollViewProps>((props, ref) => { const C = useQuillComponents().ScrollView; return <C {...props} ref={ref} />; });
+export const TextInput: ForwardRefExoticComponent<PropsWithoutRef<TextInputProps> & RefAttributes<ComponentRef<typeof NativeTextInput>>> = forwardRef<ComponentRef<typeof NativeTextInput>, TextInputProps>((props, ref) => { const C = useQuillComponents().TextInput; return <C {...props} ref={ref} />; });
 export const Image = (props: ImageProps) => { const C = useComponents().Image; return <C {...props} />; };
 export const Menu = (props: StudioMenuProps) => { const C = useComponents().Menu; return <C {...props} />; };
 /** Rich floating tool surface. The host supplies one implementation for native and web. */
@@ -130,14 +138,14 @@ export const NativeDropdown = (props: StudioDropdownProps) => {
   if (!C) throw new Error('Forge NativeDropdown requires a host NativeDropdown in StudioUIProvider.');
   return <C {...props} />;
 };
-export const Select = (props: StudioSelectProps) => { const C = useComponents().Select; return <C {...props} />; };
+export const Select = (props: StudioSelectProps) => { const C = useQuillComponents().Select; return <C {...props} />; };
 
-export const SegmentedControl = (props: StudioSegmentedControlProps) => { const C = useComponents().SegmentedControl; return <C {...props} />; };
+export const SegmentedControl = (props: StudioSegmentedControlProps) => { const C = useQuillComponents().SegmentedControl; return <C {...props} />; };
 export const TabBar = (props: StudioTabBarProps) => { const C = useComponents().TabBar; return <C {...props} />; };
 
-export const Button = (props: StudioButtonProps) => { const C = useComponents().Button; return <C {...props} />; };
+export const Button = (props: StudioButtonProps) => { const C = useQuillComponents().Button; return <C {...props} />; };
 export const IconButton = (props: StudioIconButtonProps) => { const C = useComponents().IconButton; return <C {...props} />; };
-export const Banner = (props: StudioBannerProps) => { const C = useComponents().Banner; return <C {...props} />; };
+export const Banner = (props: StudioBannerProps) => { const C = useQuillComponents().Banner; return <C {...props} />; };
 export const Badge = (props: StudioBadgeProps) => { const C = useComponents().Badge; return <C {...props} />; };
 export const EmptyState = (props: StudioEmptyStateProps) => { const C = useComponents().EmptyState; return <C {...props} />; };
 export const KeyValueList = (props: StudioKeyValueListProps) => { const C = useComponents().KeyValueList; return <C {...props} />; };
