@@ -63046,11 +63046,254 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "procraft.canvas-and-gestures",
+            "title": "Canvas and gestures",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.brush-engine-and-brush-studio",
+            "title": "Brush engine and Brush Studio",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.layers-masks-blend-modes-and-groups",
+            "title": "Layers, masks, blend modes and groups",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.colour-pickers-palettes-and-eyedropper",
+            "title": "Colour pickers, palettes and eyedropper",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.adjustments-and-live-filters",
+            "title": "Adjustments and live filters",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.selection-and-transform",
+            "title": "Selection and transform",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 6,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.shapes-guides-and-drawing-assist",
+            "title": "Shapes, guides and drawing assist",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 7,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.animation-and-page-assists",
+            "title": "Animation and page assists",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 8,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.gallery-import-export-and-time-lapse",
+            "title": "Gallery, import, export and time-lapse",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "partial",
+            "sourceRow": 9,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.3d-painting-and-texture-sets",
+            "title": "3D painting and texture sets",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "partial",
+            "sourceRow": 10,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.desktop-host-and-input-parity",
+            "title": "Desktop host and input parity",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "partial",
+            "sourceRow": 11,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.ipad-swiftui-host-and-apple-pencil-support",
+            "title": "iPad SwiftUI host and Apple Pencil support",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "partial",
+            "sourceRow": 12,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.plugin-system-and-sandboxed-extensions",
+            "title": "Plugin system and sandboxed extensions",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 13,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.plugin-provided-panels-and-artwork-types",
+            "title": "Plugin-provided panels and artwork types",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 14,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.third-party-brush-engines",
+            "title": "Third-party brush engines",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "partial",
+            "sourceRow": 15,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.reference-pictures-and-krita-reference-sets",
+            "title": "Reference pictures and Krita reference sets",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "done",
+            "sourceRow": 16,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "procraft.phone-pocket-interface",
+            "title": "Phone/Pocket interface",
+            "sourceCommit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "targetPackage": "@nitro-forge/prism",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "partial",
+            "sourceRow": 17,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "7a8556a83747c03c4e8cc3daa11af0964dd9ed80",
+          "catalogType": "product-scope seed",
+          "rawCatalogEntries": 17,
+          "uniqueFeatureIds": 17
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "bearcraft-studios/procraft",
+            "path": "README.md",
+            "commit": "75efef4bb0ba4152d9fc2b178a44b42acd32ced0",
+            "blobSha": "7a8556a83747c03c4e8cc3daa11af0964dd9ed80"
+          }
+        ],
+        "interpretation": "Product-scope inventory only. No target-app breadth/readiness score and no Nitro Forge parity claim.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -63244,11 +63487,215 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "anicraft.selection-and-subselection",
+            "title": "Selection and subselection",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.vector-drawing-tools",
+            "title": "Vector drawing tools",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.merge-drawing-and-object-drawing",
+            "title": "Merge drawing and object drawing",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.free-transform",
+            "title": "Free transform",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.fills-and-strokes",
+            "title": "Fills and strokes",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.arrangement-and-alignment",
+            "title": "Arrangement and alignment",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 6,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.layers-and-organization",
+            "title": "Layers and organization",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 7,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.frame-management-and-keyframes",
+            "title": "Frame management and keyframes",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 8,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.classic-tweens-and-easing",
+            "title": "Classic tweens and easing",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 9,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.shape-tweens-and-contour-morphing",
+            "title": "Shape tweens and contour morphing",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 10,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.onion-skinning",
+            "title": "Onion skinning",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 11,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.symbols-instances-and-nested-timelines",
+            "title": "Symbols, instances and nested timelines",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 12,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.shortcut-editor",
+            "title": "Shortcut editor",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 13,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "anicraft.command-palette-and-safety-recovery",
+            "title": "Command palette and safety/recovery",
+            "sourceCommit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "targetPackage": "@nitro-forge/motion",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 14,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "b998261485c67b3eed932539f6fc10fd1f52a088",
+          "catalogType": "product-scope seed",
+          "rawCatalogEntries": 14,
+          "uniqueFeatureIds": 14
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "storytold/anicraft",
+            "path": "README.md",
+            "commit": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
+            "blobSha": "b998261485c67b3eed932539f6fc10fd1f52a088"
+          }
+        ],
+        "interpretation": "Product-scope inventory only. No target-app breadth/readiness score and no Nitro Forge parity claim.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -69719,11 +70166,163 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "texturecraft.3d-model-and-mesh-import-gltf-glb-fbx-collada-usd-alembic-obj-ply-stl",
+            "title": "3D model and mesh import (glTF/GLB, FBX, COLLADA, USD, Alembic, OBJ, PLY, STL)",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.pbr-texture-sets-and-per-channel-layer-stack",
+            "title": "PBR texture sets and per-channel layer stack",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.masks-generators-and-smart-materials",
+            "title": "Masks, generators and smart materials",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.gpu-mesh-map-baking-ambient-occlusion-curvature-thickness",
+            "title": "GPU mesh-map baking (ambient occlusion, curvature, thickness)",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.3d-surface-painting-across-uv-seams",
+            "title": "3D surface painting across UV seams",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.2d-and-3d-texture-views",
+            "title": "2D and 3D texture views",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 6,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.gpu-path-traced-rendering-and-denoising",
+            "title": "GPU path-traced rendering and denoising",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 7,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.texture-export-png-jpeg-tga-tiff-bmp-webp-exr-hdr-udim",
+            "title": "Texture export (PNG, JPEG, TGA, TIFF, BMP, WebP, EXR, HDR; UDIM)",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 8,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.textured-mesh-export-obj-glb-usd",
+            "title": "Textured mesh export (OBJ, GLB, USD)",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 9,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "texturecraft.materialcraft-graph-interoperability",
+            "title": "MaterialCraft graph interoperability",
+            "sourceCommit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 10,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "8f66bb49d281d025fd2c530328f171154fc4f676",
+          "catalogType": "product-scope seed",
+          "rawCatalogEntries": 10,
+          "uniqueFeatureIds": 10
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "storytold/texturecraft",
+            "path": "README.md",
+            "commit": "41fffb1cc35708bdb984e9af67a6db0655e6f0c7",
+            "blobSha": "8f66bb49d281d025fd2c530328f171154fc4f676"
+          }
+        ],
+        "interpretation": "Product-scope inventory only. No target-app breadth/readiness score and no Nitro Forge parity claim.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
@@ -69737,11 +70336,163 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
-        "features": [],
+        "features": [
+          {
+            "id": "materialcraft.procedural-node-graph-authoring",
+            "title": "Procedural node graph authoring",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 1,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.primitive-and-function-node-catalog",
+            "title": "Primitive and function node catalog",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 2,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.live-2d-and-3d-material-previews",
+            "title": "Live 2D and 3D material previews",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 3,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.downstream-only-incremental-graph-recooking",
+            "title": "Downstream-only incremental graph recooking",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 4,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.tileable-procedural-materials",
+            "title": "Tileable procedural materials",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 5,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.pbr-map-export-base-color-normal-roughness-metallic-height-ambient-occlusion",
+            "title": "PBR map export (base color, normal, roughness, metallic, height, ambient occlusion)",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 6,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.8-16-32-bit-texture-output-formats",
+            "title": "8/16/32-bit texture output formats",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 7,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.native-sbs-project-and-self-contained-mcraft-archive",
+            "title": "Native SBS project and self-contained MCRAFT archive",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 8,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.texturecraft-material-exchange-and-live-graph-inputs",
+            "title": "TextureCraft material exchange and live graph inputs",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 9,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          },
+          {
+            "id": "materialcraft.mcp-cli-driven-material-creation",
+            "title": "MCP/CLI-driven material creation",
+            "sourceCommit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "targetPackage": "@nitro-forge/scene",
+            "disposition": "unclassified",
+            "implementation": "not-assessed",
+            "tests": "not-assessed",
+            "evidence": [],
+            "upstreamStatus": "catalogued",
+            "sourceRow": 10,
+            "reason": "Seeded from the upstream README product-scope description. This is not a complete feature catalog; expand from engine registries and detailed product docs before feature-parity acceptance."
+          }
+        ],
         "lastAssessedAt": null,
-        "reviewedBy": null
+        "reviewedBy": null,
+        "sourceCatalogComplete": false,
+        "sourceCatalog": {
+          "path": "README.md",
+          "blobSha": "2973e82db1ca33266a70a1b7afd1acdf3e8801bc",
+          "catalogType": "product-scope seed",
+          "rawCatalogEntries": 10,
+          "uniqueFeatureIds": 10
+        }
+      },
+      "sourceAssessment": {
+        "targetProduct": "README-defined product scope; no formal target-app parity assessment imported",
+        "evidence": [
+          {
+            "repository": "storytold/materialcraft",
+            "path": "README.md",
+            "commit": "23b5b71e03e06bf0c435ffa286f2996f5123733a",
+            "blobSha": "2973e82db1ca33266a70a1b7afd1acdf3e8801bc"
+          }
+        ],
+        "interpretation": "Product-scope inventory only. No target-app breadth/readiness score and no Nitro Forge parity claim.",
+        "nitroForgeParity": "not-assessed"
       }
     },
     {
