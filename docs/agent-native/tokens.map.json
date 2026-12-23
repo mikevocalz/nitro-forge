@@ -1634,6 +1634,70 @@
    "source": "forge-directions.ts workbenchChrome.depth"
   },
   {
+   "name": "--chrome-canvas-inset",
+   "tier": "chrome",
+   "value": "12px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.canvasInset"
+  },
+  {
+   "name": "--chrome-group-padding",
+   "tier": "chrome",
+   "value": "4px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.groupPadding"
+  },
+  {
+   "name": "--chrome-group-gap",
+   "tier": "chrome",
+   "value": "4px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.groupGap"
+  },
+  {
+   "name": "--chrome-stack-gap",
+   "tier": "chrome",
+   "value": "8px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.stackGap"
+  },
+  {
+   "name": "--chrome-notch",
+   "tier": "chrome",
+   "value": "8px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.notch"
+  },
+  {
+   "name": "--chrome-anchor-gap",
+   "tier": "chrome",
+   "value": "4px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.anchorGap"
+  },
+  {
+   "name": "--chrome-panel-width",
+   "tier": "chrome",
+   "value": "288px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.panelWidth"
+  },
+  {
+   "name": "--chrome-panel-max-height",
+   "tier": "chrome",
+   "value": "560px",
+   "status": "new-value-preserving",
+   "source": "tokens.ts chrome.panelMaxHeight"
+  },
+  {
+   "name": "--color-float-edge",
+   "tier": "chrome",
+   "dark": "#8A8D99",
+   "light": "#6E7280",
+   "status": "new-value-preserving",
+   "source": "tokens.ts floatingChromeColour.floatEdge"
+  },
+  {
    "name": "--color-lab-mat",
    "tier": "lab",
    "dark": "#18191D",
@@ -5272,7 +5336,7 @@
    "packages/studio-workspace/src/stage.tsx": 42
   },
   "hexTotalComponentsAndTokens": 58,
-  "tokenCount": 234,
+  "tokenCount": 243,
   "tokensByTier": {
    "semantic-colour": 18,
    "space": 14,
@@ -5290,7 +5354,7 @@
    "layer": 6,
    "border": 2,
    "stage-colour": 20,
-   "chrome": 14,
+   "chrome": 23,
    "lab": 4,
    "instrument": 53
   },

@@ -17,6 +17,28 @@ const files = [
   join(root, 'examples/native-cadence/brand.json'),
 ];
 const brands = files.map(f => brandLib.load(f));
+test('the native name scan ignores only the expected native engine binding', () => {
+  for (const [path, text] of [
+    ['ios/Podfile.properties.json', '{"nitroForge.engines":"prism","title":"Prism"}'],
+    ['android/gradle.properties', 'nitroForge.engines=prism\r\ntitle=Prism'],
+  ]) {
+    const shown = brandLib.nativeIdentity(path, text, 'prism');
+    assert.equal(brandLib.findName(shown, 'Prism').length, 1);
+    assert.equal(brandLib.findName(shown, 'Forge').length, 0);
+    assert.equal(brandLib.findName(brandLib.nativeIdentity(path, text, 'pitch'), 'Prism').length, 2);
+    assert.equal(brandLib.nativeIdentity('some/other/file', text, 'prism'), text);
+  }
+});
+test('the portable document MIME is independent of rebranded URLs', () => {
+  const bundle = 'mime: "application/vnd.nitro-forge.document", url: "nitro-forge://open"';
+  assert.equal(brandLib.webIdentity(bundle), 'mime: "", url: "nitro-forge://open"');
+  assert.equal(brandLib.webIdentity('"application/vnd.nitro-forge.document.other"'), '"application/vnd.nitro-forge.document.other"');
+});
+test('unminified Metro documentation is distinct from product strings', () => {
+  const docs = '  /**\n   * Document-independent sRGB display color math from Nitro Forge color-ui\n   */';
+  const runtime = 'const title = "Nitro Forge", label = "/** Nitro Forge */";';
+  assert.equal(brandLib.webIdentity(docs + '\n' + runtime), '\n' + runtime);
+});
 const pngSize = file => { const b = readFileSync(file); assert.equal(b.toString('latin1', 1, 4), 'PNG', `${file} is not a PNG`); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 
 test('the suite and all seven studios have a manifest, one per installable app', () => {

@@ -45,7 +45,7 @@ async function openPrism(viewport, options = {}) {
   page.on('pageerror', error => pageErrors.push(error.stack ?? String(error)));
   await page.goto(base, { waitUntil: 'load' });
   await page.getByRole('heading', { name: 'All applications' }).waitFor({ timeout: 90_000 });
-  await page.getByText('Open Prism').first().click();
+  await page.goto(base + '#/apps/prism/nfd');
   const panel = page.getByTestId('prism-layers');
   // Below the docked width the panel starts closed; the toolbar opens it.
   await page.getByRole('button', { name: 'Layers', exact: true }).first().waitFor({ timeout: 60_000 });

@@ -92,6 +92,41 @@ function withForgeBrand(config, props = {}) {
     appIdentity: { fullName: brand.productName, launcherName: brand.shortName },
   };
 
+  // Source builds prebuild before the Rust archive exists. Use the same
+  // platform properties as the packaged Ignition plugin without validating
+  // a release archive here. Rebuilding the suite resets a prior studio pin.
+  if (props.selectNativeEngines) {
+    const { parseEngineList, withEngineProperties } = require('../../packages/ignition/plugin/withForge.cjs');
+    const engines = parseEngineList(brand.engine ?? 'all', brand.file);
+    withEngineProperties(config, engines, config.platforms ?? ['ios', 'android']);
+  }
+
+  if (props.allowOfficeWeb) {
+    const { expoServesWeb } = require('../upstream/wordcraft-web.cjs');
+    if (expoServesWeb(process.argv.slice(2))) {
+      const { prepareOfficeWeb } = require('../upstream/office-web.cjs');
+      if (!brand.engine || brand.engine === 'prism') require('../upstream/prism-web.cjs').preparePrism(path.join(projectRoot, 'public/engines/prism'));
+      prepareOfficeWeb(path.join(projectRoot, 'public/engines'), brand.engine);
+    }
+  }
+
+  if (props.allowWordCraft && (!brand.engine || brand.engine === 'quill')) {
+    const { expoServesWeb, prepareWordCraftWeb } = require('../upstream/wordcraft-web.cjs');
+    if (expoServesWeb(process.argv.slice(2))) prepareWordCraftWeb(path.join(projectRoot, 'public/engines/wordcraft'));
+  }
+
+  if (props.allowWordCraft && brand.engine === 'quill') {
+    const withWordCraft = require('../../packages/quill/embedding/wordcraft-plugin.cjs');
+    const assets = process.env.FORGE_WORDCRAFT_ASSETS;
+    config = withWordCraft(config, assets ? { assets } : {
+      async prepareAssets(destination) {
+        const { resolveWordCraftArchive } = require('../../packages/quill/embedding/wordcraft-web-assets.cjs');
+        const { prepareWordCraft } = await import('../../packages/quill/embedding/wordcraft-assets.mjs');
+        prepareWordCraft(resolveWordCraftArchive(), destination);
+      },
+    });
+  }
+
   const { withInfoPlist, withStringsXml, AndroidConfig } = configPlugins(projectRoot);
   // The launcher shows the short name. Apple documents CFBundleName as a short
   // name of up to 15 characters, so it takes the short name too. The full

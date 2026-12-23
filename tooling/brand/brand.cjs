@@ -132,4 +132,27 @@ function findDisplayName(src, name) {
   return [...text.matchAll(re)].map(m => text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' '));
 }
 
-module.exports = { load, validate, rebrand, spellings, findName, findDisplayName, visibleSource, NAME_FIELDS, ICON_KEYS };
+// The native build reads stable engine IDs even when the app has a new
+// display name. Exclude only the expected binding, never the rest of the file.
+function nativeIdentity(file, contents, engines) {
+  if (file === 'ios/Podfile.properties.json') {
+    const properties = JSON.parse(contents);
+    if (properties['nitroForge.engines'] === engines) delete properties['nitroForge.engines'];
+    return JSON.stringify(properties);
+  }
+  if (file === 'android/gradle.properties') {
+    return contents.split(/\r?\n/).filter(line => line !== 'nitroForge.engines=' + engines).join('\n');
+  }
+  return contents;
+}
+
+// Metro preserves source documentation in --no-minify builds. A rebranded
+// build must also exchange existing .nfd documents. Keep checking links,
+// schemes, and runtime strings even when they contain comment delimiters.
+function webIdentity(bundle) {
+  return bundle
+    .replace(/^[ \t]*\/\*\*\r?\n(?:[ \t]*\*[^\n]*\n)*?[ \t]*\*\/\r?$/gm, '')
+    .replace(/(["'])application\/vnd\.nitro-forge\.document\1/g, '""');
+}
+
+module.exports = { load, validate, rebrand, spellings, findName, findDisplayName, visibleSource, nativeIdentity, webIdentity, NAME_FIELDS, ICON_KEYS };

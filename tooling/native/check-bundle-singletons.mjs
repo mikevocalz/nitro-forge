@@ -8,6 +8,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isPinnedTronInstance } from "./is-pinned-tron-instance.mjs";
 
 const [exportDir, platform] = process.argv.slice(2);
 if (!exportDir || !platform) throw new Error("Usage: check-bundle-singletons.mjs <export-dir> <platform>");
@@ -32,8 +33,8 @@ for (const name of SINGLETONS) {
   const found = copies.get(name);
   if (!found) problems.push(`${name} is not in the ${platform} bundle`);
   else if (found.size > 1) problems.push(`${name} is bundled ${found.size} times: ${[...found].join(", ")}`);
-  else if (name.startsWith("@nyc-tron/") && ![...found][0].includes("+NYC-Tron-UI+releases+download+"))
-    problems.push(`${name} did not come from a NYC-Tron release tarball: ${[...found][0]}`);
+  else if (name.startsWith("@nyc-tron/") && !isPinnedTronInstance(process.cwd(), name, [...found][0]))
+    problems.push(`${name} did not come from the pinned NYC-Tron archive: ${[...found][0]}`);
   else process.stdout.write(`${name}: 1 copy\n`);
 }
 if (problems.length) {

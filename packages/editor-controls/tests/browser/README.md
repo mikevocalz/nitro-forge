@@ -4,9 +4,7 @@ These fixtures bundle the `@nitro-forge/editor-controls` sources (`../../src`)
 and the demos in `../../examples/native-instruments` through React Native Web
 in Chromium. NYC-Tron UI's general primitives (Button, TabBar, Select, the
 gesture and shell helpers the controls import) come from the installed
-`@nyc-tron/ui` release pinned in [`tooling/nyc-tron.json`](../../../../tooling/nyc-tron.json),
-with [`patches/@nyc-tron__ui@1.0.0-rc.2.patch`](../../../../patches/@nyc-tron__ui@1.0.0-rc.2.patch)
-applied, resolved through its exports map to its compiled `dist` files.
+`@nyc-tron/ui` release pinned in [`tooling/nyc-tron.json`](../../../../tooling/nyc-tron.json). The fixtures resolve the compiled files through its public exports.
 
 The lane, its specs and most fixtures came from NYC-Tron UI
 ([mikevocalz/NYC-Tron-UI](https://github.com/mikevocalz/NYC-Tron-UI)) at commit
