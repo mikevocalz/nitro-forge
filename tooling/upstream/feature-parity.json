@@ -40,11 +40,50 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Adobe Photoshop 2026",
+        "upstreamBreadth": {
+          "value": 79,
+          "kind": "estimated"
+        },
+        "upstreamReadiness": {
+          "value": 45,
+          "kind": "estimated"
+        },
+        "menuCatalog": {
+          "live": 711,
+          "total": 715
+        },
+        "evidence": [
+          {
+            "repository": "storytold/photocraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "41f53122ae215b6f332e94762ca2da0bce9b7a03",
+            "blobSha": "0408c79bec9f8561f599ae9a8d42227d615ee95f"
+          },
+          {
+            "repository": "storytold/photocraft",
+            "path": "docs/parity-checklist.md",
+            "commit": "41f53122ae215b6f332e94762ca2da0bce9b7a03",
+            "blobSha": "bb3a0079c19d9d974a5c3a8e0ca9e31a9568300f"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "5d9c57e60db966382abda2638d0ccbb7489d8ee7",
+          "observedHead": "41f53122ae215b6f332e94762ca2da0bce9b7a03",
+          "commitsAhead": 26867,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -58,11 +97,50 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Microsoft Word for Mac 16.113.4",
+        "upstreamBreadth": {
+          "value": 85,
+          "kind": "estimated"
+        },
+        "upstreamReadiness": {
+          "value": 63,
+          "kind": "estimated"
+        },
+        "catalog": {
+          "live": 517,
+          "total": 529
+        },
+        "evidence": [
+          {
+            "repository": "storytold/wordcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "24735d4837dda050dfe69352d37c4ce652b5b063",
+            "blobSha": "e2a57d471b227706b3f98cd11b9ab213fc9c51f4"
+          },
+          {
+            "repository": "storytold/wordcraft",
+            "path": "docs/parity-checklist.md",
+            "commit": "24735d4837dda050dfe69352d37c4ce652b5b063",
+            "blobSha": "0b8ae15bb1cb4a59f225a498c60e2d72b766d8bf"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "242e850aaad6bf38e1cd2be4122cc7cb9e5a15a8",
+          "observedHead": "24735d4837dda050dfe69352d37c4ce652b5b063",
+          "commitsAhead": 5036,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -76,11 +154,50 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Microsoft Excel 365",
+        "upstreamBreadth": {
+          "value": 75,
+          "kind": "estimated"
+        },
+        "upstreamReadiness": {
+          "value": 50,
+          "kind": "estimated"
+        },
+        "catalog": {
+          "live": 282,
+          "total": 296
+        },
+        "evidence": [
+          {
+            "repository": "storytold/gridcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "9bdd8e9f47f5de22da6d41a4e7849948c3914a68",
+            "blobSha": "2699811648f30d3a9dfa490ac086892e538bfdec"
+          },
+          {
+            "repository": "storytold/gridcraft",
+            "path": "docs/parity-checklist.md",
+            "commit": "9bdd8e9f47f5de22da6d41a4e7849948c3914a68",
+            "blobSha": "8ba033371fc7bc240724ae32f1661bed2db79360"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "488f9982ebf05be9bfe581489d0edc6e3918eec7",
+          "observedHead": "9bdd8e9f47f5de22da6d41a4e7849948c3914a68",
+          "commitsAhead": 2635,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -94,11 +211,54 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Microsoft PowerPoint for Mac 16.113",
+        "upstreamBreadth": {
+          "value": 84,
+          "kind": "measured"
+        },
+        "upstreamReadiness": {
+          "value": 55,
+          "kind": "estimated"
+        },
+        "catalog": {
+          "features": 191,
+          "priorityBreadth": {
+            "P0": 92,
+            "P1": 82,
+            "P2": 56
+          }
+        },
+        "evidence": [
+          {
+            "repository": "storytold/deckcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "3944129aa32bad7a8759c9ac90933d0610f9851e",
+            "blobSha": "eaa8762b8eef27ffa3b9d1bd09ebea144065c6be"
+          },
+          {
+            "repository": "storytold/deckcraft",
+            "path": "docs/parity-checklist.md",
+            "commit": "3944129aa32bad7a8759c9ac90933d0610f9851e",
+            "blobSha": "5e66bea2233756fb438d2841233b06da874dbcdd"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "0d45a64db23baa0a4c8f9f7ac14c59c91b40fec9",
+          "observedHead": "3944129aa32bad7a8759c9ac90933d0610f9851e",
+          "commitsAhead": 1571,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -112,11 +272,52 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Adobe Acrobat Pro",
+        "upstreamBreadth": {
+          "value": 67,
+          "kind": "measured-weighted"
+        },
+        "upstreamReadiness": {
+          "value": 50,
+          "kind": "estimated"
+        },
+        "catalog": {
+          "total": 808,
+          "shipped": 423,
+          "partial": 75,
+          "unweightedBreadth": 57
+        },
+        "evidence": [
+          {
+            "repository": "storytold/pdfcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "062efe5250c405a5c6269da1f3fa37324c4133af",
+            "blobSha": "1efc67a0c6b833c9f4f97d1e46fa8a9c024e72fc"
+          },
+          {
+            "repository": "storytold/pdfcraft",
+            "path": "parity/acrobat-features.toml",
+            "commit": "062efe5250c405a5c6269da1f3fa37324c4133af",
+            "blobSha": "69299ba43f2869071a58ed3bd1465de147ac29e1"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "1303684851f45b0d798d34bfed78a90880516ef5",
+          "observedHead": "062efe5250c405a5c6269da1f3fa37324c4133af",
+          "commitsAhead": 6034,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -130,11 +331,40 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Adobe Premiere Pro 2026 (26.5.2)",
+        "upstreamBreadth": {
+          "value": 86,
+          "kind": "estimated"
+        },
+        "upstreamReadiness": {
+          "value": 56,
+          "kind": "estimated"
+        },
+        "evidence": [
+          {
+            "repository": "storytold/filmcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "202fd7dbe1f40cdc6bba9f208e689f46ffd58259",
+            "blobSha": "d2da7f59c7096459ec4cc5afe3be8f4f8e372cd3"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "68919ed87aa6a097a4d21414ec7c438883f5fe22",
+          "observedHead": "202fd7dbe1f40cdc6bba9f208e689f46ffd58259",
+          "commitsAhead": 4824,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -148,11 +378,44 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Avid Pro Tools Ultimate 2026.4.1",
+        "upstreamBreadth": {
+          "value": 70,
+          "kind": "estimated"
+        },
+        "upstreamReadiness": {
+          "value": 40,
+          "kind": "estimated"
+        },
+        "menuCatalog": {
+          "live": 481,
+          "total": 512
+        },
+        "evidence": [
+          {
+            "repository": "storytold/soundcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "66c48a5a9a1b9cde76df40a9943ab4ef10e64085",
+            "blobSha": "6bf3794ce85679d09f71b80a60cfa56c79aa4ec6"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "8444edf075eae24ad37b128675c939fd5d370a60",
+          "observedHead": "66c48a5a9a1b9cde76df40a9943ab4ef10e64085",
+          "commitsAhead": 2086,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -184,11 +447,46 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Adobe InDesign 2026 (21.6.0.57)",
+        "upstreamBreadth": {
+          "value": 80,
+          "kind": "estimated"
+        },
+        "upstreamReadiness": {
+          "value": 47,
+          "kind": "estimated"
+        },
+        "catalog": {
+          "features": 275,
+          "done": 269,
+          "partial": 6,
+          "missing": 0
+        },
+        "evidence": [
+          {
+            "repository": "storytold/designcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "58b1d397bb12eb22a1366a1055531961c60d0155",
+            "blobSha": "d9dfe40b1c40731c02c0ef04b0d52b4a194cc47c"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "cc3c70d4be5092262b61c43b607e26b4a0b82fc6",
+          "observedHead": "58b1d397bb12eb22a1366a1055531961c60d0155",
+          "commitsAhead": 4066,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -202,11 +500,45 @@
         "status": "tracked-separately"
       },
       "featureParity": {
-        "status": "not-assessed",
+        "status": "inventory-in-progress",
         "inventoryComplete": false,
         "features": [],
         "lastAssessedAt": null,
         "reviewedBy": null
+      },
+      "sourceAssessment": {
+        "targetProduct": "Adobe After Effects 2026 (26.5.0.89)",
+        "upstreamBreadth": {
+          "value": 91,
+          "kind": "estimated"
+        },
+        "upstreamReadiness": {
+          "value": 45,
+          "kind": "estimated"
+        },
+        "catalog": {
+          "features": 92,
+          "done": 89,
+          "partial": 3
+        },
+        "evidence": [
+          {
+            "repository": "storytold/effectcraft",
+            "path": "docs/target-app-parity.md",
+            "commit": "ff8ec84680155b190bcb91974c21e422a0df00d8",
+            "blobSha": "93b4a5824250c53b0be4e8e0d68274620b6958e6"
+          }
+        ],
+        "interpretation": "ArtCraft's own parity against its named desktop target; context only, NOT Nitro Forge implementation parity.",
+        "nitroForgeParity": "not-assessed",
+        "syncReviewAudit": {
+          "reviewedAfter": "9d7baea5cce3ddb4a1a33a0f1f6c3de439eddae3",
+          "observedHead": "ff8ec84680155b190bcb91974c21e422a0df00d8",
+          "commitsAhead": 3284,
+          "compareReturnedFileCount": 300,
+          "fileListTruncated": true,
+          "completeDiffReview": "required"
+        }
       }
     },
     {
@@ -533,5 +865,11 @@
         "reviewedBy": null
       }
     }
+  ],
+  "auditNotes": [
+    "Initial ArtCraft source audit on 2026-12-23 found very large gaps between review cursors and observed heads in the first ten primary product sources.",
+    "GitHub compare responses returned 300 changed-file entries for each of the ten sources examined; this is a capped/incomplete file inventory, not a complete diff review.",
+    "The observed commit counts range from 1,571 to 26,867 commits ahead of the stored review cursor in those ten sources. Do not advance review cursors or mark source synchronization complete from these partial compare responses.",
+    "Upstream target-product parity scores are self-reported source-project context and must never be copied into Nitro Forge parity scores."
   ]
 }
