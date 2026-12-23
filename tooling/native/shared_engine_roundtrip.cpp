@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -66,6 +67,27 @@ void requireAtomicFailures(const ForgeRustSession& document) {
   require(document.snapshot() == before, "failed commands and restore must leave the document intact");
 }
 
+// Exercises nf_v1_apply_binary through ForgeRustSession::applyBinary, so the
+// symbol gate also checks that the linked host kept the binary path.
+void requireBinaryTransfer(const ForgeRustSession& document) {
+  const auto before = document.snapshot();
+  const auto exported = document.applyBinary("exportXlsx", "{}", 1, std::nullopt);
+  require(exported.output.has_value() && exported.output->size() > 4 &&
+              (*exported.output)[0] == 'P' && (*exported.output)[1] == 'K',
+          "exportXlsx must return ZIP bytes through the binary result");
+  require(exported.command.events.empty(), "exportXlsx is a silent read");
+
+  auto imported = ForgeRustSession::open("tally");
+  const std::span<const uint8_t> xlsx(*exported.output);
+  imported->applyBinary("importXlsx", "{}", 1, xlsx);
+  requireValue(*imported, R"({"value":42.0})");
+  requireFailure([&]() {
+    imported->applyBinary("setCell", R"({"addr":"C1","value":"1"})", 1, xlsx);
+  }, "binary input on an op that does not read it must reject");
+  imported->close();
+  require(document.snapshot() == before, "binary export must not change the document");
+}
+
 void writeDocument(const std::filesystem::path& path) {
   auto document = ForgeRustSession::open("tally");
   require(document->isOpen(), "open must return a ready session");
@@ -89,6 +111,7 @@ void writeDocument(const std::filesystem::path& path) {
   independent->close();
 
   requireAtomicFailures(*document);
+  requireBinaryTransfer(*document);
   const auto bytes = document->snapshot();
   // Tally has no resident_bytes override; nf-sys then reports the size of the
   // last envelope it produced, so a live document reports nonzero after save.

@@ -30,7 +30,7 @@ Fabric/Hermes/Qt host remain separate from the document engine.
 | Area | Files | Responsibility |
 | --- | --- | --- |
 | Shared native build | `packages/ignition-native/` | Consume an explicitly built target archive; export `forge_rust_session` and the header-only `forge_serial_queue` |
-| Native acceptance probe | `tooling/native/shared_engine_roundtrip.cpp` | Tally edit, formula recomputation, undo/redo, binary save and reopen in another process |
+| Native acceptance probe | `tooling/native/shared_engine_roundtrip.cpp` | Tally edit, formula recomputation, undo/redo, XLSX export/import through `applyBinary`, binary save and reopen in another process |
 | Symbol gate | `tooling/native/nf_v1_symbols.txt`, `tooling/native/verify_nf_v1_host_link.py` | Verify the shared ABI in the Rust archive and linked executable; check Windows machine type and release CRT |
 | CI | `.github/workflows/shared-rust-native-hosts.yml` | Linux x64, Windows MSVC x64/ARM64, worker/codec tests, TypeScript contract, and cross-target document interchange |
 | Windows integration | `packages/ignition-windows/`, `WINDOWS_RUST_HOST.md` | RNW host boundary and integration instructions |
