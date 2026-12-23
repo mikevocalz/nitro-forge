@@ -7,6 +7,7 @@ import { ForgeWorkspace, QuillTextEditor, type QuillTextEditorHandle } from '@ni
 import { bytesToBase64, base64ToBytes, type DocumentHandle } from '@nitro-forge/ignition';
 import { STUDIOS, type Studio } from '@nitro-forge/studio-layout';
 import { videoHash, motionHash } from '../../example/src/video-routes';
+import { AppMark } from '../../../packages/studio-workspace/production-web/mark.web';
 import { getEditorConfig } from '../../example/src/editors';
 import { useEditorDoc } from './useDocument';
 import { WORKSPACE_DENSITIES, forgeRadius, isWorkspaceDensity, workspaceThemes, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
@@ -269,7 +270,7 @@ function App() {
   return <Main dataSet={{ theme }}>
     {lab}
     {!lab && !app && <Nav className="launcher-nav" aria-label="App navigation">
-      <Link className="suite-label" href="#/"><SemanticText className="suite-mark" aria-hidden>N</SemanticText>Nitro Forge <SemanticText className="suite-caption">The creative collection</SemanticText></Link>
+      <Link className="suite-label" href="#/"><AppMark id="suite" />Nitro Forge</Link>
       {themeToggle}
     </Nav>}
     {opened.map(id => <Page key={id} className="workspace-container" data-host-width={hostWidth} hidden={!!lab || app !== id}
@@ -286,7 +287,7 @@ function App() {
           onDensityChange={value => store.setState({density: value})}
           headerTrailing={id === 'quill-manuscript' ? <><Link className="back-link" href="#/apps/quill">WordCraft</Link>{editorControls}</> : editorControls} />}
     </Page>)}
-    {!lab && !app && <AppLauncher opened={opened.map(studioFor)} theme={theme} />}
+    {!lab && !app && <AppLauncher opened={opened.map(studioFor)} />}
   </Main>;
 }
 

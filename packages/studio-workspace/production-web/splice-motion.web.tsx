@@ -39,7 +39,7 @@ export function MotionOverlay({ item, local }: Frame) {
 const style = `
 .sp .sm-panel { display:grid; gap:10px; min-width:0; grid-template-columns:minmax(0,1fr) }
 .sp .sm-panel label { margin:0 }
-.sp .sm-panel select { width:100%; padding:8px 4px; background:var(--nf-well); border:1px solid var(--nf-line); border-radius:var(--radius-sm); }
+.sp .sm-panel select { width:100% }
 .sp .sm-panel .nf-group { flex-wrap:wrap }
 .sp .sm-panel .qf-btn { flex:1; padding:0 5px; font-size:12px; }
 .sp .sm-panel .sm-add { display:grid; grid-template-columns:1fr 1fr; gap:3px }

@@ -1,39 +1,44 @@
-import { Card, Badge } from '@nitro-forge/studio-workspace/ui';
-import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
-import { Page, Header, Footer, Section, Heading, Paragraph, Link, Text } from '@nyc-tron/ui/components/html';
+import { Badge } from '@nitro-forge/studio-workspace/ui';
+import { Page, Header, Section, Heading, Paragraph, Link, Text } from '@nyc-tron/ui/components/html';
 import { ForgeIcon } from '@nitro-forge/icons/native';
 import type { Studio } from '@nitro-forge/studio-layout';
 import { videoTask } from '../../example/src/video-routes';
-import { APP_MANIFESTS as APPS } from '@nitro-forge/studio-workspace/apps';
+import { APP_MANIFESTS as APPS, APP_MARKS } from '@nitro-forge/studio-workspace/apps';
+import { AppMark } from '../../../packages/studio-workspace/production-web/mark.web';
+import { LauncherArt } from './launcher-art';
+
+/** Photo, Design and Draft have no launcher icon in the brand family yet, so they use a Forge glyph and steel. */
+const unbranded = '#AEB6C6';
+const hasMark = (id: string): id is keyof typeof APP_MARKS => id in APP_MARKS;
 
 /** Independent applications; session badges reflect apps actually opened here. */
-export function AppLauncher({ opened, theme }: { opened: readonly Studio[]; theme: 'dark' | 'light' }) {
+export function AppLauncher({ opened }: { opened: readonly Studio[] }) {
   return <Section className="app-launcher" aria-labelledby="apps-heading">
     <Header className="launcher-heading">
-      <Page>
-        <Paragraph className="launcher-location">Nitro Forge / Your collection</Paragraph>
-        <Heading level={1} id="apps-heading">Apps</Heading>
-        <Paragraph className="launcher-intro">A dedicated space for everything you create.</Paragraph>
-      </Page>
-      <Page className="launcher-session-note"><Text aria-hidden><ForgeIcon name="layers" size={17} color="currentColor" reducedMotion /></Text><Text>Switch apps without closing your work.</Text></Page>
+      <Heading level={1} id="apps-heading">What are you making?</Heading>
+      <Paragraph className="launcher-intro">Each app keeps its document open while you move between them. Save before you close this tab.</Paragraph>
     </Header>
-    <Page className="directory-heading"><Heading level={2}>All applications</Heading><Text className="directory-hint">Choose where to work</Text></Page>
+    <Heading level={2} className="launcher-all">All applications</Heading>
     <Page className="app-list">{Object.entries(APPS).map(([id, manifest]) => {
       if (id === 'motion') return null;
       const info = id === 'splice' ? { ...manifest, ...videoTask } : manifest;
-      const app = id as Studio;
-      const isOpen = opened.includes(app);
+      const isOpen = opened.includes(id as Studio);
       const name = id[0]!.toUpperCase() + id.slice(1);
-      return <Link className="app-card-link w-full h-full self-stretch" key={id} href={`#/apps/${id}`} title={info.detail} aria-label={`${isOpen ? 'Continue in' : 'Open'} ${name} — ${info.task}`}><Card surface="page" padded={false} style={{ borderRadius: forgeRadius.md, width: '100%' }} className={`w-full h-full app-card app-card-${id}${isOpen ? ' app-card-open' : ''}`}>
-        <Text className="app-glyph" aria-hidden><ForgeIcon name={info.glyph} size={29} color="currentColor" appearance={theme} surfaceColor={theme === 'dark' ? '#29253c' : '#eeebfc'} reducedMotion /></Text>
-        <Page className="app-card-copy">
-          <Page className="app-card-identity"><Heading level={3} className="app-name">{name}</Heading><Text className="app-category">{info.category}</Text></Page>
-          <Paragraph className="app-task">{info.task}</Paragraph>
-          <Page className="app-card-footer"><Text className="app-open-label">{isOpen ? `Continue in ${name}` : `Open ${name}`}<Text aria-hidden> →</Text></Text>{isOpen && <Badge label="Open in this session" tone="neutral" size="xs" className="rounded-sm overflow-hidden" />}</Page>
+      const hue = hasMark(id) ? APP_MARKS[id].colour : unbranded;
+      return <Link className="launch-tile" key={id} href={`#/apps/${id}`} title={info.detail}
+        aria-label={`${isOpen ? 'Continue in' : 'Open'} ${name} — ${info.task}`}>
+        <LauncherArt id={id} hue={hue} />
+        <Page className="launch-label">
+          {hasMark(id) ? <AppMark id={id} size={36} />
+            : <Text className="launch-glyph" aria-hidden><ForgeIcon name={info.glyph} size={20} color={hue} appearance="dark" surfaceColor="#1C1F25" reducedMotion /></Text>}
+          <Page className="launch-copy">
+            <Heading level={3} className="app-name">{name}</Heading>
+            <Text className="app-category">{info.category}</Text>
+          </Page>
+          {isOpen && <Badge label="Open" tone="neutral" size="xs" className="rounded-sm overflow-hidden" />}
         </Page>
-      </Card></Link>;
+      </Link>;
     })}</Page>
     {import.meta.env.DEV && <Link className="back-link" href="#/apps/motion/nfd">Open a Motion NFD document</Link>}
-    <Footer className="launcher-footnote"><Text className="launcher-footnote-text">Your apps, separate workspaces.</Text><Text className="launcher-footnote-text">Save your document before closing this browser session.</Text></Footer>
   </Section>;
 }

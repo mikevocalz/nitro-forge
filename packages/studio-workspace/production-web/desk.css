@@ -1,16 +1,24 @@
+/* One chrome for Folio, Splice and Cadence. The greys are Prism's, so the
+   suite reads as one app: a flat bar, detached panels over a dark desk, and the
+   studio's own hue on state only. */
 .nf-production {
   color-scheme:dark;
-  background:#111216;
+  background:#17181b;
   width:100%;
   min-width:0;
   font-size:13px;
   line-height:1.4;
   isolation:isolate;
   font-variant-numeric:tabular-nums;
-  --nf-line:#ffffff19;
-  --nf-muted:#b5b9c6;
-  --nf-panel:#202229;
-  --nf-well:#121319;
+  --nf-line:#ffffff14;
+  --nf-edge:#0d0e10;
+  --nf-muted:#b0b3bd;
+  --nf-bar:#28292d;
+  --nf-panel:#2b2c31;
+  --nf-well:#1c1d20;
+  --nf-desk:#17181b;
+  --nf-raise:inset 0 1px #ffffff0f,0 1px 2px #0006,0 8px 24px -10px #000a;
+  --nf-mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
 .nf-loading { display:grid; place-items:center; height:100dvh; }
 .nf-desk {
@@ -19,55 +27,167 @@
   height:100vh;
   height:100dvh;
   overflow:hidden;
-  background:var(--nf-well);
+  position:relative;
+  background:var(--nf-desk);
+  color:#f1f1f4;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  --qf-accent:var(--accent,#b7a5ff);
-  --qf-selected:color-mix(in srgb,var(--qf-accent) 14%,transparent);
-  --qf-on-accent:#121318;
-  accent-color:var(--qf-accent);
-  scrollbar-color:#626672 transparent;
+  --qf-accent:var(--accent);
+  --qf-selected:color-mix(in srgb,var(--accent) 17%,var(--nf-well));
+  --qf-on-accent:#16171a;
+  --qf-hover:#ffffff14;
+  /* Shared editor controls read these roles, so they take the studio's hue too. */
+  --color-primary:var(--accent);
+  --color-accent:var(--accent);
+  --color-focus:var(--accent);
+  --color-on-primary:var(--qf-on-accent);
+  accent-color:var(--accent);
+  scrollbar-color:#5b5e67 transparent;
   scrollbar-width:thin;
 }
 .nf-desk :where(button,input,select,textarea) { font:inherit; color:inherit }
 .nf-desk :where(button:not(:disabled),input[type=range],select) { cursor:pointer }
-.nf-desk :focus-visible { outline:2px solid var(--qf-accent); outline-offset:2px }
-.nf-head,.nf-tools,.nf-group {
-  display:flex;
-  align-items:center;
-  flex:none;
-  gap:8px;
-  white-space:nowrap;
-}
-.nf-head,.nf-tools {
-  padding:8px 14px;
-  min-width:0;
-  overflow-x:auto;
-  border-bottom:1px solid var(--nf-line);
-  scrollbar-width:thin;
-}
-.nf-head { min-height:56px; background:linear-gradient(#30323b,#252730); }
-.nf-tools { background:var(--nf-panel); min-height:48px; padding-block:5px; }
-.nf-group {
-  background:#12141ac9;
+.nf-desk :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+
+/* React Native Web paints unclassed text black. */
+.nf-desk [class^=css-text]:not([class*=' text-']) { color:inherit }
+.nf-desk :not(label) > output { float:right; font:500 12px var(--nf-mono); color:#fff }
+
+/* Controls: 34 px drawn, 44 px tall to touch. */
+.nf-desk .qf-btn { height:34px; min-width:34px; padding:0 9px; font-size:13px; font-weight:550; color:#dfe0e6; }
+.nf-desk .qf-btn::after { content:''; position:absolute; inset:-5px 0; }
+.nf-desk .qf-btn svg { width:17px; height:17px; }
+.nf-desk .qf-btn[aria-pressed=true] { background:var(--qf-selected); color:var(--accent); box-shadow:none; }
+.nf-desk .qf-btn.qf-primary { background:var(--accent); color:var(--qf-on-accent); font-weight:650; padding:0 13px; }
+.nf-desk select {
+  height:30px;
+  padding:0 24px 0 9px;
+  appearance:none;
+  background:var(--nf-well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b0b3bd' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 8px center/9px;
+  border:1px solid var(--nf-edge);
   border-radius:var(--radius-sm);
-  padding:3px;
-  gap:2px;
-  box-shadow:inset 0 1px 2px #0004,0 1px #ffffff19;
 }
-.nf-body { display:flex; flex:1; min-height:0; min-width:0; overflow:hidden; }
+
+/* Bar: mark and name, document title in the middle, actions on the right. */
+.nf-head,.nf-tools,.nf-group { display:flex; align-items:center; flex:none; white-space:nowrap; }
+.nf-head { gap:6px; min-height:52px; padding:0 10px; background:var(--nf-bar); border-bottom:1px solid var(--nf-edge); min-width:0; }
+.nf-brand { display:flex; align-items:center; gap:9px; margin-right:6px; }
+.nf-brand b { font-size:16px; font-weight:700; letter-spacing:-.5px; color:#fff; }
+.nf-mark { flex:none; display:block; }
+.nf-title { flex:1 1 0; min-width:0; text-align:center; display:flex; flex-direction:column; line-height:1.3; }
+.nf-title > * { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nf-title > :first-child { font-weight:600; color:#fff; }
+.nf-title small { font-size:11px; color:var(--nf-muted); }
+
+/* Detached tool strip and panels. */
+.nf-tools {
+  gap:6px;
+  min-width:0;
+  min-height:46px;
+  margin:8px 8px 0;
+  padding:5px 6px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  background:var(--nf-panel);
+  border-radius:var(--radius-md);
+  box-shadow:var(--nf-raise);
+}
+.nf-group { gap:2px; padding:2px; background:var(--nf-well); border-radius:var(--radius-sm); }
+.nf-group .qf-btn { height:32px; }
+.nf-gap { flex:1 1 0; }
+.nf-head .nf-gap { display:none; }
+.nf-sep { flex:none; width:1px; height:20px; margin:0 4px; background:#ffffff1f; }
+.nf-body { display:flex; flex:1; gap:8px; padding:8px; min-height:0; min-width:0; overflow:hidden; position:relative; }
 .nf-panel {
   width:246px;
   max-width:100%;
   flex:none;
   overflow:auto;
   background:var(--nf-panel);
-  border-inline:1px solid var(--nf-line);
+  border-radius:var(--radius-md);
+  box-shadow:var(--nf-raise);
 }
-.nf-stage { flex:1; min-width:0; min-height:0; overflow:auto; position:relative; }
+.nf-panel h3 { margin:0 0 12px; font-size:13px; font-weight:650; letter-spacing:-.1px; color:#fff; overflow-wrap:anywhere; }
+.nf-stage { flex:1; min-width:0; min-height:0; overflow:auto; position:relative; border-radius:var(--radius-md); }
+
+/* Value bar: the label and reading sit in the slider, and the whole bar scrubs. */
+.nf-desk label:has(> input[type=range]) {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  height:34px;
+  margin:0 0 5px;
+  padding:0 10px;
+  font-size:12px;
+  color:#dfe0e6;
+  pointer-events:none;
+}
+.nf-desk label > output { float:none; color:#fff; font:500 12px var(--nf-mono); }
+.nf-desk label > input[type=range] {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  width:100%;
+  height:100%;
+  margin:0;
+  overflow:hidden;
+  appearance:none;
+  background:var(--nf-well);
+  border-radius:var(--radius-sm);
+  pointer-events:auto;
+  touch-action:pan-y;
+}
+.nf-desk label > input[type=range]:hover { background:#17181b; }
+.nf-desk label > input[type=range]::-webkit-slider-thumb {
+  appearance:none;
+  width:3px;
+  height:34px;
+  background:var(--accent);
+  box-shadow:-1001px 0 0 1000px color-mix(in srgb,var(--accent) 26%,var(--nf-well));
+}
+.nf-desk label > input[type=range]::-moz-range-thumb { width:3px; height:34px; border:0; border-radius:0; background:var(--accent); }
+.nf-desk label > input[type=range]::-moz-range-progress { height:100%; background:color-mix(in srgb,var(--accent) 26%,var(--nf-well)); }
+.nf-desk label > input[type=range]:disabled { opacity:.45; }
+
+/* Mode switch. NYC-Tron's utilities are declared important, so the override has
+   to live in the same layer to win; outside it the default lilac shows through. */
+@layer utilities {
+  .nf-desk .nf-modes :is([role=tablist],[role=radiogroup]) {
+    display:flex!important; flex-flow:row nowrap!important; gap:2px!important; padding:0!important;
+    background:transparent!important; border:0!important; box-shadow:none!important;
+  }
+  .nf-desk .nf-modes :is([role=tab],[role=radio]) {
+    flex:none!important; min-width:0!important; min-height:0!important; height:32px!important; padding:0 12px!important;
+    background:transparent!important; border:0!important; box-shadow:none!important; color:#c6c7cc!important;
+    border-radius:var(--radius-sm)!important; cursor:pointer;
+  }
+  .nf-desk .nf-modes :is([role=tab],[role=radio]) * { color:inherit!important; font:550 13px/1.3 inherit!important; font-size:13px!important; font-weight:550!important; }
+  .nf-desk .nf-modes :is([aria-selected=false],[aria-checked=false]):hover { background:#ffffff12!important; color:#fff!important; }
+  .nf-desk .nf-modes :is([aria-selected=true],[aria-checked=true]) { background:var(--accent)!important; color:var(--qf-on-accent)!important; }
+  .nf-desk .nf-modes :is([aria-selected=true],[aria-checked=true]) * { font-weight:670!important; }
+  @media(max-width:760px) {
+    .nf-desk .nf-modes :is([role=tab],[role=radio]) { padding:0 8px!important; }
+    .nf-desk .nf-modes :is([role=tab],[role=radio]) * { font-size:12px!important; }
+  }
+}
+@media(min-width:1100px) {
+  /* Centred on the window, not on what the actions leave over. */
+  .nf-title { position:absolute; left:50%; transform:translateX(-50%); max-width:340px }
+  .nf-head { position:relative }
+  .nf-head .nf-gap { display:block }
+}
 @media(max-width:700px) {
-  .nf-head,.nf-tools { padding-inline:8px; gap:5px }
+  .nf-head { padding-inline:6px; gap:2px }
+  .nf-brand { margin-right:2px }
+  .nf-tools { margin:6px 6px 0; gap:4px }
+  .nf-body { padding:6px; gap:6px }
   .nf-desk .qf-btn { min-height:40px; min-width:40px }
 }
 @media(prefers-reduced-motion:reduce) {
   .nf-desk * { transition:none!important; animation:none!important; scroll-behavior:auto!important }
+}
+@media(prefers-contrast:more) {
+  .nf-production { --nf-line:#ffffff66; --nf-muted:#dcdee6 }
+  .nf-tools,.nf-panel { outline:1px solid #ffffff66 }
 }

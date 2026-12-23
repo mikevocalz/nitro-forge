@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { AppMark } from './mark.web';
 import { FolioFind } from './folio-find.web';
 import { FillCopy } from './folio-forms.web';
 import { downloadPdf, pageOrder, exportPdf, openPdf, samplePdf, validatePdfCopy, type HistoryEntry, visibleEdits, type Source } from './folio-document.web';
@@ -16,47 +17,48 @@ const stamps = ['Approved', 'Draft', 'For review', 'Confidential']
   .map(label => ({ label, value: label.toUpperCase() }));
 
 const styles = `
-.nf-desk.folio { --accent:#ff987a; --qf-accent:var(--accent); --qf-selected:#57342c; --qf-on-accent:#241411; }
-.folio dialog { width:min(450px,95%); max-height:75dvh; overflow:auto; color:inherit; background:#23262f; border:1px solid #51545e; border-radius:var(--radius-md) }
+.folio dialog { width:min(450px,95%); max-height:75dvh; overflow:auto; color:inherit; background:var(--nf-panel); border:1px solid #51545e; border-radius:var(--radius-md) }
 .folio dialog::backdrop { background:#080a10bd }
 .folio dialog section { display:flex; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid #ffffff20 }
 .folio dialog strong { overflow-wrap:anywhere }
-.folio .folio-status { color:#b6bdcf; font-size:12px; font-weight:400 }
-.folio .nf-head b { color:var(--accent) }
-.folio .nf-head span { min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.folio .nf-body { position:relative }
-.folio .nf-stage { padding:24px; background:radial-gradient(ellipse at top,#30343d,#15171c 90%) }
-.folio .folio-paper { position:relative; margin:auto; background:white; box-shadow:0 4px 18px #0005; color:#1b1c20 }
+.folio .nf-stage { padding:0 24px 72px }
+.folio .folio-paper { position:relative; margin:auto; background:white; box-shadow:0 1px 2px #0008,0 16px 48px -12px #000c; color:#1b1c20 }
 .folio-paper canvas,.folio-paper svg { position:absolute; inset:0; height:100%; width:100%; display:block }
-.folio .nf-panel { flex:0 0 172px; width:172px; padding:14px; background:#22242b }
-.folio h3 { margin:0 0 14px; text-transform:uppercase; letter-spacing:1.6px; color:#afb5c7; font-size:11px; font-weight:600 }
-.folio .folio-thumb { width:100%; height:auto; padding:12px 14px 6px; flex-direction:column; margin-bottom:8px; gap:8px }
-.folio .folio-thumb[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent) }
-.folio footer { display:flex; align-items:center; justify-content:center; gap:6px; background:#22242b; border-top:1px solid #ffffff17; font-variant-numeric:tabular-nums }
-.folio footer input { width:56px; text-align:center; color:inherit; background:#121419; border:1px solid #505460; padding:6px }
+.folio .nf-panel { flex:0 0 168px; width:168px; padding:12px }
+.folio-pages-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px }
+.folio-pages-head h3 { margin:0 }
+.folio-pages-head h3 small { font-weight:500; color:var(--nf-muted); margin-left:4px }
+.folio .folio-pages-head .qf-btn { min-width:28px; height:28px; padding:0 5px }
+.folio .folio-thumb { width:100%; height:auto; padding:10px 14px 6px; flex-direction:column; margin-bottom:4px; gap:7px; font-size:11px; color:var(--nf-muted) }
+.folio .folio-thumb .folio-paper { box-shadow:0 1px 5px #0009 }
+.folio .folio-thumb[aria-pressed=true] { background:none; color:var(--accent); font-weight:650 }
+.folio .folio-thumb[aria-pressed=true] .folio-paper { box-shadow:0 0 0 2px var(--nf-panel),0 0 0 4px var(--accent) }
+.folio footer { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); z-index:2; display:flex; align-items:center; gap:3px; padding:5px 6px; white-space:nowrap;
+  background:var(--nf-panel); border-radius:var(--radius-md); box-shadow:inset 0 1px #ffffff14,0 0 0 1px #0007,0 12px 32px -6px #000c }
+.folio footer input { width:40px; height:30px; text-align:center; color:inherit; background:var(--nf-well); border:0; border-radius:var(--radius-sm); appearance:textfield; font-weight:600 }
+.folio footer input::-webkit-inner-spin-button { appearance:none }
+.folio footer > span:not(.nf-sep) { padding:0 4px; color:var(--nf-muted) }
 .folio .folio-color { width:32px; height:32px; padding:0; border:none; background:none; cursor:pointer }
 .folio [role=alert] { color:#ffb49c; padding:8px 12px }
-.folio .nf-tools input:is([type=text],[type=search]),.folio .nf-tools select { background:#15171d; padding:8px; color:inherit; border:1px solid #647080; border-radius:var(--radius-sm); width:170px }
+.folio .nf-tools input:is([type=text],[type=search]) { height:32px; background:var(--nf-well); padding:0 10px; color:inherit; border:1px solid #70737d; border-radius:var(--radius-sm); width:190px }
 .folio .nf-tools select { width:75px }
-.folio .folio-modes [role=radiogroup] { flex-wrap:nowrap!important; gap:2px; background:transparent!important; border:0; padding:0 }
-.folio .folio-modes [role=radio] { flex:none; padding:0 12px; color:var(--qf-text); border-radius:var(--radius-sm); background:transparent }
-.folio .folio-modes [role=radio] * { color:inherit!important; font:600 13px/1.3 system-ui,sans-serif!important }
-.folio .folio-modes [role=radio]:hover { background:var(--qf-hover) }
-.folio .folio-modes [role=radio][aria-checked=true] { color:var(--accent); background:var(--qf-selected); box-shadow:inset 0 0 0 1px var(--accent) }
-.folio .nf-tools label { display:flex; align-items:center; gap:8px; white-space:nowrap }
-.folio .nf-tools input[type=range] { width:90px; accent-color:var(--accent) }
-.folio .folio-history { flex:0 0 220px; width:220px; border-left:1px solid #ffffff18 }
+.folio .nf-tools label:not(:has(> input[type=range])) { display:flex; align-items:center; gap:8px; white-space:nowrap }
+.folio .nf-tools label:has(> input[type=range]) { width:150px; height:32px; margin:0; justify-content:flex-end }
+.folio .folio-history { flex:0 0 232px; width:232px; padding:14px }
 .folio-history .qf-btn { display:flex; width:100%; justify-content:flex-start }
-.folio-history p { color:#b2b9c9; line-height:1.55 }
+.folio-history p { color:var(--nf-muted); line-height:1.5; font-size:12px; margin:0 0 10px }
+.folio-history h3 + strong { display:block; font-weight:600 }
+.folio-history details { margin:0 0 10px }
+.folio-history summary { cursor:pointer; padding:6px 0; font-weight:550 }
+.folio-history hr { border:0; height:1px; background:var(--nf-line); margin:14px 0 }
 @media(max-width:760px){
-.folio .nf-stage { padding:12px }
-.folio .folio-modes [role=radio] { padding-inline:8px }
-.folio .nf-panel { position:absolute; z-index:3; inset:0 auto 0 0; box-shadow:0 2px 20px #0008 }
-.folio .folio-history { inset:0 0 0 auto }
-.folio .nf-head .qf-text svg,.folio .nf-head .qf-primary svg,.folio .folio-status { display:none }
-.folio .nf-head .qf-btn { padding:0 6px }
-.folio .nf-head b { display:none }
-.folio footer { gap:2px }
+.folio .nf-stage { padding:0 4px 68px }
+.folio .nf-panel { position:absolute; z-index:3; inset:6px auto 6px 6px }
+.folio .folio-history { inset:6px 6px 6px auto }
+.folio .nf-head .qf-text svg,.folio .nf-head .qf-primary svg,.folio .folio-status,.folio .nf-brand b { display:none }
+.folio .nf-head .qf-btn { padding:0 7px }
+.folio .nf-title { text-align:left }
+.folio footer { gap:1px; bottom:12px }
 }
 `;
 
@@ -283,10 +285,13 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       if (file) void open(file);
     }} />
     <header className="nf-head">
-      <Button label={exitLabel} icon="back" className="qf-text" onPress={() => { if (!atRisk || confirmLoss()) onExit(); }}>{exitLabel}</Button>
-      <b>Folio</b>
-      <span title={source?.name}>{source?.name}{dirty && ' •'}</span>
-      <small role="status" className="folio-status">{saveState}</small>
+      <Button label={exitLabel} icon="chevronLeft" onPress={() => { if (!atRisk || confirmLoss()) onExit(); }} />
+      <span className="nf-brand"><AppMark id="folio" /><b>Folio</b></span>
+      <div className="nf-title">
+        <span title={source?.name}>{source?.name}{dirty && ' •'}</span>
+        <small role="status" className="folio-status">{saveState}</small>
+      </div>
+        <span className="nf-gap" />
       <Button label="Local drafts" className="qf-text" disabled={busy} onPress={() => void showDrafts()}>Drafts</Button>
       <Button label="Open PDF" icon="folder" className="qf-text" disabled={busy} onPress={() => picker.current?.click()}>Open</Button>
       <Button label="Export PDF" icon="export" className="qf-primary" disabled={!source || busy} onPress={() => void download()}>Export PDF</Button>
@@ -327,7 +332,8 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           {source.signatures.unreadable ? 'Read only · Could not check digital signatures.' :
             'Read only · Digital signatures detected. Identity and validity are unverified.'}
         </div> : <>
-        <div className="nf-group folio-modes">
+        <span className="nf-gap" />
+        <div className="nf-group nf-modes">
           <SegmentedControl aria-label="Folio tool" options={toolOptions} value={tool}
             onChange={value => {
               const next = toolOptions.find(option => option.value === value)?.value;
@@ -339,13 +345,14 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
               if (compact()) { setHistory(false); setPages(false); }
             }} />
         </div>
+        <span className="nf-gap" />
         <FillCopy base={base} source={source} edits={active} />
         <Button label="Rotate page clockwise" className="qf-text" onPress={() => add({ kind: 'Rotate', page })}>Rotate 90°</Button>
         </>}
       </div>
       {find && focused && <FolioFind base={base} source={source} edits={active} order={order} jump={jump} close={() => setFind(false)} />}
       {tool !== 'Read' && <div className="nf-tools" inert={busy}>
-        {tool === 'Stamp' ? <div className="nf-group folio-modes" onKeyDownCapture={e => {
+        {tool === 'Stamp' ? <div className="nf-group nf-modes" onKeyDownCapture={e => {
           if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
           const option = (e.target as Element).closest<HTMLElement>('[role=radio]');
           if (!option) return;
@@ -375,10 +382,12 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
       </div>}
       <div className="nf-body" inert={busy}>
         {pages && <aside className="nf-panel" aria-label="Page thumbnails">
-          <h3>Pages · {total}</h3>
-          <div className="nf-group">
-            <Button icon="back" label="Move page earlier" disabled={locked || position === 0} onPress={() => add({ kind: 'Move', page, to: position - 1 })} />
-            <Button icon="next" label="Move page later" disabled={locked || position === total - 1} onPress={() => add({ kind: 'Move', page, to: position + 1 })} />
+          <div className="folio-pages-head">
+            <h3>Pages <small>{total}</small></h3>
+            <span>
+            <Button icon="promote" label="Move page earlier" disabled={locked || position === 0} onPress={() => add({ kind: 'Move', page, to: position - 1 })} />
+            <Button icon="demote" label="Move page later" disabled={locked || position === total - 1} onPress={() => add({ kind: 'Move', page, to: position + 1 })} />
+            </span>
           </div>
           {order.map((id, i) =>
             <Button key={id} label={'Page ' + (i + 1)} className="folio-thumb" pressed={page === id} onPress={() => jump(id)}>
@@ -422,12 +431,13 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
         </aside>}
       </div>
       <footer inert={busy}>
-        <Button label="Previous page" disabled={position === 0} icon="back" onPress={() => navigate(-1)} />
+        <Button label="Previous page" disabled={position === 0} icon="chevronLeft" onPress={() => navigate(-1)} />
         <input aria-label="Page number" key={position} type="number" min="1" max={total} defaultValue={position + 1}
           onBlur={e => { jump(order[+e.target.value - 1] ?? 0); e.target.value = String(position + 1); }}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-        / {total}
-        <Button label="Next page" icon="next" disabled={position === total - 1} onPress={() => navigate(1)} />
+        <span>of {total}</span>
+        <Button label="Next page" icon="chevronRight" disabled={position === total - 1} onPress={() => navigate(1)} />
+        <span className="nf-sep" />
         <Button label="Zoom out" icon="minus" disabled={zoom <= 0.5} onPress={() => setZoom(zoom - 0.25)} />
         <Button label="Fit width" onPress={() => setZoom(1)}>{zoom * 100}%</Button>
         <Button label="Zoom in" icon="plus" disabled={zoom >= 4} onPress={() => setZoom(zoom + 0.25)} />

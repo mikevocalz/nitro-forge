@@ -12,7 +12,7 @@ export const initialMode = (): Mode => {
   return params.get('workspace') === 'motion' || /\/editor\/motion\/?$/.test(location.pathname) ? 'Motion' : 'Edit';
 };
 export function Workspaces({ mode, select }: { mode: Mode; select: (mode: Mode) => void }) {
-  return <div className="nf-group sp-modes">
+  return <div className="nf-group nf-modes sp-modes">
     <TabBar semantics="tabs" density="compact" aria-label="Splice workspace"
       tabs={modes.map(key => ({ key, label:key, icon:null, active:key === mode, onPress:() => select(key) }))} />
   </div>;
@@ -54,7 +54,7 @@ export function DeliverPanel({height, change, frame, movie, offline, disabled, c
   return <>
     <h3>Deliver · {duration}</h3>
     <p>{count} {count === 1 ? 'shot' : 'shots'} · 16∶9 · 30 fps target</p>
-    <div className="nf-group sp-modes">
+    <div className="nf-group nf-modes sp-modes">
       <SegmentedControl aria-label="Output resolution" options={[{value:'720',label:'720p'},{value:'1080',label:'1080p'}]}
         value={String(height)} onChange={v => change(v === '1080' ? 1080 : 720)} />
     </div>

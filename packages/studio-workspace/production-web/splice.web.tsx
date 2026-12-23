@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { AppMark } from './mark.web';
 import { decodeTrack, useSoundtrack, Lane, Mix } from './splice-audio.web';
 import {
   grade,
@@ -530,14 +531,19 @@ export function Splice({
   });
   const showShots = panel === 'both' || panel === 'shots',
     showEdit = panel === 'both' || panel === 'edit';
+  // Whole-second marks, at most ten labels however long the reel is.
+  const rule = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => total / s <= 10) ?? Math.ceil(total / 10);
   return (
-    <div className="nf-desk sp" style={{ '--accent': {Edit:'#73caff', Motion:'#cfafff', Color:'#ffc780', Audio:'#74e0ba', Deliver:'#95ceff'}[mode] } as CSSProperties}>
+    <div className="nf-desk sp">
       <style>{spliceCss}</style>
       <header className="nf-head">
-        <Button label={exitLabel} icon="back" onPress={onExit} />
-        <strong>Splice</strong>
+        <Button label={exitLabel} icon="chevronLeft" onPress={onExit} />
+        <span className="nf-brand"><AppMark id="splice" /><b>Splice</b></span>
         <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>
-        <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>
+        <div className="nf-title">
+          <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>
+        </div>
+        <span className="nf-gap" />
         <input
           ref={picker}
           hidden
@@ -551,7 +557,6 @@ export function Splice({
         />
         <Button
           label="Import video"
-          className="sp-add"
           disabled={!ready || busy}
           icon="plus"
           onPress={() => picker.current?.click()}
@@ -568,6 +573,7 @@ export function Splice({
         </Button>
         <Button
           label="Export movie"
+          className="qf-primary"
           icon="export"
           disabled={!item || busy || !ready}
           onPress={() => void renderMovie()}
@@ -697,6 +703,7 @@ export function Splice({
           </svg>
           <span className="sp-wide">Soundtrack</span>
         </Button>
+        <span className="nf-gap" />
         <Button
           label="Inspector"
           icon="inspector"
@@ -728,7 +735,7 @@ export function Splice({
       <div className="nf-body">
         {showShots && (
           <aside className="nf-panel sp-list">
-            <h3>Sequence · {shots.length}</h3>
+            <h3>Sequence <small>{shots.length}</small></h3>
             {shots.map((s, i) => (
               <Button
                 key={i}
@@ -874,6 +881,10 @@ export function Splice({
         )}
       </div>
       <div className="sp-transport">
+        <time>
+          {clock(time)} <small>/ {clock(total)}</small>
+        </time>
+        <div>
         <Button label="Return to start" icon="back" onPress={() => seek(0)} />
         <Button label="Previous frame" icon="chevronLeft" onPress={() => seek(time - 1 / 30)} />
         <Button
@@ -887,9 +898,13 @@ export function Splice({
           </svg>
         </Button>
         <Button label="Next frame" icon="chevronRight" onPress={() => seek(time + 1 / 30)} />
-        <time>
-          {clock(time)} <small> / {clock(total)}</small>
-        </time>
+        </div>
+        <small className="sp-wide">30 fps</small>
+      </div>
+      <div className="sp-tracks">
+      <div className="sp-heads" aria-hidden>
+        <span><b>V1</b><em>Video</em></span>
+        {soundtrack && <span><b>A1</b><em>Audio</em></span>}
       </div>
       <section className="sp-line" aria-label="Timeline">
         <input
@@ -902,9 +917,9 @@ export function Splice({
           disabled={!item}
           onChange={(e) => seek(Number(e.currentTarget.value))}
         />
-        <div className="sp-ruler">
-          {[0, 0.25, 0.5, 0.75, 1].map((x) => (
-            <span key={x}>{clock(x * total)}</span>
+        <div className="sp-ruler" style={{ '--tick': total ? (rule / 4 / total) * 100 + '%' : '100%' } as CSSProperties}>
+          {Array.from({ length: Math.ceil(total / rule) }, (_, i) => (
+            <span key={i} style={{ left: ((i * rule) / total) * 100 + '%' }}>{clock(i * rule).replace(/:00$/, '')}</span>
           ))}
         </div>
         <div className="sp-reel">
@@ -934,6 +949,7 @@ export function Splice({
         {soundtrack && <Lane track={soundtrack} total={total} buffer={buffer} open={openMixer} />}
         <i style={{ left: (total ? (time / total) * 100 : 0) + '%' }} />
       </section>
+      </div>
     </div>
   );
 }

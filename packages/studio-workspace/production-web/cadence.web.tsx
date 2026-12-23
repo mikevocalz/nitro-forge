@@ -2,6 +2,7 @@ import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioCl
 import { decodedPeaks } from './cadence-peaks.web';
 import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { AppMark } from './mark.web';
 import { useRecording } from './cadence-record.web';
 import { MixRange, PianoRoll } from './cadence-roll.web';
 import { MidiError, pianoNotes, renderNotes } from './cadence-midi.web';
@@ -18,7 +19,6 @@ import {
 import { readTempo } from './cadence-tempo.web';
 import { cadenceCss } from './cadence-style.web';
 
-const wholeClip = { start: 0, end: 1 };
 const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
   const sourceId = useId();
   const frame = useRef<HTMLDivElement>(null);
@@ -30,22 +30,28 @@ const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const height = Math.min(8192, Math.max(44, Math.floor(entry.contentRect.height)));
-      const columns = Math.min(128, Math.max(1, Math.floor(entry.contentRect.width / 2)));
+      const columns = Math.min(384, Math.max(1, Math.floor(entry.contentRect.width / 3)));
       measure((old) => (old.height === height && old.columns === columns ? old : { height, columns }));
     });
     observer.observe(host);
     return () => observer.disconnect();
   }, []);
+  const lanes = Math.ceil(size.columns / 128);
   return (
     <div className="cd-peaks" ref={frame}>
-      <AudioClipWaveform
-        unstyled
-        sourceId={sourceId}
-        sourceRevision={0}
-        loadPeaks={loadPeaks}
-        range={wholeClip}
-        {...size}
-      />
+      {/* A waveform lane holds 128 columns; longer clips are drawn as adjoining lanes. */}
+      {Array.from({ length: lanes }, (_, i) => (
+        <AudioClipWaveform
+          key={i}
+          unstyled
+          sourceId={sourceId}
+          sourceRevision={0}
+          loadPeaks={loadPeaks}
+          range={{ start: i / lanes, end: (i + 1) / lanes }}
+          height={size.height}
+          columns={Math.ceil(size.columns / lanes)}
+        />
+      ))}
     </div>
   );
 });
@@ -407,9 +413,8 @@ export function Cadence({
   function fader(t: Track | Bus, k: 'pan' | 'level', i?: number) {
     const v = t[k];
     return (
-      <label>
-        {k === 'level' ? 'Level' : 'Pan'}{' '}
-        <output>{k === 'level' ? v + '%' : !v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output>
+      <label className={'cd-' + k}>
+        {k === 'pan' && <>Pan<output>{!v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output></>}
         <MixRange
           disabled={busy}
           min={k === 'pan' ? -100 : 0}
@@ -435,25 +440,12 @@ export function Cadence({
             if (!dirty || confirm('Leave before your mix is saved?')) onExit();
           }}
         />
-        <b>Cadence</b>
-        <span className="cd-title">Night transit</span>
-        <small role="status" style={{ marginLeft: 'auto' }}>
-          {status}
-        </small>
-        <Button
-          icon="export"
-          label="Export WAV"
-          disabled={!current || busy}
-          onPress={() => {
-            setBusy(true);
-            setError('');
-            void bounce(tracks, end, wavChannels)
-              .catch(() => setError('Could not export this mix.'))
-              .finally(() => setBusy(false));
-          }}
-        >
-          WAV
-        </Button>
+        <span className="nf-brand"><AppMark id="cadence" /><b>Cadence</b></span>
+        <div className="nf-title">
+          <span className="cd-title">Night transit</span>
+          <small role="status">{status}</small>
+        </div>
+        <span className="nf-gap" />
         <label className="cd-wav-channels">
           <span>Channels</span>
           <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
@@ -464,6 +456,21 @@ export function Cadence({
             <option value="right">Right only</option>
           </select>
         </label>
+        <Button
+          icon="export"
+          label="Export WAV"
+          className="qf-primary"
+          disabled={!current || busy}
+          onPress={() => {
+            setBusy(true);
+            setError('');
+            void bounce(tracks, end, wavChannels)
+              .catch(() => setError('Could not export this mix.'))
+              .finally(() => setBusy(false));
+          }}
+        >
+          Export WAV
+        </Button>
       </header>
       {conflict && (
         <div role="alert">
@@ -529,14 +536,15 @@ export function Cadence({
                 <span>Count-in</span>
                 <select aria-label="Count-in bars" value={countIn} disabled={playing || busy}
                   onChange={e => setCountIn(Number(e.currentTarget.value))}>
-                  <option value="0">Off</option>
-                  <option value="1">1 bar</option>
-                  <option value="2">2 bars</option>
-                  <option value="3">3 bars</option>
-                  <option value="4">4 bars</option>
+                  <option value="0">No count-in</option>
+                  <option value="1">1 bar in</option>
+                  <option value="2">2 bars in</option>
+                  <option value="3">3 bars in</option>
+                  <option value="4">4 bars in</option>
                 </select>
               </label>
             </div>
+            <span className="nf-gap" />
             <div className="cd-lcd">
               {counting > 0 && (
                 <span aria-live="polite">
@@ -546,7 +554,7 @@ export function Cadence({
               )}
               <span>
                 {String(1 + Math.floor(pos / beat / 4)).padStart(2, '0')} · {1 + (Math.floor(pos / beat) % 4)}
-                <small>Bar · Beat</small>
+                <small>bar · beat</small>
               </span>
               <span>
                 <input
@@ -584,9 +592,10 @@ export function Cadence({
                 <small>BPM</small>
               </span>
               <span>
-                4/4<small>Meter</small>
+                4/4
               </span>
             </div>
+            <span className="nf-gap" />
             <Button
               label="Mixer"
               pressed={mixer && !(current.notes && roll)}
@@ -677,6 +686,7 @@ export function Cadence({
               <Button icon="zoomIn" label="Zoom in" disabled={zoom >= 4} onPress={() => setZoom(zoom * 2)} />
             </div>
           </div>
+          <div className="nf-body">
           <div className="nf-stage">
             <div
               className="cd-sheet"
@@ -758,8 +768,9 @@ export function Cadence({
               />
             </div>
           </div>
+          </div>
           <div className="nf-tools cd-edit">
-            <strong style={{ color: current.color }}>{current.name}</strong>
+            <strong>{current.name}</strong>
             {current.notes && (
               <Button label="Piano roll" disabled={busy} pressed={roll} onPress={() => showRoll(!roll)}>
                 Piano roll
@@ -776,7 +787,7 @@ export function Cadence({
                   change(selected, { start: current.start - 1 });
                 }}
               />
-              <span>Start · {1 + current.start}</span>
+              <span>Beat {1 + current.start}</span>
               <Button
                 icon="plus"
                 label="Move later one beat"
@@ -832,6 +843,7 @@ export function Cadence({
                 {tracks.map((t, i) => (
                   <div
                     key={i}
+                    className="cd-strip"
                     style={{ '--hue': t.color } as React.CSSProperties}
                     data-selected={selected === i}
                     onFocus={() => select(i)}
@@ -849,10 +861,11 @@ export function Cadence({
                     </select>
                     {fader(t, 'pan', i)}
                     {fader(t, 'level', i)}
+                    <span className="cd-db">Level<output>{t.level}%</output></span>
                   </div>
                 ))}
                 {busNames.map((name) => buses.get(name)).map((bus) => bus && (
-                  <div className="cd-bus" key={bus.name}>
+                  <div className="cd-strip cd-bus" key={bus.name}>
                     <b>{bus.name}</b>
                     <Button
                       className="cd-m"
@@ -865,6 +878,7 @@ export function Cadence({
                     </Button>
                     {fader(bus, 'pan')}
                     {fader(bus, 'level')}
+                    <span className="cd-db">Level<output>{bus.level}%</output></span>
                   </div>
                 ))}
               </div>

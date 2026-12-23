@@ -17,7 +17,7 @@ export function landscape(c: CanvasRenderingContext2D, id: number, t: number) {
   c.fillStyle = sky;
   c.fillRect(0, 0, 1280, 720);
   c.fillStyle = '#fff7cf';
-  for (let i = 0; i < 90; i++) c.fillRect((i * 163) % 1280, (i * i * 47) % 235, 1.3, 1.3);
+  for (let i = 0; i < 90; i++) c.fillRect((i * 163) % 1280, (i * i * 47 + i * 71) % 235, 1.3, 1.3);
   c.beginPath();
   c.arc(890 - 245 * id + 7 * t, 290 + 7 * t, 110 - id * 23, 0, 2 * Math.PI);
   c.shadowColor = base;
