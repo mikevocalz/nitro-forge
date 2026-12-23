@@ -21,3 +21,9 @@ test("native/web module exposes accessible UI and Rive renderer adapter",()=>{
   "reducedMotion","React.createElement(Pressable","getGlyph(name,\"outline\")"
  ])assert.ok(body.includes(marker),marker);
 });
+test("knockout details are cut with a mask, not painted in a guessed surface color",()=>{
+ const body=readFileSync(new URL("../src/ForgeIcon.js",import.meta.url),"utf8");
+ assert.ok(body.includes("React.createElement(Mask"),"knockouts need an SVG mask");
+ assert.ok(body.includes('mask:"url(#"+maskId+")"'),"ink group must reference the mask");
+ assert.equal(body.includes("surfaceColor"),false,"no surfaceColor prop");
+});

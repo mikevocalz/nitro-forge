@@ -28460,7 +28460,7 @@
       "baselineStatus": "PARTIAL",
       "baselineEvidence": "forge:#19 board/src/offline-mmkv.ts + offline.ts",
       "existingBackendDependency": "ignition snapshot op for non-board engines",
-      "knownGap": "Actual MMKV4.3.2 binding port to pinned Nitro120, scoped Board/Yjs adapters and all-eleven-engine checkpoint storage are implemented. Both iOS and Android passed native two-process execution at cc4893b in run 42759521341; remaining platform/device and sudden-power-loss durability acceptance require separate evidence.",
+      "knownGap": "The Nitro V1 MMKV port (react-native-mmkv 4.3.2-nitro-v1, bindings regenerated with Nitrogen 145), scoped Board/Yjs adapters and all-eleven-engine checkpoint storage are implemented. The two-process iOS and Android run at cc4893b (run 42759521341) used the earlier Nitro 120 port and does not cover this build; native two-process execution at 145, other platforms, devices and sudden-power-loss durability need fresh evidence.",
       "completion": "in-progress",
       "specification": "docs/completion/reports/V1-PLATFORM-CLOSURE.md#n-10",
       "gates": {
