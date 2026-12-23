@@ -167,15 +167,16 @@ async function listen({ shots, soundtrack }: Project, source: 'sound' | 'shots')
   return spans;
 }
 
-export function CaptionPanel({ project, captions, tools, change, coalesce, focus, add }: {
+export function CaptionPanel({ project, captions, tools, change, coalesce, focus, focused, add }: {
   project: Project;
   captions: Captions;
   tools: CaptionTools;
   change: (next: Captions) => void;
   /** Typing is one undo step from focus to blur. */
   coalesce: (on: boolean) => void;
-  /** Counts up when the text field should take the keyboard. */
+  /** Above zero when the text field should take the keyboard. */
   focus: number;
+  focused: () => void;
   add: (() => void) | undefined;
 }) {
   const { cues, selected, select, total, seek, edit, time } = tools;
@@ -202,6 +203,7 @@ export function CaptionPanel({ project, captions, tools, change, coalesce, focus
     if (!focus) return;
     text.current?.focus();
     text.current?.select();
+    focused();
   }, [focus]);
   const index = cues.findIndex(c => c.id === selected?.id);
   const next = cues[index + 1];
