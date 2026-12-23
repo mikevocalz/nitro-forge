@@ -14,7 +14,7 @@ Only the third measure can make a Forge product parity-verified.
 
 ## Imported upstream feature catalogs
 
-Sixteen source inventories have been seeded: twelve detailed catalogs or area inventories and four README scope inventories. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
+All 28 tracked source routes now have an initial feature inventory: ten complete catalog imports and eighteen partial, area-level or README scope inventories. Every imported record is deliberately `unclassified`, `not-assessed` for Forge implementation, and `not-assessed` for Forge tests until it is mapped and verified.
 
 | Upstream source | Forge target | Imported records | Source catalog |
 |---|---|---:|---|
@@ -34,7 +34,12 @@ Sixteen source inventories have been seeded: twelve detailed catalogs or area in
 | MaterialCraft | Scene | 10 README scope features (incomplete seed) | `README.md` |
 | VectorCraft | Prism | 24 feature areas (area-level only) | `docs/target-app-parity.md` |
 | FilmCraft | Splice | 94 codec/container/format records | `docs/codec-parity.md`, `docs/file-format-parity.md` |
-| **Total** | | **4,921** | |
+| FigCraft | Design | 240 unique menu command IDs + 22 area assessments | `crates/engine/src/catalog.rs`, `docs/target-app-parity.md` |
+| SolidCraft | Draft | 1,004 generated command records | `docs/features.md` |
+| craft-libs | Shared | 163 documented libraries (278 crate manifests reported) | `README.md` |
+| craft-fonts | Shared | 40 font families / 81 faces | `fonts/manifest.txt`, `fonts/latin-manifest.txt` |
+| craft-i18n | Shared | 26 shared capabilities/app catalog records | `ROADMAP.md` |
+| **Total** | | **6,454** | |
 
 The imported rows are a starting source inventory, not a completed Forge inventory. They still need applicability decisions, package/command mapping, test evidence, and platform evidence. N/A or cloud-only items must receive an explicit reason; they must not disappear.
 
@@ -104,11 +109,11 @@ These discrepancies are recorded rather than silently normalized. Upstream docs 
 
 ## Next work required
 
-1. Import the remaining source catalogs, including LoopCraft, AniCraft's full catalog, Android-native controls and shared libraries; expand the four README scope seeds and VectorCraft's area-level summary into complete catalogs.
+1. Expand the eighteen partial/area/README scope inventories (including VectorCraft and FigCraft feature details, all Android controls, LoopCraft/AniCraft, shared library coverage and remaining source subprojects) into complete catalogs.
 2. Reconcile every source's stale review cursor through bounded commit pages and inspect each changed file.
 3. Map each imported source feature to a Forge package, operation, UI control, data model and supported platform.
 4. Mark features `required`, `not-applicable`, `deferred` or `blocked` with reasons.
 5. Implement missing required behavior in app-specific PRs; add real engine, UI, round-trip, regression and platform tests.
 6. Only mark a Forge product `verified` after its inventory is complete and every required feature has passing evidence.
 
-**Current result:** 4,921 upstream feature records seeded across sixteen sources (twelve detailed catalogs/area inventories plus four incomplete README scope inventories); zero Forge feature-parity claims made.
+**Current result:** all 28 tracked source routes have initial inventories containing 6,454 records. Ten source catalogs are complete snapshots; eighteen are partial/area/README scope inventories. All 6,454 records remain unclassified for Forge applicability and not-assessed for Forge implementation/tests; zero Forge feature-parity claims are made.
