@@ -5,7 +5,7 @@ import { readLedger, validateFeatureParity } from "./feature-parity.mjs";
 test("all 28 upstream routes are tracked separately from feature parity", async () => {
   const result = validateFeatureParity(await readLedger());
   assert.equal(result.sourceCount, 28);
-  assert.equal(result.featureCount, 4803);
+  assert.equal(result.featureCount, 4921);
 });
 
 test("a route cannot be marked verified with no inventory", async () => {
