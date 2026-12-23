@@ -224,6 +224,12 @@ mod tests {
         assert_eq!(core.cursor, 0);
         assert_eq!(core.retained().len(), 1);
         assert!(core.retained().contains_key(&2));
+        v["project"]["pages"][0]["layers"][0]["mask"] = json!(3);
+        v["sizes"]["3"] = json!(20 * 1024 * 1024);
+        run(&mut core, 1, &v).unwrap();
+        assert!(core.retained().contains_key(&3), "a mask is kept like any image");
+        v["sizes"]["3"] = json!(40 * 1024 * 1024);
+        assert!(run(&mut core, 1, &v).is_err(), "masks count towards the limit");
     }
 
     #[test]
@@ -244,6 +250,8 @@ mod tests {
         assert!(with(json!({"kind":"adjust","adjust":{"type":"other","values":{}}})).is_err());
         assert!(with(json!({"kind":"adjust","adjust":{"type":"levels","values":{"black":"1"}}})).is_err());
         assert!(with(json!({"clip":1})).is_err());
+        assert!(with(json!({"mask":1})).is_err());
+        assert!(with(json!({"kind":"image","mask":1})).is_err(), "an unknown image");
         let shadow = json!({"color":"#000000","opacity":0.5,"x":-4,"y":8,"blur":12});
         assert!(with(json!({"effects":{"shadow":shadow}})).is_ok());
         assert!(with(json!({"effects":{"glow":{"color":"none","opacity":1,"blur":4}}})).is_err());

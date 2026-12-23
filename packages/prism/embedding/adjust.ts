@@ -219,8 +219,11 @@ export function adjustColors(data: Uint8ClampedArray, a: Adjustment, ends: [stri
   }
 }
 
-/** Runs an adjustment over everything already on the canvas, using the layer's opacity and blend mode. */
-export function applyAdjustment(canvas: HTMLCanvasElement, l: Layer, scale: number, copy: () => HTMLCanvasElement) {
+/**
+ * Runs an adjustment over everything already on the canvas, using the layer's opacity and blend mode.
+ * `mask` has the canvas's size; its alpha says how much of the adjustment each pixel takes.
+ */
+export function applyAdjustment(canvas: HTMLCanvasElement, l: Layer, scale: number, copy: () => HTMLCanvasElement, mask?: HTMLCanvasElement) {
   const a = l.adjust;
   if (!a || !l.opacity) return;
   const ctx = canvas.getContext('2d')!;
@@ -270,8 +273,11 @@ export function applyAdjustment(canvas: HTMLCanvasElement, l: Layer, scale: numb
   // Only a blur may spread past the edges of the artwork.
   const channels = a.type === 'blur' ? 4 : 3;
   const o = l.opacity;
-  for (let i = 0; i < src.length; i += 4)
-    for (let c = 0; c < channels; c++) src[i + c] = src[i + c]! + (after.data[i + c]! - src[i + c]!) * o;
+  const cover = mask?.getContext('2d')!.getImageData(0, 0, width, height).data;
+  for (let i = 0; i < src.length; i += 4) {
+    const k = cover ? (o * cover[i + 3]!) / 255 : o;
+    if (k) for (let c = 0; c < channels; c++) src[i + c] = src[i + c]! + (after.data[i + c]! - src[i + c]!) * k;
+  }
   ctx.putImageData(before, 0, 0);
   work.width = 0;
 }
