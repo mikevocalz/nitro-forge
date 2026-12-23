@@ -1,4 +1,18 @@
 /// <reference lib="dom" />
+import type { ComponentType } from 'react';
+import type { IconName } from '../../quill/embedding/quill-chrome.web';
+
+/** A window the host adds to an editor, for work the engine cannot do in a browser. */
+export interface OfficeTool { label: string; icon: IconName; view: ComponentType<OfficeToolProps> }
+export interface OfficeToolProps {
+  app: OfficeAdapter;
+  /** The open file, without its extension. */
+  title: string;
+  /** Runs with AutoSave paused. `switching` first saves the open file. Rejects with the action's error. */
+  work<T>(action: (win: Window) => Promise<T>, switching?: boolean): Promise<T>;
+  close(): void;
+}
+
 export interface OfficeCommand {
   id: string;
   label: string;
@@ -25,10 +39,10 @@ export interface OfficeState {
 }
 
 export interface OfficeAdapter {
-  id: 'tally' | 'pitch';
+  id: 'tally' | 'pitch' | 'folio';
   name: string;
-  extension: 'xlsx' | 'pptx';
-  src: string; // /engines/gridcraft/index.html?... or deckcraft
+  extension: 'xlsx' | 'pptx' | 'pdf';
+  src: string; // /engines/gridcraft/index.html?..., deckcraft or pdfcraft
   ready(win: Window): boolean;
   /** `scale` is the size of the engine's own ribbon and menus, in percent. */
   initialize?(win: Window, scale: number): Promise<unknown>;
@@ -45,9 +59,14 @@ export interface OfficeAdapter {
   exportFile?(win: Window, format: string): Promise<Uint8Array>;
   localSnapshot?(win: Window): Promise<Uint8Array>;
   localExtension?: string;
+  /** True while the host itself is collecting a file, so its bytes are not also downloaded. */
+  capturing?(win: Window): boolean;
   commands(win: Window): Promise<OfficeCommand[]>;
   run(win: Window, id: string): Promise<unknown>;
   undo(win: Window): Promise<unknown>;
   redo(win: Window): Promise<unknown>;
   present?(win: Window): Promise<unknown>;
+  tools?: OfficeTool[];
+  /** Makes a scanned file searchable and returns the new file. */
+  recognize?(win: Window, name: string, bytes: Uint8Array): Promise<Uint8Array>;
 }

@@ -11,7 +11,7 @@ export async function verifyTablet(browser, base, studios) {
   };
   // By role: Tailwind scans this folder and reads the rail's class name as a padding utility.
   const rail = '[role=toolbar][aria-label=Tools]';
-  const ready = { folio: '.folio-tools', splice: '.sp-reel', cadence: '.cd-row', prism: rail };
+  const ready = { splice: '.sp-reel', cadence: '.cd-row', prism: rail };
 
   for (const id of studios) {
     const page = await open(id, 1194, 834);

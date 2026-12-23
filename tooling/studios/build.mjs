@@ -38,7 +38,6 @@ function setup(id, dir) {
   cpSync(join(here, 'setup.cjs'), join(target, 'setup.cjs'));
   writeFileSync(join(target, 'studio.json'), JSON.stringify({ studio: id }) + '\n');
   if (id === 'prism') require(join(root, 'tooling/upstream/prism-web.cjs')).preparePrism(join(target, 'files/engines/prism'));
-  else if (id === 'folio') require(join(root, 'packages/studio-workspace/production-web/assets.cjs'))(join(target, 'files'));
   else if (id === 'quill') for (const f of ['wordcraft-web-assets.cjs', 'wordcraft-build.json']) cpSync(join(root, 'packages/quill/embedding', f), join(target, 'quill', f));
   else {
     for (const f of ['office-web.cjs', 'office-releases.json']) cpSync(join(root, 'tooling/upstream', f), join(target, 'upstream', f));
@@ -103,7 +102,7 @@ It needs a browser. In a server-rendered app, load it on the client only (in Nex
 
 It runs in browsers, including Expo web. It is not a native iOS or Android view.
 
-MIT. Bundled software is listed in \`THIRD_PARTY_LICENSES.md\`${['quill', 'tally', 'pitch'].includes(id) ? '; the engine\'s own licences are placed beside it by the setup command' : ''}.
+MIT. Bundled software is listed in \`THIRD_PARTY_LICENSES.md\`${['quill', 'tally', 'pitch', 'folio'].includes(id) ? '; the engine\'s own licences are placed beside it by the setup command' : ''}.
 `;
 }
 

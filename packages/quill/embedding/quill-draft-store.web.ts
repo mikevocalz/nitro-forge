@@ -34,7 +34,7 @@ const metadata = 'versions';
 const content = 'content';
 const newest = (a: Metadata, b: Metadata) => b.timestamp - a.timestamp;
 
-type Studio = 'quill' | 'pitch' | 'tally' | 'prism';
+type Studio = 'quill' | 'pitch' | 'tally' | 'prism' | 'folio';
 
 /** Queue requests synchronously and resolve only after the entire transaction commits. */
 function access<T>(studio: Studio, names: string[], mode: 'readonly' | 'readwrite', enqueue: (tx: Transaction) => () => T): Promise<T> {

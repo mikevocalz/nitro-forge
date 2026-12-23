@@ -278,10 +278,10 @@ function App() {
       {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
         leading={<Link className="back-link" href="#/">All apps</Link>}
         trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
-        : id === 'cadence' || id === 'splice' || id === 'folio' ? <ProductionStudio studio={id} active={app === id && !lab}
-          base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
+        : id === 'cadence' || id === 'splice' ? <ProductionStudio studio={id} active={app === id && !lab}
+          onExit={() => { window.location.hash = '#/'; }} />
         : id === 'prism' ? <PrismStudio base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
-        : id === 'tally' || id === 'pitch' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
+        : id === 'tally' || id === 'pitch' || id === 'folio' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
           onExit={() => { window.location.hash = '#/'; }} />
         : <StudioEditor studio={studioFor(id)} theme={theme} density={density}
           onDensityChange={value => store.setState({density: value})}

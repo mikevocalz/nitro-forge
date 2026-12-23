@@ -3,6 +3,7 @@ import { accentVar } from '../src/brand-context';
 export const officeCss = `
 .nf-office.qd-theme.qr-mode[data-studio=tally] { --qs-color:${accentVar('tally')}; --qr-band:#292929; --qr-desk:#1e1e1e; }
 .nf-office.qd-theme.qr-mode[data-studio=pitch] { --qs-color:${accentVar('pitch')}; --qr-band:#262626; --qr-desk:#1e1e1e; }
+.nf-office.qd-theme.qr-mode[data-studio=folio] { --qs-color:${accentVar('folio')}; --qr-band:#26262a; --qr-desk:#1b1b1d; }
 .nf-office { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; width:100%; height:100%; background:var(--qr-desk); container-type:inline-size; }
 .nf-office .qr-header[inert] { display:none; }
 .nf-office .qr-title { grid-template-columns:auto 1fr auto; gap:10px; }
@@ -34,8 +35,32 @@ export const officeCss = `
 .nf-office .nf-list .qf-btn { width:100%; justify-content:flex-start; text-align:left; }
 .nf-office .nf-list .nf-row .qf-btn { width:auto; color:var(--qd-muted); }
 .nf-office dialog small { margin-left:auto; font-size:11px; color:var(--qd-muted); }
+.nf-office .nf-form { display:grid; gap:10px; margin-top:8px; }
+.nf-office .nf-form label { display:grid; gap:5px; font-size:12px; color:var(--qd-muted); }
+.nf-office .nf-form input { width:100%; min-width:0; border-color:var(--qr-edge); padding:9px 10px; }
+.nf-office .nf-form input:focus-visible { border-color:var(--qs-color); }
+.nf-office .nf-form .nf-check { display:flex; align-items:center; gap:9px; min-height:32px; font-size:13px; color:var(--qd-text); }
+.nf-office .nf-form .nf-check input { width:17px; height:17px; margin:0; padding:0; flex:none; accent-color:var(--qs-color); }
+.nf-office .nf-form .nf-choice { display:flex; flex-wrap:wrap; gap:4px 20px; border:0; margin:0; padding:0; }
+.nf-office .nf-form legend { font-size:12px; color:var(--qd-muted); padding:0; }
+.nf-office .nf-form p { margin:0; }
+.nf-office .nf-form [role=alert] { padding:9px 12px; line-height:1.45; }
+.nf-office dialog .nf-primary { justify-content:center; background:var(--qs-color); color:#1b1b1d; font-weight:600; }
+.nf-office dialog .nf-primary:hover:not(:disabled) { background:color-mix(in srgb,var(--qs-color) 88%,white); color:#1b1b1d; }
+.nf-office dialog .nf-primary:disabled { opacity:.5; }
+.nf-office .nf-form .nf-steps { display:grid; gap:7px; }
+.nf-office .nf-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.nf-office .nf-chips span { display:flex; background:var(--qr-top); }
+.nf-office .nf-jobs { display:grid; gap:2px; margin:0; padding:0; max-height:24dvh; overflow:auto; list-style:none; font-size:12px; }
+.nf-office .nf-jobs li { display:flex; justify-content:space-between; gap:12px; padding:7px 0; }
+.nf-office .nf-jobs span { color:var(--qd-muted); text-align:right; }
+.nf-office .nf-jobs [data-state=failed] span { color:#ffb4b0; }
 .nf-office .nf-slide-nav { display:none; }
 .nf-office [data-busy=true] .qr-tabs { cursor:progress; }
+/* The shared ribbon drops later icons to save room. Folio's tabs fit with all of them. */
+@container (min-width:1101px) {
+  .nf-office[data-studio=folio] .qr-tabs [role=tab]:nth-child(n):not([aria-current=x]) > [aria-hidden=true] { display:flex; }
+}
 @container (max-width:640px) {
   /* DeckCraft's desktop thumbnail column has a 150px minimum. Keep the entire
      editing area available, with the ribbon and filmstrip one tap away. */

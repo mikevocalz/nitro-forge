@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
+import { verifyFolio } from './verify-folio.mjs';
 import { verifyOffice } from './verify-office.mjs';
 import { verifyPrismStudio } from './verify-prism-studio.mjs';
 import { verifyFullQuill } from './verify-quill-writing.mjs';
@@ -18,7 +19,7 @@ const mode = process.argv[2] ?? 'dev';
 assert.ok(mode === 'dev' || mode === 'preview', `Unknown mode ${mode}; use dev or preview`);
 
 const only = process.env.FORGE_VERIFY_EDITOR;
-assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'production'].includes(only)));
+assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'folio', 'production'].includes(only)));
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const vite = resolve(dirname(require.resolve('vite/package.json')), 'bin/vite.js');
@@ -72,7 +73,7 @@ try {
     }
     await page.close();
     if (!only || only === 'production') {
-      await verifyTablet(browser, base, ['folio', 'splice', 'cadence']);
+      await verifyTablet(browser, base, ['splice', 'cadence']);
       await verifyProduction(browser, base);
     }
     if (!only || only === 'prism') {
@@ -81,6 +82,13 @@ try {
       prism.on('pageerror', error => pageErrors.push(error.message));
       try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
       assert.deepEqual(pageErrors, [], 'no uncaught errors in Prism');
+    }
+    if (!only || only === 'folio') {
+      const pdf = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+      pdf.setDefaultTimeout(60000);
+      pdf.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyFolio(pdf, base); } finally { await pdf.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors in Folio');
     }
     for (const id of ['tally', 'pitch']) {
       if (only && id !== only) continue;

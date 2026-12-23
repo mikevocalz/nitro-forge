@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { TabBar } from '@nitro-forge/studio-workspace/ui';
 import { tally } from '../../tally/embedding/gridcraft.web';
 import { pitch } from '../../pitch/embedding/deckcraft.web';
+import { folio } from '../../folio/embedding/pdfcraft.web';
 import { ChromeButton, Icon, chromeCss, chromeVars, chromePalette, type IconName } from '../../quill/embedding/quill-chrome.web';
 import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
-import type { OfficeAdapter, OfficeCommand } from './contract';
+import type { OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
 import { useSession } from './session.web';
 import { officeCss } from './style.web';
 import { AppMark } from '../production-web/mark.web';
@@ -16,14 +17,22 @@ const icons: Record<string, IconName> = {
   File: 'file', Home: 'home', Insert: 'insert', Draw: 'ink', Design: 'design', 'Page Layout': 'layout',
   Formulas: 'code', Data: 'table', Review: 'review', View: 'view', Automate: 'options',
   Transitions: 'next', Animations: 'track', 'Slide Show': 'layout', Record: 'comment',
+  'All tools': 'docs', Edit: 'type', Comment: 'comment', Organize: 'page', Sign: 'write', Forms: 'review',
+  'Scan & OCR': 'view', Protect: 'options', Redact: 'highlighter', Convert: 'export',
   'Table Design': 'table', 'Chart Design': 'styles', 'Shape Format': 'design',
 };
-type Panel = 'File' | 'Search commands' | 'Export';
+const documents: Record<OfficeAdapter['id'], { title: string; sample: string; accept: string }> = {
+  tally: { title: 'workbook', sample: 'Quarterly Sales Dashboard', accept: '.xlsx,.csv,.tsv,.json' },
+  pitch: { title: 'presentation', sample: 'Signal & Form', accept: '.pptx,.deckcraft' },
+  folio: { title: 'PDF', sample: 'Field Notes', accept: '.pdf,application/pdf' },
+};
+type Panel = 'File' | 'Search commands' | 'Export' | { tool: OfficeTool };
 type Props = { studio: OfficeAdapter['id']; base: string; onExit(): void; exitLabel?: string };
 
 export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: Props) {
   const tablet = useTablet();
-  const app: OfficeAdapter = studio === 'pitch' ? pitch : tally;
+  const app: OfficeAdapter = { tally, pitch, folio }[studio];
+  const { title, sample, accept } = documents[studio];
   const { frame, state, enabled, toggle, status, error, busy, setError, report, execute, saveFile, removeDraft } = useSession(app, tablet ? TABLET_SCALE : 100);
   const magnify = tablet && app.magnify ? TABLET_SCALE / 100 : 1;
   const brand = useStudioBrand(studio);
@@ -35,8 +44,6 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const [tools, setTools] = useState(false);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
-  const title = studio === 'tally' ? 'workbook' : 'presentation';
-  const sample = studio === 'tally' ? 'Quarterly Sales Dashboard' : 'Signal & Form';
   const tabs = state?.tabs ?? [];
   const canvas = () => frame.current?.contentWindow;
 
@@ -72,7 +79,18 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   }
   function exportFile() {
     if (app.formats) openPanel('Export');
+    else if (app.id === 'folio') save();
     else act(win => app.run(win, 'app.exportDialog'), false);
+  }
+  async function work<T>(action: (win: Window) => Promise<T>, switching = false) {
+    let outcome: { value: T } | { error: unknown } | undefined;
+    await execute(async win => {
+      try { outcome = { value: await action(win) }; }
+      catch (error) { outcome = { error }; }
+    }, switching, switching);
+    if (!outcome) throw new Error(app.name + ' is busy. Finish the open edit or dialog and try again.');
+    if ('error' in outcome) throw outcome.error;
+    return outcome.value;
   }
   function restore(id: string) {
     switchFile(async win => {
@@ -138,16 +156,20 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     { label: 'New ' + title, icon: 'plus', run: () => switchFile(app.create) },
     { label: 'Save ' + app.extension.toUpperCase(), icon: 'save', run: () => save() },
     { label: 'Export', icon: 'export', run: exportFile },
-  ] as const;
+    ...(app.tools ?? []).map(tool => ({ label: tool.label, icon: tool.icon, run: () => openPanel({ tool }) })),
+  ] satisfies { label: string; icon: IconName; run(): void }[];
   const matches = [
     ...actions.map(a => ({ label: a.label, group: 'File', run: a.run, enabled: true, shortcut: '' })),
     ...tabs.map(tab => ({ label: tab, group: 'Ribbon', run: () => choose(tab), enabled: true, shortcut: '' })),
     ...commands.map(c => ({ ...c, run: () => act(win => app.run(win, c.id)) })),
   ].filter(c => (c.label + ' ' + (c.group ?? '')).toLowerCase().includes(query.trim().toLowerCase()));
 
+  const tool = typeof panel === 'object' ? panel.tool : undefined;
+  const heading = typeof panel === 'object' ? panel.tool.label : panel;
+
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
     <style>{chromeCss + ribbonCss + officeCss}</style>
-    <input ref={picker} hidden type="file" accept={studio === 'tally' ? '.xlsx,.csv,.tsv,.json' : '.pptx,.deckcraft'}
+    <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = '';
@@ -203,13 +225,17 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
       {!state && <div className="nf-loading">Opening {brand.name}…</div>}
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}
     </div>
-    {panel && <dialog ref={dialog} aria-label={panel} className="rounded-md" onCancel={close} onClick={event => {
-      if (event.target === event.currentTarget) close();
+    {panel && <dialog ref={dialog} aria-label={heading} className="rounded-md" onCancel={event => {
+      if (tool && busy) event.preventDefault();
+      else close();
+    }} onClick={event => {
+      if (!tool && event.target === event.currentTarget) close();
     }}>
       <section>
-        <div className="nf-row"><h2>{panel}</h2><ChromeButton label="Close" icon="close" onPress={close} /></div>
+        <div className="nf-row"><h2>{heading}</h2><ChromeButton label="Close" icon="close" disabled={!!tool && busy} onPress={close} /></div>
         {error && <div role="alert">{error}</div>}
-        {panel === 'Search commands' ? <>
+        {tool ? <tool.view app={app} title={(state?.title ?? '').replace(/\.pdf$/i, '')} work={work} close={close} /> :
+        panel === 'Search commands' ? <>
           <input type="search" aria-label="Search commands" placeholder={'Search ' + app.name + ' commands'} value={query}
             className="rounded-sm" onChange={e => setQuery(e.currentTarget.value)}
             onKeyDown={e => { if (!loading && e.key === 'Enter') matches.find(c => c.enabled !== false)?.run(); }} />
@@ -221,7 +247,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
           </div>
         </> : panel === 'File' ? <>
           <div className="nf-file">{actions.map(a => <ChromeButton key={a.label} label={a.label} icon={a.icon} onPress={a.run}>{a.label}</ChromeButton>)}</div>
-          <ChromeButton label="Open example" className="nf-example" icon={studio === 'tally' ? 'table' : 'layout'} onPress={() => switchFile(app.sample)}>
+          <ChromeButton label="Open example" className="nf-example" icon={studio === 'tally' ? 'table' : studio === 'folio' ? 'page' : 'layout'} onPress={() => switchFile(app.sample)}>
             {sample}<small>Open example</small>
           </ChromeButton>
           {!!state?.documents && state.documents.length > 1 && app.activate && <>
@@ -232,7 +258,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
             )}</div>
           </>}
           <h3>Version history</h3>
-          <p>AutoSave keeps the last five versions of each {title} in this browser. Open a version to work on a copy.</p>
+          <p>AutoSave keeps the last five versions of each {title} in this browser. Open a version to work on a copy.{studio === 'folio' && ' Versions saved before a redaction still hold the original text, so delete them too.'}</p>
           <div className="nf-list">
             {loading ? <p>Reading versions…</p> : !versions.length ? <p>No local versions yet.</p> :
               [...new Set(versions.map(v => v.docKey))].map(key => {

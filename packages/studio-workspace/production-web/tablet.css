@@ -48,32 +48,6 @@
   .nf-production .nf-desk input:is([type=text],[type=search],[type=number]) { font-size:16px; min-height:44px; }
 
   /* Folio: pages at the left, tools down the right, like a sheet of paper on a desk. */
-  .nf-production .folio .nf-panel { flex:0 0 188px; width:188px; padding:14px; border-radius:0; box-shadow:1px 0 #0d0e10; }
-  .nf-production .folio .folio-thumb { font-size:14px; padding:10px 16px; height:auto; }
-  .nf-production .folio .folio-pages-head .qf-btn { min-width:44px; height:44px; padding:0; }
-  .nf-production .folio .nf-stage { padding:0 92px 96px 24px; }
-  .nf-production .folio .folio-strip {
-    position:absolute; z-index:4; right:12px; top:50%; transform:translateY(-50%); margin:28px 0 0; padding:6px;
-    flex-direction:column; align-items:stretch; gap:2px; max-height:calc(100% - 80px); overflow:hidden auto; box-shadow:var(--nf-float);
-  }
-  .folio .folio-strip > .nf-gap { flex:none; height:1px; margin:4px 8px; background:#ffffff1f; }
-  .folio .folio-strip > .nf-gap:first-child { display:none; }
-  .folio .folio-strip:has(> [role=status]) { top:68px; right:auto; left:50%; transform:translateX(-50%); margin:0; padding:10px 14px; white-space:normal; }
-  .folio .folio-tools { display:flex; flex-direction:column; gap:2px; }
-  .folio .folio-tools button,.nf-production .folio .folio-strip > .qf-btn {
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:72px; height:54px; padding:0;
-    border:0; background:none; color:#dfe0e6; font-size:11px; font-weight:550; line-height:1.1; white-space:normal; text-align:center;
-  }
-  .folio .folio-tools button svg,.nf-production .folio .folio-strip > .qf-btn svg { width:23px; height:23px; }
-  .folio .folio-tools button[aria-checked=true] { background:var(--accent); color:var(--qf-on-accent); font-weight:680; }
-  .folio .folio-tools button:active { background:#ffffff1f; }
-  .nf-production .folio .folio-options { position:absolute; z-index:4; top:68px; left:50%; transform:translateX(-50%); margin:0; padding:6px 10px; max-width:calc(100% - 220px); box-shadow:var(--nf-float); }
-  .nf-production .folio .folio-options .folio-color { width:44px; height:44px; min-height:0; }
-  .nf-production .folio .nf-tools label:has(> input[type=range]) { width:220px; height:44px; margin:0; }
-  .nf-production .folio footer { bottom:20px; padding:4px; gap:0; font-size:15px; }
-  .nf-production .folio footer input { width:48px; height:36px; min-height:0; font-size:16px; }
-  .nf-production .folio .folio-history { position:absolute; z-index:5; top:12px; left:12px; width:300px; max-height:calc(100% - 24px); padding:18px; border-radius:var(--radius-md); box-shadow:var(--nf-float); }
-  .nf-production .folio .nf-panel + .nf-stage + .folio-history { left:200px; }
 
   /* Splice: a large monitor, a tall reel, pages along the bottom edge. */
   .nf-production .sp .nf-title { position:static; transform:none; flex:0 1 auto; padding-left:8px; }

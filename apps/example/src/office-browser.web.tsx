@@ -11,6 +11,6 @@ export function OfficeBrowser({ studio }: { studio: 'pitch' | 'tally' | 'prism' 
   const props = { base, exitLabel: surfaces.leading.label, onExit: () => location.assign(base + (brand.engine ? 'about' : '')) };
   return <>
     <Stack.Screen options={{ headerShown: false, title }} />
-    {studio === 'prism' ? <PrismStudio {...props} studioName={title} /> : studio === 'pitch' || studio === 'tally' ? <OfficeStudio studio={studio} {...props} /> : <ProductionStudio studio={studio} {...props} />}
+    {studio === 'prism' ? <PrismStudio {...props} studioName={title} /> : studio === 'pitch' || studio === 'tally' || studio === 'folio' ? <OfficeStudio studio={studio} {...props} /> : <ProductionStudio studio={studio} {...props} />}
   </>;
 }

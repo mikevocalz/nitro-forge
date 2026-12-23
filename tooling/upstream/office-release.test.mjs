@@ -25,7 +25,7 @@ function fixture(t, candidate) {
   const file = join(root, 'pins.json');
   const output = join(root, 'output');
   const archive = join(root, 'test.zip');
-  const pins = { tally: pin('gridcraft', '0.9.9'), pitch: pin('deckcraft', '1.10.3') };
+  const pins = { tally: pin('gridcraft', '0.9.9'), pitch: pin('deckcraft', '1.10.3'), folio: pin('pdfcraft', '0.8.0') };
   writeFileSync(file, JSON.stringify(pins));
   writeFileSync(archive, bytes);
   const options = {
@@ -42,7 +42,7 @@ function fixture(t, candidate) {
 }
 
 test('each studio accepts only one official stable ZIP with SHA-256', () => {
-  for (const [studio, name] of [['tally', 'gridcraft'], ['pitch', 'deckcraft']]) {
+  for (const [studio, name] of [['tally', 'gridcraft'], ['pitch', 'deckcraft'], ['folio', 'pdfcraft']]) {
     const expected = pin(name, '1.2.3');
     const metadata = release(expected);
     const [asset] = metadata.assets;
@@ -62,7 +62,7 @@ test('each studio accepts only one official stable ZIP with SHA-256', () => {
 });
 
 test('check reports drift without writing, write advances just one studio and is idempotent', async t => {
-  for (const [studio, candidate] of [['tally', pin('gridcraft', '0.10.0')], ['pitch', pin('deckcraft', '2.0.0')]]) {
+  for (const [studio, candidate] of [['tally', pin('gridcraft', '0.10.0')], ['pitch', pin('deckcraft', '2.0.0')], ['folio', pin('pdfcraft', '0.9.0')]]) {
     const { root, file, output, options, pins } = fixture(t, candidate);
     const args = ['--studio', studio];
     assert.equal(await run([...args, '--check'], options), 2);

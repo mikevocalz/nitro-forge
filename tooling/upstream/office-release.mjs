@@ -9,7 +9,7 @@ const { sources, validatePin, readPins, archiveFor } = office;
 const pinFile = fileURLToPath(new URL('./office-releases.json', import.meta.url));
 
 export function releasePin(studio, release) {
-  assert.ok(Object.hasOwn(sources, studio), 'Expected tally or pitch');
+  assert.ok(Object.hasOwn(sources, studio), 'Expected tally, pitch or folio');
   const name = sources[studio];
   assert.equal(release.draft, false, 'Expected a published release');
   assert.equal(release.prerelease, false, 'Expected a stable release');
@@ -55,7 +55,7 @@ export async function run(args, {
     },
   });
   assert.ok(studios?.length === 1 && Object.hasOwn(sources, studios[0]) && !(check && write),
-    'Usage: node tooling/upstream/office-release.mjs --studio tally|pitch [--check|--write]');
+    'Usage: node tooling/upstream/office-release.mjs --studio tally|pitch|folio [--check|--write]');
   const [studio] = studios;
   const name = sources[studio];
   const response = await fetchRelease(`https://api.github.com/repos/storytold/${name}/releases/latest`, {

@@ -5,7 +5,7 @@ import { accentVar, useStudioBrand } from '../src/brand-context';
 import './desk.css';
 import './tablet.css';
 
-export type ProductionId = 'cadence' | 'splice' | 'folio';
+export type ProductionId = 'cadence' | 'splice';
 
 /** Frame, palette and styles for one editor. The packaged studios mount a single editor in it. */
 export function ProductionShell({ studio, children }: { studio: ProductionId; children: ReactNode }) {

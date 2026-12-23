@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { saveVersion, deleteDraft } from '../../quill/embedding/quill-draft-store.web';
 import type { OfficeAdapter, OfficeState } from './contract';
-
-export function download(name: string, bytes: ArrayBuffer) {
-  const link = document.createElement('a');
-  link.download = name.replace(/[/\\]/g, '-');
-  link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-}
+import { download } from './download.web';
 
 const uniqueKey = () => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
 const identity = (s: OfficeState) => String(s.docId ?? s.title);
-const stem = (s: OfficeState) => s.title.replace(/\.(xlsx|pptx|deckcraft|csv|tsv|json)$/i, '') || 'Untitled';
+const stem = (s: OfficeState) => s.title.replace(/\.(xlsx|pptx|deckcraft|csv|tsv|json|pdf)$/i, '') || 'Untitled';
 type Draft = { key: string; digest?: string; status?: string };
 
 /** Only one operation can change the active document during a capture. The
@@ -52,7 +45,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
     let previous: OfficeState | undefined, owner: Window | undefined;
     let lastInput = 0, lastChange = 0, pending = false;
     const started = Date.now();
-    const prefix = app.id === 'tally' ? 'gridcraft:' : 'deckcraft:';
+    const prefix = { tally: 'gridcraft:', pitch: 'deckcraft:', folio: 'pdfcraft:' }[app.id];
     function onMessage(e: MessageEvent) {
       if (!frame.current || e.source !== frame.current.contentWindow || e.origin !== location.origin) return;
       const data = e.data;
@@ -64,7 +57,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
           pdf.current = 0;
           return;
         }
-        download(data.name, data.bytes);
+        if (!app.capturing?.(e.source as Window)) download(data.name, data.bytes);
       }
     }
     function onLeave(e: BeforeUnloadEvent) {
@@ -128,6 +121,8 @@ export function useSession(app: OfficeAdapter, percent = 100) {
     };
     async function poll() {
       const win = frame.current?.contentWindow;
+      // A hidden editor draws no frames, so it cannot answer.
+      if (!frame.current?.getClientRects().length) return;
       if (!win || closed || inspecting || manual.current || capture.current) return;
       inspecting = true;
       try {
