@@ -29,7 +29,7 @@ export async function verifyOffice(page, base, studio) {
   await page.getByRole('tab', { name: target, selected: true }).waitFor();
   await tab('File').click();
   await button('Open example').click();
-  await page.getByText('Saved in browser', { exact: true }).waitFor();
+  await page.getByText(/^Saved \d/).waitFor();
   await check();
   await verifyCommands(page.frames()[1], studio);
   console.log(studio, 'ribbon and AutoSave passed');

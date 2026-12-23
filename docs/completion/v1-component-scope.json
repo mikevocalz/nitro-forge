@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 321,
+  "reachableFiles": 391,
   "v1": {
     "platforms": [
       "ios",
@@ -333,7 +333,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/prism-web/palette.web.tsx:85",
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:86",
             "kind": "render",
             "binding": "SVColorField",
             "module": "@nitro-forge/editor-controls/color/SVColorField",
@@ -347,7 +347,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/prism-web/palette.web.tsx:82",
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:83",
             "kind": "render",
             "binding": "ColorWheel",
             "module": "@nitro-forge/editor-controls/color/ColorWheel",
@@ -459,7 +459,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/cadence.web.tsx:41",
+            "at": "packages/studio-workspace/production-web/cadence.web.tsx:52",
             "kind": "render",
             "binding": "AudioClipWaveform",
             "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",
@@ -695,6 +695,13 @@
             "binding": "EQFrequencyGraph",
             "module": "@nitro-forge/editor-controls/audio/EQFrequencyGraph",
             "mappedBy": "name"
+          },
+          {
+            "at": "packages/studio-workspace/production-web/cadence-sound.web.tsx:87",
+            "kind": "render",
+            "binding": "EQFrequencyGraph",
+            "module": "@nitro-forge/editor-controls/audio/EQFrequencyGraph",
+            "mappedBy": "name"
           }
         ]
       },
@@ -705,6 +712,13 @@
         "hits": [
           {
             "at": "apps/studio-preview/src/cadence-analysis-controls.tsx:138",
+            "kind": "render",
+            "binding": "DynamicsTransferGraph",
+            "module": "@nitro-forge/editor-controls/audio/DynamicsTransferGraph",
+            "mappedBy": "name"
+          },
+          {
+            "at": "packages/studio-workspace/production-web/cadence-sound.web.tsx:97",
             "kind": "render",
             "binding": "DynamicsTransferGraph",
             "module": "@nitro-forge/editor-controls/audio/DynamicsTransferGraph",
@@ -802,7 +816,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:273",
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:275",
             "kind": "render",
             "binding": "MotionKeyframeTimeline",
             "module": "@nitro-forge/editor-controls/motion/MotionKeyframeTimeline",
@@ -816,7 +830,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:238",
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:239",
             "kind": "render",
             "binding": "EasingPresetGallery",
             "module": "@nitro-forge/editor-controls/motion/EasingPresetGallery",
@@ -1201,7 +1215,7 @@
         "createPanelStack"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:69"
+        "packages/quill/embedding/quill-shell.web.tsx:77"
       ]
     },
     {
@@ -1210,7 +1224,7 @@
         "useReduceMotion"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:66"
+        "packages/quill/embedding/quill-shell.web.tsx:74"
       ]
     },
     {
@@ -1220,8 +1234,8 @@
         "DetachedPanelLayer"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:196",
-        "packages/quill/embedding/quill-shell.web.tsx:384"
+        "packages/quill/embedding/quill-shell.web.tsx:271",
+        "packages/quill/embedding/quill-shell.web.tsx:479"
       ]
     },
     {
@@ -1230,11 +1244,11 @@
         "FloatingGroup"
       ],
       "uses": [
-        "packages/quill/embedding/quill-desktop.web.tsx:62",
-        "packages/quill/embedding/quill-ribbon.web.tsx:80",
-        "packages/quill/embedding/quill-ribbon.web.tsx:86",
-        "packages/quill/embedding/quill-shell.web.tsx:322",
-        "packages/quill/embedding/quill-shell.web.tsx:366"
+        "packages/quill/embedding/quill-desktop.web.tsx:63",
+        "packages/quill/embedding/quill-ribbon.web.tsx:89",
+        "packages/quill/embedding/quill-ribbon.web.tsx:96",
+        "packages/quill/embedding/quill-shell.web.tsx:417",
+        "packages/quill/embedding/quill-shell.web.tsx:461"
       ]
     },
     {
@@ -1248,10 +1262,10 @@
       "uses": [
         "apps/studio-preview/src/prism-detail-controls.tsx:90",
         "apps/studio-preview/src/prism-detail-controls.tsx:160",
-        "packages/studio-workspace/prism-web/palette.web.tsx:11",
-        "packages/studio-workspace/prism-web/palette.web.tsx:48",
-        "packages/studio-workspace/prism-web/palette.web.tsx:58",
-        "packages/studio-workspace/prism-web/palette.web.tsx:61"
+        "packages/studio-workspace/prism-web/palette.web.tsx:12",
+        "packages/studio-workspace/prism-web/palette.web.tsx:49",
+        "packages/studio-workspace/prism-web/palette.web.tsx:59",
+        "packages/studio-workspace/prism-web/palette.web.tsx:62"
       ]
     },
     {
@@ -1261,8 +1275,8 @@
         "writeChannel"
       ],
       "uses": [
-        "packages/studio-workspace/prism-web/palette.web.tsx:64",
-        "packages/studio-workspace/prism-web/palette.web.tsx:112"
+        "packages/studio-workspace/prism-web/palette.web.tsx:65",
+        "packages/studio-workspace/prism-web/palette.web.tsx:113"
       ]
     },
     {
@@ -1537,7 +1551,7 @@
         "FilePicker"
       ],
       "uses": [
-        "apps/studio-preview/src/main.tsx:98"
+        "apps/studio-preview/src/main.tsx:99"
       ]
     },
     {
@@ -1552,7 +1566,6 @@
     {
       "module": "@nyc-tron/ui/components/html",
       "names": [
-        "Footer",
         "Header",
         "Heading",
         "Link",
@@ -1564,34 +1577,30 @@
         "Text"
       ],
       "uses": [
-        "apps/studio-preview/src/app-launcher.tsx:11",
-        "apps/studio-preview/src/app-launcher.tsx:12",
-        "apps/studio-preview/src/app-launcher.tsx:13",
-        "apps/studio-preview/src/app-launcher.tsx:14",
-        "apps/studio-preview/src/app-launcher.tsx:15",
         "apps/studio-preview/src/app-launcher.tsx:16",
+        "apps/studio-preview/src/app-launcher.tsx:17",
         "apps/studio-preview/src/app-launcher.tsx:18",
-        "apps/studio-preview/src/app-launcher.tsx:20",
+        "apps/studio-preview/src/app-launcher.tsx:19",
         "apps/studio-preview/src/app-launcher.tsx:21",
-        "apps/studio-preview/src/app-launcher.tsx:27",
+        "apps/studio-preview/src/app-launcher.tsx:22",
         "apps/studio-preview/src/app-launcher.tsx:28",
-        "apps/studio-preview/src/app-launcher.tsx:29",
-        "apps/studio-preview/src/app-launcher.tsx:30",
         "apps/studio-preview/src/app-launcher.tsx:31",
-        "apps/studio-preview/src/app-launcher.tsx:32",
+        "apps/studio-preview/src/app-launcher.tsx:33",
+        "apps/studio-preview/src/app-launcher.tsx:34",
+        "apps/studio-preview/src/app-launcher.tsx:35",
         "apps/studio-preview/src/app-launcher.tsx:36",
-        "apps/studio-preview/src/app-launcher.tsx:37",
-        "apps/studio-preview/src/main.tsx:92",
-        "apps/studio-preview/src/main.tsx:147",
-        "apps/studio-preview/src/main.tsx:203",
-        "apps/studio-preview/src/main.tsx:260",
-        "apps/studio-preview/src/main.tsx:269",
-        "apps/studio-preview/src/main.tsx:271",
+        "apps/studio-preview/src/app-launcher.tsx:42",
+        "apps/studio-preview/src/main.tsx:93",
+        "apps/studio-preview/src/main.tsx:148",
+        "apps/studio-preview/src/main.tsx:204",
+        "apps/studio-preview/src/main.tsx:261",
+        "apps/studio-preview/src/main.tsx:270",
         "apps/studio-preview/src/main.tsx:272",
-        "apps/studio-preview/src/main.tsx:275",
-        "apps/studio-preview/src/main.tsx:278",
+        "apps/studio-preview/src/main.tsx:273",
+        "apps/studio-preview/src/main.tsx:276",
         "apps/studio-preview/src/main.tsx:279",
-        "apps/studio-preview/src/main.tsx:287"
+        "apps/studio-preview/src/main.tsx:280",
+        "apps/studio-preview/src/main.tsx:288"
       ]
     },
     {
@@ -1619,15 +1628,15 @@
         "createLocalStore"
       ],
       "uses": [
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:90",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:132",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:157",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:180",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:182",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:293",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:316",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:386",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:387"
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:92",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:136",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:161",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:184",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:186",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:300",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:323",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:393",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:394"
       ]
     },
     {

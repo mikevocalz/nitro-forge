@@ -10,6 +10,9 @@
     "./theme": "./src/theme.ts",
     "./keyboard": "./src/keyboard-shortcuts.ts",
     "./apps": "./src/app-manifest.ts",
+    "./brand": "./src/brand-context.tsx",
+    "./tablet": "./src/tablet.ts",
+    "./help": "./src/hold-help.web.tsx",
     "./prism": "./src/prism-editor.tsx",
     "./prism-blend": "./src/prism-blend.ts",
     "./ui": "./src/ui.tsx",
@@ -23,22 +26,22 @@
     "./rgba-png": "./src/rgba-png.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/*.test.ts",
+    "test": "node --experimental-strip-types --test src/*.test.ts office-web/*.test.ts office-web/pdf/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:theme": "node build-theme.mjs"
   },
   "dependencies": {
     "pdf-lib": "1.17.1",
-    "pdfjs-dist": "5.4.624",
-    "@tesseract.js-data/eng": "1.0.0",
-    "tesseract.js-core": "6.1.2",
+    "pdfjs-dist": "6.5.438",
     "@nitro-forge/studio-layout": "workspace:*",
     "zustand": "5.1.0",
     "@nitro-forge/icons": "workspace:*",
     "react-native-svg": "15.16.0",
     "@nitro-forge/ignition": "workspace:*",
     "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
-    "@nitro-forge/editor-controls": "workspace:*"
+    "@nitro-forge/editor-controls": "workspace:*",
+    "node-forge": "1.4.5",
+    "fflate": "0.8.4"
   },
   "peerDependencies": {
     "react": ">=19",
@@ -54,7 +57,8 @@
     "esbuild": "0.28.2",
     "@babel/parser": "8.1.2",
     "react-native-reanimated": "4.8.0",
-    "react-native-worklets": "0.14.1"
+    "react-native-worklets": "0.14.1",
+    "@types/node-forge": "1.3.14"
   },
   "peerDependenciesMeta": {
     "react-native-reanimated": {

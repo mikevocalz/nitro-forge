@@ -14,3 +14,4 @@ export const APP_MANIFESTS: Record<Studio, { task: string; detail: string; glyph
   draft: { task: 'Draw a CAD document', detail: 'Draft geometry, constraints and paper-space sheets.', glyph: 'pencil', category: 'CAD drafting' },
 };
 
+export { APP_MARKS, MARK_GROUND, type AppMarkId } from './app-marks.ts';

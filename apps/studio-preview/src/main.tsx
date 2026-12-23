@@ -7,6 +7,7 @@ import { ForgeWorkspace, QuillTextEditor, type QuillTextEditorHandle } from '@ni
 import { bytesToBase64, base64ToBytes, type DocumentHandle } from '@nitro-forge/ignition';
 import { STUDIOS, type Studio } from '@nitro-forge/studio-layout';
 import { videoHash, motionHash } from '../../example/src/video-routes';
+import { AppMark } from '../../../packages/studio-workspace/production-web/mark.web';
 import { getEditorConfig } from '../../example/src/editors';
 import { useEditorDoc } from './useDocument';
 import { WORKSPACE_DENSITIES, forgeRadius, isWorkspaceDensity, workspaceThemes, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
@@ -269,24 +270,24 @@ function App() {
   return <Main dataSet={{ theme }}>
     {lab}
     {!lab && !app && <Nav className="launcher-nav" aria-label="App navigation">
-      <Link className="suite-label" href="#/"><SemanticText className="suite-mark" aria-hidden>N</SemanticText>Nitro Forge <SemanticText className="suite-caption">The creative collection</SemanticText></Link>
+      <Link className="suite-label" href="#/"><AppMark id="suite" />Nitro Forge</Link>
       {themeToggle}
     </Nav>}
     {opened.map(id => <Page key={id} className="workspace-container" data-host-width={hostWidth} hidden={!!lab || app !== id}
       style={{ display: !lab && app === id ? 'flex' : 'none', width: hostWidth === 'desktop' ? '100%' : hostWidth === 'tablet' ? 768 : hostWidth === 'split' ? 724 : 390 }}>
       {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
-        leading={<Link className="back-link" href="#/">All apps</Link>}
+        leading={<Link className="back-link" href="#/" aria-label="All apps"><ComposerGlyph name="chevron-left" size={20} color="currentColor" /></Link>}
         trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
-        : id === 'cadence' || id === 'splice' || id === 'folio' ? <ProductionStudio studio={id} active={app === id && !lab}
-          base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
+        : id === 'cadence' || id === 'splice' ? <ProductionStudio studio={id} active={app === id && !lab}
+          onExit={() => { window.location.hash = '#/'; }} />
         : id === 'prism' ? <PrismStudio base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
-        : id === 'tally' || id === 'pitch' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
+        : id === 'tally' || id === 'pitch' || id === 'folio' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
           onExit={() => { window.location.hash = '#/'; }} />
         : <StudioEditor studio={studioFor(id)} theme={theme} density={density}
           onDensityChange={value => store.setState({density: value})}
           headerTrailing={id === 'quill-manuscript' ? <><Link className="back-link" href="#/apps/quill">WordCraft</Link>{editorControls}</> : editorControls} />}
     </Page>)}
-    {!lab && !app && <AppLauncher opened={opened.map(studioFor)} theme={theme} />}
+    {!lab && !app && <AppLauncher opened={opened.map(studioFor)} />}
   </Main>;
 }
 

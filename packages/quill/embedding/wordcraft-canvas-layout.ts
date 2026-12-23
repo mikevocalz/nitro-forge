@@ -32,6 +32,16 @@ export function readWindowSize(value: unknown): FrameSize | null {
   return { width: value[0] as number, height: value[1] as number };
 }
 
+/** Converts WordCraft's points to frame pixels at its current interface size. */
+export function scaleRect(rect: FrameRect | null, scale: number): FrameRect | null {
+  return rect && { x: rect.x * scale, y: rect.y * scale, width: rect.width * scale, height: rect.height * scale };
+}
+
+/** {@linkcode scaleRect} for a size. */
+export function scaleSize(size: FrameSize | null, scale: number): FrameSize | null {
+  return size && { width: size.width * scale, height: size.height * scale };
+}
+
 /** The space WordCraft's chrome takes on each side of the canvas, never negative. */
 export function chromeInsets(canvas: FrameRect, window: FrameSize): ChromeInsets {
   return {

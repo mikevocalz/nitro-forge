@@ -446,13 +446,6 @@ export function checkRadius(rootDir) {
     if (!existsSync(dir)) continue;
     for (const file of walk(dir, rootDir)) {
       if (tokenFiles.has(file)) continue;
-      // Folio copies the legacy PDF.js distribution into both public trees
-      // during a build. Only ignore byte-identical generated copies.
-      const pdf = /^apps\/(?:example|studio-preview)\/public\/folio\/(pdf(?:\.worker)?\.min\.mjs)$/.exec(file);
-      if (pdf) {
-        const original = join(rootDir, "packages/studio-workspace/node_modules/pdfjs-dist/legacy/build", pdf[1]);
-        if (existsSync(original) && readFileSync(original).equals(readFileSync(join(rootDir, file)))) continue;
-      }
       files.push(file);
       violations.push(...checkSource(file, readFileSync(join(rootDir, file), "utf8"), { radiusVariables }));
     }

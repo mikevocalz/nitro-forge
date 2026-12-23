@@ -1,4 +1,9 @@
+import { verifyConsistency } from './verify-consistency.mjs';
+import { verifyPrismGestures } from './verify-prism-gestures.mjs';
+import { verifyHelp } from './verify-help.mjs';
+import { verifyCadenceSound } from './verify-cadence-sound.mjs';
 import { verifyProduction } from './verify-production.mjs';
+import { verifyTablet } from './verify-tablet.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -6,7 +11,15 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
+import { verifyFolio } from './verify-folio.mjs';
 import { verifyOffice } from './verify-office.mjs';
+import { verifySafety } from './verify-office-safety.mjs';
+import { verifyTemplates } from './verify-office-templates.mjs';
+import { verifyImport } from './verify-office-import.mjs';
+import { verifyRehearsal } from './verify-office-rehearse.mjs';
+import { verifyWindows } from './verify-office-windows.mjs';
+import { verifyReadAloud } from './verify-office-read.mjs';
+import { verifyOfficeTablet } from './verify-office-tablet.mjs';
 import { verifyPrismStudio } from './verify-prism-studio.mjs';
 import { verifyFullQuill } from './verify-quill-writing.mjs';
 
@@ -17,7 +30,7 @@ const mode = process.argv[2] ?? 'dev';
 assert.ok(mode === 'dev' || mode === 'preview', `Unknown mode ${mode}; use dev or preview`);
 
 const only = process.env.FORGE_VERIFY_EDITOR;
-assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'production'].includes(only)));
+assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'folio', 'production', 'consistency'].includes(only)));
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const vite = resolve(dirname(require.resolve('vite/package.json')), 'bin/vite.js');
@@ -58,7 +71,8 @@ try {
     throw new Error(`Studio shell did not render (${mode}). #root holds ${html.length} characters.\n`
       + `Uncaught page errors:\n${pageErrors.join('\n') || '(none)'}`, { cause: error });
   }
-  assert.ok(await page.getByText('Choose where to work').isVisible(), 'launcher hint is visible');
+  for (const name of ['Quill', 'Prism', 'Tally', 'Pitch', 'Folio', 'Splice', 'Cadence'])
+    assert.ok(await page.getByRole('link', { name: `Open ${name} ` }).isVisible(), `launcher offers ${name}`);
   assert.deepEqual(pageErrors, [], 'no uncaught errors while the shell renders');
   if (mode === 'preview') {
     if (!only || only === 'quill') {
@@ -69,12 +83,36 @@ try {
       assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
     }
     await page.close();
-    if (!only || only === 'production') await verifyProduction(browser, base);
+    if (!only || only === 'consistency') await verifyConsistency(browser, base);
+    if (!only || only === 'production') {
+      await verifyTablet(browser, base, ['splice', 'cadence']);
+      await verifyProduction(browser, base);
+      await verifyCadenceSound(browser, base);
+      await verifyHelp(browser, base);
+    }
     if (!only || only === 'prism') {
+      await verifyTablet(browser, base, ['prism']);
+      await verifyPrismGestures(browser, base);
       const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
       prism.on('pageerror', error => pageErrors.push(error.message));
       try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
       assert.deepEqual(pageErrors, [], 'no uncaught errors in Prism');
+    }
+    if (!only || only === 'folio') {
+      const pdf = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+      pdf.setDefaultTimeout(60000);
+      pdf.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyFolio(pdf, base); } finally { await pdf.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors in Folio');
+    }
+    for (const id of ['quill', 'folio', 'tally', 'pitch']) {
+      if (only && only !== id) continue;
+      await verifySafety(browser, base, id);
+      await verifyOfficeTablet(browser, base, id);
+      if (id !== 'tally') await verifyReadAloud(browser, base, id);
+      if (id !== 'folio') await verifyTemplates(browser, base, id);
+      if (id === 'folio' || id === 'pitch') await verifyImport(browser, base, id);
+      if (id === 'pitch') { await verifyRehearsal(browser, base); await verifyWindows(browser, base); }
     }
     for (const id of ['tally', 'pitch']) {
       if (only && id !== only) continue;

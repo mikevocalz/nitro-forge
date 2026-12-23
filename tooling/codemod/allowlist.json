@@ -13,6 +13,10 @@
     {
       "path": "packages/icons/src/catalog.js",
       "reason": "Icon id catalog data."
+    },
+    {
+      "path": "packages/studio-workspace/src/app-marks.ts",
+      "reason": "Launcher icon artwork: SVG glyph data and the brand icon colours from tooling/brand/icon-family.mjs. app-manifest.test.ts fails if they drift from it."
     }
   ],
   "entries": [

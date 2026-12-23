@@ -18,6 +18,18 @@ const art: Record<string, string> = {
   text: 'M4 8V4h16v4M12 4v16m-4 0h8',
   brush: 'M8 15 18 3q4-3 3 2L11 17M9 15c-5-2-3 4-7 5 7 2 11-1 7-5z',
   selection: 'M3 7V4h4m3 0h4m3 0h4v3m0 3v4m0 3v3h-4m-3 0h-4m-3 0H3v-3m0-3v-4',
+  selectEllipse: 'M3 10.5q.5-2.6 2.4-4.3M8.5 4.2q3.4-1.6 7 0M18.6 6.2q1.9 1.7 2.4 4.3M21 13.5q-.5 2.6-2.4 4.3M15.5 19.8q-3.4 1.6-7 0M5.4 17.8q-1.9-1.7-2.4-4.3',
+  lasso: 'M7 16C3 15 2 12 3 9c2-6 15-7 18-1 2 5-5 9-12 8M7 16a2 2 0 1 0 2 0c1 3-1 5-4 6',
+  wand: 'M3 21 14 10M12.5 8.5l3 3M17 2v4m0 4v3m-5-6h3m4 0h3M13.5 3.5l1.5 1.5m4.5 4.5 1.5 1.5M20.5 3.5 19 5',
+  selectBrush: 'M10 14 19 4q3-1 2 2l-9 10M10 14c-4-1-3 3-6 4 5 2 8 0 8-2M3 9V6m0-3h3m4 0h3M3 21h3m4 0h4m4 0h3v-3m0-3v-3',
+  selectNew: 'M4 4h16v16H4z',
+  magicFill: 'M4 20c-2-6 2-13 8-13s9 6 6 13zM8 15l3 2 5-6M19 2v4m-2-2h4M4 4v3M2.5 5.5h3',
+  lassoFill: 'M6 17C1 14 3 5 11 4s13 8 6 13-9 1-11 0zM8 12h9M7 9h9M9 15h6',
+  reference: 'M3 5h12v10H3zM3 12l4-3 4 4M9 18v2h12V9h-2',
+  value: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7h7M12 11h9M12 15h8M12 19h4',
+  mask: 'M3 4h18v16H3zM7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M7 12h10M8 9.5h8M8 14.5h8',
+  shape: 'M3 18c2-9 5 1 7-6s3-7 5-7M13 13h8v8h-8z',
+  import: 'M12 3v12m-5-5 5 5 5-5M4 19h16',
   crop: 'M6 2v16h16M2 6h16v16M8 16 21 3',
   bucket: 'M3 11 12 2l8 8-9 9zM5 10h14M8 2l4 5m8 8q-4 5 0 6 4-1 0-6',
   dropper: 'M4 16 15 5l4 4L8 20l-5 1zM12 5l7 7m-4-7 3-3q5-1 4 4l-3 3',
@@ -52,15 +64,28 @@ const art: Record<string, string> = {
   path: 'M4 17Q6 3 18 6M2 17h4v4H2zM18 4h4v4h-4z',
   image: 'M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M14 8h1v1h-1z',
   alert: 'M12 3 2 20h20zM12 9v5m0 3v.2',
+  adjust: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18M12 7l6 0M12 12h9M12 17h6',
+  effects: 'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M18 6l-2.5 2.5m-7 7L6 18M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  clip: 'M9 3h12v12H9zM5 8v11h11M2 16l3 3 3-3',
+  add: 'M3 3h11v7h7v11H10v-7H3z',
+  subtract: 'M3 3h11v7h-4v4H3zM17 10h4v4m0 3v4h-4m-3 0h-4v-4',
+  intersect: 'M10 10h4v4h-4zM6 3H3v3m0 3v5h4M9 3h5v4m4 3h3v3m0 3v5h-5m-3 0h-3v-4',
+  exclude: 'M3 3h11v7h-4v4H3zM14 10h7v11H10v-7h4z',
   ruler: 'M3 15 15 3l6 6L9 21zM7 11l3 3m0-6 2 2m1-5 3 3',
 };
 export function Glyph({ name }: { name: string }) {
+  if (name === 'starred')
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={art.star} />
+      </svg>
+    );
   if (!art[name]) return <Icon name={name as IconName} />;
   return (
     <svg
       viewBox="0 0 24 24"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="1.5"
       strokeLinejoin="round"
       strokeLinecap="round"
       fill="none"
@@ -103,6 +128,37 @@ export function Btn({
       {icon && <Glyph name={icon} />}
       {children}
     </button>
+  );
+}
+/** A plain slider with its reading. Every change counts, so use it only outside the document. */
+export function Range({ label, min, max, step = 1, value, reading, disabled, set }: {
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  reading: string;
+  disabled?: boolean;
+  set: (n: number) => void;
+}) {
+  const at = (100 * (value - min)) / (max - min);
+  return (
+    <label>
+      {label}
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={reading}
+        disabled={disabled}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={{ backgroundImage: `linear-gradient(to right, var(--accent) ${at}%, var(--well) ${at}%)` }}
+        onChange={(e) => set(e.currentTarget.valueAsNumber)}
+      />
+      <output>{reading}</output>
+    </label>
   );
 }
 export function Field({

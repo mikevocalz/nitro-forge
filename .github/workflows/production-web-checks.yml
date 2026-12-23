@@ -1,11 +1,10 @@
-name: Folio, Cadence and Splice web compatibility
+name: Cadence and Splice web compatibility
 on:
   pull_request:
     paths:
       - 'packages/studio-workspace/production-web/**'
       - 'packages/studio-workspace/package.json'
       - 'packages/quill/embedding/quill-chrome.web.tsx'
-      - 'packages/folio/**'
       - 'packages/cadence/**'
       - 'packages/splice/**'
       - 'apps/studio-preview/**'
@@ -33,7 +32,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Check source coverage and exercise the three editors
+      - name: Check source coverage and exercise both editors
         run: |
           node --test packages/studio-workspace/production-web/*.test.mjs
           node --test tooling/upstream/{queue,watch,studio-review}.test.mjs tooling/upstream/studio-review-motion.test.mjs

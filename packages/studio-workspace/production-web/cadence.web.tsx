@@ -2,6 +2,11 @@ import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioCl
 import { decodedPeaks } from './cadence-peaks.web';
 import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
+import { isTablet, useTablet } from '../src/tablet';
+import { BrandLockup } from './mark.web';
+import { LandscapeGate } from './landscape.web';
+import { useSaveText } from '../src/save-status';
+import { useStudioBrand } from '../src/brand-context';
 import { useRecording } from './cadence-record.web';
 import { MixRange, PianoRoll } from './cadence-roll.web';
 import { MidiError, pianoNotes, renderNotes } from './cadence-midi.web';
@@ -9,16 +14,19 @@ import {
   projectBpm as defaultTempo,
   retime,
   bounce,
-  mix, MixConflict, exportStems, busNames, type Bus, type WavChannels,
+  mix, MixConflict, renderMix, exportStems, busNames, type Bus, type WavChannels,
   openSession,
   session,
   track,
   type Track,
 } from './cadence-audio.web';
+import { chainShape, loudness, tail, type AutoParam, type Master } from './cadence-fx';
+import { MasterPanel, Meter, SoundPanel, type Reading } from './cadence-sound.web';
+import { AutoLane, useMeters } from './cadence-lane.web';
+import { prepare } from './cadence-compressor.web';
 import { readTempo } from './cadence-tempo.web';
 import { cadenceCss } from './cadence-style.web';
 
-const wholeClip = { start: 0, end: 1 };
 const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
   const sourceId = useId();
   const frame = useRef<HTMLDivElement>(null);
@@ -30,22 +38,28 @@ const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const height = Math.min(8192, Math.max(44, Math.floor(entry.contentRect.height)));
-      const columns = Math.min(128, Math.max(1, Math.floor(entry.contentRect.width / 2)));
+      const columns = Math.min(384, Math.max(1, Math.floor(entry.contentRect.width / 3)));
       measure((old) => (old.height === height && old.columns === columns ? old : { height, columns }));
     });
     observer.observe(host);
     return () => observer.disconnect();
   }, []);
+  const lanes = Math.ceil(size.columns / 128);
   return (
     <div className="cd-peaks" ref={frame}>
-      <AudioClipWaveform
-        unstyled
-        sourceId={sourceId}
-        sourceRevision={0}
-        loadPeaks={loadPeaks}
-        range={wholeClip}
-        {...size}
-      />
+      {/* A waveform lane holds 128 columns; longer clips are drawn as adjoining lanes. */}
+      {Array.from({ length: lanes }, (_, i) => (
+        <AudioClipWaveform
+          key={i}
+          unstyled
+          sourceId={sourceId}
+          sourceRevision={0}
+          loadPeaks={loadPeaks}
+          range={{ start: i / lanes, end: (i + 1) / lanes }}
+          height={size.height}
+          columns={Math.ceil(size.columns / lanes)}
+        />
+      ))}
     </div>
   );
 });
@@ -70,7 +84,12 @@ export function Cadence({
     if (index !== selected) selectNote(0);
     selectTrack(index);
   }
-  const [mixer, setMixer] = useState(true);
+  const tablet = useTablet();
+  const brandName = useStudioBrand('cadence').name;
+  const [dock, setDock] = useState<'mixer' | 'sound' | 'master' | undefined>(() => (isTablet() ? undefined : 'mixer'));
+  const [lane, setLane] = useState<AutoParam>();
+  const [reading, setReading] = useState<Reading>();
+  const [measuring, setMeasuring] = useState(false);
   const [includeMaster, setIncludeMaster] = useState(false);
   const [wavChannels, setWavChannels] = useState<WavChannels>('stereo');
   const [zoom, setZoom] = useState(1);
@@ -80,15 +99,20 @@ export function Cadence({
   const [counting, setCounting] = useState(0);
   const [pos, setPos] = useState(0);
   const [status, setStatus] = useState('Opening…');
+  const saveText = useSaveText(status);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState('');
   const [working, setBusy] = useState(false);
   const storage = useRef<Awaited<ReturnType<typeof openSession>> | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const audio = useRef<AudioContext | null>(null);
+  // Counts starts and stops, so a start still loading its compressor can be called off.
+  const starts = useRef(0);
   const run = useRef<ReturnType<typeof mix> | null>(null);
   const countTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const root = useRef<HTMLDivElement>(null);
   const [roll, showRoll] = useState(false);
+  useMeters(root, run, playing && !counting, selected);
   const current = tracks[selected];
   const projectBpm = tracks[0]?.bpm ?? defaultTempo;
   const beat = 60 / projectBpm;
@@ -105,7 +129,7 @@ export function Cadence({
       let number = list.length + 1;
       while (names.has('Take ' + number)) number++;
       const take = track('Take ' + number, decoded, list.length, Math.round(pos / beat));
-      replace([...list, { ...take, bpm: projectBpm, output: list[selected]?.output }]);
+      replace([...list, { ...take, bpm: projectBpm, master: list[0]?.master, output: list[selected]?.output }]);
       select(list.length);
     },
     setError,
@@ -206,6 +230,7 @@ export function Cadence({
   }
   function stop() {
     clearCountIn();
+    starts.current++;
     run.current?.stop();
     run.current = null;
     play(false);
@@ -213,17 +238,25 @@ export function Cadence({
   useEffect(() => {
     if (!active) stop();
   }, [active]);
-  function begin(from: number) {
+  function begin(from: number, list = tracks) {
     try {
       const ctx = getAudio();
       void ctx.resume().catch(() => {
         stop();
         setError('Playback unavailable');
       });
+      const turn = ++starts.current;
       run.current?.stop();
-      run.current = mix(ctx, tracks, from);
-      run.current.anchor -= from;
+      run.current = null;
       play(true);
+      void prepare(ctx).then(() => {
+        if (turn !== starts.current) return;
+        run.current = mix(ctx, list, from);
+        run.current.anchor -= from;
+      }).catch(() => {
+        stop();
+        setError('Playback unavailable');
+      });
     } catch {
       stop();
       setError('Playback unavailable');
@@ -335,7 +368,11 @@ export function Cadence({
   function edit(list: Track[], remember = true) {
     if (remember) setHistory([snapshot(), ...history].slice(0, 12));
     if (future.length) setFuture([]);
-    run.current?.update(list);
+    const playingAt = run.current && audio.current && chainShape(list) !== chainShape(latest.current)
+      ? audio.current.currentTime - run.current.anchor : undefined;
+    if (playingAt === undefined) run.current?.update(list);
+    else begin(Math.max(0, playingAt), list);
+    setReading(undefined);
     setTracks(list);
   }
   function change(i: number, patch: Partial<Track>, remember = true) {
@@ -370,6 +407,7 @@ export function Cadence({
         {
           ...track(midi ? file.name + ' · MIDI notes' : file.name, buffer, latest.current.length),
           bpm: projectBpm,
+          master: latest.current[0]?.master,
           ...(notes ? { notes } : {}),
         },
       ];
@@ -407,9 +445,8 @@ export function Cadence({
   function fader(t: Track | Bus, k: 'pan' | 'level', i?: number) {
     const v = t[k];
     return (
-      <label>
-        {k === 'level' ? 'Level' : 'Pan'}{' '}
-        <output>{k === 'level' ? v + '%' : !v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output>
+      <label className={'cd-' + k}>
+        {k === 'pan' && <>Pan<output>{!v ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v)}</output></>}
         <MixRange
           disabled={busy}
           min={k === 'pan' ? -100 : 0}
@@ -424,61 +461,46 @@ export function Cadence({
       </label>
     );
   }
-  return (
-    <div className="nf-desk cd">
-      <style>{cadenceCss}</style>
-      <header className="nf-head">
-        <Button
-          icon="chevronLeft"
-          label={exitLabel}
-          onPress={() => {
-            if (!dirty || confirm('Leave before your mix is saved?')) onExit();
-          }}
-        />
-        <b>Cadence</b>
-        <span className="cd-title">Night transit</span>
-        <small role="status" style={{ marginLeft: 'auto' }}>
-          {status}
-        </small>
-        <Button
-          icon="export"
-          label="Export WAV"
-          disabled={!current || busy}
-          onPress={() => {
-            setBusy(true);
-            setError('');
-            void bounce(tracks, end, wavChannels)
-              .catch(() => setError('Could not export this mix.'))
-              .finally(() => setBusy(false));
-          }}
-        >
-          WAV
-        </Button>
-        <label className="cd-wav-channels">
-          <span>Channels</span>
-          <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
-            onChange={e => setWavChannels(e.currentTarget.value as WavChannels)}>
-            <option value="stereo">Stereo</option>
-            <option value="mono">Mono mix</option>
-            <option value="left">Left only</option>
-            <option value="right">Right only</option>
-          </select>
-        </label>
-      </header>
-      {conflict && (
-        <div role="alert">
-          Another tab saved this mix. Your changes are still here. Export WAV before reloading to open the saved mix.
-        </div>
-      )}
-      {error && (
-        <div role="alert">
-          {error}
-          <Button icon="close" label="Dismiss" onPress={() => setError('')} />
-        </div>
-      )}
-      {current && (
-        <>
-          <div className="nf-tools">
+  const setMaster = (master: Master | undefined, remember = true) => edit(latest.current.map((t) => ({ ...t, master })), remember);
+  async function listen(list: Track[]): Promise<Reading> {
+    const channels = await renderMix(list, end);
+    let top = 0;
+    for (const data of channels) for (const v of data) top = Math.max(top, Math.abs(v));
+    return { lufs: loudness(channels, 44100), peakDb: 20 * Math.log10(top) };
+  }
+  async function measure(match: boolean) {
+    setMeasuring(true);
+    setBusy(true);
+    setError('');
+    try {
+      let list = latest.current, result = await listen(list);
+      // The limiter gives back less than the gain put in, so step towards the target.
+      for (let i = 0; match && i < 5 && Number.isFinite(result.lufs) && Math.abs(result.lufs + 14) > 0.15; i++) {
+        const master = list[0]!.master!, gainDb = Math.max(-12, Math.min(12, +(master.gainDb - 14 - result.lufs).toFixed(2)));
+        if (gainDb === master.gainDb) break;
+        list = list.map((t) => ({ ...t, master: { ...master, gainDb } }));
+        result = await listen(list);
+      }
+      if (list !== latest.current) edit(list);
+      setReading(result);
+    } catch {
+      setError('Could not measure this mix.');
+    } finally {
+      setMeasuring(false);
+      setBusy(false);
+    }
+  }
+  const panel = (id: NonNullable<typeof dock>) => ({
+    pressed: dock === id && !(current?.notes && roll),
+    onPress: () => {
+      setDock(dock === id && !(current?.notes && roll) ? undefined : id);
+      showRoll(false);
+    },
+  });
+  const leave = () => {
+    if (!dirty || confirm('Leave before your mix is saved?')) onExit();
+  };
+  const transport = (
             <div className="nf-group">
               <Button label="Return to start" onPress={() => seek(0)}>
                 <svg viewBox="0 0 20 20">
@@ -529,14 +551,16 @@ export function Cadence({
                 <span>Count-in</span>
                 <select aria-label="Count-in bars" value={countIn} disabled={playing || busy}
                   onChange={e => setCountIn(Number(e.currentTarget.value))}>
-                  <option value="0">Off</option>
-                  <option value="1">1 bar</option>
-                  <option value="2">2 bars</option>
-                  <option value="3">3 bars</option>
-                  <option value="4">4 bars</option>
+                  <option value="0">No count-in</option>
+                  <option value="1">1 bar in</option>
+                  <option value="2">2 bars in</option>
+                  <option value="3">3 bars in</option>
+                  <option value="4">4 bars in</option>
                 </select>
               </label>
             </div>
+  );
+  const lcd = (
             <div className="cd-lcd">
               {counting > 0 && (
                 <span aria-live="polite">
@@ -546,7 +570,7 @@ export function Cadence({
               )}
               <span>
                 {String(1 + Math.floor(pos / beat / 4)).padStart(2, '0')} · {1 + (Math.floor(pos / beat) % 4)}
-                <small>Bar · Beat</small>
+                <small>bar · beat</small>
               </span>
               <span>
                 <input
@@ -584,22 +608,158 @@ export function Cadence({
                 <small>BPM</small>
               </span>
               <span>
-                4/4<small>Meter</small>
+                4/4
               </span>
             </div>
+  );
+  const undoRedo = <>
+            <Button
+              label="Undo"
+              icon="undo"
+              disabled={busy || !history.length}
+              onPress={() => restore(false)}
+            />
+            <Button label="Redo" icon="redo" disabled={busy || !future.length} onPress={() => restore(true)} />
+  </>;
+  const trackTools = current && <>
+            <strong>{current.name}</strong>
+            {current.notes && (
+              <Button label="Piano roll" disabled={busy} pressed={roll} onPress={() => showRoll(!roll)}>
+                Piano roll
+              </Button>
+            )}
+            <div className="nf-group">
+              <Button
+                icon="minus"
+                label="Move earlier one beat"
+                disabled={busy || current.start === 0}
+                onPress={() => {
+                  stop();
+                  setPos(0);
+                  change(selected, { start: current.start - 1 });
+                }}
+              />
+              <span>Beat {1 + current.start}</span>
+              <Button
+                icon="plus"
+                label="Move later one beat"
+                disabled={busy || current.start >= 128}
+                onPress={() => {
+                  stop();
+                  change(selected, { start: current.start + 1 });
+                }}
+              />
+            </div>
+            <Button
+              icon="copy"
+              label="Duplicate track"
+              disabled={busy}
+              onPress={() => {
+                replace([...tracks, { ...current, name: current.name + ' copy' }]);
+                select(tracks.length);
+              }}
+            >
+              {tablet && 'Duplicate'}
+            </Button>
+            <Button
+              icon="close"
+              label="Delete track"
+              disabled={busy || tracks.length <= 1}
+              onPress={() => replace(tracks.filter((_, i) => selected !== i))}
+            >
+              Delete
+            </Button>
+  </>;
+  return (
+    <div className="nf-desk cd" ref={root}>
+      <LandscapeGate name={brandName} onExit={leave} exitLabel={exitLabel} />
+      <style>{cadenceCss}</style>
+      <header className="nf-head">
+        <Button
+          icon="chevronLeft"
+          label={exitLabel}
+          onPress={leave}
+        />
+        <BrandLockup id="cadence" />
+        <div className="nf-title">
+          <span className="cd-title">Night transit</span>
+          <small role="status">{saveText}</small>
+        </div>
+        <span className="nf-gap" />
+        {tablet && current && <>{transport}{lcd}<span className="nf-gap" /></>}
+        {current && undoRedo}
+        <label className="cd-wav-channels">
+          <span>Channels</span>
+          <select aria-label="WAV channels" disabled={!current || busy} value={wavChannels}
+            onChange={e => setWavChannels(e.currentTarget.value as WavChannels)}>
+            <option value="stereo">Stereo</option>
+            <option value="mono">Mono mix</option>
+            <option value="left">Left only</option>
+            <option value="right">Right only</option>
+          </select>
+        </label>
+        <Button
+          icon="export"
+          label="Export WAV"
+          className="qf-primary"
+          disabled={!current || busy}
+          onPress={() => {
+            setBusy(true);
+            setError('');
+            void bounce(tracks, end, wavChannels)
+              .catch(() => setError('Could not export this mix.'))
+              .finally(() => setBusy(false));
+          }}
+        >
+          Export
+        </Button>
+      </header>
+      {conflict && (
+        <div role="alert">
+          Another tab saved this mix. Your changes are still here. Export WAV before reloading to open the saved mix.
+        </div>
+      )}
+      {error && (
+        <div role="alert">
+          {error}
+          <Button icon="close" label="Dismiss" onPress={() => setError('')} />
+        </div>
+      )}
+      {current && (
+        <>
+          <div className="nf-tools">
+            {!tablet && <>{transport}<span className="nf-gap" />{lcd}<span className="nf-gap" /></>}
             <Button
               label="Mixer"
-              pressed={mixer && !(current.notes && roll)}
-              onPress={() => {
-                setMixer(current.notes && roll ? true : !mixer);
-                showRoll(false);
-              }}
+              {...panel('mixer')}
             >
               <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" fill="none">
                 <path d="M4 2v5m0 4v7m6-16v10m0 4v2m6-16v3m0 4v9M2 7h4v4H2zm6 5h4v4H8zm6-7h4v4h-4z" />
               </svg>
               Mixer
             </Button>
+            <Button label="Sound" title="EQ, compressor and reverb for the selected track" {...panel('sound')}>
+              <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M2 13c3 0 3-7 6-7s3 8 6 8 2-4 4-4M2 17h16" />
+              </svg>
+              Sound
+            </Button>
+            <Button label="Master" title="Finish the whole mix" {...panel('master')}>
+              <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M4 16a8 8 0 1 1 12 0M10 11l4-5M2 18h16" />
+              </svg>
+              Master
+            </Button>
+            <Button label="Automation" title="Draw level and pan changes over time" pressed={!!lane} onPress={() => setLane(lane ? undefined : 'level')}>
+              <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M2 15h3l5-9 4 6h4M10 6m-1.6 0a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0" />
+              </svg>
+              Automation
+            </Button>
+            {lane && <select aria-label="Automation shows" value={lane} onChange={(e) => setLane(e.currentTarget.value as AutoParam)}>
+              <option value="level">Level</option>
+              <option value="pan">Pan</option>
+            </select>}
             {tracks.some(t => t.solo) && (
               <Button label="Clear all solos" pressed disabled={busy}
                 onPress={() => edit(tracks.map(t => t.solo ? { ...t, solo: false } : t))}>
@@ -631,7 +791,7 @@ export function Cadence({
               disabled={busy}
               onPress={() => input.current?.click()}
             >
-              Audio / MIDI
+              Import
             </Button>
             <Button
               icon="plus"
@@ -645,6 +805,7 @@ export function Cadence({
                     ...track('Synth ' + (tracks.length + 1), renderNotes(notes, projectBpm), tracks.length),
                     notes,
                     bpm: projectBpm,
+                    master: tracks[0]?.master,
                   },
                 ]);
                 select(tracks.length);
@@ -665,18 +826,13 @@ export function Cadence({
                 e.currentTarget.value = '';
               }}
             />
-            <Button
-              label="Undo"
-              icon="undo"
-              disabled={busy || !history.length}
-              onPress={() => restore(false)}
-            />
-            <Button label="Redo" icon="redo" disabled={busy || !future.length} onPress={() => restore(true)} />
+            {tablet && <><span className="nf-gap" />{trackTools}</>}
             <div className="nf-group">
               <Button icon="zoomOut" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom(zoom / 2)} />
               <Button icon="zoomIn" label="Zoom in" disabled={zoom >= 4} onPress={() => setZoom(zoom * 2)} />
             </div>
           </div>
+          <div className="nf-body">
           <div className="nf-stage">
             <div
               className="cd-sheet"
@@ -710,6 +866,7 @@ export function Cadence({
                   className="cd-row"
                   key={i}
                   data-selected={selected === i}
+                  data-auto={!!lane}
                   style={{ '--hue': t.color } as React.CSSProperties}
                 >
                   <div className="cd-name">
@@ -749,6 +906,8 @@ export function Cadence({
                       <b>{t.name}</b>
                       <ClipPeaks audio={t.audio} />
                     </button>
+                    {lane && <AutoLane name={t.name} param={lane} points={t.auto?.[lane]} beats={bars * 4} disabled={busy}
+                      change={(points, remember) => change(i, { auto: { ...t.auto, [lane]: points.length ? points : undefined } }, remember)} />}
                   </div>
                 </div>
               ))}
@@ -758,53 +917,8 @@ export function Cadence({
               />
             </div>
           </div>
-          <div className="nf-tools cd-edit">
-            <strong style={{ color: current.color }}>{current.name}</strong>
-            {current.notes && (
-              <Button label="Piano roll" disabled={busy} pressed={roll} onPress={() => showRoll(!roll)}>
-                Piano roll
-              </Button>
-            )}
-            <div className="nf-group">
-              <Button
-                icon="minus"
-                label="Move earlier one beat"
-                disabled={busy || current.start === 0}
-                onPress={() => {
-                  stop();
-                  setPos(0);
-                  change(selected, { start: current.start - 1 });
-                }}
-              />
-              <span>Start · {1 + current.start}</span>
-              <Button
-                icon="plus"
-                label="Move later one beat"
-                disabled={busy || current.start >= 128}
-                onPress={() => {
-                  stop();
-                  change(selected, { start: current.start + 1 });
-                }}
-              />
-            </div>
-            <Button
-              icon="copy"
-              label="Duplicate track"
-              disabled={busy}
-              onPress={() => {
-                replace([...tracks, { ...current, name: current.name + ' copy' }]);
-                select(tracks.length);
-              }}
-            />
-            <Button
-              icon="close"
-              label="Remove track"
-              disabled={busy || tracks.length <= 1}
-              onPress={() => replace(tracks.filter((_, i) => selected !== i))}
-            >
-              Remove
-            </Button>
           </div>
+          {!tablet && <div className="nf-tools cd-edit">{trackTools}</div>}
           {current.notes && roll && !busy ? (
             <PianoRoll
               key={selected}
@@ -827,11 +941,16 @@ export function Cadence({
               }}
             />
           ) : (
-            mixer && (
+            dock === 'sound' ? <SoundPanel key={selected} track={current} disabled={busy} close={() => setDock(undefined)}
+              change={(fx, remember) => change(selected, { fx }, remember)} /> :
+            dock === 'master' ? <MasterPanel master={tracks[0]?.master} disabled={busy} reading={reading} measuring={measuring} change={setMaster}
+              measure={() => void measure(false)} match={() => void measure(true)} close={() => setDock(undefined)} /> :
+            dock === 'mixer' && (
               <div className="cd-mix">
                 {tracks.map((t, i) => (
                   <div
                     key={i}
+                    className="cd-strip"
                     style={{ '--hue': t.color } as React.CSSProperties}
                     data-selected={selected === i}
                     onFocus={() => select(i)}
@@ -849,10 +968,12 @@ export function Cadence({
                     </select>
                     {fader(t, 'pan', i)}
                     {fader(t, 'level', i)}
+                    <Meter source={'t' + i} label={t.name + ' signal'} />
+                    <span className="cd-db">Level<output>{t.level}%</output></span>
                   </div>
                 ))}
                 {busNames.map((name) => buses.get(name)).map((bus) => bus && (
-                  <div className="cd-bus" key={bus.name}>
+                  <div className="cd-strip cd-bus" key={bus.name}>
                     <b>{bus.name}</b>
                     <Button
                       className="cd-m"
@@ -865,8 +986,16 @@ export function Cadence({
                     </Button>
                     {fader(bus, 'pan')}
                     {fader(bus, 'level')}
+                    <Meter source={bus.name} label={bus.name + ' signal'} />
+                    <span className="cd-db">Level<output>{bus.level}%</output></span>
                   </div>
                 ))}
+                <div className="cd-strip cd-out">
+                  <b>Output</b>
+                  <Meter source="o0" label="Left output" />
+                  <Meter source="o1" label="Right output" />
+                  <small>{tracks[0]?.master ? tracks[0].master.style + ' master' : 'No mastering'}</small>
+                </div>
               </div>
             )
           )}

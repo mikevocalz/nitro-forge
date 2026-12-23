@@ -1,6 +1,8 @@
 /** Quill's document library and the File operations backed by the embedded editor. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { forgeRadius } from '@nitro-forge/studio-workspace/theme';
+import { APP_MARKS, MARK_GROUND } from '@nitro-forge/studio-workspace/apps';
+import { useStudioBrand } from '@nitro-forge/studio-workspace/brand';
 import { Menu } from '@nitro-forge/studio-workspace/ui';
 import { useWordCraftCanvas, useWordCraftFrameRef } from './wordcraft-bridge.web';
 import { ChromeButton, clearInput, clickElement, groupSurface, Icon, type IconName, inputFile, inputValue } from './quill-chrome.web';
@@ -9,46 +11,22 @@ import { quillExportTargets } from './quill-file-export';
 import { DraftLibrary } from './quill-versions.web';
 import { readVersion } from './quill-draft-store.web';
 import { libraryCss } from './quill-library-style.web';
+import { TemplateGallery, galleryCss } from '../../studio-workspace/office-web/templates/gallery.web';
+import { RecoveryOffer, recoveryCss, useRecovery } from '../../studio-workspace/office-web/recovery.web';
 
 /** The Quill launcher glyph from tooling/brand/icon-family.mjs: three set lines and a caret. */
-export function QuillMark({ size = 36 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" style={{ flexShrink: 0 }}>
-    <rect width="32" height="32" rx="4" fill="#1C1F25" />
-    <g fill="#4F77E8"><rect x="7" y="9" width="18" height="3" rx=".6" />
-      <rect x="7" y="14.5" width="18" height="3" rx=".6" /><rect x="7" y="20" width="10" height="3" rx=".6" /></g>
-    <rect x="19" y="19" width="2" height="5" rx=".4" fill="#E6E8EC" />
+export const QuillName = () => <>{useStudioBrand('quill').name}</>;
+export function QuillMark({ size = 28 }: { size?: number }) {
+  const { mark } = useStudioBrand('quill');
+  if (mark) return <>{mark}</>;
+  return <svg className="q-mark" width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" focusable="false" style={{ flexShrink: 0 }}>
+    <rect width="1024" height="1024" rx="150" fill={MARK_GROUND.bottom} />
+    <g transform="translate(-256 -256) scale(1.5)" dangerouslySetInnerHTML={{ __html: APP_MARKS.quill.glyph }} />
   </svg>;
 }
 
-const templates = [
-  { id: 'sample', label: 'Studio handbook', detail: 'Headings, lists and a table' },
-  { id: 'letter', label: 'Letter', detail: 'Personal correspondence' },
-  { id: 'resume', label: 'Résumé', detail: 'Experience and education' },
-  { id: 'report', label: 'Report', detail: 'Findings and recommendations' },
-] as const;
-type TemplateId = typeof templates[number]['id'];
-
-/** Typographic cover specimens. The names and section titles come from each bundled template. */
-function TemplateCover({ id }: { id: TemplateId }) {
-  return <span className={`ql-cover ql-cover-${id}`} style={{ borderRadius: forgeRadius.sm }} aria-hidden="true">
-    {id === 'sample' && <span className="ql-sheet ql-handbook">
-      <small>Spring edition</small><strong>The Open<br />Studio<br /><em>Handbook</em></strong>
-      <i className="ql-rule" /><small>Why share a studio?</small>
-    </span>}
-    {id === 'letter' && <span className="ql-sheet ql-letter">
-      <strong>Your Name</strong><i className="ql-rule" /><small>Recipient Name<br />Street Address</small>
-      <em>Dear Recipient,</em><i className="ql-lines" /><small>Sincerely,</small>
-    </span>}
-    {id === 'resume' && <span className="ql-sheet ql-resume">
-      <strong>Alex<br />Rivera</strong><small>Illustrator</small><i className="ql-rule" />
-      <b>Experience</b><i className="ql-lines" /><b>Education</b>
-    </span>}
-    {id === 'report' && <span className="ql-sheet ql-report">
-      <small>Summary</small><i className="ql-rule" /><strong>Report<br /><em>Title</em></strong>
-      <b>Findings</b><i className="ql-lines" />
-    </span>}
-  </span>;
-}
+/** WordCraft's own example, which shows headings, lists and a table. */
+const example = [{ id: 'sample', name: 'Studio handbook', about: 'Headings, lists and a table' }];
 
 type Recent = { path: string; name: string };
 function readRecent(entries: unknown): Recent[] {
@@ -81,12 +59,15 @@ const fileActions: FileAction[] = [
   { id: 'options', title: 'Options', page: 'options' },
 ];
 
-export function StartScreen({ leading, trailing, startupNotice }: {
+export function StartScreen({ leading, trailing, startupNotice, starting = false }: {
+  /** The editor is still being laid out behind this screen. */
+  starting?: boolean;
   leading?: ReactNode;
   trailing?: ReactNode;
   startupNotice?: ReactNode;
 }) {
-  const { theme, run, report } = useQuillChrome();
+  const { theme, run, report, autoSave } = useQuillChrome();
+  const recovery = useRecovery('quill');
   const canvas = useWordCraftCanvas();
   const [page, setPage] = useState<PageId>('home');
   const [dropping, setDropping] = useState(false);
@@ -104,7 +85,15 @@ export function StartScreen({ leading, trailing, startupNotice }: {
   const picker = useRef<HTMLInputElement>(null);
   const opening = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const disabled = !canvas.ready || !!busy;
+  const disabled = !canvas.ready || starting || !!busy;
+  async function openVersion(id: string, title: string) {
+    const version = await readVersion(id);
+    if (!version) throw new Error('This version is no longer available. Choose another saved version.');
+    const stem = title.replace(/[\\/:*?"<>|]/g, '').replace(/\.docx$/i, '').replace(/ \(recovered( \d+)?\)$/, '').trim() || 'Untitled';
+    let path = `${stem} (recovered).docx`;
+    for (let n = 2; canvas.documents.some(doc => doc.path === path); n++) path = `${stem} (recovered ${n}).docx`;
+    return run('file.open', { path, data: toBase64(version.bytes) });
+  }
   async function openDocument(label: string, open: () => Promise<unknown>) {
     if (!canvas.ready || opening.current) return;
     opening.current = true;
@@ -160,16 +149,22 @@ export function StartScreen({ leading, trailing, startupNotice }: {
       if (files.length !== 1 || !files[0]) { report('Drop one document at a time.'); return; }
       openFile(files[0]);
     }}>
-    <style>{libraryCss}</style>
+    <style>{libraryCss + recoveryCss + galleryCss}</style>
     <header className="ql-header"><div className="ql-wrap ql-mast">
-      <div className="ql-lockup"><QuillMark /><span>Quill</span></div>
+      <div className="ql-lockup">{leading}<QuillMark /><span><QuillName /></span></div>
       <div className="ql-utilities">
-        {leading}{trailing}
+        {trailing}
         <Menu title="File actions" triggerLabel="File actions" actions={actions} onAction={chooseAction}>
           <span className="ql-menu-trigger" style={{ borderRadius: forgeRadius.sm }}><span aria-hidden="true">•••</span></span>
         </Menu>
       </div>
     </div></header>
+    <RecoveryOffer items={recovery.items} disabled={disabled} discard={recovery.discard}
+      open={item => void openDocument(item.title, async () => {
+        const result = await openVersion(item.id, item.title);
+        if (result !== undefined) { await autoSave.adopt(item.docKey, item.timestamp); recovery.take(item); }
+        return result;
+      })} />
     <main className="ql-main ql-wrap">
       {startupNotice}
       {page === 'home' ? <>
@@ -191,30 +186,17 @@ export function StartScreen({ leading, trailing, startupNotice }: {
               <button type="button" disabled={disabled} aria-current={doc.active ? 'true' : undefined}
                 onClick={() => void openDocument(name, () => run('view.switchWindows', { id: doc.id }))}>
                 <Icon name="file" size={20} />
-                <span>{name}<small>{doc.dirty ? 'Unsaved changes' : doc.path ? 'No changes' : 'Not saved yet'}</small></span>
+                <span>{name}<small>{doc.dirty ? 'Not saved yet' : doc.path ? 'No changes' : 'Not saved yet'}</small></span>
                 {doc.active && <Icon name="check" size={20} />}
               </button>
             </li>;
           })}</ul>
           <p>Save your changes before closing this tab.</p>
         </section>}
-        <DraftLibrary disabled={disabled} restore={({ id, title }) => void openDocument(title, async () => {
-          const version = await readVersion(id);
-          if (!version) throw new Error('This version is no longer available. Choose another saved version.');
-          const stem = title.replace(/[\\/:*?"<>|]/g, '').replace(/\.docx$/i, '').trim() || 'Untitled';
-          let path = `${stem} (recovered).docx`;
-          for (let n = 2; canvas.documents.some(doc => doc.path === path); n++) path = `${stem} (recovered ${n}).docx`;
-          return run('file.open', { path, data: toBase64(version.bytes) });
-        })} />
+        <DraftLibrary disabled={disabled} restore={({ id, title }) => void openDocument(title, () => openVersion(id, title))} />
         <section className="ql-block" aria-labelledby="ql-templates"><h2 id="ql-templates">Templates</h2>
-          <ul className="ql-templates">{templates.map(template => <li key={template.id}>
-            <button type="button" className="ql-template" style={{ borderRadius: forgeRadius.sm }} disabled={disabled} aria-label={`New ${template.label} document`}
-              onClick={() => newDocument(template.id, template.label)}>
-              <TemplateCover id={template.id} />
-              <span className="ql-card-name">{busy === template.label ? 'Opening…' : template.label}</span>
-              <span className="ql-card-detail">{template.detail}</span>
-            </button>
-          </li>)}</ul>
+          <TemplateGallery studio="quill" disabled={disabled} busy={busy} extra={example} pick={({ id, name, make }) => void openDocument(name, () => make
+            ? run('file.newFromTemplate', { path: name + '.docx', data: toBase64(make().slice().buffer) }) : run('file.new', { template: id }))} />
         </section>
         {canvas.ready && (!canvas.documents.length || !!closed?.length) && <section className="ql-block ql-recent" aria-labelledby="ql-recent"><h2 id="ql-recent">Recent documents</h2>
           {closed?.length ? <ul className="ql-recent-list">{closed.map(item => <li key={item.path}>

@@ -1,4 +1,4 @@
-name: Embedded GridCraft and DeckCraft releases
+name: Embedded GridCraft, DeckCraft and PdfCraft releases
 on:
   schedule:
     - cron: '31 11 * * *'
@@ -14,6 +14,7 @@ on:
       - 'apps/studio-preview/verify-*.mjs'
       - 'apps/studio-preview/vite.config.ts'
       - 'packages/studio-workspace/office-web/**'
+      - 'packages/folio/embedding/**'
       - '.github/workflows/office-embedded-release.yml'
       - '.github/workflows/verify-office-release.yml'
 permissions:
@@ -29,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        studio: [tally, pitch]
+        studio: [tally, pitch, folio]
     uses: ./.github/workflows/verify-office-release.yml
     with:
       studio: ${{ matrix.studio }}

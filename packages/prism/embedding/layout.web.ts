@@ -49,7 +49,9 @@ function numbered(l: Layer, number: number, count: number): Layer {
 export function pageLayers(project: Project, page: Page): Layer[] {
   const master = project.masters.find((m) => m.id === page.masterId);
   const number = Math.max(1, project.pages.findIndex((p) => p.id === page.id) + 1);
-  return [...(master?.layers ?? []), ...page.layers].map((l) => numbered(l, number, project.pages.length));
+  // The lowest page layer has nothing of its own to clip to, so it must not clip to the master.
+  const own = page.layers[0]?.clip ? [{ ...page.layers[0], clip: false }, ...page.layers.slice(1)] : page.layers;
+  return [...(master?.layers ?? []), ...own].map((l) => numbered(l, number, project.pages.length));
 }
 
 function frames(pages: Page[]) {

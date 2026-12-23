@@ -23,11 +23,11 @@ native/persona/site/shots/
 /apps/studio-preview/public/engines/wordcraft/
 /apps/studio-preview/public/engines/gridcraft/
 /apps/studio-preview/public/engines/deckcraft/
+/apps/studio-preview/public/engines/pdfcraft/
+/apps/example/public/engines/pdfcraft/
 /apps/example/public/engines/wordcraft/
 /apps/example/public/engines/gridcraft/
 /apps/example/public/engines/deckcraft/
 /apps/studio-preview/public/engines/prism/
 /apps/example/public/engines/prism/
 
-/apps/example/public/folio/
-/apps/studio-preview/public/folio/

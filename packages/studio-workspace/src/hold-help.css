@@ -1,0 +1,6 @@
+.nf-help { position:fixed; z-index:9999; max-width:280px; transform:translate(-50%,-100%); padding:8px 12px; pointer-events:none;
+  background:#111214; color:#f1f1f4; box-shadow:0 0 0 1px #ffffff29,0 10px 30px #000a; font:500 13px/1.4 system-ui; }
+.nf-help[data-below=true] { transform:translate(-50%,0); }
+.nf-help b { font-weight:650; }
+.nf-help kbd { margin-left:10px; font:inherit; opacity:.7; }
+.nf-help div { font-size:12px; opacity:.75; }

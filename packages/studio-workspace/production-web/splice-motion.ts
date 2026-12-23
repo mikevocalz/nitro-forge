@@ -4,6 +4,20 @@ import type {
 } from '@nitro-forge/editor-controls/motion/EasingPresetGallery';
 import type { Shot } from './splice-project';
 
+// The shared gallery plus the ones it lacks. Every value runs through `ease`.
+export const easings: readonly MotionEasingPreset[] = [
+  { id: 'linear', label: 'Linear', value: { kind: 'linear' } },
+  { id: 'hold', label: 'Hold', value: { kind: 'hold' } },
+  { id: 'ease-in', label: 'Ease in', value: { kind: 'bezier', x1: 0.42, y1: 0, x2: 1, y2: 1 } },
+  { id: 'ease-out', label: 'Ease out', value: { kind: 'bezier', x1: 0, y1: 0, x2: 0.58, y2: 1 } },
+  { id: 'ease', label: 'Ease in and out', value: { kind: 'bezier', x1: 0.42, y1: 0, x2: 0.58, y2: 1 } },
+  { id: 'strong', label: 'Strong', value: { kind: 'bezier', x1: 0.85, y1: 0, x2: 0.15, y2: 1 } },
+  { id: 'anticipate', label: 'Anticipate', value: { kind: 'bezier', x1: 0.4, y1: -0.5, x2: 0.7, y2: 1 } },
+  { id: 'overshoot', label: 'Overshoot', value: { kind: 'bezier', x1: 0.34, y1: 1.56, x2: 0.64, y2: 1 } },
+  { id: 'spring', label: 'Damped spring', value: { kind: 'spring', mass: 1, stiffness: 100, damping: 10, velocity: 0 } },
+  { id: 'rebound', label: 'Rebound', value: { kind: 'spring', mass: 1, stiffness: 320, damping: 8, velocity: 0 } },
+];
+
 export type Pose = {
   x: number;
   y: number;
@@ -129,27 +143,35 @@ export function entrance(kind: Entrance, pose: Pose, start: number, end: number)
   ];
 }
 
+// Graphics are laid out against a 1280-wide frame. Narrower frames draw them
+// larger than their width alone would, or a title on a phone is too small to read.
+export function graphicsUnit(width: number, height: number) {
+  return (width / 1280) * ((16 / 9) / (width / height)) ** 0.25;
+}
+
 // One compositing pass for the monitor, stills and the movie recorder.
 export function drawMotion(c: CanvasRenderingContext2D, item: Shot, time: number) {
+  const unit = graphicsUnit(c.canvas.width, c.canvas.height);
+  const width = c.canvas.width / unit, height = c.canvas.height / unit;
   for (const l of layers(item)) {
     if (l.hidden) continue;
     const pose = evaluate(l, time);
     if (!pose.opacity || !pose.scale || !pose.reveal) continue;
     c.save();
-    c.scale(c.canvas.width / 1280, c.canvas.height / 720);
-    c.translate(12.8 * pose.x, 7.2 * pose.y);
+    c.scale(unit, unit);
+    c.translate((width / 100) * pose.x, (height / 100) * pose.y);
     c.rotate((pose.rotation * Math.PI) / 180);
     c.scale(pose.scale / 100, pose.scale / 100);
     if (pose.reveal < 100) {
       // Local clipping rotates and scales with the layer. The source stays intact.
-      const halfWidth = l.kind === 'Disc' ? 130 : l.kind === 'Bar' ? 320 : 640;
+      const halfWidth = l.kind === 'Disc' ? 130 : l.kind === 'Bar' ? 320 : width / 2;
       c.beginPath();
-      c.rect(-halfWidth, -360, (2 * halfWidth * pose.reveal) / 100, 720);
+      c.rect(-halfWidth, -height / 2, (2 * halfWidth * pose.reveal) / 100, height);
       c.clip();
     }
     c.globalAlpha = pose.opacity / 100;
     c.fillStyle = c.shadowColor = l.color;
-    c.shadowBlur = (pose.glow * c.canvas.width) / 1280;
+    c.shadowBlur = pose.glow * unit;
     if (l.kind === 'Bar') c.fillRect(-320, -56, 640, 112);
     else if (l.kind === 'Disc') {
       c.beginPath();
@@ -159,15 +181,15 @@ export function drawMotion(c: CanvasRenderingContext2D, item: Shot, time: number
       // Stateless emitter so seeking and exporting reproduce the same field.
       for (let i = 0; i < 64; i++) {
         const phase = (i * 0.618 + time * (0.08 + (i % 7) * 0.013)) % 1;
-        const x = ((i * 379) % 1280) - 640 + Math.sin(i + phase * 8) * 32;
+        const x = ((i * 379) % width) - width / 2 + Math.sin(i + phase * 8) * 32;
         c.globalAlpha = (pose.opacity / 100) * Math.sin(phase * Math.PI);
-        c.fillRect(x, 360 - phase * 720, 2 + (i % 5), 2 + (i % 5));
+        c.fillRect(x, height / 2 - phase * height, 2 + (i % 5), 2 + (i % 5));
       }
     } else {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '600 66.56px system-ui';
-      c.fillText(l.kind === 'Title' ? item.title : l.text, 0, 0, 1203.2);
+      c.fillText(l.kind === 'Title' ? item.title : l.text, 0, 0, width * 0.94);
     }
     c.restore();
   }

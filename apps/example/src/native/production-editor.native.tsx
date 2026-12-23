@@ -1,10 +1,10 @@
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
-import { Alert, useColorScheme } from 'react-native';
+import { Alert, Platform, StyleSheet, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
 import { File } from 'expo-file-system';
 import { ForgeWorkspace } from '@nitro-forge/studio-workspace';
-import { Banner, Button, TabBar, View } from '@nitro-forge/studio-workspace/ui';
+import { Banner, Button, EmptyState, TabBar, View } from '@nitro-forge/studio-workspace/ui';
 import { forgeRadius, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
 import { NFD_EXPORT, NFD_IMPORT, runExport, runImport } from '@nitro-forge/ignition/transfer';
 import { CADENCE_EXPORT_FORMATS, CADENCE_IMPORT_FORMATS } from '@nitro-forge/cadence/transfer';
@@ -47,6 +47,17 @@ function confirmDiscard(detail?: string) {
   );
 }
 
+/** Covers a timeline while the iPad is upright. The editor stays open behind it. */
+function TurnSideways({ name }: { name: string }) {
+  const { width, height } = useWindowDimensions();
+  if (width >= height) return null;
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 10, justifyContent: 'center', padding: 32, backgroundColor: '#141416' }]}>
+      <EmptyState title="Turn your iPad sideways" description={name + ' needs the width for its timeline. Your work is still open.'} />
+    </View>
+  );
+}
+
 export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
   const [mode, setMode] = useState<'edit' | 'motion'>('edit');
   const [composition, setComposition] = useState<MotionDocument>();
@@ -65,9 +76,11 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
       }
     });
   });
+  const sideways = Platform.OS === 'ios' && Platform.isPad && studio !== 'folio';
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <Stack.Screen options={{ headerShown: false }} />
+      {/* A resizable iPad window can ignore this request, so TurnSideways covers that case. */}
+      <Stack.Screen options={{ headerShown: false, ...(sideways && { orientation: 'landscape' as const }) }} />
       {studio === 'splice' && (
         <TabBar semantics="tabs" density="compact" aria-label="Splice workspace"
           tabs={[
@@ -89,6 +102,7 @@ export function NativeProductionEditor({ studio }: { studio: ProductionId }) {
           <DocumentWorkspace studio="motion" onComposition={setComposition} setDirty={setAnimating} dirty={animating} setBusy={setBusy} busy={busy} />
         </View>
       )}
+      {sideways && <TurnSideways name={getEditorConfig(studio).title} />}
     </SafeAreaView>
   );
 }

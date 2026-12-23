@@ -60,6 +60,62 @@ fn point(v: &Value) -> Check {
     Ok(())
 }
 
+/// Ranges per setting live in embedding/adjust.ts. The renderer clamps to them.
+fn adjustment(a: &Value) -> Check {
+    fields(a, &["type", "values"])?;
+    one_of(
+        &a["type"],
+        &[
+            "exposure",
+            "levels",
+            "curves",
+            "whiteBalance",
+            "hsl",
+            "vibrance",
+            "colorBalance",
+            "blackWhite",
+            "gradientMap",
+            "posterize",
+            "threshold",
+            "invert",
+            "blur",
+            "sharpen",
+            "vignette",
+        ],
+    )?;
+    let values = a["values"].as_object().ok_or(INVALID)?;
+    require(values.len() <= 16, INVALID)?;
+    for (name, v) in values {
+        require(
+            (1..=24).contains(&name.len()) && name.bytes().all(|c| c.is_ascii_alphanumeric()),
+            INVALID,
+        )?;
+        number(v, -1000., 1000.)?;
+    }
+    Ok(())
+}
+fn effects(e: &Value) -> Check {
+    fields(e, &["shadow", "glow", "outline"])?;
+    for (name, sizes) in [
+        ("shadow", &["x", "y", "blur"][..]),
+        ("glow", &["blur"]),
+        ("outline", &["width"]),
+    ] {
+        let Some(v) = e.get(name) else { continue };
+        let mut keys = vec!["color", "opacity"];
+        keys.extend(sizes);
+        fields(v, &keys)?;
+        color(&v["color"])?;
+        require(v["color"] != "none", "An effect needs a color.")?;
+        number(&v["opacity"], 0., 1.)?;
+        for key in sizes {
+            let low = if *key == "x" || *key == "y" { -1000. } else { 0. };
+            number(&v[*key], low, 1000.)?;
+        }
+    }
+    Ok(())
+}
+
 #[derive(Default)]
 struct Limits<'a> {
     ids: BTreeSet<&'a str>,
@@ -121,6 +177,10 @@ impl<'a> Limits<'a> {
                 "columns",
                 "gutter",
                 "linkedFrameId",
+                "adjust",
+                "clip",
+                "effects",
+                "mask",
             ],
         )?;
         let key = self.named(l)?;
@@ -138,7 +198,7 @@ impl<'a> Limits<'a> {
         one_of(
             &l["kind"],
             &[
-                "rect", "ellipse", "star", "polygon", "line", "path", "text", "image",
+                "rect", "ellipse", "star", "polygon", "line", "path", "text", "image", "adjust",
             ],
         )?;
         one_of(
@@ -208,10 +268,21 @@ impl<'a> Limits<'a> {
             "flipY",
             "italic",
             "underline",
+            "clip",
         ] {
             if let Some(v) = l.get(name) {
                 require(v.is_boolean(), INVALID)?;
             }
+        }
+        require(
+            (l["kind"] == "adjust") == l.get("adjust").is_some(),
+            "An adjustment layer needs its settings.",
+        )?;
+        if let Some(a) = l.get("adjust") {
+            adjustment(a)?;
+        }
+        if let Some(e) = l.get("effects") {
+            effects(e)?;
         }
         if let Some(v) = l.get("textAlign") {
             one_of(v, &["left", "center", "right"])?;
@@ -239,9 +310,13 @@ impl<'a> Limits<'a> {
             require(l["kind"] == "text", LINK)?;
             self.links.insert(key, id(v)?);
         }
+        require(
+            l.get("mask").is_none() || l["kind"] == "image" || l["kind"] == "adjust",
+            "Only pixel and adjustment layers can hold a mask.",
+        )?;
         // A new Pixel layer is transparent until the first stroke.
-        if l.get("src").is_some() {
-            let asset = l["src"].as_u64().ok_or("Image data is missing.")?;
+        for image in ["src", "mask"].iter().filter_map(|k| l.get(*k)) {
+            let asset = image.as_u64().ok_or("Image data is missing.")?;
             let len = sizes[asset.to_string()]
                 .as_u64()
                 .filter(|n| (1..=96 * 1024 * 1024).contains(n))
