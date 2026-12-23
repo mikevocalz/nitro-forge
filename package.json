@@ -26,6 +26,7 @@
     "test:completion": "node --test tooling/verify-completion-plan.test.mjs",
     "check:radius": "node tooling/check-radius.mjs",
     "test:check-radius": "node --test tooling/tests/check-radius.test.mjs",
+    "test:radius-inventory": "node --test tooling/tests/radius-inventory.test.mjs",
     "check:token-mirror": "node tooling/check-token-mirror.mjs",
     "test:check-token-mirror": "node --test tooling/tests/check-token-mirror.test.mjs",
     "validate:v1": "node tooling/validate-v1-all.mjs",
@@ -43,10 +44,10 @@
     "tokens:no-hardcoded": "node tooling/codemod/check-no-hardcoded.mjs"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.12",
     "ts-morph": "28.0.0",
     "tsx": "4.23.15",
-    "turbo": "2.11.11",
+    "turbo": "2.11.17",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
