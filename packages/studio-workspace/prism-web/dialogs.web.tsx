@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } fro
 import { page, project } from '../../prism/embedding/model';
 import { preflight, type PreflightIssue } from '../../prism/embedding/layout.web';
 import { Btn, Field, Glyph, Menu } from './controls.web';
+import { gridBackground, sizes, standardGrid } from './transparency';
 import { Thumbnail } from './publishing.web';
 import type { Desk } from './desk.web';
 
@@ -108,6 +109,9 @@ function FileMenu({ d }: Props) {
           Version history
         </Btn>
       </div>
+      <Btn label="Transparency grid" icon="grid" onClick={() => d.show('Transparency grid')}>
+        Transparency grid…
+      </Btn>
       {latest.length > 0 && (
         <div className="ps-list">
           <small>Recent projects</small>
@@ -257,6 +261,39 @@ const presetOptions = [
   ['Custom', 'Custom'],
 ] as const;
 
+function GridSettings({ d }: Props) {
+  const [grid, setGrid] = useState(d.transparency);
+  return (
+    <Form d={d} action="Apply" apply={() => {
+      d.setTransparency(grid);
+      d.show(null);
+    }}>
+      <div className="ps-proof rounded-sm" aria-label="Transparency preview"
+        role="img" style={{ background: grid.enabled ? gridBackground(grid) : '#191a1d' }} />
+      <div className="ps-line">
+        <label className="ps-check">
+          <input data-initial type="checkbox" checked={grid.enabled}
+            onChange={(e) => setGrid({ ...grid, enabled: e.currentTarget.checked })} />
+          Show grid
+        </label>
+        <Menu label="Checker size" value={String(grid.size)} options={sizes} disabled={!grid.enabled}
+          onChange={(size) => setGrid({ ...grid, size: Number(size) })} />
+      </div>
+      <div className="ps-line">
+        {(['light', 'dark'] as const).map((key, i) => (
+          <label className="ps-check" key={key}>
+            <input type="color" disabled={!grid.enabled} value={grid[key]}
+              onChange={(e) => setGrid({ ...grid, [key]: e.currentTarget.value })} />
+            Color {i + 1}
+          </label>
+        ))}
+        <Btn label="Restore defaults" onClick={() => setGrid(standardGrid)}>Reset</Btn>
+      </div>
+      <small>Applies to transparent areas across projects in this browser. Exports keep their transparency.</small>
+    </Form>
+  );
+}
+
 function PageSetup({ d }: Props) {
   const creating = d.panel === 'New project';
   const first = d.studio === 'layout' ? 'A4' : 'Social';
@@ -324,7 +361,7 @@ function PageSetup({ d }: Props) {
             style={{
               width: width * preview,
               height: height * preview,
-              background: clear ? 'transparent' : color,
+              background: clear ? gridBackground(d.transparency) : color,
               outline: bleed ? '1px solid #fd876e' : '1px solid #95959e',
               outlineOffset: bleed * preview,
             }}
@@ -711,6 +748,9 @@ export function Dialogs({ d, commands }: DialogProps) {
     case 'New project':
     case 'Page setup':
       content = <PageSetup d={d} />;
+      break;
+    case 'Transparency grid':
+      content = <GridSettings d={d} />;
       break;
     case 'Preflight':
       content = <Checks d={d} />;

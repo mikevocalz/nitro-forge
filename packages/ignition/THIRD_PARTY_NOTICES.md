@@ -29,6 +29,19 @@ Missing or unresolved materials block packaging, including internal test
 candidates. A manifest license identifier alone is not a replacement for
 the associated copyright, license text and source provenance.
 
+One crate in the closure borrows its license text. The locked
+`alloc-stdlib` 0.2.4 archive ships no license file, so the packet carries
+the `LICENSE` from the locked `alloc-no-stdlib` 2.0.4 archive (BSD-3-Clause,
+"Copyright (c) 2016 Dropbox, Inc.", SHA256
+`c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae`). Both
+crates declare BSD-3-Clause, the same author and the repository
+https://github.com/dropbox/rust-alloc-no-stdlib, whose root `LICENSE` at the
+commit `alloc-stdlib` 0.2.4 was published from has the same bytes. The
+packet records this under the component's `licenseSupplement`; see
+`tooling/release/package-inventory.json` and
+`docs/release/evidence/2026-11-29-680346e-licence-review/README.md` in the
+source repository.
+
 No LibRaw/PDFium linkage is inferred from other workspace renderer crates.
 Only the actual resolved `nf-sys` dependency closure selects native packet
 components. Private AGPL components do not enter this package inventory.

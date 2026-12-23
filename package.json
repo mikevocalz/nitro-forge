@@ -26,6 +26,7 @@
     "test:completion": "node --test tooling/verify-completion-plan.test.mjs",
     "check:radius": "node tooling/check-radius.mjs",
     "test:check-radius": "node --test tooling/tests/check-radius.test.mjs",
+    "test:radius-inventory": "node --test tooling/tests/radius-inventory.test.mjs",
     "check:token-mirror": "node tooling/check-token-mirror.mjs",
     "test:check-token-mirror": "node --test tooling/tests/check-token-mirror.test.mjs",
     "validate:v1": "node tooling/validate-v1-all.mjs",

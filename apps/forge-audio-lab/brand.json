@@ -4,8 +4,8 @@
   "productName": "Nitro Forge Audio Lab",
   "shortName": "Audio Lab",
   "engine": null,
-  "slug": "forge-audio-lab",
-  "scheme": "forge-audio-lab",
+  "slug": "nitro-forge-audio-lab",
+  "scheme": "nitro-forge-audio-lab",
   "ios": {
     "bundleIdentifier": "ai.nitroforge.audiolab"
   },
