@@ -119,7 +119,7 @@ export type Soundtrack = {
 export type Project = { shots: Shot[]; soundtrack: Soundtrack | null; captions?: Captions | undefined; aspect?: Aspect | undefined };
 // Each open editor owns a connection. Keep the revision separate from the
 // existing reel format so legacy arrays and projects remain readable.
-type Session = { revision?: string; project?: Project | undefined; firstEdit: boolean };
+type Session = { savedAt?: number | undefined; revision?: string; project?: Project | undefined; firstEdit: boolean };
 const sessions = new WeakMap<IDBDatabase, Session>();
 export class DraftConflict extends Error {}
 
@@ -166,6 +166,8 @@ export function storeDraft(db: IDBDatabase, save?: Project, restoring = false) {
     const tx = db.transaction('projects', save ? 'readwrite' : 'readonly');
     const store = tx.objectStore('projects');
     const revision = store.get('revision');
+    const stamp = store.get('savedAt');
+    const now = Date.now();
     const request = save ? undefined : store.get('current');
     const next = save ? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-') : undefined;
     let conflict = false;
@@ -184,18 +186,22 @@ export function storeDraft(db: IDBDatabase, save?: Project, restoring = false) {
         }
         store.put(save, 'current');
         store.put(next, 'revision');
+        store.put(now, 'savedAt');
       };
     }
     tx.oncomplete = () => {
       if (conflict) return reject(new DraftConflict());
       const raw = save ?? request?.result;
       const project: Project | undefined = Array.isArray(raw) ? { shots: raw, soundtrack: null } : raw;
-      sessions.set(db, { revision: next ?? revision.result, project, firstEdit: !save });
+      sessions.set(db, { savedAt: save ? now : stamp.result, revision: next ?? revision.result, project, firstEdit: !save });
       resolve(project);
     };
     tx.onabort = () => reject(tx.error);
   });
 }
+
+/** When this reel was last written. Undefined for reels saved before the time was kept. */
+export const savedAt = (db: IDBDatabase | null) => db ? sessions.get(db)?.savedAt : undefined;
 
 // The monitor and encoder always apply the same grade, before the graphics pass.
 export function grade(s?: Shot) {

@@ -247,7 +247,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         const still = await download('Download still', '\x89PNG');
         assert.equal(still.readUInt32BE(16), 1920);
         assert.equal(still.readUInt32BE(20), 1080);
-        await page.getByText('Saved locally', {exact: true}).waitFor();
+        await page.getByText(/^Saved (locally|\d)/).waitFor();
         await page.reload();
         await mode('Motion');
         await page.locator('.sp-marker').first().waitFor();
@@ -278,7 +278,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await page.getByText('Version saved in this browser.').waitFor();
         await click('Close versions');
         await click('Mute soundtrack');
-        await page.getByText('Saved locally', { exact: true }).waitFor();
+        await page.getByText(/^Saved (locally|\d)/).waitFor();
         await page.reload();
         await click('Reel versions');
         await click('Restore version 1');

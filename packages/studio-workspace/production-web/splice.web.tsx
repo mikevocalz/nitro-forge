@@ -24,6 +24,7 @@ import {
   type ReelVersion,
   sample,
   shot,
+  savedAt,
   storeDraft,
   type Shot,
 } from './splice-project';
@@ -38,6 +39,19 @@ import { BeatPanel, ClipSound, Framing } from './splice-controls.web';
 import { Guides, guides, useHoldScrub, type Guide } from './splice-stage.web';
 import { spliceCss } from './splice-style.web';
 
+type Status = 'opening' | 'new' | 'saving' | 'saved' | 'full' | 'session' | 'conflict';
+/** The same words in every studio. A reel that was never edited has nothing to report. */
+function statusText(status: Status, at: number | undefined) {
+  if (status === 'saving') return 'Saving…';
+  if (status === 'full') return 'Not saved: browser storage failed';
+  if (status === 'session') return 'Not saved: browser storage is off';
+  if (status === 'conflict') return 'Not saved: changed in another tab';
+  if (status !== 'saved') return '';
+  if (!at) return 'Saved';
+  const date = new Date(at);
+  return 'Saved ' + (date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : date.toLocaleDateString());
+}
 function clock(t: number) {
   return [Math.floor(t / 60), Math.floor(t) % 60, Math.floor(t * 30) % 30]
     .map((n) => String(n).padStart(2, '0'))
@@ -143,7 +157,7 @@ export function Splice({
   const [panel, setPanel] = useState<'shots' | 'edit' | 'both' | 'none'>(() =>
     typeof window !== 'undefined' && window.innerWidth > 860 && !isTablet() ? 'both' : mode === 'Motion' ? 'edit' : 'none',
   );
-  const [status, setStatus] = useState('Opening…');
+  const [status, setStatus] = useState<Status>('opening');
   const edited = useRef(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -158,7 +172,7 @@ export function Splice({
   }, [active]);
   const [failed, setFailed] = useState<File>();
   const [busy, setBusy] = useState(false);
-  const atRisk = busy || status === 'Saving…' || status === 'Save failed' || status === 'Session only' || status === 'Draft conflict';
+  const atRisk = busy || status === 'saving' || status === 'full' || status === 'session' || status === 'conflict';
   const db = useRef<IDBDatabase | null>(null);
   function onExit() {
     if (!atRisk || confirm('Leave without saving this version of the reel?')) exit();
@@ -303,7 +317,7 @@ export function Splice({
       redo.current = [];
     }
     edited.current = true;
-    if (db.current && status !== 'Draft conflict') setStatus('Saving…');
+    if (db.current && status !== 'conflict') setStatus('saving');
     const updated: Project = { ...project, ...more, shots: list, soundtrack: next };
     if (updated.captions && list !== shots) {
       const ids = new Set(list.map(s => s.id));
@@ -372,14 +386,14 @@ export function Splice({
           if (saved) {
             setProject({ ...saved, shots: withIds(saved.shots) });
           }
-          setStatus(saved ? 'Saved locally' : 'Demo reel');
+          setStatus(saved ? 'saved' : 'new');
         }
       })
       .catch(() => {
         if (live) {
           db.current?.close();
           db.current = null;
-          setStatus('Session only');
+          setStatus('session');
         }
       })
       .finally(() => {
@@ -392,16 +406,16 @@ export function Splice({
     };
   }, []);
   useEffect(() => {
-    if (!ready || !db.current || !edited.current || status === 'Draft conflict') return;
+    if (!ready || !db.current || !edited.current || status === 'conflict') return;
     let live = true;
-    setStatus('Saving…');
+    setStatus('saving');
     storeDraft(db.current, project)
       .then(() => {
-        if (live) setStatus('Saved locally');
+        if (live) setStatus('saved');
       })
       .catch(reason => {
         if (!live) return;
-        setStatus(reason instanceof DraftConflict ? 'Draft conflict' : 'Save failed');
+        setStatus(reason instanceof DraftConflict ? 'conflict' : 'full');
       });
     return () => {
       live = false;
@@ -672,12 +686,14 @@ export function Splice({
         <div className="nf-group">
           <Button
             label="Undo"
+            title="Undo (Ctrl or ⌘ Z)"
             icon="undo"
             disabled={busy || !undo.current.length}
             onPress={() => history(true)}
           />
           <Button
             label="Redo"
+            title="Redo (Ctrl or ⌘ Shift Z)"
             icon="redo"
             disabled={busy || !redo.current.length}
             onPress={() => history(false)}
@@ -713,7 +729,7 @@ export function Splice({
         <BrandLockup id="splice" />
         {tablet ? shotList : <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>}
         <div className="nf-title">
-          <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : status}</small>
+          <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : statusText(status, savedAt(db.current))}</small>
         </div>
         <span className="nf-gap" />
         {tablet && undoRedo}
@@ -780,20 +796,21 @@ export function Splice({
         {ready && !busy && shots.length > 0 && (
           <ShotLog shots={shots} index={index} active={active} pause={() => play(false)} change={change} />
         )}
-        {ready && db.current && !busy && status !== 'Saving…' && (
+        {ready && db.current && !busy && status !== 'saving' && (
           <ReelVersions db={db.current} current={project} active={active}
             canRestore={!atRisk} pause={() => play(false)}
             restore={project => {
               change(withIds(project.shots), 0, true, project.soundtrack, { captions: project.captions, aspect: project.aspect });
               // The restore already committed. Avoid a second AutoSave.
               edited.current = false;
-              setStatus('Saved locally');
+              setStatus('saved');
             }}
-            conflict={() => setStatus('Draft conflict')} />
+            conflict={() => setStatus('conflict')} />
         )}
         <div className="nf-group">
           <Button
             label="Split at playhead"
+            title="Split at playhead (S)"
             icon="cut"
             disabled={!ready || busy || !canSplit}
             onPress={split}
@@ -806,10 +823,11 @@ export function Splice({
             disabled={!ready || busy || !item}
             onPress={duplicate}
           >
-            {tablet && 'Copy'}
+            {tablet && 'Duplicate'}
           </Button>
           <Button
             label="Hide shot"
+            title="Hide shot (H)"
             icon="view"
             disabled={!ready || busy || !item}
             onPress={() => setHidden(index, true)}
@@ -817,7 +835,7 @@ export function Splice({
             {tablet && 'Hide'}
           </Button>
           <Button
-            label="Remove shot"
+            label="Delete shot"
             icon="close"
             disabled={!ready || busy || !item}
             onPress={() =>
@@ -866,13 +884,13 @@ export function Splice({
           <Button label="Dismiss error" icon="close" onPress={() => setError('')} />
         </div>
       )}
-      {status === 'Draft conflict' && (
+      {status === 'conflict' && (
         <div role="alert">Another tab saved a newer reel. AutoSave stopped. Save this cut in Versions before reloading.</div>
       )}
       <div className="nf-body">
         {showShots && (
           <aside className="nf-panel sp-list">
-            <h3>Sequence <small>{shots.length}</small></h3>
+            <PanelHead title="Shots" note={shots.length} close={() => setPanel(showEdit ? 'edit' : 'none')} />
             {shots.map((s, i) => s.hidden ? (
               <Button key={i} className="sp-hidden" label={'Show ' + s.name} disabled={busy || !ready} onPress={() => setHidden(i, false)}>
                 <Frame item={s} />
@@ -937,17 +955,19 @@ export function Splice({
             gesture.current = event.target instanceof HTMLInputElement && event.target.type === 'range'
               ? {pointer: event.pointerId, saved: false} : null;
           }}>
+            <PanelHead title={mode === 'Edit' || mode === 'Color' ? item?.name ?? mode : mode}
+              note={mode === 'Deliver' || mode === 'Audio' ? clock(total) : mode === 'Captions' ? cues.length || undefined : undefined}
+              close={() => setPanel(showShots ? 'shots' : 'none')} />
             {mode === 'Deliver' ? (
               <fieldset disabled={busy || !ready}>
                 <DeliverPanel height={height} change={setHeight} frame={saveFrame}
                   aspect={aspect ?? '16:9'} reshape={next => change(shots, time, true, soundtrack, { aspect: next })}
                   fill={all => change(shots.map(s => ({ ...s, fill: all })))} captions={cues.length ? captions.burn : undefined}
-                  movie={() => void renderMovie()} offline={() => void renderMovie(true)} duration={clock(total)} count={shots.filter(s => !s.hidden).length}
+                  movie={() => void renderMovie()} offline={() => void renderMovie(true)} count={shots.filter(s => !s.hidden).length}
                   disabled={!item || item.source === failed || busy || !ready} />
               </fieldset>
             ) : mode === 'Audio' ? (
               <fieldset disabled={busy || !ready} className="sp-mix">
-                <h3>Audio · {clock(total)}</h3>
                 {item && typeof item.source !== 'number' && <ClipSound item={item} local={local} patch={patch}
                   seek={at => seek(offset + at - item.start)} />}
                 {soundtrack ? <Mix track={soundtrack} total={total} edit={editTrack}
@@ -975,7 +995,7 @@ export function Splice({
               <fieldset disabled={busy || !ready}><ColorPanel item={item} patch={patch} /></fieldset>
             ) : (
               <>
-                <h3>{item?.name ?? 'No shot selected'}</h3>
+                {!item && <p>No shot selected.</p>}
                 {item && (
                   <fieldset disabled={busy || !ready}>
                     <label>
@@ -1048,9 +1068,10 @@ export function Splice({
         </time>
         <div>
         <Button label="Return to start" icon="back" onPress={() => seek(0)} />
-        <Button label="Previous frame" icon="chevronLeft" onPress={() => seek(time - 1 / 30)} />
+        <Button label="Previous frame" title="Previous frame (Left arrow)" icon="chevronLeft" onPress={() => seek(time - 1 / 30)} />
         <Button
           label={playing ? 'Pause' : 'Play'}
+          title={(playing ? 'Pause' : 'Play') + ' (Space)'}
           className="sp-play"
           disabled={!item || item.source === failed || !ready || busy}
           onPress={toggle}
@@ -1059,7 +1080,7 @@ export function Splice({
             <path d={playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3L21 12L6 21Z'} />
           </svg>
         </Button>
-        <Button label="Next frame" icon="chevronRight" onPress={() => seek(time + 1 / 30)} />
+        <Button label="Next frame" title="Next frame (Right arrow)" icon="chevronRight" onPress={() => seek(time + 1 / 30)} />
         </div>
         <div className="sp-view-tools">
           {beats.length > 0 && <Button label="Snap to beats" pressed={beatSnap} onPress={() => setBeatSnap(!beatSnap)}>
@@ -1150,6 +1171,13 @@ export function Splice({
       </div>
     </div>
   );
+}
+
+function PanelHead({ title, note, close }: { title: string; note?: string | number | undefined; close: () => void }) {
+  return <header className="sp-panel-head">
+    <h3>{title}{note !== undefined && <small>{note}</small>}</h3>
+    <Button label={'Close ' + (title === 'Shots' ? 'shot list' : 'inspector')} icon="close" onPress={close} />
+  </header>;
 }
 
 function ReelVersions({ db, current, canRestore, pause, restore, conflict, active }: {

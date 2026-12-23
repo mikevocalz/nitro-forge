@@ -237,9 +237,8 @@ export function CaptionPanel({ project, captions, tools, change, coalesce, focus
   const preset = Object.keys(captionStyles).find(k => JSON.stringify(captionStyles[k]) === JSON.stringify(style));
 
   return <div className="sp-caps">
-    <h3>Captions <small>{cues.length}</small></h3>
     <div className="nf-group">
-      <Button label="Add caption at playhead" icon="plus" disabled={!add} onPress={add}>Add</Button>
+      <Button label="Add caption at playhead" title="Add caption at playhead (C)" icon="plus" disabled={!add} onPress={add}>Add</Button>
       <Button label="Split caption at playhead" disabled={!selected || !splitCue(selected, time)} onPress={tools.split}>Split</Button>
       <Button label="Merge with next caption" disabled={!selected || !next} onPress={tools.merge}>Merge</Button>
       <Button label="Delete caption" disabled={!selected} onPress={() => selected && tools.remove(selected.id)}>Delete</Button>
@@ -267,7 +266,7 @@ export function CaptionPanel({ project, captions, tools, change, coalesce, focus
       </li>)}
     </ol>}
     <Switch label="Burn in" checked={captions.burn} onChange={burn => change({ ...captions, burn })} />
-    <p>{captions.burn ? 'Captions are part of exported movies and stills.' : 'Exports leave captions out. Save a subtitle file to send alongside.'}</p>
+    <p>{captions.burn ? 'Captions are part of exported movies and stills.' : 'Exports leave captions out. Export a subtitle file to send alongside.'}</p>
 
     <h3>Style</h3>
     <div className="sp-looks">{Object.entries(captionStyles).map(([name, value]) =>
@@ -311,8 +310,8 @@ export function CaptionPanel({ project, captions, tools, change, coalesce, focus
     }} />
     <div className="nf-group">
       <Button label="Import subtitles" disabled={!total} onPress={() => picker.current?.click()}>{cues.length ? 'Replace' : 'Import'}</Button>
-      <Button label="Save SRT file" disabled={!cues.length} onPress={() => save('srt')}>Save SRT</Button>
-      <Button label="Save VTT file" disabled={!cues.length} onPress={() => save('vtt')}>Save VTT</Button>
+      <Button label="Export SRT" disabled={!cues.length} onPress={() => save('srt')}>Export SRT</Button>
+      <Button label="Export VTT" disabled={!cues.length} onPress={() => save('vtt')}>Export VTT</Button>
     </div>
     <p role="status">{fileNote}</p>
 
@@ -322,7 +321,7 @@ export function CaptionPanel({ project, captions, tools, change, coalesce, focus
       <textarea aria-label="Script" rows={4} maxLength={50000} value={script} onChange={e => setScript(e.currentTarget.value)} />
     </label>
     {project.soundtrack && hasClips && <Pick label="Listen to" value={source} options={{ shots: 'Shots', sound: 'Soundtrack' }} onChange={setSource} />}
-    <Button label="Time script" className="sp-add" disabled={!script.trim() || listening || (!hasClips && !project.soundtrack)} onPress={() => void timeIt()}>
+    <Button label="Time script" disabled={!script.trim() || listening || (!hasClips && !project.soundtrack)} onPress={() => void timeIt()}>
       {listening ? 'Listening…' : cues.length ? 'Replace captions with script' : 'Time script'}
     </Button>
     {!hasClips && !project.soundtrack && <p>Import a video with sound or a soundtrack first.</p>}

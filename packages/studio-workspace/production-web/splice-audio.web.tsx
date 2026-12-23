@@ -191,7 +191,7 @@ export function Mix({
         <Button label="Replace soundtrack" onPress={replace}>
           Replace
         </Button>
-        <Button label="Remove soundtrack" onPress={() => edit(null)} icon="close" />
+        <Button label="Delete soundtrack" onPress={() => edit(null)} icon="close" />
       </div>
       {track.offset >= total && <p>Move the soundtrack inside the sequence to hear it.</p>}
       {(

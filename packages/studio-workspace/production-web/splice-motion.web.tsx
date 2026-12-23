@@ -131,7 +131,7 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
           {current.hidden ? 'Show' : 'Hide'}
         </Button>
         <Button
-          label="Remove layer"
+          label="Delete layer"
           disabled={current.kind === 'Title'}
           onPress={() => {
             select(Math.max(0, index - 1));
@@ -204,8 +204,8 @@ export function MotionPanel({ item, local, seek, update, disabled = false }: Pro
           disabled={!prev}
           onPress={() => prev && seek(prev.at)}
         />
-        <Button label={here ? 'Remove keyframe' : 'Add keyframe'} pressed={!!here} onPress={toggleKey}>
-          {here ? '◆ Remove' : '◇ Add key'}
+        <Button label={here ? 'Delete keyframe' : 'Add keyframe'} pressed={!!here} onPress={toggleKey}>
+          {here ? '◆ Delete key' : '◇ Add key'}
         </Button>
         <Button
           label="Next keyframe"

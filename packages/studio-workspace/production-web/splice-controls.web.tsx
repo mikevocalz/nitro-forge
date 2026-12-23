@@ -44,10 +44,10 @@ export function ClipSound({ item, local, patch, seek }: { item: Shot; local: num
       </label>)}
     <div className="nf-group">
       <Button label="Previous volume key" icon="chevronLeft" disabled={!previous} onPress={() => previous && seek(previous.at)} />
-      <Button label={here ? 'Remove volume key' : 'Add volume key'} pressed={!!here} onPress={() => {
+      <Button label={here ? 'Delete volume key' : 'Add volume key'} pressed={!!here} onPress={() => {
         const rest = keys.filter(k => k !== here);
         patch(!here ? { volume: write(level) } : rest.length ? { volume: rest } : { volume: [], gain: level });
-      }}>{here ? 'Remove key' : 'Add volume key'}</Button>
+      }}>{here ? 'Delete key' : 'Add volume key'}</Button>
       <Button label="Next volume key" icon="chevronRight" disabled={!next} onPress={() => next && seek(next.at)} />
     </div>
     {shown.length > 0 && <p>Clip volume sets a key at the playhead.</p>}
@@ -77,7 +77,7 @@ export function BeatPanel({ track, edit, find, snap, setSnap, trim }: {
         onChange={e => edit({ ...track, beat: { ...beat, phase: e.currentTarget.valueAsNumber } })} />
     </label>
     <Switch label="Snap to beats" checked={snap} onChange={setSnap} />
-    <Button label="Trim shots to beat" className="sp-add" disabled={!trim} onPress={trim}>Trim shots to beat</Button>
+    <Button label="Trim shots to beat" disabled={!trim} onPress={trim}>Trim shots to beat</Button>
     <p>Moves every cut to its nearest beat by changing where shots end.</p>
   </>;
 }

@@ -33,7 +33,6 @@ export function ColorPanel({item, patch}: {item: Shot; patch: (s: Partial<Shot>)
   ] as const;
   const values = [item.exposure, item.saturation, item.contrast ?? 1, item.hue ?? 0];
   return <>
-    <h3>Color · {item.name}</h3>
     <div className="sp-looks">{looks.map(([name, exposure, saturation, contrast, hue]) =>
       <Button key={name} label={name} pressed={[exposure,saturation,contrast,hue].every((v,i) => values[i] === v)}
         onPress={() => patch({exposure, saturation, contrast, hue})}>{name}</Button>)}</div>
@@ -48,9 +47,9 @@ export function ColorPanel({item, patch}: {item: Shot; patch: (s: Partial<Shot>)
   </>;
 }
 
-export function DeliverPanel({height, change, frame, movie, offline, disabled, count, duration, aspect, reshape, fill, captions}: {
+export function DeliverPanel({height, change, frame, movie, offline, disabled, count, aspect, reshape, fill, captions}: {
   height: 720 | 1080; change: (size: 720 | 1080) => void; frame: () => void; movie: () => void; offline: () => void;
-  disabled: boolean; count: number; duration: string;
+  disabled: boolean; count: number;
   aspect: Aspect; reshape: (next: Aspect) => void; fill: (all: boolean) => void;
   /** Whether captions are burned in. Undefined without captions. */
   captions: boolean | undefined;
@@ -58,7 +57,6 @@ export function DeliverPanel({height, change, frame, movie, offline, disabled, c
   const format = movieFormat();
   const size = frameSize(aspect, height);
   return <>
-    <h3>Deliver · {duration}</h3>
     <p>{count} {count === 1 ? 'shot' : 'shots'} · 30 fps target</p>
     <div className="nf-group nf-modes sp-modes">
       <SegmentedControl aria-label="Frame shape" options={aspects.map(value => ({ value, label: value }))}
@@ -77,11 +75,11 @@ export function DeliverPanel({height, change, frame, movie, offline, disabled, c
       {captions !== undefined && (captions ? ' · captions burned in' : ' · captions left out')}</p>
     <Button label="Download still" disabled={disabled} onPress={frame}>Download PNG</Button>
     {typeof VideoEncoder !== 'undefined' && <>
-      <Button label="Render offline" disabled={disabled} className="sp-add" onPress={offline}>Render offline</Button>
+      <Button label="Render offline" disabled={disabled} onPress={offline}>Render offline</Button>
       <p>WebM · fixed 30 fps · up to 5 minutes</p>
     </>}
     {format ? <>
-      <Button label="Render sequence" disabled={disabled} className="sp-add" onPress={movie}>Render sequence</Button>
+      <Button label="Render sequence" disabled={disabled} onPress={movie}>Render sequence</Button>
       <p>Keep this tab visible during real-time capture.</p>
     </> : <p>Movie capture is unavailable in this browser.</p>}
   </>;
