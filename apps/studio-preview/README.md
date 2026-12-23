@@ -52,9 +52,17 @@ command search. Press **F** to focus on the canvas and **Esc** to return.
 Pinch to zoom or pan with two fingers. On narrow screens, swipe the bottom
 tool strip and open the inspector with the top-right button.
 
+Use **File → Transparency grid** to preview the checker size and both colors.
+Set both colors to the same value for a solid backdrop. **Shift+G** hides
+or shows the checkerboard, separately from the alignment grid. This browser
+remembers the appearance across projects. The backdrop stays out of saved
+projects, sampled colors and exported pixels.
+
 - Vector supports shape tools, gradients, freehand paths and Bézier handles.
   Select an object with Move, choose Node and convert a shape to edit points.
   Hold Shift to select multiple layers. Hold Alt while dragging to bypass snapping.
+  With Rectangle, Ellipse, Star or Polygon active, Alt-click (Option-click
+  on Mac) to sample a fill for the next shape without editing the selection.
 - In Pixel, use a new pixel layer to paint over existing artwork. Paint, erase,
   fill and clone change pixels. The Adjust controls remain editable. Choose
   a clone source with a tap and paint at the destination. Use a marquee to

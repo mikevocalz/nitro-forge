@@ -1367,6 +1367,14 @@ mod tests {
         }
         let err = expect_err(&mut e, "removeNote", json!({"clip": c, "index": 5}));
         assert_eq!(err.code, ErrorCode::OutOfBounds);
+        // JSON numbers must never be truncated or wrapped into another valid
+        // note identity. This mirrors the public piano-roll contract.
+        for index in [json!(-1), json!(0.5)] {
+            let before = describe(&e);
+            let err = expect_err(&mut e, "removeNote", json!({"clip": c, "index": index}));
+            assert_eq!(err.code, ErrorCode::InvalidCommand);
+            assert_eq!(describe(&e), before);
+        }
         apply(&mut e, "removeNote", json!({"clip": c, "index": 0})).unwrap();
         assert_eq!(describe(&e)["tracks"][0]["clips"][0]["notes"].as_array().unwrap().len(), 1);
     }
