@@ -1,0 +1,27 @@
+name: Upstream feature parity ledger
+on:
+  pull_request:
+    paths:
+      - "tooling/upstream/feature-parity.json"
+      - "tooling/upstream/feature-parity.mjs"
+      - "tooling/upstream/feature-parity.test.mjs"
+      - ".github/workflows/upstream-feature-parity.yml"
+  push:
+    branches: [master]
+    paths:
+      - "tooling/upstream/feature-parity.json"
+      - "tooling/upstream/feature-parity.mjs"
+      - "tooling/upstream/feature-parity.test.mjs"
+      - ".github/workflows/upstream-feature-parity.yml"
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate independent parity ledger
+        run: |
+          node --test tooling/upstream/feature-parity.test.mjs
+          node tooling/upstream/feature-parity.mjs
