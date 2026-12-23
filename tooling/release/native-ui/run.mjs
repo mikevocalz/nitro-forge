@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { files, hash, inside, json, requireDisk } from '../archive-files.mjs';
@@ -11,6 +12,8 @@ import { createFlow, createPickerFlow, serializeFlow } from './flow.mjs';
 import { MAESTRO, parseHierarchy, requirePassedFlow, requireSemanticLabels } from './ui-evidence.mjs';
 import { exactFlowScreenshot, iosRuntimeIdentity, iosSimulatorTemplate, newIosSimulatorId, pickerGeometry, savedDocuments, STUDIOS } from './proof.mjs';
 import { waitForIosInstallReady } from './ios-readiness.mjs';
+import { stopIosXcTestRunners } from './xctest-runner.mjs';
+import { annotation, flowFailureReport, hierarchySummary, logHighlights } from './failure-report.mjs';
 
 const { values } = parseArgs({ options: { platform: { type: 'string' }, 'artifact-root': { type: 'string' }, source: { type: 'string' }, output: { type: 'string' } } });
 assert.ok(['ios', 'android'].includes(values.platform));
@@ -27,11 +30,34 @@ const env = { ...process.env, CI: '1', MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_CL
 let device, ownedSimulator, adb, app, iosContainer, nativeViewport;
 const stages = [];
 let cliSequence = 0;
+const startedAtMs = Date.now();
+let failed = false;
 const execution = { runId: process.env.GITHUB_RUN_ID ?? null, runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
   job: process.env.GITHUB_JOB ?? null, driverSourceCommit: values.source };
 writeFileSync(resolve(output, 'execution.json'), JSON.stringify(execution, null, 2) + '\n');
+// Every iOS Maestro session starts its own XCTest runner and leaves none
+// behind (see xctest-runner.mjs). Cleanup after a session never replaces the
+// session's own result; cleanup before the next one must succeed.
+function stopRunners(label, { optional = false } = {}) {
+  try {
+    const record = stopIosXcTestRunners(run, { udid: device, label });
+    appendFileSync(resolve(output, 'xctest-runners.jsonl'), JSON.stringify({ at: new Date().toISOString(), ...record }) + '\n');
+    if (record.found.length || record.killed.length) {
+      console.log(`[native-ui] ${new Date().toISOString()} ios ${label}: stopped leftover Maestro XCTest runner(s) ` +
+        record.found.map(item => `${item.kind} ${item.pid}`).join(', ') + (record.killed.length ? ` (SIGKILL ${record.killed.join(', ')})` : ''));
+    }
+  } catch (error) {
+    appendFileSync(resolve(output, 'xctest-runners.jsonl'), JSON.stringify({ at: new Date().toISOString(), label, udid: device, error: error.message }) + '\n');
+    if (!optional) throw error;
+    console.error(`[native-ui] ios ${label}: ${error.message}`);
+  }
+}
 function driver(args, options, label) {
-  if (platform !== 'android') return run(maestro, args, options);
+  if (platform !== 'android') {
+    const session = 'session-' + (++cliSequence) + '-' + label;
+    stopRunners('before-' + session);
+    try { return run(maestro, args, options); } finally { stopRunners('after-' + session, { optional: true }); }
+  }
   const prefix = 'transport-' + (++cliSequence) + '-' + label;
   return observedCommand(() => run(maestro, args, options), (phase, requireOnline) =>
     androidTransport(run, { adb, device, prefix: prefix + '-' + phase, requireOnline }));
@@ -41,6 +67,49 @@ function iosHealth(label) {
   run('sysctl', ['hw.memsize', 'hw.ncpu'], { optional: true, timeout: 10000, log: label + '-host-capacity.log' });
   run('vm_stat', [], { optional: true, timeout: 10000, log: label + '-host-memory.log' });
   if (label === 'failure') run('xcrun', ['simctl', 'spawn', device, 'launchctl', 'list'], { optional: true, timeout: 10000, log: label + '-device-services.log' });
+}
+
+// Failure-only diagnostics: print what the device and driver recorded so the
+// CI log names the failing command. Never retries, skips or relaxes a flow.
+function printDiagnostics(title, lines) {
+  if (!lines.length) return;
+  console.error(`\n===== ${title} =====\n${lines.join('\n')}\n===== end ${title} =====`);
+}
+function reportFlowFailure(name, directory) {
+  let lines;
+  try { lines = flowFailureReport(directory); } catch (error) { lines = [`Could not read Maestro output: ${error.message}`]; }
+  try { writeFileSync(inside(output, `${name}-failure-report.txt`), lines.join('\n') + '\n'); } catch { /* Printing below still happens. */ }
+  printDiagnostics(`Maestro flow "${name}" failure (${platform})`, lines);
+  const step = lines.find(line => line.startsWith('FAILED step')), error = lines.find(line => line.startsWith('  error: '));
+  if (process.env.GITHUB_ACTIONS && (step || error)) {
+    console.log(annotation(`${platform} ${name}: Maestro step failed`, [step, error?.trim()].filter(Boolean).join('\n')));
+  }
+}
+function reportDeviceFailure() {
+  if (platform === 'ios') {
+    const lines = logHighlights(existsSync(resolve(output, 'ios-app-system.log')) ? readFileSync(resolve(output, 'ios-app-system.log'), 'utf8') : '', 30);
+    let executable = '';
+    try { executable = run('plutil', ['-extract', 'CFBundleExecutable', 'raw', resolve(app, 'Info.plist')], { optional: true, timeout: 10000 }).trim(); } catch { /* Diagnostics only. */ }
+    if (executable && /^[A-Za-z0-9 _.-]+$/.test(executable)) {
+      run('xcrun', ['simctl', 'spawn', device, 'log', 'show', '--last', '15m', '--style', 'compact', '--predicate', `process == "${executable}"`],
+        { optional: true, timeout: 120000, log: 'ios-app-process.log' });
+      const processLog = existsSync(resolve(output, 'ios-app-process.log')) ? readFileSync(resolve(output, 'ios-app-process.log'), 'utf8') : '';
+      lines.push(`App process ${executable} log (highlights):`, ...logHighlights(processLog, 40).map(line => `  ${line}`));
+      const reports = resolve(homedir(), 'Library/Logs/DiagnosticReports');
+      let crashes = [];
+      try { crashes = readdirSync(reports).filter(file => file.startsWith(executable) && statSync(resolve(reports, file)).mtimeMs >= startedAtMs); } catch { /* None. */ }
+      for (const file of crashes.slice(0, 3)) {
+        const target = inside(output, `crash-${file.replace(/[^A-Za-z0-9_.-]/g, '_')}`);
+        try { copyFileSync(resolve(reports, file), target); } catch { continue; }
+        lines.push(`Crash report ${file}:`, ...readFileSync(target, 'utf8').split(/\r?\n/).slice(0, 80).map(line => `  ${line.slice(0, 300)}`));
+      }
+      if (!crashes.length) lines.push(`No ${executable} crash report written during this run`);
+    }
+    printDiagnostics('iOS app logs', lines);
+  } else if (existsSync(resolve(output, 'logcat.log'))) {
+    const text = readFileSync(resolve(output, 'logcat.log'), 'utf8');
+    printDiagnostics('Android logcat', text.split(/\r?\n/).filter(line => /FATAL|AndroidRuntime|ReactNativeJS|F6 native/.test(line)).slice(-60));
+  }
 }
 
 function run(file, args, { optional = false, timeout = 90000, log } = {}) {
@@ -81,10 +150,18 @@ function flow(name, definition) {
   mkdirSync(directory);
   const path = inside(directory, 'flow.yaml'), report = inside(directory, 'report.xml');
   writeFileSync(path, serializeFlow(definition));
-  driver(['--device', device, '--platform', platform, '--no-ansi', 'test', '--no-reinstall-driver',
-    '--format', 'junit', '--output', report, '--test-output-dir', inside(directory, 'artifacts'), '--debug-output', inside(directory, 'debug'), path],
-  { timeout: 1200000, log: `${name}-maestro.log` }, 'flow-' + name);
-  const passed = requirePassedFlow(readFileSync(report, 'utf8'));
+  console.log(`[native-ui] ${new Date().toISOString()} ${platform} flow ${name}: ${definition.commands.length} commands started`);
+  let passed;
+  try {
+    driver(['--device', device, '--platform', platform, '--no-ansi', 'test', '--no-reinstall-driver',
+      '--format', 'junit', '--output', report, '--test-output-dir', inside(directory, 'artifacts'), '--debug-output', inside(directory, 'debug'), path],
+    { timeout: 1200000, log: `${name}-maestro.log` }, 'flow-' + name);
+    passed = requirePassedFlow(readFileSync(report, 'utf8'));
+  } catch (error) {
+    reportFlowFailure(name, directory);
+    throw error;
+  }
+  console.log(`[native-ui] ${new Date().toISOString()} ${platform} flow ${name}: passed`);
   const images = files(directory).filter(file => file.endsWith('.png'));
   const expectedImages = definition.commands.filter(command => typeof command.takeScreenshot === 'string').map(command => `${command.takeScreenshot}.png`);
   assert.ok(expectedImages.length > 0, 'Planned native screenshots required');
@@ -231,11 +308,13 @@ try {
     localArgent: 'NOT RUN; CI-hosted native drivers used', f6Gate: 'UNCHANGED; independent source, runtime and visual review still required',
   }, null, 2) + '\n');
 } catch (error) {
+  failed = true;
   writeFileSync(resolve(output, 'failure.json'), JSON.stringify({ sourceCommit: values.source, execution, platform, appId, device, error: error.stack, completedStages: stages }, null, 2) + '\n');
+  console.error(`Native runtime failed after ${stages.length} completed stage(s): ${stages.map(stage => stage.name).join(', ') || 'none'}`);
   if (device) {
     if (platform === 'ios') { try { iosHealth('failure'); } catch { /* Preserve original failure. */ } }
     try { screenshot('failure'); } catch { /* Original failure remains authoritative. */ }
-    try { hierarchy('failure'); } catch { /* Driver failure must not erase original evidence. */ }
+    try { printDiagnostics('Accessibility hierarchy after failure', hierarchySummary(hierarchy('failure'))); } catch { /* Driver failure must not erase original evidence. */ }
   }
   throw error;
 } finally {
@@ -244,7 +323,9 @@ try {
     run(adb, ['-s', device, 'shell', 'am', 'force-stop', appId], { optional: true });
   }
   if (device && platform === 'ios') run('xcrun', ['simctl', 'spawn', device, 'log', 'show', '--last', '10m', '--style', 'compact', '--predicate', `eventMessage CONTAINS "${appId}"`], { optional: true, log: 'ios-app-system.log' });
+  if (device && failed) { try { reportDeviceFailure(); } catch { /* Diagnostics never replace the original failure. */ } }
   if (ownedSimulator) {
+    stopRunners('before-simulator-delete', { optional: true });
     run('xcrun', ['simctl', 'shutdown', ownedSimulator], { optional: true, log: 'owned-simulator-shutdown.log' });
     run('xcrun', ['simctl', 'delete', ownedSimulator], { optional: true, log: 'owned-simulator-delete.log' });
   }
