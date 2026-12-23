@@ -163,6 +163,27 @@ The supplement is correct.
   which gave L2.
 - Subagents: none. This session had no agent-spawning tool.
 
+## Recheck at master 8748592, 2026-12-23
+
+The branch was merged with master `8748592c8df46cb8c6e0618f6c9bf5f47f5b5245`
+and the closure scan repeated: `cargo metadata --locked --format-version 1`,
+then `nativeClosure` from this branch's `license-materials.mjs`, then a diff of
+crate, version and declared licence against `closure.tsv`.
+
+- Still 142 packages, with the same names. `alloc-stdlib` is still 0.2.4 and
+  `alloc-no-stdlib` still 2.0.4, so the supplement and its pin are unchanged.
+- Six registry crates moved by a patch version, each with the same declared
+  licence: `pin-project-lite` 0.2.17 to 0.2.19, `serde`, `serde_core` and
+  `serde_derive` 1.0.229 to 1.0.230, `serde_json` 1.0.154 to 1.0.157, and
+  `sha2` 0.11.2 to 0.11.3. After `cargo fetch --locked`, each new version's
+  cached source has `LICENSE-APACHE` and `LICENSE-MIT`.
+- Every crate version named in the Prism, Quill and Ignition notices is a
+  version `Cargo.lock` locks.
+
+`closure.tsv` stays the 680346e listing. These results come from source and
+the Cargo cache on macOS with Node 26.13.0; no packet was produced and no CI
+run is cited for them.
+
 ## NOT RUN
 
 - No produced candidate or real `native/licenses/` packet was inspected:
