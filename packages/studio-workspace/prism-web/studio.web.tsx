@@ -76,10 +76,10 @@ function actions(d: Desk) {
   add('Select', 'Deselect', () => select.deselect(d), 'Mod+Shift+A', !d.area);
   add('Select', 'Invert selection', () => select.invert(d), 'Mod+Shift+I', !d.area);
   add('Select', 'Fill selection', () => select.fill(d), 'Shift+F', !d.area);
-  add('Select', 'Copy selection to new layer', () => select.copyToLayer(d), 'Mod+J', !select.canCopy(d));
+  add('Select', 'Duplicate selection to new layer', () => select.copyToLayer(d), 'Mod+J', !select.canCopy(d));
   add('Select', 'Mask layer from selection', () => select.addMask(d), undefined, !d.area || !select.canMask(d));
   add('Select', 'Select from mask', () => select.selectMask(d), undefined, !d.selected?.mask);
-  add('Select', 'Remove mask', () => select.removeMask(d), undefined, !d.selected?.mask || d.selected.locked);
+  add('Select', 'Delete mask', () => select.removeMask(d), undefined, !d.selected?.mask || d.selected.locked);
   add('Select', 'Selection options', () => d.toggleDrawer('Selection'));
   for (const [kind, label, key] of [
     ['lasso', 'Lasso', 'L'],
@@ -273,9 +273,11 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
           <span>{d.doc.title}</span>
           <Glyph name="chevron" />
         </Btn>
-        <button title="Version history" aria-label="Version history" onClick={() => d.show('Version history')}>
-          {d.status}
-        </button>
+        {d.status && (
+          <button title="Version history" aria-label="Version history" onClick={() => d.show('Version history')}>
+            {d.status}
+          </button>
+        )}
       </div>
       <Btn
         label="AutoSave"
@@ -505,7 +507,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
         <Canvas d={d} />
         {!d.focus && d.drawer && (
           <>
-            {tablet && <button className="ps-cover" aria-label="Dismiss panel" onClick={() => d.toggleDrawer(null)} />}
+            {tablet && <button className="ps-cover" aria-label="Close panel" onClick={() => d.toggleDrawer(null)} />}
             <Drawer d={d} />
           </>
         )}
@@ -514,7 +516,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
             {(d.compact || tablet) && (
               <button
                 className="ps-cover"
-                aria-label="Dismiss inspector"
+                aria-label="Close inspector"
                 onClick={() => {
                   d.dock = false;
                   d.refresh();
@@ -545,7 +547,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
           {d.error || d.busy || d.notice}
           {!d.busy && (
             <Btn
-              label="Dismiss"
+              label="Close message"
               icon="close"
               onClick={() => {
                 d.notice = d.error = '';

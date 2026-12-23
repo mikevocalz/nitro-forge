@@ -42,7 +42,7 @@ export const builtIn: Brush[] = [
   make('Ink', 'Fineliner', { hardness: 1, size: 7, sizeLow: 0.85, spacing: 0.08 }),
   make('Ink', 'Broad nib', { tip: 'square', hardness: 0.95, size: 34, roundness: 0.16, angle: -40, spacing: 0.03, sizeLow: 0.7 }),
   make('Ink', 'Brush pen', { hardness: 0.96, size: 46, sizeLow: 0.05, sizeCurve: 2.2, spacing: 0.04, taperIn: 1.5, taperOut: 7 }),
-  make('Ink', 'Dry ink', { hardness: 1, size: 30, sizeLow: 0.2, sizeCurve: 1.4, spacing: 0.05, grain: 'noise', grainDepth: 0.72, grainScale: 1.6, flow: 0.8, taperIn: 1, taperOut: 3 }),
+  make('Ink', 'Dry ink', { hardness: 1, size: 30, sizeLow: 0.2, sizeCurve: 1.4, spacing: 0.05, grain: 'paper', grainDepth: 0.75, grainScale: 0.8, flow: 0.8, taperIn: 1, taperOut: 3 }),
   make('Pencil', 'Sketch pencil', { tip: 'chalk', size: 9, flow: 0.5, spacing: 0.14, angleJitter: 1, grain: 'paper', grainDepth: 0.85, sizeLow: 0.55, flowLow: 0.12, flowCurve: 1.3, taperIn: 1, taperOut: 2 }),
   make('Pencil', 'Side of the lead', { tip: 'chalk', size: 58, flow: 0.14, spacing: 0.08, roundness: 0.42, angle: 35, angleJitter: 0.06, grain: 'paper', grainDepth: 0.9, sizeLow: 0.8, flowLow: 0.1 }),
   make('Pencil', 'Charcoal', { tip: 'chalk', size: 44, flow: 0.42, spacing: 0.1, angleJitter: 1, grain: 'paper', grainDepth: 0.78, grainScale: 1.8, sizeLow: 0.5, flowLow: 0.25 }),

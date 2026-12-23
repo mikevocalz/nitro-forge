@@ -158,7 +158,7 @@ function Brushes({ d }: { d: Desk }) {
       title="Brushes"
       actions={
         <>
-          <Btn label="New brush from this one" icon="plus" onClick={() => copy(d.brush)} />
+          <Btn label="Duplicate this brush" icon="plus" onClick={() => copy(d.brush)} />
           <Btn label="Import brushes" icon="import" onClick={() => file.current!.click()} />
           <Btn
             label="Export my brushes"
@@ -444,7 +444,7 @@ function SelectionPanel({ d }: { d: Desk }) {
             />
           </div>
           {row('Erase', 'eraser', () => select.erase(d), !select.canErase(d))}
-          {row('Copy to new layer', 'copy', () => select.copyToLayer(d), !select.canCopy(d))}
+          {row('Duplicate to new layer', 'copy', () => select.copyToLayer(d), !select.canCopy(d))}
           {row(
             'Add an adjustment',
             'adjust',
@@ -464,7 +464,7 @@ function SelectionPanel({ d }: { d: Desk }) {
           <h3>Layer mask</h3>
           {row('Mask layer from selection', 'mask', () => select.addMask(d), none || !select.canMask(d))}
           {row('Select from mask', 'selection', () => select.selectMask(d), !item?.mask)}
-          {row('Remove mask', 'trash', () => select.removeMask(d), !item?.mask || item.locked)}
+          {row('Delete mask', 'trash', () => select.removeMask(d), !item?.mask || item.locked)}
         </section>
       </div>
     </Panel>

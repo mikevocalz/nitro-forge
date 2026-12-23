@@ -40,7 +40,7 @@ export function erase(d: Desk) {
 export function copyToLayer(d: Desk) {
   const { area, selected: item } = d;
   if (!area || !item || !canCopy(d)) return;
-  void d.task('Copying', async () => {
+  void d.task('Duplicating', async () => {
     const canvas = await renderLayer(d.doc, d.page, item);
     const ctx = canvas.getContext('2d')!;
     ctx.globalCompositeOperation = 'destination-in';
@@ -50,7 +50,7 @@ export function copyToLayer(d: Desk) {
     canvas.width = 0;
     const next = layer('image', { name: item.name + ' copy', x, y, width, height, opacity: item.opacity, blend: item.blend, src: cut.toDataURL() });
     const at = d.layers.indexOf(item) + 1;
-    d.layersTo('Copy to new layer', [...d.layers.slice(0, at), next, ...d.layers.slice(at)], [next.id]);
+    d.layersTo('Duplicate to new layer', [...d.layers.slice(0, at), next, ...d.layers.slice(at)], [next.id]);
   });
 }
 
@@ -68,7 +68,7 @@ export function removeMask(d: Desk) {
   const item = d.selected;
   if (!item?.mask || item.locked) return;
   const { mask, ...rest } = item;
-  d.layersTo('Remove mask', d.layers.map((l) => (l === item ? rest : l)));
+  d.layersTo('Delete mask', d.layers.map((l) => (l === item ? rest : l)));
 }
 export function selectMask(d: Desk) {
   const item = d.selected;

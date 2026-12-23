@@ -81,7 +81,7 @@ export function Glyph({ name }: { name: string }) {
     <svg
       viewBox="0 0 24 24"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="1.5"
       strokeLinejoin="round"
       strokeLinecap="round"
       fill="none"

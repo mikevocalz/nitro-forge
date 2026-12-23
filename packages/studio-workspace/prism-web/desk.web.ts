@@ -154,6 +154,7 @@ export const tools: Record<Studio, Tool[]> = {
   layout: ['move', 'node', 'text', 'pen', 'rect', 'ellipse', 'line', 'gradient', 'dropper', 'hand', 'zoom'],
 };
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export function report(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -275,7 +276,7 @@ export class Desk {
   place = false;
   auto = true;
   exiting = false;
-  status = 'Ready';
+  status = '';
   versions: Version[] = [];
   private docKey = uid();
   private counter = 0;
@@ -478,7 +479,7 @@ export class Desk {
     if (area && (area.width !== Math.ceil(p.width) || area.height !== Math.ceil(p.height))) this.area = undefined;
     if (symmetry.x > p.width || symmetry.y > p.height) this.centreSymmetry();
     this.counter++;
-    this.status = 'Unsaved changes';
+    this.status = this.auto ? 'Not saved' : 'Not saved. AutoSave is off';
     clearTimeout(this.timer);
     if (this.auto)
       this.timer = window.setTimeout(() => {
@@ -724,7 +725,7 @@ export class Desk {
     const keep = (p: Page) => p.id !== this.pageId;
     if (
       this.commit(
-        'Remove page',
+        'Delete page',
         withoutLinks({ ...this.doc, pages: this.doc.pages.filter(keep), masters: this.doc.masters.filter(keep) })
       )
     )
@@ -767,11 +768,11 @@ export class Desk {
       );
       await this.saving;
       this.stored = version;
-      if (this.counter === version) this.status = 'Saved in browser';
+      if (this.counter === version) this.status = 'Saved ' + clock();
       if (this.panel === 'Version history' || this.panel === 'File' || this.inspector === 'History')
         void this.history();
     } catch {
-      this.status = 'AutoSave failed';
+      this.status = 'Not saved. Browser storage is full or blocked';
       this.warn('Browser storage is unavailable or full. Save a .prism copy to keep your changes.');
     } finally {
       this.saving = undefined;
@@ -793,7 +794,7 @@ export class Desk {
     if (key === this.docKey) {
       this.deletedThrough = this.counter;
       this.stored = 0;
-      this.status = 'Local versions deleted';
+      this.status = 'Not saved. Its versions were deleted';
       clearTimeout(this.timer);
     }
     await this.history();
@@ -808,7 +809,7 @@ export class Desk {
     this.future = [];
     this.docKey = uid();
     this.deletedThrough = this.counter = this.downloaded = this.stored = 0;
-    this.status = 'Ready';
+    this.status = '';
     this.panel = null;
     this.error = '';
     this.go(this.doc.pages[0]!.id);
@@ -883,7 +884,7 @@ export class Desk {
   save() {
     this.download('prism', new Blob([encoded(this.doc)], { type: 'application/octet-stream' }));
     this.downloaded = this.counter;
-    if (!this.auto) this.status = 'Copy downloaded';
+    if (!this.auto) this.status = 'Saved ' + clock();
     this.show(null);
     this.tell('Downloaded an editable .prism copy');
   }

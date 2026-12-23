@@ -176,7 +176,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   assert.equal(await page.locator('.ps-layer').count(), 2, 'and keeps the layer');
   await layerRow('Photo').click();
   await page.keyboard.press('Control+j');
-  await done('Copy to new layer');
+  await done('Duplicate to new layer');
   const copy = (await save()).pages[0].layers[1];
   assert.deepEqual([copy.x, copy.y, copy.width, copy.height], [50, 50, 100, 200]);
   await undo();
@@ -228,7 +228,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await btn('Deselect').click();
   await btn('Select from mask').click();
   await done('Select mask');
-  await btn('Remove mask').click();
+  await btn('Delete mask').click();
   assert.ok(near((await exported())(100, 150), red), 'removing it brings the picture back');
 
   // Drawing aids. The picture on screen during a stroke is the picture after it.
@@ -324,7 +324,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await page.getByLabel('Search brushes').fill('');
   const file = await download(btn('Export my brushes'), 'json');
   assert.equal(JSON.parse(file).brushes[0].flow, 0.9);
-  await page.waitForFunction(() => document.querySelector('.ps-title').textContent.includes('Saved in browser'));
+  await page.waitForFunction(() => document.querySelector('.ps-title').textContent.match(/Saved \d/));
   await page.reload();
   await tab('Pixel').click();
   await page.keyboard.press('Shift+B');

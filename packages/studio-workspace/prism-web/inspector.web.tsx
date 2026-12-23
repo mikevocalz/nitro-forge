@@ -246,7 +246,7 @@ function Transform({ d }: { d: Desk }) {
       </div>
       <div className="ps-layer-actions">
         <Field
-          label="Angle °"
+          label="Angle"
           disabled={!d.canEdit}
           min={-360}
           max={360}

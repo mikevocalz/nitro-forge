@@ -90,7 +90,7 @@ export function deleteNode(d: Desk) {
   const nodes = l.nodes.filter((_, i) => i !== d.node);
   if (l.nodes[d.node]?.close) nodes[nodes.length - 1] = { ...nodes.at(-1)!, close: true };
   d.node = -1;
-  d.patch('Remove node', normalizePath({ ...l, nodes }));
+  d.patch('Delete node', normalizePath({ ...l, nodes }));
 }
 const hintGeometry = {
   Add: 'Add: join the shapes',

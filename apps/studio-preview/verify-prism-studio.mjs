@@ -73,7 +73,7 @@ export async function verifyPrismStudio(page, base) {
   await btn('Preflight').click();
   await page.getByRole('dialog').waitFor();
   await btn('Close').click();
-  await page.waitForFunction(() => document.querySelector('.ps-title')?.textContent.includes('Saved in browser'));
+  await page.waitForFunction(() => document.querySelector('.ps-title')?.textContent.match(/Saved \d/));
   const saved = await save();
   assert.equal(saved.pages.length, 4);
   await page.reload();
@@ -88,7 +88,7 @@ export async function verifyPrismStudio(page, base) {
   invalid.pages[0].layers.at(-1).src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
   await open('broken.prism', Buffer.from(JSON.stringify(invalid)));
   await page.getByRole('alert').waitFor();
-  await btn('Dismiss').click();
+  await btn('Close message').click();
   assert.deepEqual(await save(), edited);
   for (const [format, header] of [
     ['png', 'PNG'],
@@ -126,16 +126,16 @@ export async function verifyPrismStudio(page, base) {
   assert.equal(await btn('AutoSave').getAttribute('aria-pressed'), 'false');
   await btn('Rectangle').click();
   await drag(0.17, 0.29, 0.2, 0.15);
-  await page.locator('.ps-title').getByText('Unsaved changes').waitFor();
+  await page.locator('.ps-title').getByText(/^Not saved/).waitFor();
   const leaving = page.waitForEvent('dialog');
   const exit = btn('All apps').click();
   const prompt = await leaving;
   assert.match(prompt.message(), /unsaved edits/);
   await prompt.dismiss();
   await exit;
-  await page.locator('.ps-title').getByText('Unsaved changes').waitFor();
+  await page.locator('.ps-title').getByText(/^Not saved/).waitFor();
   await btn('AutoSave').click();
-  await page.locator('.ps-title').getByText('Saved in browser').waitFor();
+  await page.locator('.ps-title').getByText(/Saved \d/).waitFor();
   await btn('Open page Cover').click();
   await tab('Layers').click();
   await page.locator('.ps-layer-name').filter({ hasText: 'Festival title' }).click();
