@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 331,
+  "reachableFiles": 385,
   "v1": {
     "platforms": [
       "ios",
@@ -459,7 +459,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/cadence.web.tsx:47",
+            "at": "packages/studio-workspace/production-web/cadence.web.tsx:52",
             "kind": "render",
             "binding": "AudioClipWaveform",
             "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",
@@ -695,6 +695,13 @@
             "binding": "EQFrequencyGraph",
             "module": "@nitro-forge/editor-controls/audio/EQFrequencyGraph",
             "mappedBy": "name"
+          },
+          {
+            "at": "packages/studio-workspace/production-web/cadence-sound.web.tsx:87",
+            "kind": "render",
+            "binding": "EQFrequencyGraph",
+            "module": "@nitro-forge/editor-controls/audio/EQFrequencyGraph",
+            "mappedBy": "name"
           }
         ]
       },
@@ -705,6 +712,13 @@
         "hits": [
           {
             "at": "apps/studio-preview/src/cadence-analysis-controls.tsx:138",
+            "kind": "render",
+            "binding": "DynamicsTransferGraph",
+            "module": "@nitro-forge/editor-controls/audio/DynamicsTransferGraph",
+            "mappedBy": "name"
+          },
+          {
+            "at": "packages/studio-workspace/production-web/cadence-sound.web.tsx:97",
             "kind": "render",
             "binding": "DynamicsTransferGraph",
             "module": "@nitro-forge/editor-controls/audio/DynamicsTransferGraph",
@@ -802,7 +816,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:273",
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:275",
             "kind": "render",
             "binding": "MotionKeyframeTimeline",
             "module": "@nitro-forge/editor-controls/motion/MotionKeyframeTimeline",
@@ -816,7 +830,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:238",
+            "at": "packages/studio-workspace/production-web/splice-motion.web.tsx:239",
             "kind": "render",
             "binding": "EasingPresetGallery",
             "module": "@nitro-forge/editor-controls/motion/EasingPresetGallery",
@@ -1201,7 +1215,7 @@
         "createPanelStack"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:70"
+        "packages/quill/embedding/quill-shell.web.tsx:77"
       ]
     },
     {
@@ -1210,7 +1224,7 @@
         "useReduceMotion"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:67"
+        "packages/quill/embedding/quill-shell.web.tsx:74"
       ]
     },
     {
@@ -1220,8 +1234,8 @@
         "DetachedPanelLayer"
       ],
       "uses": [
-        "packages/quill/embedding/quill-shell.web.tsx:199",
-        "packages/quill/embedding/quill-shell.web.tsx:389"
+        "packages/quill/embedding/quill-shell.web.tsx:271",
+        "packages/quill/embedding/quill-shell.web.tsx:479"
       ]
     },
     {
@@ -1231,10 +1245,10 @@
       ],
       "uses": [
         "packages/quill/embedding/quill-desktop.web.tsx:63",
-        "packages/quill/embedding/quill-ribbon.web.tsx:84",
-        "packages/quill/embedding/quill-ribbon.web.tsx:91",
-        "packages/quill/embedding/quill-shell.web.tsx:327",
-        "packages/quill/embedding/quill-shell.web.tsx:371"
+        "packages/quill/embedding/quill-ribbon.web.tsx:86",
+        "packages/quill/embedding/quill-ribbon.web.tsx:93",
+        "packages/quill/embedding/quill-shell.web.tsx:417",
+        "packages/quill/embedding/quill-shell.web.tsx:461"
       ]
     },
     {
@@ -1615,14 +1629,14 @@
       ],
       "uses": [
         "packages/quill/embedding/wordcraft-bridge.web.tsx:92",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:134",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:159",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:182",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:136",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:161",
         "packages/quill/embedding/wordcraft-bridge.web.tsx:184",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:298",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:321",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:391",
-        "packages/quill/embedding/wordcraft-bridge.web.tsx:392"
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:186",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:300",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:323",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:393",
+        "packages/quill/embedding/wordcraft-bridge.web.tsx:394"
       ]
     },
     {

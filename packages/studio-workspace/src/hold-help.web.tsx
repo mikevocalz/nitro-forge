@@ -111,12 +111,19 @@ function Help() {
   }, []);
   if (!card) return null;
   // The control already has its name, so a screen reader skips the card.
-  return <div aria-hidden="true" className="nf-help rounded-md" style={{
-    position: 'fixed', left: card.x, top: card.y, transform: `translate(-50%,${card.below ? 0 : -100}%)`, zIndex: 9999, maxWidth: 280, pointerEvents: 'none',
-    padding: '8px 12px', background: '#111214', color: '#f1f1f4', boxShadow: '0 0 0 1px #ffffff29,0 10px 30px #000a', font: '500 13px/1.4 system-ui',
-  }}>
-    <b style={{ fontWeight: 650 }}>{card.label}</b>
-    {card.keys && <kbd style={{ marginLeft: 10, font: 'inherit', opacity: 0.7 }}>{card.keys}</kbd>}
-    {card.about && <div style={{ opacity: 0.75, fontSize: 12 }}>{card.about}</div>}
+  return <div aria-hidden="true" className="nf-help rounded-md" data-below={card.below} style={{ left: card.x, top: card.y }}>
+    <style>{css}</style>
+    <b>{card.label}</b>
+    {card.keys && <kbd>{card.keys}</kbd>}
+    {card.about && <div>{card.about}</div>}
   </div>;
 }
+
+const css = `
+.nf-help { position:fixed; z-index:9999; max-width:280px; transform:translate(-50%,-100%); padding:8px 12px; pointer-events:none;
+  background:#111214; color:#f1f1f4; box-shadow:0 0 0 1px #ffffff29,0 10px 30px #000a; font:500 13px/1.4 system-ui; }
+.nf-help[data-below=true] { transform:translate(-50%,0); }
+.nf-help b { font-weight:650; }
+.nf-help kbd { margin-left:10px; font:inherit; opacity:.7; }
+.nf-help div { font-size:12px; opacity:.75; }
+`;
