@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 331,
+  "reachableFiles": 335,
   "v1": {
     "platforms": [
       "ios",
@@ -459,7 +459,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/cadence.web.tsx:47",
+            "at": "packages/studio-workspace/production-web/cadence.web.tsx:48",
             "kind": "render",
             "binding": "AudioClipWaveform",
             "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",

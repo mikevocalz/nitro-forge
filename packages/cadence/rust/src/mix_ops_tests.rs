@@ -186,6 +186,11 @@ fn insert_lifecycle_and_order() {
     rejects(&mut e, "moveInsert", json!({"id": q, "index": 1}), ErrorCode::OutOfBounds);
     rejects(&mut e, "addInsert", json!({"track": t, "kind": "reverb"}), ErrorCode::Validation);
     rejects(&mut e, "addInsert", json!({"track": t, "kind": "gain", "index": 5}), ErrorCode::OutOfBounds);
+    for index in [json!(-1), json!(0.5)] {
+        let before = ins(&mut e);
+        rejects(&mut e, "addInsert", json!({"track": t, "kind": "gain", "index": index}), ErrorCode::InvalidCommand);
+        assert_eq!(ins(&mut e), before);
+    }
     // Insert ids survive a snapshot without colliding with new ids.
     let snap = e.snapshot().unwrap();
     let mut e2 = CadenceEngine::new();

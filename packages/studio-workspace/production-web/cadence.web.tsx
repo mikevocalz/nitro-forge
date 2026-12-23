@@ -1,6 +1,6 @@
 import { AudioClipWaveform } from '@nitro-forge/editor-controls/timeline/AudioClipWaveform';
 import { decodedPeaks } from './cadence-peaks.web';
-import { memo, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useId, useMemo, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { isTablet, useTablet } from '../src/tablet';
 import { BrandLockup } from './mark.web';
@@ -21,6 +21,7 @@ import {
 } from './cadence-audio.web';
 import { readTempo } from './cadence-tempo.web';
 import { cadenceCss } from './cadence-style.web';
+import { cadenceShortcut } from '../src/production-shortcuts';
 
 const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
   const sourceId = useId();
@@ -209,7 +210,7 @@ export function Cadence({
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  const getAudio = () => (audio.current ??= new AudioContext());
+  const getAudio = useCallback(() => (audio.current ??= new AudioContext()), []);
   function clearCountIn() {
     countTimers.current.forEach(clearTimeout);
     countTimers.current = [];
@@ -293,15 +294,11 @@ export function Cadence({
       if (e.defaultPrevented || e.isComposing || e.altKey) return;
       if (e.target instanceof HTMLElement &&
         (e.target.isContentEditable || e.target.closest('textarea, select, input:not([type=range])'))) return;
-      if (e.ctrlKey || e.metaKey) {
-        const key = e.key.toLowerCase();
-        if (key === 'z' || (key === 'y' && !e.shiftKey)) {
-          e.preventDefault();
-          restore(key === 'y' || e.shiftKey);
-        }
-        return;
-      }
-      if (e.code === 'Space' && !e.repeat && (e.target === document.body || e.target instanceof HTMLDivElement)) {
+      const shortcut = cadenceShortcut(e);
+      if (shortcut === 'undo' || shortcut === 'redo') {
+        e.preventDefault();
+        restore(shortcut === 'redo');
+      } else if (shortcut === 'toggle' && (e.target === document.body || e.target instanceof HTMLDivElement)) {
         e.preventDefault();
         toggle();
       }
@@ -837,6 +834,8 @@ export function Cadence({
             <PianoRoll
               key={selected}
               notes={current.notes}
+              active={active}
+              getAudio={getAudio}
               bpm={projectBpm}
               selected={note}
               select={selectNote}
