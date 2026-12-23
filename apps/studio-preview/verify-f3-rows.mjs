@@ -64,7 +64,9 @@ async function openApp(app) {
   });
   await page.goto(base, { waitUntil: 'load' });
   await page.getByRole('heading', { name: 'All applications' }).waitFor({ timeout: 90_000 });
-  await page.getByText(`Open ${app}`).first().click();
+  // Exercise the Rust-backed pivot field list and beat marker lane.
+  if (app === 'Tally' || app === 'Cadence') await page.goto(base + '#/apps/' + app.toLowerCase() + '/nfd');
+  else await page.getByText(`Open ${app}`).first().click();
   await page.getByTestId('workspace-undo').first().waitFor({ timeout: 60_000 });
   return { context, page, pageErrors, ops };
 }

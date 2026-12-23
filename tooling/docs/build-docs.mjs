@@ -228,7 +228,7 @@ const FOUNDATION = {
     ],
   },
   'editor-controls': {
-    requires: '`@nyc-tron/ui` from the release pinned in `tooling/nyc-tron.json`, with `patches/@nyc-tron__ui@1.0.0-rc.2.patch` adding 20 export-map entries rc.2 lacks (packages/editor-controls/README.md)',
+    requires: '`@nyc-tron/ui` from the v2 integration packages pinned in `tooling/nyc-tron.json`',
     purpose: 'The editor controls (audio and MIDI, timeline, spreadsheet, canvas and layers, color, photo, motion, vector, office, PDF) moved here unchanged from NYC-Tron UI\'s `packages/ui/src/components/forge/` at commit `5a1ea4db`. Import them as `@nitro-forge/editor-controls/<path>`: the export `./<path>` is the old `' + OLD_FORGE + '<path>`, except three precision helpers that now come from `@nyc-tron/ui/components/shell/`. Nothing in Forge may import `' + OLD_FORGE + '*`; `node tooling/verify-nyc-tron-pin.mjs` fails if anything does.',
     states: 'Controlled components: the caller passes values and callbacks. The controls own no persistence, file I/O, engine state or undo; the engine adapters (`@nitro-forge/cadence`, `@nitro-forge/tally` and the rest) supply those.',
     a11y: 'Not part of the agent-native source review, so nothing here is verified (decision 34). The package has its own render tests, including `packages/editor-controls/tests/render/screen-reader-audit.render.test.mjs`; this page does not restate their results.',
@@ -379,7 +379,7 @@ const llms = [
   link('AGENTS.md', 'Agent guide', 'Contracts, commands and contributor rules, plus the agent-native section.'),
   link('docs/ENGINE_OPS.md', 'Engine ops', 'Authoritative op names and payloads per engine. The TS facades and the Rust engines follow it.'),
   link('docs/ARCHITECTURE.md', 'Architecture', 'Engine trait semantics, threading, ownership, undo, envelope format and error codes.'),
-  link('packages/editor-controls/README.md', 'Editor controls', 'Where the controls came from, the import mapping from @nyc-tron/ui/components/forge, the rc.2 export patch.'),
+  link('packages/editor-controls/README.md', 'Editor controls', 'Where the controls came from, the import mapping from @nyc-tron/ui/components/forge, the v2 package exports.'),
   link('registry-excluded.json', 'Not in the registry', `${counts}, each with a reason.`),
   '',
   `## Needs StudioUIProvider (${providerGroup.length})`,

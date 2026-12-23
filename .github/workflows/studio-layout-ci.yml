@@ -151,7 +151,7 @@ jobs:
             lockfileSha256: hash(readFileSync('pnpm-lock.yaml')),
             buildCommand: 'pnpm --filter @nitro-forge/studio-preview build',
             passedRenderCommands: ['pnpm --filter @nitro-forge/studio-preview test:render:build', 'pnpm --filter @nitro-forge/studio-preview test:render'],
-            scope: 'Chromium launcher rendering only. Engine operations require the existing Vite/nf-cli bridge; no native or standalone engine-service acceptance.',
+            scope: 'Chromium launcher and browser editors for Quill, Tally, Pitch, Prism, Folio, Cadence and Splice. Development NFD views use the Vite/nf-cli bridge.',
             files,
           }, null, 2) + '\n');
           console.log('Retained ' + files.length + ' rendered production files at ' + sourceRevision);
@@ -167,8 +167,8 @@ jobs:
         run: |
           pnpm --filter @nitro-forge/studio-preview test
           pnpm --filter @nitro-forge/studio-preview test:engine
-      - name: Seven-engine browser bridge round trips
-        run: pnpm --filter @nitro-forge/studio-preview test:integration
+      - name: Seven-engine bridge and Quill writing round trips
+        run: pnpm --filter @nitro-forge/studio-preview test:integration --quill-browser
       - name: Upload the rendered production bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

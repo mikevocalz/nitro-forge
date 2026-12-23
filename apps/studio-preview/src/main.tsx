@@ -1,3 +1,4 @@
+import { ProductionStudio } from '../../../packages/studio-workspace/production-web/studio.web';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createStore } from 'zustand/vanilla';
@@ -5,6 +6,7 @@ import { useStore } from 'zustand';
 import { ForgeWorkspace, QuillTextEditor, type QuillTextEditorHandle } from '@nitro-forge/studio-workspace';
 import { bytesToBase64, base64ToBytes, type DocumentHandle } from '@nitro-forge/ignition';
 import { STUDIOS, type Studio } from '@nitro-forge/studio-layout';
+import { videoHash, motionHash } from '../../example/src/video-routes';
 import { getEditorConfig } from '../../example/src/editors';
 import { useEditorDoc } from './useDocument';
 import { WORKSPACE_DENSITIES, forgeRadius, isWorkspaceDensity, workspaceThemes, type WorkspaceDensity } from '@nitro-forge/studio-workspace/theme';
@@ -13,6 +15,9 @@ import { FORGE_DIRECTION_IDS, isForgeDirection, nycTronTokens, type ForgeDirecti
 import { EngineStudioSurface } from './engine-studio-surfaces';
 import { exportPrismPng } from './prism-png-export';
 import { exportCadenceWav } from './cadence-wav-export';
+import { PrismStudio } from '../../../packages/studio-workspace/prism-web/studio.web';
+import { OfficeStudio } from '../../../packages/studio-workspace/office-web/studio.web';
+import { WordCraftFrame } from '../../../packages/quill/embedding/wordcraft-frame.web';
 import { AppLauncher } from './app-launcher';
 import { Page, Main, Nav, Link, Text as SemanticText } from '@nyc-tron/ui/components/html';
 import { FilePicker } from '@nyc-tron/ui/components/files/FilePicker';
@@ -130,9 +135,10 @@ function StudioEditor({ studio, theme, headerTrailing, density='standard', direc
           const result = await editor.apply<{ bytes_b64: string }>('exportDocx');
           const bytes = base64ToBytes(result.data.bytes_b64);
           const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-          const link = document.createElement('a'); link.href = url; link.download = 'essay.docx'; link.click();
+          const fileName = documentTitle.replace(/\.(?:docx|nfd)$/i, '') + '.docx';
+          const link = document.createElement('a'); link.href = url; link.download = fileName; link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          store.setState({ notice: 'Exported essay.docx to your downloads' });
+          store.setState({ notice: `Exported ${fileName} to your downloads` });
         }).catch(() => {});
       }} />}
 
@@ -200,12 +206,37 @@ function PrismComparison() {
     </Page>
   </TokenScope>;
 }
-function currentApp(): Studio | null {
+const manuscriptHash = '#/apps/quill/manuscript';
+type StudioRoute = Studio | 'quill-manuscript' | 'tally-nfd' | 'pitch-nfd' | 'cadence-nfd' | 'splice-nfd' | 'folio-nfd' | 'prism-nfd';
+const studioFor = (id: StudioRoute) => id === 'quill-manuscript' ? 'quill' : id === 'tally-nfd' ? 'tally' : id === 'pitch-nfd' ? 'pitch' : id === 'cadence-nfd' ? 'cadence' : id === 'splice-nfd' ? 'splice' : id === 'folio-nfd' ? 'folio' : id === 'prism-nfd' ? 'prism' : id;
+
+function canonicalizeVideoRoute() {
+  const hash = videoHash(window.location.hash);
+  if (hash !== window.location.hash) window.history.replaceState(window.history.state, '', hash);
+}
+
+function currentApp(): StudioRoute | null {
+  if (window.location.hash === motionHash) return 'splice';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/motion/nfd') return 'motion';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/folio/nfd') return 'folio-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/splice/nfd') return 'splice-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/cadence/nfd') return 'cadence-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/prism/nfd') return 'prism-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/tally/nfd') return 'tally-nfd';
+  if (import.meta.env.DEV && window.location.hash === '#/apps/pitch/nfd') return 'pitch-nfd';
+  if (window.location.hash === manuscriptHash) return import.meta.env.DEV ? 'quill-manuscript' : 'quill';
   const id = window.location.hash.replace(/^#\/apps\//, '');
   return STUDIOS.find(studio => studio === id) ?? null;
 }
 function App() {
-  const store = useMemo(() => createStore(() => ({ route: window.location.hash, app: currentApp(), opened: currentApp() ? [currentApp()!] : [] as Studio[], theme: 'dark' as 'dark' | 'light', density: 'standard' as WorkspaceDensity, hostWidth: 'desktop' as 'desktop' | 'tablet' | 'split' | 'phone' })), []);
+  const store = useMemo(() => {
+    const app = currentApp();
+    return createStore(() => ({
+      route: window.location.hash, app, opened: app ? [app] : [] as StudioRoute[],
+      theme: 'dark' as 'dark' | 'light', density: 'standard' as WorkspaceDensity,
+      hostWidth: 'desktop' as 'desktop' | 'tablet' | 'split' | 'phone',
+    }));
+  }, []);
   const app = useStore(store, s => s.app);
   const route = useStore(store, s => s.route);
   const opened = useStore(store, s => s.opened);
@@ -214,7 +245,11 @@ function App() {
   const density = useStore(store, s => s.density);
   useEffect(() => {
     const navigate = () => {
+      canonicalizeVideoRoute();
       const next = currentApp();
+      if (window.location.hash === motionHash && store.getState().opened.includes('splice')) {
+        window.dispatchEvent(new Event('forge:motion'));
+      }
       store.setState(current => ({ route: window.location.hash, app: next, opened: next && !current.opened.includes(next) ? [...current.opened, next] : current.opened }));
     };
     window.addEventListener('hashchange', navigate);
@@ -239,10 +274,21 @@ function App() {
     </Nav>}
     {opened.map(id => <Page key={id} className="workspace-container" data-host-width={hostWidth} hidden={!!lab || app !== id}
       style={{ display: !lab && app === id ? 'flex' : 'none', width: hostWidth === 'desktop' ? '100%' : hostWidth === 'tablet' ? 768 : hostWidth === 'split' ? 724 : 390 }}>
-      <StudioEditor studio={id} theme={theme} density={density} onDensityChange={value=>store.setState({density:value})} headerTrailing={editorControls} />
+      {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
+        leading={<Link className="back-link" href="#/">All apps</Link>}
+        trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
+        : id === 'cadence' || id === 'splice' || id === 'folio' ? <ProductionStudio studio={id} active={app === id && !lab}
+          base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
+        : id === 'prism' ? <PrismStudio base={import.meta.env.BASE_URL} onExit={() => { window.location.hash = '#/'; }} />
+        : id === 'tally' || id === 'pitch' ? <OfficeStudio studio={id} base={import.meta.env.BASE_URL}
+          onExit={() => { window.location.hash = '#/'; }} />
+        : <StudioEditor studio={studioFor(id)} theme={theme} density={density}
+          onDensityChange={value => store.setState({density: value})}
+          headerTrailing={id === 'quill-manuscript' ? <><Link className="back-link" href="#/apps/quill">WordCraft</Link>{editorControls}</> : editorControls} />}
     </Page>)}
-    {!lab && !app && <AppLauncher opened={opened} theme={theme} />}
+    {!lab && !app && <AppLauncher opened={opened.map(studioFor)} theme={theme} />}
   </Main>;
 }
 
+canonicalizeVideoRoute();
 createRoot(document.getElementById('root')!).render(<StudioUIProvider components={studioUI}><App /></StudioUIProvider>);
