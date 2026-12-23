@@ -31,12 +31,9 @@ export async function dragCanvas(win: Window, from: readonly [number, number], t
     win.dispatchEvent(new Page.Event('hashchange'));
     await pause(50);
   };
-  await send('move', [from[0] - 3, from[1]], 0);
   await send('move', from, 0);
   await send('down', from, 1);
-  await send('move', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], 1);
   await send('move', to, 1);
-  await send('move', [to[0], to[1] + 1], 1);
   await send('up', [to[0], to[1] + 1], 0);
   // Leave the handle, or it stays lit.
   await send('move', [win.innerWidth / 2, win.innerHeight / 2], 0);

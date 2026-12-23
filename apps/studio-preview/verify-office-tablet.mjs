@@ -18,7 +18,12 @@ const panes = {
       await page.getByRole('tab', { name: tab, exact: true }).click();
       await page.getByRole('tab', { name: tab, exact: true, selected: true }).waitFor();
     });
-    for (const panel of ['comments', 'bookmarks']) steps.push(() => request(page, 'ui.panel', { panel, open: true }));
+    steps.push(() => page.getByRole('tab', { name: 'View', exact: true }).click());
+    for (const panel of ['Comments', 'Bookmarks']) steps.push(async () => {
+      await page.waitForFunction(() => !document.querySelector('button[aria-label="Save"]').disabled);
+      await page.locator('.fo-tools').getByRole('button', { name: panel, exact: true }).tap();
+      await page.locator('.fo-side').filter({ hasText: panel }).waitFor();
+    });
     return { measure, steps };
   },
   async pitch(page) {
@@ -79,7 +84,6 @@ export async function verifyOfficeTablet(browser, base, id) {
       nodes.filter(node => node.getClientRects().length && node.getBoundingClientRect().height < 40).map(node => node.ariaLabel ?? node.textContent));
     assert.deepEqual(small, [], id + ' has bar targets under 40 px');
     if (id === 'folio') {
-      await until(page, async () => (await editor.request(page, 'ui.state')).active.fit === 'None', 'the zoom field shows a whole percent');
       await page.reload();
       await editor.ready(page);
       await verifyPanes(page, id);

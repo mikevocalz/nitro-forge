@@ -75,6 +75,10 @@ export const officeCss = `
     height:calc(100% + var(--toolbar) + 28px);
   }
 }
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .nf-office .qr-actions .nf-present { font-size:0; gap:0; padding:0; background:none; }
+  .nf-office .qr-actions .qr-divider { display:none; }
+}
 @container (max-width:870px) {
   .nf-office .qr-title { padding:0 4px; gap:3px; }
   .nf-office .qr-divider,.nf-office .qr-brand span,.nf-office .qr-name strong { display:none; }

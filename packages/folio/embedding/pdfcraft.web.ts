@@ -42,6 +42,10 @@ interface Session {
   saving: boolean;
   /** The side panel is open because it was asked for. */
   listed?: boolean;
+  /** The color toolbar has been moved to the edge. */
+  parked?: boolean;
+  /** The last command that put a tool in hand. */
+  tool?: string;
   tab: string;
   /** Commands that cannot run now. */
   off: string[];
@@ -172,6 +176,15 @@ export async function showStyles(win: Window, on: boolean) {
   // Its tool list would come back too, unfinished labels and all.
   await call(win, 'ui.panel', { panel: 'tools', open: false });
   await run(win, 'view.read_mode');
+  const session = sessionOf(win);
+  if (!on || session.parked) return;
+  session.parked = true;
+  // It starts mid-page. Put the tool down while it moves to the edge, or the drag would draw.
+  await run(win, 'view.select_tool');
+  await pause(150);
+  const unit = win.innerWidth / state.window.width;
+  await dragCanvas(win, [308 * unit, 94 * unit], [34 * unit, (94 + STRIP) * unit]);
+  if (session.tool) await run(win, session.tool);
 }
 
 /** `file.save` hands the PDF to the host page. */
@@ -312,11 +325,6 @@ export const folio: OfficeAdapter = {
     await run(win, 'view.theme.dark');
     if (!(await inspectState(win)).documents.length) await sample(win);
     await run(win, 'view.select_tool');
-    // The toolbar that holds color and line starts mid-page. Park it at the left edge while nothing can be drawn on.
-    await call(win, 'ui.panel', { panel: 'tools', open: false });
-    await pause(200);
-    const unit = win.innerWidth / (await inspectState(win)).window.width;
-    await dragCanvas(win, [308 * unit, 94 * unit], [34 * unit, (94 + STRIP) * unit]);
     // A side panel starts at about half the window. Size it now, out of sight, so it never opens that wide.
     await call(win, 'ui.panel', { panel: 'comments', open: true });
     await pause(250);
@@ -356,7 +364,11 @@ export const folio: OfficeAdapter = {
   },
   async run(win, id) {
     const panel = /^panel\.(.+)$/.exec(id)?.[1];
-    if (!panel) return run(win, id);
+    if (!panel) {
+      await run(win, id);
+      if (/^(comment|sign\.fill|redact\.mark|edit|form\.add|view\.(select|hand)_tool)/.test(id) && (await inspectState(win)).quick_tool !== 'select') sessionOf(win).tool = id;
+      return;
+    }
     const { side_open: open, side_panel: name } = (await inspectState(win)).side_panels;
     sessionOf(win).listed = true;
     await call(win, 'ui.panel', open && name?.toLowerCase() === panel ? { panel: 'side', open: false } : { panel, open: true });

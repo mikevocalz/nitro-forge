@@ -1,3 +1,4 @@
+import { verifyConsistency } from './verify-consistency.mjs';
 import { verifyPrismGestures } from './verify-prism-gestures.mjs';
 import { verifyHelp } from './verify-help.mjs';
 import { verifyCadenceSound } from './verify-cadence-sound.mjs';
@@ -26,7 +27,7 @@ const mode = process.argv[2] ?? 'dev';
 assert.ok(mode === 'dev' || mode === 'preview', `Unknown mode ${mode}; use dev or preview`);
 
 const only = process.env.FORGE_VERIFY_EDITOR;
-assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'folio', 'production'].includes(only)));
+assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'folio', 'production', 'consistency'].includes(only)));
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const vite = resolve(dirname(require.resolve('vite/package.json')), 'bin/vite.js');
@@ -79,6 +80,7 @@ try {
       assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
     }
     await page.close();
+    if (!only || only === 'consistency') await verifyConsistency(browser, base);
     if (!only || only === 'production') {
       await verifyTablet(browser, base, ['splice', 'cadence']);
       await verifyProduction(browser, base);

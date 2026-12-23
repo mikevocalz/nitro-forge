@@ -324,12 +324,6 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
         AutoSave
         <i className="rounded-md" />
       </Btn>
-      <Btn
-        label="Search commands"
-        title="Search commands (Alt+Q)"
-        icon="find"
-        onClick={() => d.show('Commands')}
-      />
       <div className="ps-quick">
         <Btn
           label="Undo"
@@ -344,6 +338,12 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
           icon="redo"
           disabled={!d.redoLabel}
           onClick={() => d.undo(true)}
+        />
+        <Btn
+          label="Search commands"
+          title="Search commands (Alt+Q)"
+          icon="find"
+          onClick={() => d.show('Commands')}
         />
         <Btn label="Save a copy" icon="save" onClick={() => d.save()} />
       </div>
