@@ -286,6 +286,14 @@ test('prepare keeps archive specifiers and hashes portable across distinct consu
   assert.equal(packages[1].pnpm, undefined);
   const workspaces = consumers.map(app => readFileSync(resolve(app, 'pnpm-workspace.yaml'), 'utf8'));
   assert.equal(workspaces[0], workspaces[1], 'Active settings must be portable across runner roots');
+  // React Native 0.89 needs Nitro's Android core built with the folly flags;
+  // the consumer applies the same repository patch as the root workspace.
+  const nitroPatch = `react-native-nitro-modules@${value.runtime['react-native-nitro-modules']}.patch`;
+  for (const [index, app] of consumers.entries()) {
+    assert.equal(readFileSync(resolve(app, 'patches', nitroPatch), 'utf8'), readFileSync(resolve(repository, 'patches', nitroPatch), 'utf8'));
+    assert.ok(workspaces[index].includes(`patchedDependencies:\n  ${JSON.stringify(nitroPatch.slice(0, -6))}: ${JSON.stringify('patches/' + nitroPatch)}\n`),
+      'Consumer must apply the Nitro folly-flags patch');
+  }
   const expected = Object.fromEntries(value.archives.map(archive => [archive.name, 'file:./artifacts/' + archive.archive]));
   // Read the effective settings through the actual pinned PNPM CLI, without
   // installing fake packages or calling any engine/native API.

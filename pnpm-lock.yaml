@@ -184,6 +184,7 @@ overrides:
 patchedDependencies:
   '@expo/metro-file-map@59.0.0': 7d32044f9920514ce89db78df67b3e97d2b9380598e519e12f0195c6860eabec
   '@react-native-masked-view/masked-view@0.3.2': f48c858f52edc54d1552859d00e993488f73bf8556165e08ad2f119dcfc91739
+  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887: 47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777
   react-native-pulsar@1.7.0: 4d74b376618e44a01f4ed383b6b0d8c1e4fc965ae3fd3c07e63bdb3988d7a1db
   react-native-safe-area-context@5.11.1: afc0fac4c747e926ec649b0f81b2dadfa49df9497c7fd97e05204ebd248e9a05
   react-native-skia@3.9.1: 8f88578e62e5266a27ae14d585aaf040b4eac113ff6745b1a1a455b1c7c21394
@@ -383,10 +384,10 @@ importers:
         version: 3.5.1(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react-native-nitro-image:
         specifier: ^0.15.2
-        version: 0.15.2(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        version: 0.15.2(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react-native-nitro-modules:
         specifier: 1.0.0-nightly.145.g8bde43445887
-        version: 1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        version: 1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react-native-pulsar:
         specifier: 1.7.0
         version: 1.7.0(patch_hash=4d74b376618e44a01f4ed383b6b0d8c1e4fc965ae3fd3c07e63bdb3988d7a1db)(react-native-worklets@0.14.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -407,10 +408,10 @@ importers:
         version: 15.16.2(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react-native-vision-camera:
         specifier: 5.2.5
-        version: 5.2.5(146e707bc91bf970daa4539516e25956)
+        version: 5.2.5(db7b4fd8f3755c3d0c511a5dfc18361e)
       react-native-vision-camera-worklets:
         specifier: 5.2.5
-        version: 5.2.5(1e34f118891ba2df975f76bbc1970a2b)
+        version: 5.2.5(41c78b69f6d04e55092a722b0fa2e911)
       react-native-web:
         specifier: 0.22.0
         version: 0.22.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -824,7 +825,7 @@ importers:
         version: 1.0.0-nightly.145.g8bde43445887
       react-native-nitro-modules:
         specifier: 1.0.0-nightly.145.g8bde43445887
-        version: 1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        version: 1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -864,7 +865,7 @@ importers:
         version: 19.3.4
       react-native-video:
         specifier: file:../../tooling/react-native-video-v1/experimental-build-v1.tgz
-        version: file:tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        version: file:tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -8757,14 +8758,14 @@ snapshots:
       react: 19.3.1
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
 
-  react-native-nitro-image@0.15.2(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
+  react-native-nitro-image@0.15.2(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:
       react: 19.3.1
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
     optionalDependencies:
-      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
 
-  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
+  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:
       nitro-core: 1.0.0-nightly.145.g8bde43445887
       react: 19.3.1
@@ -8826,12 +8827,12 @@ snapshots:
       react: 19.3.1
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
 
-  react-native-video@file:tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))):
+  react-native-video@file:tooling/react-native-video-v1/experimental-build-v1.tgz(react-dom@19.3.1(react@19.3.1))(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))):
     dependencies:
       '@videojs/react': 10.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
-      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       zustand: 5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     transitivePeerDependencies:
       - '@videojs/cloudflare-video'
@@ -8856,22 +8857,22 @@ snapshots:
       - '@videojs/youtube-video'
       - react-dom
 
-  react-native-vision-camera-worklets@5.2.5(1e34f118891ba2df975f76bbc1970a2b):
+  react-native-vision-camera-worklets@5.2.5(41c78b69f6d04e55092a722b0fa2e911):
     dependencies:
       react: 19.3.1
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
-      react-native-vision-camera: 5.2.5(146e707bc91bf970daa4539516e25956)
+      react-native-vision-camera: 5.2.5(db7b4fd8f3755c3d0c511a5dfc18361e)
       react-native-worklets: 0.14.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
     optionalDependencies:
-      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
 
-  react-native-vision-camera@5.2.5(146e707bc91bf970daa4539516e25956):
+  react-native-vision-camera@5.2.5(db7b4fd8f3755c3d0c511a5dfc18361e):
     dependencies:
       react: 19.3.1
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
-      react-native-nitro-image: 0.15.2(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      react-native-nitro-image: 0.15.2(react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
     optionalDependencies:
-      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887(patch_hash=47e4a70986a4e30c4e14e6837eb452e7088a6b219d4d8a67b0c56f479ffdd777)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
 
   react-native-web@0.22.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:

@@ -20,4 +20,4 @@ allowBuilds:
 # Nitro's own android/CMakeLists.txt builds without React Native's folly flags,
 # which RN 0.89's BindingsInstallerHolder.h now needs (see the patch header).
 patchedDependencies:
-  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887: patches/react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887.patch
+  react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887: ../../patches/react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887.patch

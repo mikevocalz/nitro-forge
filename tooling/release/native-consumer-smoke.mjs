@@ -91,6 +91,17 @@ if (values.stage === 'prepare') {
     dependencies[archive.name] = specifier;
     overrides[archive.name] = specifier;
   }
+  // Nitro v1's own android/CMakeLists.txt compiles without React Native's folly
+  // flags, which React Native 0.89 headers need ('folly/folly-config.h' file not
+  // found). An app on that pin applies the repository's patch for it, like the
+  // root and native-cadence workspaces (docs/release/RELEASE_TRAIN.md).
+  const nitroPatch = `react-native-nitro-modules@${manifest.runtime['react-native-nitro-modules']}.patch`;
+  const patchedDependencies = {};
+  if (existsSync(resolve(root, 'patches', nitroPatch))) {
+    mkdirSync(resolve(app, 'patches'));
+    cpSync(resolve(root, 'patches', nitroPatch), resolve(app, 'patches', nitroPatch));
+    patchedDependencies[nitroPatch.slice(0, -'.patch'.length)] = 'patches/' + nitroPatch;
+  }
   const tron = json(resolve(root, 'tooling/nyc-tron.json'));
   // Pinned release UI control used by the visible acceptance fixture.
   assert.ok(tron.packages['@nyc-tron/ui']?.url, 'Missing pinned Tron UI archive');
@@ -104,7 +115,9 @@ if (values.stage === 'prepare') {
   // package.json.pnpm and non-auth .npmrc settings are not consumed.
   const workspace = ['packages:', '  - "."', 'minimumReleaseAge: 0', 'nodeLinker: isolated',
     'enableGlobalVirtualStore: false', 'overrides:',
-    ...Object.entries(overrides).map(([name, specifier]) => '  ' + JSON.stringify(name) + ': ' + JSON.stringify(specifier))].join('\n') + '\n';
+    ...Object.entries(overrides).map(([name, specifier]) => '  ' + JSON.stringify(name) + ': ' + JSON.stringify(specifier)),
+    ...(Object.keys(patchedDependencies).length ? ['patchedDependencies:',
+      ...Object.entries(patchedDependencies).map(([name, file]) => '  ' + JSON.stringify(name) + ': ' + JSON.stringify(file))] : [])].join('\n') + '\n';
   writeFileSync(resolve(app, 'pnpm-workspace.yaml'), workspace);
   writeFileSync(receiptPath, JSON.stringify({ sourceCommit: manifest.sourceCommit, manifestSha256: identity, stages: ['prepare'], nativeRuntime: 'NOT RUN' }, null, 2));
 } else {

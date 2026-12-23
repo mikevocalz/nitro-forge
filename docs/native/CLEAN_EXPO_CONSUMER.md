@@ -250,7 +250,11 @@ Tooling checks enforce the owner's 10 GB floor before bounded work; this is
 
 PNPM 12 requires resolution/layout settings in `pnpm-workspace.yaml`; the
 consumer puts all eight portable archive overrides, isolated node linker and
-disabled global virtual store there. Before installation it queries the actual
+disabled global virtual store there. On the Nitro pin with a repository patch
+(`patches/react-native-nitro-modules@<pin>.patch`, React Native 0.89's folly
+flags for Nitro's Android core; see `docs/release/RELEASE_TRAIN.md`) it also
+copies that patch into the app and lists it under `patchedDependencies`, as an
+app on that pin must. Before installation it queries the actual
 pinned CLI's effective values and rejects ignored/different configuration. The
 active YAML and observed non-auth configuration are retained and hashed through
 native runtime evidence. This prevents a transitive adapter from looking up
