@@ -10,6 +10,8 @@ import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
 import type { Clip, EditAction, OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
 import { importCss, importPagesTool, slidesFromPdfTool } from './pdf/import-panel.web';
+import { RehearseBar, rehearseCss, rehearseTool } from './rehearse.web';
+import { WindowBar, WindowCorner, useToolWindow, windowCss } from './window.web';
 import { EditBar, editCss } from './edit.web';
 import { TemplateGallery, galleryCss } from './templates/gallery.web';
 import { templateFormat } from './templates';
@@ -46,7 +48,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const magnify = tablet && app.magnify ? TABLET_SCALE / 100 : 1;
   const brand = useStudioBrand(studio);
   const recovery = useRecovery(studio);
-  const windows: OfficeTool[] = [...(app.tools ?? []), ...(studio === 'folio' ? [importPagesTool] : studio === 'pitch' ? [slidesFromPdfTool] : [])];
+  const windows: OfficeTool[] = [...(app.tools ?? []), ...(studio === 'folio' ? [importPagesTool] : studio === 'pitch' ? [rehearseTool, slidesFromPdfTool] : [])];
   const dialog = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<Panel>();
@@ -216,9 +218,10 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
 
   const tool = typeof panel === 'object' ? panel.tool : undefined;
   const heading = typeof panel === 'object' ? panel.tool.label : panel;
+  const place = useToolWindow(heading && studio + '.' + heading, dialog);
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
-    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + folioCss + readAloudCss + galleryCss + importCss}</style>
+    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + folioCss + readAloudCss + galleryCss + importCss + rehearseCss + windowCss}</style>
     <HoldHelp />
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
@@ -288,6 +291,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}
     </div>
     </div>
+    {studio === 'pitch' && <RehearseBar canvas={canvas} done={() => openPanel({ tool: rehearseTool })} />}
     <ReadAloudBar reader={reader} />
     {tablet && ready && !state.modal && <EditBar disabled={busy} act={editSelection}
       target={async () => { const win = canvas(); return win && !busy ? app.edit.target(win) : undefined; }} />}
@@ -298,9 +302,9 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
       if (!tool && event.target === event.currentTarget) close();
     }}>
       <section>
-        <div className="nf-row"><h2>{heading}</h2><ChromeButton label="Close" icon="close" disabled={!!tool && busy} onPress={close} /></div>
+        <WindowBar window={place} title={heading!} closing={!!tool && busy} close={close} />
         {error && <div role="alert">{error}</div>}
-        {tool ? <tool.view app={app} title={(state?.title ?? '').replace(/\.pdf$/i, '')} work={work} close={close} /> :
+        {tool ? <tool.view app={app} title={(state?.title ?? '').replace(/\.(pdf|pptx|deckcraft|xlsx)$/i, '')} work={work} close={close} /> :
         panel === 'Templates' && studio !== 'folio' ? <TemplateGallery studio={studio} disabled={!ready || busy}
           pick={({ name, make }) => switchFile(win => app.open(win, name + '.' + templateFormat[studio], make!()))} /> :
         panel === 'Search commands' ? <>
@@ -344,6 +348,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
             {format.toUpperCase()}<small>{format === app.extension || format === 'pdf' ? 'Workbook' : 'Active sheet'}</small>
           </ChromeButton>)}</div>}
       </section>
+      <WindowCorner window={place} />
     </dialog>}
   </div>;
 }
