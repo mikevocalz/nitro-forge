@@ -8,7 +8,9 @@ export interface TextShape {
 }
 export interface Mark { shape: 'rect' | 'ellipse' | 'roundRect' | 'triangle' | 'line'; at: Box; fill?: string; stroke?: string; width?: number }
 export interface Grid { grid: string[][]; at: Box; widths: number[]; head: string; headText: string; line: string; color: string; size: number }
-export type Item = TextShape | Mark | Grid;
+/** A JPEG. `crop` is the share cut from each side: left, top, right, bottom. */
+export interface Picture { jpeg: Uint8Array; at: Box; alt: string; crop?: [number, number, number, number] }
+export type Item = TextShape | Mark | Grid | Picture;
 export interface Slide { bg: string; items: Item[]; notes: string }
 export interface Deck { display: string; body: string; colors: [dark: string, light: string, ...accents: string[]]; slides: Slide[] }
 
@@ -18,7 +20,12 @@ const solid = (color: string) => `<a:solidFill><a:srgbClr val="${color}"/></a:so
 const frame = ([x, y, w, h]: Box, tag = 'a') => `<${tag}:xfrm><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></${tag}:xfrm>`;
 const tree = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
 
-function item(value: Item, id: number, body: string): string {
+function item(value: Item, id: number, body: string, picture: (jpeg: Uint8Array) => string): string {
+  if ('jpeg' in value) {
+    const { jpeg, at, alt, crop } = value;
+    const cut = crop?.some(side => side > 0) ? `<a:srcRect${['l', 't', 'r', 'b'].map((side, i) => ` ${side}="${Math.round(crop[i]! * 1e5)}"`).join('')}/>` : '';
+    return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Picture ${id}" descr="${xml(alt)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${picture(jpeg)}"/>${cut}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${frame(at)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  }
   if ('grid' in value) {
     const { grid, at, widths, head, headText, line, color, size } = value;
     const height = at[3] / grid.length;
@@ -60,6 +67,7 @@ export function pptx(deck: Deck): Uint8Array {
     ['titleOnly', 'Title Only', place('title', title, 'Click to add title')],
     ['obj', 'Title and Content', place('title', title, 'Click to add title') + place('body', text, 'Click to add text', ' idx="1"')],
     ['blank', 'Blank', '']];
+  const media: Uint8Array[] = [];
   const layoutOf = (slide: Slide) => slide.items.some(i => 'as' in i && i.as === 'body') ? 2 : slide.items.some(i => 'as' in i && i.as === 'title') ? 1 : 3;
   const kind = (name: string) => `presentationml.${name}`;
   return pack([
@@ -74,11 +82,18 @@ export function pptx(deck: Deck): Uint8Array {
       body: `<p:sldLayout ${a} type="${type}"><p:cSld name="${name}"><p:spTree>${tree}${items}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>` })),
     { path: 'ppt/notesMasters/notesMaster1.xml', type: kind('notesMaster'), rels: [['rId1', 'theme', '../theme/theme2.xml']],
       body: `<p:notesMaster ${a}><p:cSld><p:bg><p:bgPr>${solid('FFFFFF')}<a:effectLst/></p:bgPr></p:bg><p:spTree>${tree}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide image"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr>${frame([54, 54, 432, 243])}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr>${frame([54, 330, 432, 330])}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t>Notes</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld>${map}</p:notesMaster>` },
-    ...slides.flatMap((slide, i): Part[] => [
-      { path: `ppt/slides/slide${i + 1}.xml`, type: kind('slide'), rels: [['rId1', 'slideLayout', `../slideLayouts/slideLayout${layoutOf(slide)}.xml`], ['rId2', 'notesSlide', `../notesSlides/notesSlide${i + 1}.xml`]],
-        body: `<p:sld ${a}><p:cSld><p:bg><p:bgPr>${solid(slide.bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${tree}${slide.items.map((value, n) => item(value, n + 2, body)).join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>` },
+    ...slides.flatMap((slide, i): Part[] => {
+      const rels: [string, string, string][] = [];
+      const picture = (jpeg: Uint8Array) => {
+        const id = `rId${rels.length + 3}`;
+        rels.push([id, 'image', `../media/image${media.push(jpeg)}.jpeg`]);
+        return id;
+      };
+      const items = slide.items.map((value, n) => item(value, n + 2, body, picture)).join('');
+      return [{ path: `ppt/slides/slide${i + 1}.xml`, type: kind('slide'), rels: [['rId1', 'slideLayout', `../slideLayouts/slideLayout${layoutOf(slide)}.xml`], ['rId2', 'notesSlide', `../notesSlides/notesSlide${i + 1}.xml`], ...rels],
+        body: `<p:sld ${a}><p:cSld><p:bg><p:bgPr>${solid(slide.bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${tree}${items}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>` },
       { path: `ppt/notesSlides/notesSlide${i + 1}.xml`, type: kind('notesSlide'), rels: [['rId1', 'notesMaster', '../notesMasters/notesMaster1.xml'], ['rId2', 'slide', `../slides/slide${i + 1}.xml`]],
-        body: `<p:notes ${a}><p:cSld><p:spTree>${tree}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide image"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t>${xml(slide.notes)}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>` },
-    ]),
-  ]);
+        body: `<p:notes ${a}><p:cSld><p:spTree>${tree}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide image"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t>${xml(slide.notes)}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>` }];
+    }),
+  ], media);
 }

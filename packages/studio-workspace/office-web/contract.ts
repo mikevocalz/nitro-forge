@@ -5,7 +5,7 @@ import type { Panes } from './panes.web';
 import type { ReadSource } from './read-aloud.web';
 
 /** A window the host adds to an editor, for work the engine cannot do in a browser. */
-export interface OfficeTool { /** Also shown at the start of this tab's tools. */ tab?: string; label: string; icon: IconName; view: ComponentType<OfficeToolProps> }
+export interface OfficeTool { /** Also shown at the start of this tab's tools. */ tab?: string; label: string; icon: IconName; view: ComponentType<OfficeToolProps>; /** Needs room for pictures. */ wide?: boolean }
 export interface OfficeToolProps {
   app: OfficeAdapter;
   /** The open file, without its extension. */

@@ -9,6 +9,7 @@ import { ChromeButton, Icon, chromeCss, chromeVars, chromePalette, type IconName
 import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
 import type { Clip, EditAction, OfficeAdapter, OfficeCommand, OfficeTool } from './contract';
+import { importCss, importPagesTool, slidesFromPdfTool } from './pdf/import-panel.web';
 import { EditBar, editCss } from './edit.web';
 import { TemplateGallery, galleryCss } from './templates/gallery.web';
 import { templateFormat } from './templates';
@@ -45,6 +46,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const magnify = tablet && app.magnify ? TABLET_SCALE / 100 : 1;
   const brand = useStudioBrand(studio);
   const recovery = useRecovery(studio);
+  const windows: OfficeTool[] = [...(app.tools ?? []), ...(studio === 'folio' ? [importPagesTool] : studio === 'pitch' ? [slidesFromPdfTool] : [])];
   const dialog = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<Panel>();
@@ -204,7 +206,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     ...(studio === 'folio' ? [] : [{ label: 'New from template', icon: 'layout', run: () => openPanel('Templates') } as const]),
     { label: 'Save ' + app.extension.toUpperCase(), icon: 'save', run: () => save() },
     { label: 'Export', icon: 'export', run: exportFile },
-    ...(app.tools ?? []).map(tool => ({ label: tool.label, icon: tool.icon, run: () => openPanel({ tool }) })),
+    ...windows.map(tool => ({ label: tool.label, icon: tool.icon, run: () => openPanel({ tool }) })),
   ] satisfies { label: string; icon: IconName; run(): void }[];
   const matches = [
     ...actions.map(a => ({ label: a.label, group: 'File', run: a.run, enabled: true, shortcut: '' })),
@@ -216,7 +218,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const heading = typeof panel === 'object' ? panel.tool.label : panel;
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
-    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + folioCss + readAloudCss + galleryCss}</style>
+    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + folioCss + readAloudCss + galleryCss + importCss}</style>
     <HoldHelp />
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
@@ -257,7 +259,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
             active: key === state.tab, onPress: () => choose(key) }))} />
       </div>}
       {state?.pdf && <FolioBand state={state} busy={busy} run={id => act(win => app.run(win, id))}
-        extra={(app.tools ?? []).filter(t => t.tab === state.tab).map(t => ({ label: t.label, icon: t.icon, run: () => openPanel({ tool: t }) }))} />}
+        extra={windows.filter(t => t.tab === state.tab).map(t => ({ label: t.label, icon: t.icon, run: () => openPanel({ tool: t }) }))} />}
     </header>
     {state?.slide && <div className="nf-slide-nav">
       <ChromeButton label="Slides and tools" icon="inspector" pressed={tools} onPress={() => setTools(!tools)}>
@@ -289,7 +291,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     <ReadAloudBar reader={reader} />
     {tablet && ready && !state.modal && <EditBar disabled={busy} act={editSelection}
       target={async () => { const win = canvas(); return win && !busy ? app.edit.target(win) : undefined; }} />}
-    {panel && <dialog ref={dialog} aria-label={heading} className={'rounded-md' + (panel === 'Templates' ? ' nf-wide' : '')} onCancel={event => {
+    {panel && <dialog ref={dialog} aria-label={heading} className={'rounded-md' + (panel === 'Templates' || tool?.wide ? ' nf-wide' : '')} onCancel={event => {
       if (tool && busy) event.preventDefault();
       else close();
     }} onClick={event => {
