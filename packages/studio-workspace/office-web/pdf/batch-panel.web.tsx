@@ -109,4 +109,4 @@ function BatchPanel({ app, work }: OfficeToolProps) {
   </form>;
 }
 
-export const batchTool: OfficeTool = { label: 'Batch', icon: 'docs', view: BatchPanel };
+export const batchTool: OfficeTool = { tab: 'Convert', label: 'Batch', icon: 'docs', view: BatchPanel };

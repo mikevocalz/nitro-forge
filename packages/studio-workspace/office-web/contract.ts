@@ -4,7 +4,7 @@ import type { IconName } from '../../quill/embedding/quill-chrome.web';
 import type { Panes } from './panes.web';
 
 /** A window the host adds to an editor, for work the engine cannot do in a browser. */
-export interface OfficeTool { label: string; icon: IconName; view: ComponentType<OfficeToolProps> }
+export interface OfficeTool { /** Also shown at the start of this tab's tools. */ tab?: string; label: string; icon: IconName; view: ComponentType<OfficeToolProps> }
 export interface OfficeToolProps {
   app: OfficeAdapter;
   /** The open file, without its extension. */
@@ -48,6 +48,10 @@ export interface OfficeState {
   modal?: boolean; // e.g. slideshow, menu overlay
   revision?: string | number; // stable if possible; changes on content edits
   detail?: string;
+  /** CSS pixels to crop at the right. */
+  crop?: number;
+  /** What Folio's own tools need: the tool in use, commands that cannot run now, and the open side panel. */
+  pdf?: { tool: string; organize: boolean; off: string[]; page: number; pages: number; zoom: number; side: string | null; width: number };
   slide?: { index: number; count: number; inset: number; toolbar: number };
 }
 

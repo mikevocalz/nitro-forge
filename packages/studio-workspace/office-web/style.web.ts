@@ -11,7 +11,7 @@ export const officeCss = `
 .nf-office .qr-tabs [role=tablist] { overscroll-behavior-x:contain; }
 .nf-office .qr-actions .nf-present { padding:0 11px; background:var(--qr-edge); font-weight:600; }
 .nf-office .nf-stage { flex:1; min-height:0; overflow:hidden; position:relative; }
-.nf-office iframe { position:absolute; top:calc(-1 * var(--trim)); height:calc((100% + var(--trim)) / var(--magnify,1)); border:0; width:calc(100% / var(--magnify,1)); left:0; transform:scale(var(--magnify,1)); transform-origin:0 0; }
+.nf-office iframe { position:absolute; top:calc(-1 * var(--trim)); height:calc((100% + var(--trim)) / var(--magnify,1)); border:0; width:calc((100% + var(--crop,0px)) / var(--magnify,1)); left:0; transform:scale(var(--magnify,1)); transform-origin:0 0; }
 .nf-office .nf-loading { position:absolute; inset:0; display:grid; place-items:center; background:var(--qr-top); font-size:14px; }
 .nf-office [role=alert] { display:flex; align-items:center; gap:10px; font-size:13px; background:#482629; color:#ffdddc; padding:0 12px; }
 .nf-office .nf-stage [role=alert] { position:absolute; top:0; right:0; max-width:100%; }

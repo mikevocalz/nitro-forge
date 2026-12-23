@@ -67,12 +67,42 @@ export async function verifyFolio(page, base) {
   await page.goto(new URL('#/apps/folio', base).href);
   await tab('Edit').waitFor({ timeout: 90_000 });
   await verifyCommands(editor(), 'folio');
-  for (const name of ['Edit', 'Comment', 'Organize', 'Sign', 'Forms', 'Scan & OCR', 'Protect', 'Redact', 'Convert', 'All tools']) {
+  for (const name of ['Edit', 'Comment', 'Organize', 'Sign', 'Forms', 'Scan & OCR', 'Protect', 'Redact', 'Convert', 'View']) {
     await idle();
     await tab(name).click();
     await page.getByRole('tab', { name, exact: true, selected: true }).waitFor();
   }
   console.log('folio tabs passed');
+
+  // Folio's own tools stand beside the page, never on it, and PdfCraft's stay hidden.
+  const box = selector => page.locator(selector).first().boundingBox();
+  const [side, stage] = [await box('.fo-rail'), await box('.nf-stage')];
+  assert.ok(side.x >= 0 && side.x + side.width <= stage.x + 1, 'the tool rail does not cover the page');
+  assert.equal(await page.locator('.fo-rail').evaluate(rail => [...rail.querySelectorAll('button')].filter(b => {
+    const r = rail.getBoundingClientRect(), k = b.getBoundingClientRect();
+    return k.left < r.left || k.right > r.right || k.bottom > r.bottom;
+  }).length), 0, 'every tool on the rail is whole');
+  const comments = async () => (await call('ui.commands')).commands.find(c => c.id === 'comment.flatten').enabled;
+  await tab('Comment').click();
+  await idle();
+  await button('Rectangle').first().click();
+  await idle();
+  for (let i = 0; i < 2; i++) { await button('Color and line').click(); await idle(); await page.waitForTimeout(300); if (!i) assert.equal((await call('ui.state')).side_panels.tools_open, false, 'the engine keeps its tool list closed'); }
+  assert.equal(await comments(), false, 'opening the colors draws nothing');
+  await tab('View').click();
+  for (const name of ['Thumbnails', 'Comments', 'Bookmarks', 'Attachments']) {
+    await idle();
+    await button(name).first().click();
+    const panel = page.locator('.fo-side').filter({ hasText: name });
+    await panel.waitFor();
+    // The first look counts: a panel that opens wide and shrinks is a fault.
+    const width = (await panel.boundingBox()).width;
+    assert.ok(width <= 302, `${name} opens ${width}px wide`);
+  }
+  await idle();
+  await page.locator('.fo-side button').click();
+  await page.locator('.fo-side').waitFor({ state: 'detached' });
+  console.log('folio rail and side panels passed');
 
   await run('page.rotate');
   await page.getByText(/^Saved \d/).waitFor();

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { TabBar } from '@nitro-forge/studio-workspace/ui';
 import { tally } from '../../tally/embedding/gridcraft.web';
 import { pitch } from '../../pitch/embedding/deckcraft.web';
-import { folio } from '../../folio/embedding/pdfcraft.web';
+import { folio, showStyles } from '../../folio/embedding/pdfcraft.web';
+import { FolioBand, FolioRail, FolioSide, folioCss } from './folio-tools.web';
 import { ChromeButton, Icon, chromeCss, chromeVars, chromePalette, type IconName } from '../../quill/embedding/quill-chrome.web';
 import { ribbonCss } from '../../quill/embedding/quill-ribbon.web';
 import { listVersions, readVersion, type DraftVersion } from '../../quill/embedding/quill-draft-store.web';
@@ -20,7 +21,7 @@ const icons: Record<string, IconName> = {
   File: 'file', Home: 'home', Insert: 'insert', Draw: 'ink', Design: 'design', 'Page Layout': 'layout',
   Formulas: 'code', Data: 'table', Review: 'review', View: 'view', Automate: 'options',
   Transitions: 'next', Animations: 'track', 'Slide Show': 'layout', Record: 'comment',
-  'All tools': 'docs', Edit: 'type', Comment: 'comment', Organize: 'page', Sign: 'write', Forms: 'review',
+  Edit: 'type', Comment: 'comment', Organize: 'page', Sign: 'write', Forms: 'review',
   'Scan & OCR': 'view', Protect: 'options', Redact: 'highlighter', Convert: 'export',
   'Table Design': 'table', 'Chart Design': 'styles', 'Shape Format': 'design',
 };
@@ -46,6 +47,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const [versions, setVersions] = useState<Omit<DraftVersion, 'bytes'>[]>([]);
   const [commands, setCommands] = useState<OfficeCommand[]>([]);
   const [tools, setTools] = useState(false);
+  const [styles, setStyles] = useState(false);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const tabs = state?.tabs ?? [];
@@ -177,7 +179,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
   const heading = typeof panel === 'object' ? panel.tool.label : panel;
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
-    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss}</style>
+    <style>{chromeCss + ribbonCss + officeCss + recoveryCss + editCss + folioCss}</style>
     <HoldHelp />
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
@@ -216,6 +218,8 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
           tabs={['File', ...tabs].map(key => ({ key, label: key, icon: <Icon name={icons[key] ?? 'design'} />,
             active: key === state.tab, onPress: () => choose(key) }))} />
       </div>}
+      {state?.pdf && <FolioBand state={state} busy={busy} run={id => act(win => app.run(win, id))}
+        extra={(app.tools ?? []).filter(t => t.tab === state.tab).map(t => ({ label: t.label, icon: t.icon, run: () => openPanel({ tool: t }) }))} />}
     </header>
     {state?.slide && <div className="nf-slide-nav">
       <ChromeButton label="Slides and tools" icon="inspector" pressed={tools} onPress={() => setTools(!tools)}>
@@ -230,13 +234,18 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
     <RecoveryOffer items={recovery.items} disabled={!ready || busy} discard={recovery.discard}
       open={item => void recover(item.docKey, item.timestamp, async win => { await openVersion(win, item.id); recovery.take(item); })} />
     {failure && <SaveFailed failure={failure} disabled={busy} download={() => save()} free={() => openPanel('File')} />}
+    <div className="fo-work">
+    {state?.pdf && <FolioRail state={state} busy={busy} run={id => act(win => app.run(win, id))} styles={styles}
+      onStyles={() => { setStyles(!styles); act(win => showStyles(win, !styles), false); }} />}
     <div className="nf-stage" data-focus={!!state?.slide && !tools}>
       <iframe title={app.name + ' editor'} ref={frame} allow="clipboard-read; clipboard-write; fullscreen"
         src={base.replace(/\/$/, '') + '/' + app.src.replace(/^\//, '')}
-        style={{ '--magnify': magnify, '--trim': (state?.top ?? 0) * magnify + 'px', '--inset': (state?.slide?.inset ?? 0) + 'px',
+        style={{ '--magnify': magnify, '--crop': (state?.crop ?? 0) * magnify + 'px', '--trim': (state?.top ?? 0) * magnify + 'px', '--inset': (state?.slide?.inset ?? 0) + 'px',
           '--toolbar': (state?.slide?.toolbar ?? 0) + 'px' } as React.CSSProperties} />
+      {state?.pdf && <FolioSide state={state} busy={busy} run={id => act(win => app.run(win, id), false)} />}
       {!state && <div className="nf-loading">Opening {brand.name}…</div>}
       {error && !panel && <div role="alert">{error}<ChromeButton label="Dismiss" icon="close" onPress={() => setError('')} /></div>}
+    </div>
     </div>
     {tablet && ready && !state.modal && <EditBar disabled={busy} act={editSelection}
       target={async () => { const win = canvas(); return win && !busy ? app.edit.target(win) : undefined; }} />}

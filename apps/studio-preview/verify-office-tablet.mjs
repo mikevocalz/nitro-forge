@@ -10,10 +10,10 @@ const panes = {
     const { request } = editors.folio;
     const measure = async () => {
       const { active, side_panels: open, window } = await request(page, 'ui.state');
-      return [open.tools_open ? active.viewport[0] : 0, open.side_open ? window.width - 53 - active.viewport[2] : 0];
+      return [active.viewport[0], open.side_open ? window.width - 53 - active.viewport[2] : 0];
     };
     const steps = [];
-    for (const tab of ['All tools', 'Comment', 'Protect']) steps.push(async () => {
+    for (const tab of ['View', 'Comment', 'Protect']) steps.push(async () => {
       await page.waitForFunction(() => !document.querySelector('button[aria-label="Save"]').disabled);
       await page.getByRole('tab', { name: tab, exact: true }).click();
       await page.getByRole('tab', { name: tab, exact: true, selected: true }).waitFor();

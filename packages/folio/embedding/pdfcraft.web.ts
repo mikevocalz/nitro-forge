@@ -1,6 +1,6 @@
 import { batchTool } from '../../studio-workspace/office-web/pdf/batch-panel.web';
 import { signTool } from '../../studio-workspace/office-web/pdf/sign-panel.web';
-import { dragCanvas } from '../../studio-workspace/office-web/panes.web';
+import { dragCanvas, fitPanes } from '../../studio-workspace/office-web/panes.web';
 import type { Clip, OfficeAdapter, OfficeCommand, OfficeEdit, OfficeState } from '../../studio-workspace/office-web/contract';
 
 interface PdfDocument { doc: number; name: string; active: boolean; dirty: boolean; pages: number }
@@ -12,7 +12,9 @@ interface PdfState {
     fit: string; zoom_percent: number; viewport: [number, number, number, number];
   } | null;
   window: { width: number; height: number };
-  side_panels: { tools_open: boolean; side_open: boolean };
+  side_panels: { tools_open: boolean; side_open: boolean; side_panel: string | null };
+  quick_tool: string;
+  mode: string;
   dialog: string | null;
   password_prompt: boolean;
   progress: unknown;
@@ -38,17 +40,17 @@ interface Session {
   scale: number;
   /** The host asked for the next save, so it is not a download. */
   saving: boolean;
-  placed?: boolean;
-  /** The zoom last written as a whole percent. */
-  whole?: number;
-  fitted?: { zoom: number; width: number };
-  zoom: number;
+  /** The side panel is open because it was asked for. */
+  listed?: boolean;
+  tab: string;
+  /** Commands that cannot run now. */
+  off: string[];
 }
 const sessions = new WeakMap<Window, Session>();
 const sessionOf = (win: Window): Session => {
   let session = sessions.get(win);
   if (!session) {
-    session = { unexported: new Set(), dirty: new Set(), revision: 0, undo: false, redo: false, readAt: 0, scale: 1, saving: false, zoom: 0 };
+    session = { unexported: new Set(), dirty: new Set(), revision: 0, undo: false, redo: false, readAt: 0, scale: 1, saving: false, tab: 'View', off: [] };
     sessions.set(win, session);
   }
   return session;
@@ -73,9 +75,11 @@ const inspectState = (win: Window) => call<PdfState>(win, 'ui.state');
 const run = (win: Window, id: string) => call(win, 'ui.command', { id });
 const set = (win: Window, key: string, value: string) => call(win, 'ui.set', { key, value });
 
-/** Host tab and the PdfCraft tool group it opens. All tools is the list of groups. */
+/**
+ * Host tab and the PdfCraft tool group behind it. PdfCraft's own panel, toolbar
+ * and icon rail stay hidden: they name unfinished milestones and cover the page.
+ */
 const groups = [
-  { tab: 'All tools', group: null },
   { tab: 'Edit', group: 'edit' },
   { tab: 'Comment', group: 'comment' },
   { tab: 'Organize', group: 'organize' },
@@ -85,6 +89,7 @@ const groups = [
   { tab: 'Protect', group: 'protect' },
   { tab: 'Redact', group: 'redact' },
   { tab: 'Convert', group: 'export' },
+  { tab: 'View', group: null },
 ] as const;
 
 // PdfCraft draws a 38 pt title row and a 42 pt menu row. Folio's own bar replaces both.
@@ -97,28 +102,6 @@ const RAIL = 53;
 // These dialogs fill PdfCraft's height, so their titles sit behind the hidden rows. Show the rows while one is open.
 const tall = new Set(['a11y.options', 'marks.header_footer', 'marks.watermark', 'ocr.recognize', 'optimize', 'preferences']);
 
-/**
- * The zoom field has room for whole percents, and Fit to width gives two decimals
- * that `ui.state` rounds away. Setting the rounded value drops the fit, so keep it here.
- */
-async function wholeZoom(win: Window, active: NonNullable<PdfState['active']>) {
-  const session = sessionOf(win);
-  const { zoom_percent: zoom, fit, viewport: [left, , right] } = active;
-  const width = right - left;
-  if (session.fitted && fit === 'None' && session.fitted.zoom === zoom && session.fitted.width !== width) {
-    delete session.fitted;
-    await run(win, 'view.zoom.fit_width');
-  } else if (zoom !== session.whole && zoom === session.zoom) {
-    // Steady since the last look, so no pinch is under way.
-    session.whole = zoom;
-    if (fit === 'Width') session.fitted = { zoom, width };
-    else delete session.fitted;
-    await set(win, 'zoom', String(zoom));
-  }
-  if (fit === 'Width') delete session.whole;
-  session.zoom = zoom;
-}
-
 async function inspect(win: Window): Promise<OfficeState> {
   const session = sessionOf(win);
   const state = await inspectState(win);
@@ -130,16 +113,22 @@ async function inspect(win: Window): Promise<OfficeState> {
       session.revision++;
     } else if (!dirty) session.dirty.delete(id);
   }
+  // PdfCraft opens its comment list after every shape. Only a note needs it, to be typed in.
+  const { side_open: listed, side_panel: list } = state.side_panels;
+  if (!listed) session.listed = false;
+  else if (list === 'Comments' && !session.listed && !['note', 'replace', 'caret'].includes(state.quick_tool)) {
+    await call(win, 'ui.panel', { panel: 'side', open: false });
+    state.side_panels.side_open = false;
+  } else session.listed = true;
   // The whole command table is the only place that says whether Undo can run.
   if (doc && Date.now() - session.readAt > 1200) {
     const { commands } = await call<{ commands: PdfCommand[] }>(win, 'ui.commands');
     const enabled = (id: string) => commands.some(c => c.id === id && c.enabled);
     session.undo = enabled('edit.undo');
     session.redo = enabled('edit.redo');
+    session.off = commands.filter(c => !c.enabled).map(c => c.id);
     session.readAt = Date.now();
   }
-  if (state.active && !state.dialog && !state.active.organize) await wholeZoom(win, state.active);
-  const group = /^Tool\("(.+)"\)$/.exec(state.left_panel ?? '')?.[1];
   return {
     title: doc?.name ?? '',
     ...(doc && { docId: doc.doc }),
@@ -151,7 +140,13 @@ async function inspect(win: Window): Promise<OfficeState> {
     canRedo: !!doc && session.redo,
     revision: session.revision,
     detail: doc && state.active ? `Page ${state.active.page} of ${doc.pages}` : 'No PDF open',
-    tab: groups.find(g => g.group === group)?.tab ?? 'All tools',
+    tab: session.tab,
+    crop: doc ? Math.round(RAIL * session.scale) : 0,
+    ...(doc && state.active && { pdf: {
+      tool: state.quick_tool, organize: state.active.organize, off: session.off, page: state.active.page, pages: doc.pages,
+      zoom: Math.round(state.active.zoom_percent), side: state.side_panels.side_open ? state.side_panels.side_panel : null,
+      width: state.side_panels.side_open ? Math.round((state.window.width - RAIL - state.active.viewport[2]) * session.scale) : 0,
+    } }),
     tabs: doc ? groups.map(g => g.tab) : [],
     top: !doc || tall.has(state.dialog ?? '') ? 0
       : Math.round((state.active?.organize || state.active?.find_open || state.dialog ? ROWS : ROWS + STRIP) * session.scale),
@@ -161,13 +156,22 @@ async function inspect(win: Window): Promise<OfficeState> {
 async function choose(win: Window, tab: string) {
   const target = groups.find(g => g.tab === tab);
   if (!target) return;
+  sessionOf(win).tab = tab;
+  if ((await inspectState(win)).active?.organize && tab !== 'Organize') await run(win, 'page.organize');
+  // View changes nothing on the page, so it puts the last tool down.
   if (target.group) await set(win, 'tool', target.group);
-  else {
-    // 0.23.2 has no request for All tools. Closing the page grid returns to it.
-    await set(win, 'mode', 'all');
-    await set(win, 'tool', 'organize');
-    await run(win, 'page.organize');
-  }
+  // The group can already be open with another tool in hand.
+  if (tab === 'Edit') await run(win, 'edit.edit_text');
+  if (!target.group || tab === 'Comment') await run(win, 'view.select_tool');
+}
+
+/** PdfCraft keeps color, line and opacity on its floating toolbar and has no command for them. */
+export async function showStyles(win: Window, on: boolean) {
+  const state = await inspectState(win);
+  if ((state.mode === 'Read') === !on) return;
+  // Its tool list would come back too, unfinished labels and all.
+  await call(win, 'ui.panel', { panel: 'tools', open: false });
+  await run(win, 'view.read_mode');
 }
 
 /** `file.save` hands the PDF to the host page. */
@@ -249,6 +253,8 @@ async function activate(win: Window, index: number) {
 }
 
 async function open(win: Window, name: string, bytes: Uint8Array) {
+  // A new file opens with no tool in hand.
+  sessionOf(win).tab = 'View';
   const known = new Set((await inspectState(win)).documents.map(d => d.doc));
   const buffer = bytes.slice().buffer;
   win.postMessage({ type: 'pdfcraft:open', name, bytes: buffer }, location.origin, [buffer]);
@@ -305,8 +311,19 @@ export const folio: OfficeAdapter = {
     await set(win, 'ui-scale', scale === 100 ? 'auto' : String(Math.min(300, scale * win.devicePixelRatio)));
     await run(win, 'view.theme.dark');
     if (!(await inspectState(win)).documents.length) await sample(win);
-    // Narrow windows start on the page. Any tab opens the tools again.
-    await set(win, 'left', win.innerWidth < 1000 ? 'closed' : 'open');
+    await run(win, 'view.select_tool');
+    // The toolbar that holds color and line starts mid-page. Park it at the left edge while nothing can be drawn on.
+    await call(win, 'ui.panel', { panel: 'tools', open: false });
+    await pause(200);
+    const unit = win.innerWidth / (await inspectState(win)).window.width;
+    await dragCanvas(win, [308 * unit, 94 * unit], [34 * unit, (94 + STRIP) * unit]);
+    // A side panel starts at about half the window. Size it now, out of sight, so it never opens that wide.
+    await call(win, 'ui.panel', { panel: 'comments', open: true });
+    await pause(250);
+    await fitPanes(win, () => folio.panes(win), scale > 100);
+    await call(win, 'ui.panel', { panel: 'side', open: false });
+    if ((await inspectState(win)).mode !== 'Read') await run(win, 'view.read_mode');
+    await run(win, 'view.zoom.page_level');
   },
   inspect,
   edit,
@@ -317,14 +334,6 @@ export const folio: OfficeAdapter = {
       left: open.tools_open ? left : 0, right: open.side_open ? width - RAIL - right : 0,
       edge: { left: left - 2, right: right + 1 }, width, unit: win.innerWidth / width,
     };
-  },
-  async arrange(win, moved) {
-    const session = sessionOf(win);
-    if (session.placed || !moved.includes('left')) return;
-    session.placed = true;
-    // The floating toolbar starts beside the old edge, with its handle under the hidden strip.
-    const { left, unit } = await folio.panes(win);
-    await dragCanvas(win, [308 * unit, 94 * unit], [(left + 33) * unit, (94 + STRIP) * unit]);
   },
   choose,
   create: win => run(win, 'create.blank'),
@@ -345,7 +354,13 @@ export const folio: OfficeAdapter = {
       id: c.id, label: c.label, group: c.menu ?? 'PDF', enabled: c.enabled, ...(c.shortcut && { shortcut: c.shortcut }),
     }));
   },
-  run,
+  async run(win, id) {
+    const panel = /^panel\.(.+)$/.exec(id)?.[1];
+    if (!panel) return run(win, id);
+    const { side_open: open, side_panel: name } = (await inspectState(win)).side_panels;
+    sessionOf(win).listed = true;
+    await call(win, 'ui.panel', open && name?.toLowerCase() === panel ? { panel: 'side', open: false } : { panel, open: true });
+  },
   tools: [signTool, batchTool],
   recognize,
   undo: win => run(win, 'edit.undo'),

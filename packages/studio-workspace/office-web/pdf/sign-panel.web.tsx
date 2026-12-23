@@ -95,4 +95,4 @@ function SignPanel({ app, title, work, close }: OfficeToolProps) {
   </form>;
 }
 
-export const signTool: OfficeTool = { label: 'Sign with certificate', icon: 'write', view: SignPanel };
+export const signTool: OfficeTool = { tab: 'Sign', label: 'Sign with certificate', icon: 'write', view: SignPanel };
