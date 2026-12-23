@@ -1,9 +1,14 @@
+import { verifyProduction } from './verify-production.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { verifyQuillRecovery } from './verify-quill-recovery.mjs';
+import { verifyOffice } from './verify-office.mjs';
+import { verifyPrismStudio } from './verify-prism-studio.mjs';
+import { verifyFullQuill } from './verify-quill-writing.mjs';
 
 // Loads the Studio in Chromium and fails when the shell does not render.
 // `dev` serves through Vite's dependency pre-bundling; `preview` serves the
@@ -11,6 +16,8 @@ import { chromium } from 'playwright';
 const mode = process.argv[2] ?? 'dev';
 assert.ok(mode === 'dev' || mode === 'preview', `Unknown mode ${mode}; use dev or preview`);
 
+const only = process.env.FORGE_VERIFY_EDITOR;
+assert.ok(!only || (mode === 'preview' && ['prism', 'quill', 'tally', 'pitch', 'production'].includes(only)));
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const vite = resolve(dirname(require.resolve('vite/package.json')), 'bin/vite.js');
@@ -33,7 +40,7 @@ try {
   }
 
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  browser = await chromium.launch({ executablePath });
+  browser = await chromium.launch({ executablePath, args: only === 'production' ? ['--disable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack ?? String(error)));
@@ -53,6 +60,31 @@ try {
   }
   assert.ok(await page.getByText('Choose where to work').isVisible(), 'launcher hint is visible');
   assert.deepEqual(pageErrors, [], 'no uncaught errors while the shell renders');
+  if (mode === 'preview') {
+    if (!only || only === 'quill') {
+      await verifyFullQuill(page, base);
+      const recovery = await browser.newPage({ viewport: { width: 1160, height: 800 }, acceptDownloads: true });
+      recovery.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyQuillRecovery(recovery, base); } finally { await recovery.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors while editing in the production Quill build');
+    }
+    await page.close();
+    if (!only || only === 'production') await verifyProduction(browser, base);
+    if (!only || only === 'prism') {
+      const prism = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+      prism.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyPrismStudio(prism, base); } finally { await prism.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors in Prism');
+    }
+    for (const id of ['tally', 'pitch']) {
+      if (only && id !== only) continue;
+      const sheet = await browser.newPage({ viewport: { width: 850, height: 600 }, acceptDownloads: true });
+      sheet.setDefaultTimeout(60000);
+      sheet.on('pageerror', error => pageErrors.push(error.message));
+      try { await verifyOffice(sheet, base, id); } finally { await sheet.close(); }
+      assert.deepEqual(pageErrors, [], 'no uncaught errors in ' + id);
+    }
+  }
   console.log(`Studio shell rendered in Chromium (${mode})`);
 } finally {
   await browser?.close();

@@ -25,7 +25,7 @@ Nitro Forge editor controls (audio, timeline, spreadsheet, canvas, color, photo,
 - Package: `@nitro-forge/editor-controls`
 - Import: `import { formatOpacity, moveLayer, stepOpacity, validateLayers, type LayerRow } from '@nitro-forge/editor-controls/layers/layer-model';`
 - Peers: `@expo/ui`, `expo-linear-gradient`, `react`, `react-native`, `react-native-gesture-handler`, `react-native-skia`
-- Requires: `@nyc-tron/ui` from the release pinned in `tooling/nyc-tron.json`, with `patches/@nyc-tron__ui@1.0.0-rc.2.patch` adding 20 export-map entries rc.2 lacks (packages/editor-controls/README.md)
+- Requires: `@nyc-tron/ui` from the v2 integration packages pinned in `tooling/nyc-tron.json`
 - Command: not available. No tag, release or tarball exists (compatibility.v1.json distribution status NOT RUN), and the package is 0.1.0 inside a monorepo. Install by `workspace:*` inside this repo.
 - Installs: none
 - Files: `packages/editor-controls` in the repo; nothing is copied by shadcn
@@ -34,7 +34,7 @@ Nitro Forge editor controls (audio, timeline, spreadsheet, canvas, color, photo,
 ## Props
 
 <!-- generated:begin props source=packages/editor-controls/package.json,packages/editor-controls/src/index.ts -->
-Not a component, so there are no props. 450 entry points: `@nitro-forge/editor-controls/WaveformLane`, `@nitro-forge/editor-controls/NativeSeekBar`, `@nitro-forge/editor-controls/ColorChannels`, `@nitro-forge/editor-controls/waveform`, `@nitro-forge/editor-controls/timebase`, `@nitro-forge/editor-controls/audio/level`, `@nitro-forge/editor-controls/audio/LevelFader`, `@nitro-forge/editor-controls/color`, `@nitro-forge/editor-controls/color/HsvPicker`, `@nitro-forge/editor-controls/color/fieldGeometry`, `@nitro-forge/editor-controls/color/fieldGesture`, `@nitro-forge/editor-controls/color/AlphaSlider`, `@nitro-forge/editor-controls/color/ColorWheel`, `@nitro-forge/editor-controls/color/ColorDiscPicker`, `@nitro-forge/editor-controls/color/ColorChannelFields`, `@nitro-forge/editor-controls/color/ForegroundBackgroundChips`, and 434 more in `packages/editor-controls/package.json`.
+Not a component, so there are no props. 456 entry points: `@nitro-forge/editor-controls/WaveformLane`, `@nitro-forge/editor-controls/NativeSeekBar`, `@nitro-forge/editor-controls/ColorChannels`, `@nitro-forge/editor-controls/waveform`, `@nitro-forge/editor-controls/timebase`, `@nitro-forge/editor-controls/audio/level`, `@nitro-forge/editor-controls/audio/LevelFader`, `@nitro-forge/editor-controls/color`, `@nitro-forge/editor-controls/color/HsvPicker`, `@nitro-forge/editor-controls/color/fieldGeometry`, `@nitro-forge/editor-controls/color/fieldGesture`, `@nitro-forge/editor-controls/color/AlphaSlider`, `@nitro-forge/editor-controls/color/ColorWheel`, `@nitro-forge/editor-controls/color/ColorDiscPicker`, `@nitro-forge/editor-controls/color/ColorChannelFields`, `@nitro-forge/editor-controls/color/ForegroundBackgroundChips`, and 440 more in `packages/editor-controls/package.json`.
 <!-- generated:end props -->
 
 ## Variants

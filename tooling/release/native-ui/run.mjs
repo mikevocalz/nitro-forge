@@ -6,10 +6,11 @@ import { parseArgs } from 'node:util';
 import { files, hash, inside, json, requireDisk } from '../archive-files.mjs';
 import { unpackArchive } from '../unpack-archive.mjs';
 import { resultCaptureGeometry, resultCapturePlans } from './capture-bounds.mjs';
-import { androidTransport, observedCommand } from './transport.mjs';
+import { androidTransport, observedCommand, waitForAndroidInstallReady } from './transport.mjs';
 import { createFlow, createPickerFlow, serializeFlow } from './flow.mjs';
 import { MAESTRO, parseHierarchy, requirePassedFlow, requireSemanticLabels } from './ui-evidence.mjs';
-import { checkIosBootStatusFile, exactFlowScreenshot, iosRuntimeIdentity, iosSimulatorTemplate, newIosSimulatorId, pickerGeometry, savedDocuments, STUDIOS } from './proof.mjs';
+import { exactFlowScreenshot, iosRuntimeIdentity, iosSimulatorTemplate, newIosSimulatorId, pickerGeometry, savedDocuments, STUDIOS } from './proof.mjs';
+import { waitForIosInstallReady } from './ios-readiness.mjs';
 
 const { values } = parseArgs({ options: { platform: { type: 'string' }, 'artifact-root': { type: 'string' }, source: { type: 'string' }, output: { type: 'string' } } });
 assert.ok(['ios', 'android'].includes(values.platform));
@@ -39,7 +40,7 @@ function iosHealth(label) {
   run('ps', ['-eo', 'pid,ppid,etime,comm'], { optional: true, timeout: 10000, log: label + '-host-processes.log' });
   run('sysctl', ['hw.memsize', 'hw.ncpu'], { optional: true, timeout: 10000, log: label + '-host-capacity.log' });
   run('vm_stat', [], { optional: true, timeout: 10000, log: label + '-host-memory.log' });
-  run('xcrun', ['simctl', 'spawn', device, 'launchctl', 'list'], { optional: true, timeout: 10000, log: label + '-device-services.log' });
+  if (label === 'failure') run('xcrun', ['simctl', 'spawn', device, 'launchctl', 'list'], { optional: true, timeout: 10000, log: label + '-device-services.log' });
 }
 
 function run(file, args, { optional = false, timeout = 90000, log } = {}) {
@@ -49,7 +50,9 @@ function run(file, args, { optional = false, timeout = 90000, log } = {}) {
   if (log) writeFileSync(inside(output, log), (result.stdout ?? '') + (result.stderr ?? ''));
   if (result.error || result.status !== 0) {
     if (optional) return '';
-    throw new Error(`${file} failed: ${result.error?.message ?? result.stderr?.slice(-4000) ?? result.status}`);
+    const detail = result.error?.message || result.stderr?.trim() || (file === maestro && result.stdout?.trim());
+    throw new Error(`${file} failed: ${detail ? detail.slice(-4000) : 'exit ' + result.status}`,
+      { cause: result.error });
   }
   return result.stdout;
 }
@@ -172,10 +175,8 @@ try {
     writeFileSync(resolve(output, 'chosen-simulator.json'), JSON.stringify({ ...chosen, createdByThisRun: true }, null, 2) + '\n');
     writeFileSync(resolve(output, 'actual-simulator-runtime.json'), JSON.stringify({ ...identity, createdByThisRun: true,
       inventorySha256: hash(resolve(output, 'simulators-created.log')), templateInventorySha256: hash(resolve(output, 'simulators.log')) }, null, 2) + '\n');
-    if (chosen.state !== 'Booted') run('xcrun', ['simctl', 'boot', device], { log: 'simulator-boot.log' });
-    run('xcrun', ['simctl', 'bootstatus', device, '-b'], { timeout: 420000, log: 'simulator-bootstatus.log' });
-    checkIosBootStatusFile(inside(output, 'simulator-bootstatus.log'));
     iosHealth('before-install');
+    await waitForIosInstallReady(run, { identity, output });
     // The retained cc77 OS log completed installation after the original 90s client budget.
     // Still require a successful command before launch; no retry or post-timeout continuation.
     run('xcrun', ['simctl', 'install', device, app], { timeout: 300000, log: 'install.log' });
@@ -186,7 +187,7 @@ try {
     // Google APIs userdebug image only: obtain read access to this fixture's
     // private OS files. No application state is seeded or modified this way.
     run(adb, ['-s', device, 'root'], { log: 'adb-root.log' });
-    await waitFor(() => run(adb, ['-s', device, 'shell', 'id'], { optional: true, timeout: 10000 }).includes('uid=0'), 'root access for read-only fixture file receipts');
+    await waitForAndroidInstallReady(run, { adb, device });
     run(adb, ['-s', device, 'shell', 'id'], { log: 'actual-android-read-access.log' });
     run(adb, ['-s', device, 'shell', 'wm', 'size', '320x800'], { log: 'viewport-size.log' });
     run(adb, ['-s', device, 'shell', 'wm', 'density', '160'], { log: 'viewport-density.log' });

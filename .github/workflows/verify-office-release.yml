@@ -1,0 +1,67 @@
+name: Verify one embedded release
+on:
+  workflow_call:
+    inputs:
+      studio:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.pin.outputs.changed }}
+    env:
+      FORGE_STUDIO: ${{ inputs.studio }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --test tooling/upstream/office-release.test.mjs
+      - id: pin
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tooling/upstream/office-release.mjs --studio "$FORGE_STUDIO" --write
+      - name: Stage the archive and exercise the actual editor in Chromium
+        if: github.event_name != 'schedule' || steps.pin.outputs.changed == 'true'
+        run: |
+          node --test --test-name-pattern "$FORGE_STUDIO" tooling/upstream/office-web.test.cjs
+          corepack enable
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm --filter @nitro-forge/studio-preview exec playwright install --with-deps chromium
+          if [[ "${{ steps.pin.outputs.changed }}" == true ]]; then export FORGE_RECORD_COMMANDS=1; fi
+          bash tooling/upstream/verify-editor.sh "$FORGE_STUDIO"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.pin.outputs.changed == 'true'
+        with:
+          name: verified-${{ inputs.studio }}
+          path: |
+            tooling/upstream/office-releases.json
+            tooling/upstream/commands/${{ inputs.studio }}.txt
+          if-no-files-found: error
+  propose:
+    needs: verify
+    if: needs.verify.outputs.changed == 'true' && github.ref == 'refs/heads/master' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-${{ inputs.studio }}
+          path: ${{ runner.temp }}/proposal/tooling/upstream
+      - run: bash tooling/upstream/propose.sh "$STUDIO" "$RUNNER_TEMP/proposal"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STUDIO: ${{ inputs.studio }}
