@@ -2,12 +2,32 @@
 
 Commit: `680346ed6e124bdab75dfeea019d3d59e44682a4` (master, the merge of PR #130).
 
-**These receipts are at 680346e, not at the final candidate.** Draft PRs #131,
-#132 and #133 sit on top of this commit and change docs, devDependencies and two
-radius tokens, so the candidate commit will move. Every run below must be
-re-run at the final candidate after those drafts merge (see
+**These receipts are at 680346e, not at the final candidate.** Every run below
+must be re-run at the final candidate (see
 [Re-run at the final candidate](#re-run-at-the-final-candidate)). This record is
 not a reviewer signature. It does not pass F7, and F7 stays `in-progress`.
+
+**Checked again on 2026-12-23**, against master
+`8748592c8df46cb8c6e0618f6c9bf5f47f5b5245`, with `gh api` GET reads and local
+commands:
+
+- Master is 52 commits past 680346e. None of the receipts below carries over.
+- The artifact lists of runs 46311971716 and 46323508102 are empty
+  (`total_count` 0); the 14-day retention has passed, so the digests in
+  [Native runtime artifacts](#native-runtime-artifacts) can no longer be
+  matched to a download.
+- `node tooling/derive-v1-component-scope.mjs --check` at 8748592 reports 65
+  v1 rows and 281 post-v1 rows. The 58-row mapping in
+  [Against D2's scope](#against-d2s-scope) is the scope at 680346e.
+- `node tooling/release/dispatch-f7-receipts.mjs --sha 8748592…` exits 0. It
+  lists nine workflows to dispatch and four push workflows to confirm, and
+  every listed workflow still has its trigger. `ci.yml` still has no
+  `workflow_dispatch`.
+- Master's own CI push run at 8748592
+  ([50966408892](https://github.com/mikevocalz/nitro-forge/actions/runs/50966408892))
+  was cancelled, so 8748592 has no CI receipt either.
+- Draft PR #132, which this record expected to merge first, was closed
+  without merging.
 
 Everything ran on GitHub-hosted runners. There is no physical-device farm in CI,
 so no physical iPhone, iPad or Android device ran anything here. Physical devices
@@ -105,6 +125,7 @@ harness, which fails on any missing pass, file or screenshot, exited 0.
 | `forge-candidate` | 139361727 | `8603f6cb6facf5625fbf71fd4d956a29a50607f144e7b2b8f3685b9251ca9b37` |
 
 `forge-clean-consumer.yml` keeps these artifacts for 14 days (`retention-days: 14`).
+They had expired by 2026-12-23.
 
 ## What each run proves
 
@@ -121,7 +142,7 @@ harness, which fails on any missing pass, file or screenshot, exited 0.
   edit, save NFD1 bytes, reopen on a fresh host, undo and redo, malformed
   restore rejected, then relaunch the process and reopen the saved document.
   This is the strongest native runtime receipt Forge has, and the first at a
-  current master commit.
+  master commit.
 - **Cadence native consumer, audio lab, app identity (46323510697,
   46323524706, 46323522098).** The example, audio lab and rebranded apps
   compile for iOS Simulator and Android. Nothing launched in these runs.
@@ -205,7 +226,7 @@ replace it.
 
 ## Re-run at the final candidate
 
-After #131, #132 and #133 (or whatever set is final) merge to master:
+After the set of PRs that makes up the candidate has merged to master:
 
 1. Confirm the candidate SHA and that nothing else merged after it:
    `gh api repos/mikevocalz/nitro-forge/commits/master --jq .sha`.
