@@ -22970,6 +22970,13 @@
           "compareReturnedFileCount": 300,
           "fileListTruncated": true,
           "completeDiffReview": "required"
+        },
+        "nitroForgeCommandSurface": {
+          "package": "@nitro-forge/pitch",
+          "opsCount": 75,
+          "opsPath": "packages/pitch/src/index.ts",
+          "blobSha": "0781b96d1709d254bfb1d2a3bb6a646f04ef4a70",
+          "interpretation": "Exported OPS registry entries only; not a source feature mapping or parity score."
         }
       }
     },
@@ -36098,7 +36105,14 @@
           "fileListTruncated": true,
           "completeDiffReview": "required"
         },
-        "catalogDiscrepancy": "The target-app assessment reports 808 features (423 shipped + 75 partial), but the current parity/acrobat-features.toml contains 870 [[feature]] records. Reconcile before relying on upstream percentages."
+        "catalogDiscrepancy": "The target-app assessment reports 808 features (423 shipped + 75 partial), but the current parity/acrobat-features.toml contains 870 [[feature]] records. Reconcile before relying on upstream percentages.",
+        "nitroForgeCommandSurface": {
+          "package": "@nitro-forge/folio",
+          "opsCount": 36,
+          "opsPath": "packages/folio/src/index.ts",
+          "blobSha": "c9b8f327d2200009cfbb2b88c6e137b8ed1268e3",
+          "interpretation": "Exported OPS registry entries only; not a source feature mapping or parity score."
+        }
       }
     },
     {
@@ -36145,6 +36159,13 @@
           "compareReturnedFileCount": 300,
           "fileListTruncated": true,
           "completeDiffReview": "required"
+        },
+        "nitroForgeCommandSurface": {
+          "package": "@nitro-forge/splice",
+          "opsCount": 34,
+          "opsPath": "packages/splice/src/index.ts",
+          "blobSha": "127c9ee5df63410d1040abc1bda31c7d5b0477d1",
+          "interpretation": "Exported OPS registry entries only; not a source feature mapping or parity score."
         }
       }
     },
@@ -42860,6 +42881,13 @@
           "compareReturnedFileCount": 300,
           "fileListTruncated": true,
           "completeDiffReview": "required"
+        },
+        "nitroForgeCommandSurface": {
+          "package": "@nitro-forge/cadence",
+          "opsCount": 59,
+          "opsPath": "packages/cadence/src/index.ts",
+          "blobSha": "8d3382f16ad8c273f5d0b4ab2999128c869324fe",
+          "interpretation": "Exported OPS registry entries only; not a source feature mapping or parity score."
         }
       }
     },
