@@ -3,21 +3,22 @@ import type { OfficeAdapter } from '../../studio-workspace/office-web/contract';
 import type { PageRun, PdfPages } from '../../studio-workspace/office-web/pdf/pages.web';
 
 interface PdfView {
-  active: { page: number; viewport: [number, number, number, number]; pages_on_screen: { page: number; rect: [number, number, number, number] }[] } | null;
+  documents: { active: boolean; pages: number }[];
+  active: { page: number; organize: boolean; selected_pages: number[]; viewport: [number, number, number, number]; pages_on_screen: { page: number; rect: [number, number, number, number] }[] } | null;
   window: { width: number };
 }
 interface PdfControl { request<T>(method: string, params: object | null): Promise<T> }
 
 /** PdfCraft answers on its next frame, and `hashchange` makes an idle page draw one. */
-async function call<T = unknown>(win: Window, method: string, params: object | null = null): Promise<T> {
+export async function call<T = unknown>(win: Window, method: string, params: object | null = null): Promise<T> {
   const api = win.document.getElementById('pdfcraft') as (HTMLElement & PdfControl) | null;
   if (!api?.request) throw new Error('Folio is still opening.');
   const wake = () => win.dispatchEvent(new Event('hashchange'));
   const timer = setInterval(wake, 40);
   try { return await api.request<T>(method, params); } finally { clearInterval(timer); }
 }
-const inspectState = (win: Window) => call<PdfView>(win, 'ui.state');
-const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
+export const inspectState = (win: Window) => call<PdfView>(win, 'ui.state');
+export const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 /** PdfCraft keeps its text to itself, so the pages are read from the file it would save. */
 export function folioReader(win: Window, app: OfficeAdapter): NonNullable<ReturnType<NonNullable<OfficeAdapter['reader']>>> {
