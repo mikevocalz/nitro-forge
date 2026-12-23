@@ -222,6 +222,9 @@ importers:
       '@nitro-forge/board':
         specifier: workspace:*
         version: link:../../packages/board
+      '@nitro-forge/studio-workspace':
+        specifier: workspace:*
+        version: link:../../packages/studio-workspace
       expo:
         specifier: 58.0.24
         version: 58.0.24(23c1814947b3e096579bd98cc764b6cc)

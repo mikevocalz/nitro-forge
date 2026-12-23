@@ -16,7 +16,8 @@
     "react-native": "0.88.1",
     "react-native-skia": "3.9.1",
     "zustand": "5.1.0",
-    "@nitro-forge/board": "workspace:*"
+    "@nitro-forge/board": "workspace:*",
+    "@nitro-forge/studio-workspace": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.3",
