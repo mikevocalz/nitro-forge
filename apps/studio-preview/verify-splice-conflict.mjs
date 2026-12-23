@@ -7,12 +7,12 @@ export async function verifySpliceConflict(browser, base, route) {
     const second = await context.newPage();
     for (const page of [first, second]) {
       await page.goto(base + route + 'splice');
-      await page.getByText(/Demo reel|Saved locally/, { exact: true }).waitFor();
+      await page.locator('[aria-label="Import video"]:enabled').waitFor();
     }
     await first.getByRole('button', { name: 'Duplicate shot', exact: true }).click();
-    await first.getByText('Saved locally', { exact: true }).waitFor();
-    await second.getByRole('button', { name: 'Remove shot', exact: true }).click();
-    await second.getByText('Draft conflict', { exact: true }).waitFor();
+    await first.getByText(/^Saved( \d|$)/).waitFor();
+    await second.getByRole('button', { name: 'Delete shot', exact: true }).click();
+    await second.getByText('Not saved: changed in another tab', { exact: true }).waitFor();
     const stored = await first.evaluate(() => new Promise((resolve, reject) => {
       const open = indexedDB.open('nf.splice.reel.v1', 1);
       open.onerror = () => reject(open.error);

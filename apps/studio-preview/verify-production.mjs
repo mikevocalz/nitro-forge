@@ -336,6 +336,7 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         });
         assert.deepEqual(size, [1920, 1080]);
         await (await import('./verify-offline.mjs')).verifyOffline(browser, base, route);
+        await (await import('./verify-splice-captions.mjs')).verifySpliceCaptions(browser, base, route);
       }
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForFunction(() => document.querySelector('.nf-desk')?.clientWidth <= 390);

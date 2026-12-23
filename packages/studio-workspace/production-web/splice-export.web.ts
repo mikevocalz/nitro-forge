@@ -1,7 +1,10 @@
-import { drawMotion } from './splice-motion';
+import { drawMotion, graphicsUnit } from './splice-motion';
+import { drawCaption, place, type CaptionStyle, type Placed } from './splice-captions';
 import { landscape } from './splice-monitor.web';
 import { decodeTrack, soundtrackPlayer } from './splice-audio.web';
-import { grade, length, type Shot, type Soundtrack } from './splice-project';
+import {
+  audible, clipGain, duration, frameSize, grade, length, visible, type Project, type Shot, type Soundtrack,
+} from './splice-project';
 
 // A real-time web export. No network, temporary files or background service.
 export function movieFormat() {
@@ -19,19 +22,26 @@ export function movieFormat() {
 // Grade the composited shot once. Filtering each landscape primitive
 // independently exhausts the frame budget on software canvas backends.
 const scratch = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
-export function paint(c: CanvasRenderingContext2D, s: Shot, time: number, v?: HTMLVideoElement) {
+export type Burned = { cues: Placed[]; style: CaptionStyle; at: number };
+
+/** Captions for the output, or nothing when the reel leaves them out. */
+export function burned({ captions, shots, soundtrack }: Project): Omit<Burned, 'at'> | undefined {
+  if (captions?.burn && captions.cues.length) return { cues: place(captions.cues, { shots, soundtrack }), style: captions.style };
+}
+
+export function paint(c: CanvasRenderingContext2D, s: Shot, time: number, v?: HTMLVideoElement, captions?: Burned) {
   const { width, height } = c.canvas;
   c.fillStyle = 'black';
   c.fillRect(0, 0, width, height);
   c.save();
   const adjusted = grade(s) !== grade();
   c.filter = adjusted ? grade(s) : 'none';
-  if (v) {
-    const scale = Math.min(width / v.videoWidth, height / v.videoHeight);
-    const w = v.videoWidth * scale,
-      h = v.videoHeight * scale;
-    c.drawImage(v, (width - w) / 2, (height - h) / 2, w, h);
-  } else if (typeof s.source === 'number') {
+  const w = v?.videoWidth || 1280, h = v?.videoHeight || 720;
+  const scale = Math[s.fill ? 'max' : 'min'](width / w, height / h);
+  // Only a filled picture has an edge to spare, so only it can shift.
+  c.translate((width - w * scale) * (s.fill ? s.cropX ?? 0.5 : 0.5), (height - h * scale) * (s.fill ? s.cropY ?? 0.5 : 0.5));
+  if (v) c.drawImage(v, 0, 0, w * scale, h * scale);
+  else if (typeof s.source === 'number') {
     if (adjusted) {
       let plate = scratch.get(c.canvas);
       if (!plate) {
@@ -44,14 +54,19 @@ export function paint(c: CanvasRenderingContext2D, s: Shot, time: number, v?: HT
       source.save();
       landscape(source, s.source, time);
       source.restore();
-      c.drawImage(plate, 0, 0, width, height);
+      c.drawImage(plate, 0, 0, w * scale, h * scale);
     } else {
-      c.scale(width / 1280, height / 720);
+      // The hills are drawn past the picture's edges, which show in a taller frame.
+      c.beginPath();
+      c.rect(0, 0, w * scale, h * scale);
+      c.clip();
+      c.scale(scale, scale);
       landscape(c, s.source, time);
     }
   }
   c.restore();
   drawMotion(c, s, time);
+  if (captions) drawCaption(c, captions.cues, captions.at, captions.style, graphicsUnit(width, height));
 }
 
 export function download(blob: Blob, filename: string) {
@@ -63,19 +78,20 @@ export function download(blob: Blob, filename: string) {
 }
 
 export async function movie(
-  shots: Shot[],
+  project: Project,
   controller: AbortController,
   progress: (n: number) => void,
-  soundtrack: Soundtrack | null,
-  height: 720 | 1080 = 720,
+  side: 720 | 1080 = 720,
 ) {
+  const { soundtrack } = project;
+  const shots = visible(project.shots);
+  const captions = burned(project);
   const { signal } = controller;
   const mimeType = movieFormat();
   if (!mimeType)
     throw new Error('Movie export needs a browser with MediaRecorder, Web Audio and canvas capture.');
   const frame = document.createElement('canvas');
-  frame.width = height * 16 / 9;
-  frame.height = height;
+  Object.assign(frame, frameSize(project.aspect, side));
   const c = frame.getContext('2d')!;
   if (!('filter' in c) && shots.some((s) => grade(s) !== grade()))
     throw new Error(
@@ -95,7 +111,7 @@ export async function movie(
   document.addEventListener('visibilitychange', hidden);
   let raf = 0;
   try {
-    const total = shots.reduce((n, s) => n + length(s), 0);
+    const total = duration(shots);
     const media = shots.some((s) => typeof s.source !== 'number');
     if (media || soundtrack) {
       audio = new AudioContext();
@@ -103,16 +119,17 @@ export async function movie(
     }
     const mix = audio?.createMediaStreamDestination();
     mix?.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    const volumes: GainNode[] = [];
     const videos = await Promise.race([
       Promise.all(
-        shots.map(async (s) => {
+        shots.map(async (s, i) => {
           if (typeof s.source === 'number') return;
           const v = document.createElement('video');
           v.playsInline = true;
           v.preload = 'auto';
           clips.push(v);
-          const gain = audio!.createGain();
-          gain.gain.value = s.gain;
+          const gain = (volumes[i] = audio!.createGain());
+          gain.gain.value = clipGain(s, s.start);
           audio!.createMediaElementSource(v).connect(gain).connect(mix!);
           await new Promise<void>((resolve, reject) => {
             v.onerror = () => reject(new Error('Cannot decode ' + s.name));
@@ -139,7 +156,7 @@ export async function movie(
           total,
         )
       : null;
-    const writer = (recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: height === 1080 ? 10_000_000 : 5_000_000 }));
+    const writer = (recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: side === 1080 ? 10_000_000 : 5_000_000 }));
     const chunks: Blob[] = [];
     const done = new Promise<void>((resolve) => {
       writer.ondataavailable = (e) => {
@@ -169,7 +186,8 @@ export async function movie(
                 return;
               }
               music?.sync(offset + t - s.start);
-              paint(c, s, t, v);
+              volumes[i]?.gain.setTargetAtTime(clipGain(s, t), audio!.currentTime, 0.01);
+              paint(c, s, t, v, captions && { ...captions, at: offset + t - s.start });
               progress(Math.min(99, Math.floor((100 * (offset + t - s.start)) / total)));
               raf = requestAnimationFrame(tick);
             } catch (e) {
@@ -292,13 +310,13 @@ async function encodeMix(
   // split clips once and guard both compressed and decoded allocations.
   const inputs = new Map<File, number>();
   for (const s of shots)
-    if (typeof s.source !== 'number' && s.gain) inputs.set(s.source, s.duration);
+    if (typeof s.source !== 'number' && audible(s)) inputs.set(s.source, s.duration);
   if (track && !track.mute && track.gain) inputs.set(track.source, track.duration);
   if (!inputs.size) return;
   const { signal } = controller;
   const clips = new Map<File, AudioBuffer | null>();
   let needsAudio = Boolean(track && !track.mute && track.gain);
-  for (const file of new Set(shots.flatMap(s => typeof s.source !== 'number' && s.gain ? [s.source] : []))) {
+  for (const file of new Set(shots.flatMap(s => typeof s.source !== 'number' && audible(s) ? [s.source] : []))) {
     signal.throwIfAborted();
     if (await containerHasAudio(file) === false) clips.set(file, null);
     else needsAudio = true;
@@ -316,7 +334,7 @@ async function encodeMix(
   };
   for (const s of shots) {
     signal.throwIfAborted();
-    if (typeof s.source !== 'number' && s.gain) {
+    if (typeof s.source !== 'number' && audible(s)) {
       let audio = clips.get(s.source);
       if (audio === undefined) {
         const containsAudio = await containerHasAudio(s.source);
@@ -339,7 +357,13 @@ async function encodeMix(
         const source = ctx.createBufferSource();
         source.buffer = audio;
         const gain = ctx.createGain();
-        gain.gain.value = s.gain;
+        if (s.volume?.length || s.fadeIn || s.fadeOut) {
+          // Hundredths of a second, the same curve the monitor reads frame by frame.
+          const steps = Math.max(2, Math.ceil(length(s) * 100) + 1);
+          gain.gain.setValueCurveAtTime(
+            Float32Array.from({ length: steps }, (_, i) => clipGain(s, s.start + length(s) * i / (steps - 1))),
+            offset, length(s));
+        } else gain.gain.value = s.gain;
         source.connect(gain).connect(ctx.destination);
         source.start(offset, s.start, length(s));
         hasAudio = true;
@@ -581,21 +605,22 @@ function decodeFrame(video: HTMLVideoElement, signal: AbortSignal, load: () => v
 }
 
 export async function offlineMovie(
-  shots: Shot[], controller: AbortController, progress: (n: number) => void,
-  soundtrack: Soundtrack | null, height: 720 | 1080,
+  project: Project, controller: AbortController, progress: (n: number) => void, side: 720 | 1080,
 ) {
   const { signal } = controller;
-  const total = shots.reduce((n, s) => n + length(s), 0);
+  const { soundtrack } = project;
+  const shots = visible(project.shots);
+  const captions = burned(project);
+  const total = duration(shots);
   const frames = Math.ceil(total * 30 - 1e-8);
   if (!(frames > 0 && frames <= 9000 && shots.every(s => length(s) > 0))) throw new Error('Offline render supports up to 5 minutes. Try Render sequence.');
   const canvas = document.createElement('canvas');
-  canvas.width = height * 16 / 9;
-  canvas.height = height;
+  Object.assign(canvas, frameSize(project.aspect, side));
   const c = canvas.getContext('2d')!;
   if (!('filter' in c) && shots.some(s => grade(s) !== grade()))
     throw new Error('This browser cannot export color adjustments.');
-  const config: VideoEncoderConfig = { codec: 'vp8', width: canvas.width, height,
-    bitrate: height === 1080 ? 10_000_000 : 5_000_000, framerate: 30, hardwareAcceleration: 'prefer-software' };
+  const config: VideoEncoderConfig = { codec: 'vp8', width: canvas.width, height: canvas.height,
+    bitrate: side === 1080 ? 10_000_000 : 5_000_000, framerate: 30, hardwareAcceleration: 'prefer-software' };
   if (!(await VideoEncoder.isConfigSupported(config)).supported)
     throw new Error('Offline VP8 unavailable. Use Render sequence.');
   const packets: Packet[] = [];
@@ -632,7 +657,7 @@ export async function offlineMovie(
           signal.throwIfAborted();
           const t = s.start + Math.max(0, i / 30 - offset);
           if (v) await decodeFrame(v, signal, () => { v.currentTime = t; });
-          paint(c, s, t, v);
+          paint(c, s, t, v, captions && { ...captions, at: i / 30 });
           const frame = new VideoFrame(canvas, { timestamp: stamp(i), duration: stamp(i + 1) - stamp(i) });
           try { encoder.encode(frame, { keyFrame: i % 30 === 0 }); } finally { frame.close(); }
           if (i % 10 === 9) await encoder.flush();
@@ -650,7 +675,7 @@ export async function offlineMovie(
     await encoder.flush();
     signal.throwIfAborted();
     if (count !== frames) throw new Error('Incomplete video. Try Render sequence.');
-    download(webm(canvas.width, height, frames, packets, color, opus), 'Splice.webm');
+    download(webm(canvas.width, canvas.height, frames, packets, color, opus), 'Splice.webm');
   } finally {
     if (encoder.state !== 'closed') encoder.close();
   }
