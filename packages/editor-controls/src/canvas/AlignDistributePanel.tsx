@@ -15,6 +15,7 @@ import {
   type DistributeAxis,type DistributeCommand,type DistributeMode,type MoveLayerCommand,type StackPosition,
 } from "./align-distribute-model.ts";
 import {exact} from '../exact-optional.ts';
+import {unavailableState} from '../press-a11y.ts';
 import { tokens } from "../tokens.ts";
 
 /** Props for {@linkcode AlignDistributePanel}. Every value is owned by the host. */
@@ -153,7 +154,7 @@ function ToolButton({label,text,hint,available,onPress,styled,children}:{
   // Unavailable buttons stay pressable so they can say why (the InkToolbar
   // pattern); React Native Web's `disabled` would swallow the press.
   return <Pressable role="button" aria-label={available?label:label+", unavailable"} accessibilityHint={hint}
-    accessibilityState={{disabled:!available}} onPress={onPress}
+    accessibilityState={unavailableState(!available)} onPress={onPress}
     {...{className:joinClasses(styled&&"rounded-control border border-border bg-surface-raised focus-visible:ring-2 focus-visible:ring-focus")}}
     style={{minWidth:tokens.spacing.fixedTarget,minHeight:tokens.spacing.fixedTarget,paddingHorizontal:text?tokens.spacing.off10:0,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:tokens.spacing.off6,
       opacity:available?1:tokens.opacity.disabled,...(text?{flexGrow:1}:null)}}>

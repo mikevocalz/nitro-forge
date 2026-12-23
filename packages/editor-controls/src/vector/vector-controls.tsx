@@ -10,6 +10,7 @@ import {createCanvasResponder} from "@nyc-tron/ui/components/gestures/canvas-res
 import {joinClasses} from "@nyc-tron/ui/components/styles";
 import type {Point} from "./vector-types.ts";
 import { tokens } from "../tokens.ts";
+import {unavailableState} from "../press-a11y.ts";
 
 /** Every vector-tools control target is at least this many points square. */
 export const VECTOR_TOUCH_TARGET=44;
@@ -36,11 +37,11 @@ export function VectorButton({label,reason,onPress,onBlocked,role="button",check
 }){
   const disabled=reason!==undefined;
   const on=checked===true;
-  // React Native Web's Pressable overwrites aria-disabled with its own
-  // `disabled` prop, which would swallow the press; "unavailable" in the name
-  // carries the state on web and accessibilityState carries it natively.
+  // Pressable's `disabled` prop would swallow the press; "unavailable" in the
+  // name carries the state on web and accessibilityState carries it natively
+  // (see unavailableState).
   return <Pressable role={role} aria-label={disabled?label+", unavailable":label} testID={testID}
-    aria-checked={role==="button"?undefined:on} accessibilityState={{disabled,...(role==="button"?{}:{checked:on})}}
+    aria-checked={role==="button"?undefined:on} accessibilityState={{...unavailableState(disabled),...(role==="button"?{}:{checked:on})}}
     accessibilityHint={reason}
     onPress={()=>{if(reason!==undefined)onBlocked(reason);else onPress();}}
     {...{className:joinClasses(styled&&"rounded-control border focus-visible:ring-2 focus-visible:ring-focus",
