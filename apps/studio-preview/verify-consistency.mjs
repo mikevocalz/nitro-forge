@@ -10,7 +10,7 @@ const HEADER = '.nf-head,.ps-studio-bar,.qr-title,.qe-header';
 /** Opens a studio on a document, past any start page. */
 export async function openStudio(page, base, id) {
   await page.goto(base + '#/apps/' + id);
-  if (id === 'quill') await page.getByRole('button', { name: /^New document/ }).first().click();
+  if (id === 'quill') await page.getByRole('button', { name: 'New blank document' }).first().click();
   const head = page.locator(HEADER).first();
   await head.waitFor({ timeout: 90_000 });
   await head.locator('button[aria-label^=Export]:enabled').first().waitFor({ timeout: 90_000 });
@@ -33,7 +33,7 @@ export async function measure(page) {
       filled: getComputedStyle(exports).backgroundColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(exports).color,
       center: title && Math.round(title.x + title.width / 2 - innerWidth / 2),
       small: own.filter(e => e.getBoundingClientRect().height < (innerWidth === 1180 ? 40 : 20) && getComputedStyle(e, '::after').content === 'none').map(e => e.getAttribute('aria-label') ?? e.textContent).slice(0, 8),
-      tiny: [...new Set(texts.filter(e => parseFloat(getComputedStyle(e).fontSize) < 11 && !e.closest('svg,canvas,.sp-view,.ps-canvas,[aria-hidden=true]')).map(e => e.textContent.trim().slice(0, 20)))].slice(0, 8),
+      tiny: [...new Set(texts.filter(e => parseFloat(getComputedStyle(e).fontSize) > 0 && parseFloat(getComputedStyle(e).fontSize) < 11 && !e.closest('svg,canvas,.sp-view,.ps-canvas,[aria-hidden=true]')).map(e => e.textContent.trim().slice(0, 20)))].slice(0, 8),
       wide: innerWidth !== 1180 ? [] : [...page.querySelectorAll('aside,[class*=panel],[class*=inspector]')].map(e => [e.className, seen(e)]).filter(([, r]) => r && r.height > innerHeight * .5 && r.width > innerWidth * .28).map(([c, r]) => c + ' ' + Math.round(r.width)),
     };
   }, HEADER);

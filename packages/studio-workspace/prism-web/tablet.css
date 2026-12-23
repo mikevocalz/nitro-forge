@@ -14,7 +14,7 @@
   .ps-app .ps-studio-bar .ps-title { display:flex; }
   .ps-app .ps-title .ps-btn { height:24px; font-size:15px; }
   .ps-app .ps-title button + button { font-size:12px; }
-  .ps-app .ps-studio-bar .ps-export { height:40px; margin:0 6px; padding:0 14px; font-size:15px; }
+  .ps-app .ps-studio-bar .ps-export { height:44px; margin:0 0 0 4px; padding:0 14px; font-size:15px; }
   .ps-app .ps-studio-bar .ps-export span { display:inline; }
   .ps-app .ps-sheet-color i { display:block; width:30px; height:30px; box-shadow:0 0 0 2px #fff,0 0 0 3px #191919; }
   .ps-app .ps-btn.ps-sheet-color[aria-pressed='true'] { background:none; box-shadow:none; }

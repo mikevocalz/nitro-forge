@@ -729,10 +729,10 @@ export function Splice({
         <BrandLockup id="splice" />
         {tablet ? shotList : <div className="sp-head-modes"><Workspaces mode={mode} select={selectMode} /></div>}
         <div className="nf-title">
+          <span>Reel</span>
           <small role="status">{progress !== undefined ? 'Exporting…' : busy ? 'Importing…' : statusText(status, savedAt(db.current))}</small>
         </div>
         <span className="nf-gap" />
-        {tablet && undoRedo}
         <input
           ref={picker}
           hidden
@@ -760,6 +760,8 @@ export function Splice({
         >
           <span className="sp-wide">Save frame</span>
         </Button>
+        {undoRedo}
+        {tablet && inspector}
         <Button
           label="Export movie"
           className="qf-primary"
@@ -767,9 +769,8 @@ export function Splice({
           disabled={!item || busy || !ready}
           onPress={() => void renderMovie()}
         >
-          <span className="sp-wide">Export movie</span>
+          <span className="sp-wide">Export</span>
         </Button>
-        {tablet && inspector}
       </header>
       {progress !== undefined && (
         <div className="sp-progress" role="status">
@@ -780,7 +781,7 @@ export function Splice({
         </div>
       )}
       <div className="nf-tools">
-        {tablet ? <Workspaces mode={mode} select={selectMode} tablet /> : <>{shotList}{undoRedo}</>}
+        {tablet ? <Workspaces mode={mode} select={selectMode} tablet /> : <>{shotList}</>}
         <span className="nf-gap sp-touch" />
         <input ref={replacement} type="file" accept="video/*" hidden onChange={e => {
           const file = e.currentTarget.files?.[0];

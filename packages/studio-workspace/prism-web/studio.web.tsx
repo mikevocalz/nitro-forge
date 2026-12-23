@@ -1,3 +1,4 @@
+import { HoldHelp } from '../src/hold-help.web';
 import { adjustments, type AdjustType } from '../../prism/embedding/adjust';
 import { useStudioBrand } from '../src/brand-context';
 import { useTablet } from '../src/tablet';
@@ -266,6 +267,7 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
       <Btn
         label={exitLabel}
         className="ps-brand"
+        title={exitLabel}
         disabled={!!d.busy}
         onClick={async () => {
           await d.flush();
@@ -279,6 +281,7 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
           onExit();
         }}
       >
+        <Glyph name="chevronLeft" />
         {mark ?? <svg aria-hidden viewBox="0 0 32 32">
           <path fill="#47f3da" d="M1 27 16 2l7 12-7-3-9 16z" />
           <path fill="#479aff" d="M16 2 31 27H18l5-6z" />
@@ -342,9 +345,6 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
         />
         <Btn label="Save a copy" icon="save" onClick={() => d.save()} />
       </div>
-      <Btn label="Export" icon="export" className="ps-export" onClick={() => d.show('Export')}>
-        <span>Export</span>
-      </Btn>
       {d.tablet ? (
         <>
           {(['layers', 'color'] as const).map((sheet) => (
@@ -376,6 +376,9 @@ function Header({ d, onExit, exitLabel = 'All apps' }: { d: Desk } & Omit<Props,
           }}
         />
       )}
+      <Btn label="Export" icon="export" className="ps-export" onClick={() => d.show('Export')}>
+        <span>Export</span>
+      </Btn>
     </header>
   );
 }
@@ -516,6 +519,7 @@ function Workspace({ d, ...props }: { d: Desk } & Props) {
         if (file && !d.panel) d.open(file, !/\.(prism|psd)$/i.test(file.name));
       }}
     >
+      <HoldHelp />
       <input
         hidden
         type="file"

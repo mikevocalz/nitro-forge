@@ -11,6 +11,7 @@ import { useSession } from './session.web';
 import { officeCss } from './style.web';
 import { AppMark } from '../production-web/mark.web';
 import { useStudioBrand } from '../src/brand-context';
+import { HoldHelp } from '../src/hold-help.web';
 import { TABLET_SCALE, useTablet } from '../src/tablet';
 
 const icons: Record<string, IconName> = {
@@ -169,6 +170,7 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
 
   return <div className="qf qd-theme qr-mode nf-office" data-studio={studio} data-theme="dark" style={chromeVars(chromePalette('dark'), 'dark')}>
     <style>{chromeCss + ribbonCss + officeCss}</style>
+    <HoldHelp />
     <input ref={picker} hidden type="file" accept={accept}
       onChange={event => {
         const file = event.currentTarget.files?.[0];
@@ -187,11 +189,11 @@ export function OfficeStudio({ studio, base, onExit, exitLabel = 'All apps' }: P
             AutoSave<i aria-hidden="true" className="rounded-md"><b className="rounded-sm" /></i>
           </ChromeButton>
           <ChromeButton label="Save" title={'Download ' + app.extension.toUpperCase() + ' (Ctrl+S)'} icon="save" disabled={!ready || busy} onPress={() => save()} />
-          <ChromeButton label="Undo" icon="undo" disabled={!ready || busy || state?.canUndo === false} onPress={() => act(app.undo)} />
-          <ChromeButton label="Redo" icon="redo" disabled={!ready || busy || state?.canRedo === false} onPress={() => act(app.redo)} />
         </div>
         <div className="qr-name"><strong>{state?.title || app.name}</strong><span role="status">{status || (enabled ? 'AutoSave on' : 'AutoSave off')}</span></div>
         <div className="qr-actions">
+          <ChromeButton label="Undo" icon="undo" disabled={!ready || busy || state?.canUndo === false} onPress={() => act(app.undo)} />
+          <ChromeButton label="Redo" icon="redo" disabled={!ready || busy || state?.canRedo === false} onPress={() => act(app.redo)} />
           <ChromeButton label="Search commands" icon="find" title="Search commands (Alt+Q)" className="qr-search" disabled={!ready || busy}
             onPress={() => openPanel('Search commands')}>Search commands</ChromeButton>
           <ChromeButton label="Version history" icon="recover" disabled={!ready || busy} onPress={() => openPanel('File')} />

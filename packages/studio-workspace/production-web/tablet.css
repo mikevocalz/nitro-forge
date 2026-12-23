@@ -50,7 +50,6 @@
   /* Folio: pages at the left, tools down the right, like a sheet of paper on a desk. */
 
   /* Splice: a large monitor, a tall reel, pages along the bottom edge. */
-  .nf-production .sp .nf-title { position:static; transform:none; flex:0 1 auto; padding-left:8px; }
   .nf-production .sp .nf-stage { background:#000; }
   .nf-production .sp .nf-body { order:1; }
   .nf-production .sp .sp-transport { order:2; margin:0; border-radius:0; padding:4px 16px; min-height:60px; }

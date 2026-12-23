@@ -276,7 +276,7 @@ function App() {
     {opened.map(id => <Page key={id} className="workspace-container" data-host-width={hostWidth} hidden={!!lab || app !== id}
       style={{ display: !lab && app === id ? 'flex' : 'none', width: hostWidth === 'desktop' ? '100%' : hostWidth === 'tablet' ? 768 : hostWidth === 'split' ? 724 : 390 }}>
       {id === 'quill' ? <WordCraftFrame src={import.meta.env.BASE_URL + 'engines/wordcraft/index.html'} title="Quill" theme={theme}
-        leading={<Link className="back-link" href="#/">All apps</Link>}
+        leading={<Link className="back-link" href="#/" aria-label="All apps"><ComposerGlyph name="chevron-left" size={20} color="currentColor" /></Link>}
         trailing={<>{import.meta.env.DEV && <Link className="back-link" href={manuscriptHash}>Forge manuscript</Link>}{editorControls}</>} />
         : id === 'cadence' || id === 'splice' ? <ProductionStudio studio={id} active={app === id && !lab}
           onExit={() => { window.location.hash = '#/'; }} />

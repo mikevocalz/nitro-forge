@@ -18,6 +18,7 @@ import { quillExportTargets } from './quill-file-export';
 import { DesktopInspector, inspectorCss } from './quill-inspector.web';
 import { DesktopRail, desktopCss, useDesktopLayout } from './quill-desktop.web';
 import { isTablet, useTablet } from '@nitro-forge/studio-workspace/tablet';
+import { HoldHelp } from '@nitro-forge/studio-workspace/help';
 import { QuillRibbon, ribbonCss, simpleTabs } from './quill-ribbon.web';
 import { useAutoSave } from './quill-autosave.web';
 import { tableTabs } from './quill-commands';
@@ -185,6 +186,7 @@ export function QuillShell({ src, title, theme, leading, trailing }: ShellProps)
   };
   return <QuillChrome value={context}>
     <style>{chromeCss + deckCss + editorCss + desktopCss + inspectorCss + ribbonCss + studioToolsCss}</style>
+    <HoldHelp />
     <div ref={layout.host} className="qf qf-studio" data-scheme={theme} data-reduce-motion={reduceMotion ? 'true' : 'false'}
       style={{ ...chromeVars(palette, theme), colorScheme: theme }}>
       {editing && !desktop && <EditorHeader onRibbon={layout.wide ? () => switchLayout(false) : undefined} />}

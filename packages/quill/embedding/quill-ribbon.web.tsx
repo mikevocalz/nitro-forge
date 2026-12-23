@@ -68,19 +68,18 @@ export function QuillRibbon({ tab, inTable, collapsed, onExpand, simplified, onS
   return <header className="qr-header" data-tab={tab} inert={canvas.dialogs.length > 0}>
     <div className="qr-title">
       <div className="qr-actions">
-        <ChromeButton label="Documents" title="Quill documents" className="qr-brand" onPress={onDocuments}>
-          <QuillMark /><QuillName />
-        </ChromeButton>
+        <ChromeButton label="Documents" icon="chevronLeft" onPress={onDocuments} />
+        <span className="qr-brand"><QuillMark /><QuillName /></span>
         <span className="qr-divider" />
         <ChromeButton label="AutoSave" className="qr-auto" title="Keep the last five versions in this browser"
           pressed={autoSave.enabled} onPress={autoSave.toggle}>AutoSave<i aria-hidden="true" className="rounded-md"><b className="rounded-sm" /></i></ChromeButton>
         <ChromeButton label="Save" icon="save" disabled={!save.enabled} onPress={() => { void save.run(); }} />
-        <ChromeButton label="Undo" icon="undo" disabled={!undo.enabled} onPress={() => { void undo.run(); }} />
-        <ChromeButton label="Redo" icon="redo" disabled={!redo.enabled} onPress={() => { void redo.run(); }} />
       </div>
       <div className="qr-name"><strong>{canvas.title || 'Untitled'}</strong>
         <span>{autoSave.label}</span></div>
       <div className="qr-actions">
+        <ChromeButton label="Undo" icon="undo" disabled={!undo.enabled} onPress={() => { void undo.run(); }} />
+        <ChromeButton label="Redo" icon="redo" disabled={!redo.enabled} onPress={() => { void redo.run(); }} />
         <FloatingGroup label="Command search" stack={stack} regionKey="ribbon-search" unstyled>
           <ChromeButton label="Search commands" title="Search commands (Alt+Q)" className="qr-search" icon="find" expanded={searching} onPress={onSearch}>Search commands</ChromeButton>
         </FloatingGroup>
@@ -143,7 +142,7 @@ export const ribbonCss = `
 .qr-actions .qf-btn,.qr-tabs .qf-btn { min-width:34px; height:34px; font-size:13px; font-weight:550; color:var(--qd-text); }
 .qr-actions .qf-btn::after { content:''; position:absolute; inset:-5px 0; }
 .qr-actions .qf-btn svg,.qr-tabs .qf-btn svg { width:17px; height:17px; stroke-width:2; }
-.qr-actions .qr-brand { padding:0 8px 0 4px; gap:9px; font-size:16px; font-weight:700; letter-spacing:-.5px; }
+.qr-actions .qr-brand { display:flex; align-items:center; padding:0 8px 0 4px; gap:9px; font-size:16px; font-weight:700; letter-spacing:-.5px; }
 .qr-actions .qr-brand svg { width:28px; height:28px; }
 .qr-actions .qr-search { padding:0 11px; color:var(--qd-muted); background:var(--qr-tray); }
 .qr-actions .qr-search svg { width:15px; height:15px; }

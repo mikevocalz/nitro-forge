@@ -98,7 +98,7 @@ export const desktopCss = `
 }
 .qd-rail .qf-btn {
   width:calc(100% - 8px); min-width:0; height:50px; flex-direction:column; gap:4px; line-height:1.15;
-  font-size:10px; font-weight:500; color:inherit; letter-spacing:-.01em;
+  font-size:11px; font-weight:500; color:inherit; letter-spacing:-.01em;
 }
 .qd-rail .qf-btn svg { width:21px; height:21px; stroke-width:1.85; }
 .qd-rail .qf-btn:is([aria-pressed="true"],[aria-expanded="true"]) {

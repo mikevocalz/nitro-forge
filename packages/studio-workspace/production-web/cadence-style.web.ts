@@ -22,7 +22,7 @@ export const cadenceCss = `
 .cd-wav-channels>span,.cd-count-in>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .cd-wav-channels select{max-width:104px;font-size:12px}
 .cd-count-in select{max-width:128px;font-size:12px;border-color:transparent}
-.cd small{color:var(--nf-muted)}
+.cd small{color:var(--nf-muted);font-size:11px}
 .cd .nf-group svg:not([stroke]){fill:currentColor}
 .cd .cd-play{background:var(--accent);color:var(--qf-on-accent);min-width:44px}
 .cd .cd-lcd{display:flex;align-items:center;gap:0;height:36px;border-radius:var(--radius-sm);background:#111214;color:#fff;box-shadow:inset 0 1px 3px #000a,0 1px #ffffff14;font:600 15px/1 var(--nf-mono);text-align:center}
