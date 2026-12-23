@@ -50,9 +50,9 @@ test("Folio candidate mappings reference real catalog features and exported oper
   const featureIds = new Set(pdf.featureParity.features.map(feature => feature.id));
   const mapping = JSON.parse(await readFile(new URL("./folio-operation-map.json", import.meta.url), "utf8"));
   const index = await readFile(new URL("../../packages/folio/src/index.ts", import.meta.url), "utf8");
-  const block = index.match(/export const OPS\\s*=\\s*\\{([\\s\\S]*?)\\}\\s*(?:as const)?/);
+  const block = index.match(/export const OPS\s*=\s*\{([\s\S]*?)\}\s*(?:as const)?/);
   assert.ok(block, "Folio must export its OPS registry");
-  const operations = new Set([...block[1].matchAll(/^\\s*([A-Za-z_$][\\w$]*)\\s*:/gm)].map(match => match[1]));
+  const operations = new Set([...block[1].matchAll(/^\s*([A-Za-z_$][\w$]*)\s*:/gm)].map(match => match[1]));
   for (const entry of mapping.entries) {
     assert.ok(featureIds.has(entry.sourceFeature), "Unknown PdfCraft feature: " + entry.sourceFeature);
     assert.ok(["candidate", "gap"].includes(entry.status));
