@@ -72,13 +72,14 @@ export async function verifyImages(doc: Project): Promise<void> {
   for (const page of [...doc.pages, ...doc.masters]) {
     if (!Array.isArray(page?.layers) || (count += page.layers.length) > 12000)
       throw new Error('Invalid or oversized Prism layer list.');
-    for (const layer of page.layers) {
-      if (layer?.src === undefined) continue;
-      if (typeof layer.src !== 'string' || layer.kind !== 'image') throw new Error('Invalid image layer.');
-      total += layer.src.length;
-      if (total > maxBytes) throw new Error('Embedded images exceed 96 MiB.');
-      sources.add(layer.src);
-    }
+    for (const layer of page.layers)
+      for (const src of [layer?.src, layer?.mask]) {
+        if (src === undefined) continue;
+        if (typeof src !== 'string' || (layer.kind !== 'image' && (layer.kind !== 'adjust' || src === layer.src))) throw new Error('Invalid image layer.');
+        total += src.length;
+        if (total > maxBytes) throw new Error('Embedded images exceed 96 MiB.');
+        sources.add(src);
+      }
   }
   for (const src of sources) await imageFor(src);
 }
@@ -106,6 +107,17 @@ export function local(item: Layer, p: Point): Point {
   };
 }
 
+/** The way back: from a point on the layer to the page. */
+export function placed(item: Layer, p: Point): Point {
+  const r = (item.rotation * Math.PI) / 180;
+  const dx = (p.x - item.width / 2) * (item.flipX ? -1 : 1),
+    dy = (p.y - item.height / 2) * (item.flipY ? -1 : 1);
+  return {
+    x: item.x + item.width / 2 + dx * Math.cos(r) - dy * Math.sin(r),
+    y: item.y + item.height / 2 + dx * Math.sin(r) + dy * Math.cos(r),
+  };
+}
+
 export function hitTest(p: Page, at: Point, tolerance: number) {
   const ctx = surface(1, 1).getContext('2d')!;
   const hits = (l: Layer): boolean => {
@@ -129,6 +141,12 @@ export function hitTest(p: Page, at: Point, tolerance: number) {
       ctx.clearRect(0, 0, 1, 1);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(source, sx, sy, 1, 1, 0, 0, 1, 1);
+      const mask = l.mask && images.get(l.mask);
+      if (mask) {
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.drawImage(mask, Math.floor((x * mask.naturalWidth) / l.width), Math.floor((y * mask.naturalHeight) / l.height), 1, 1, 0, 0, 1, 1);
+        ctx.globalCompositeOperation = 'source-over';
+      }
       return ctx.getImageData(0, 0, 1, 1).data[3]! > 0;
     }
     const path = new Path2D(pathData(l));
@@ -155,13 +173,24 @@ export function stacks(layers: Layer[]) {
   return list;
 }
 
-function transform(ctx: Context, item: Layer) {
+export function transform(ctx: Context, item: Layer) {
   ctx.translate(item.x + item.width / 2, item.y + item.height / 2);
   ctx.rotate((item.rotation * Math.PI) / 180);
   ctx.scale(item.flipX ? -1 : 1, item.flipY ? -1 : 1);
   ctx.translate(-item.width / 2, -item.height / 2);
 }
-function paint(ctx: Context, l: Layer, frames: ReturnType<typeof textFlow>, source?: CanvasImageSource) {
+/** The layer's mask where the layer sits, on a surface the size of the canvas being drawn. */
+export async function maskOn(l: Layer, blank: () => HTMLCanvasElement, place: DOMMatrix) {
+  if (!l.mask) return undefined;
+  const image = await imageFor(l.mask);
+  const canvas = blank();
+  const on = canvas.getContext('2d')!;
+  on.setTransform(place);
+  transform(on, l);
+  on.drawImage(image, 0, 0, l.width, l.height);
+  return canvas;
+}
+export function paint(ctx: Context, l: Layer, frames: ReturnType<typeof textFlow>, source?: CanvasImageSource) {
   ctx.save();
   transform(ctx, l);
   ctx.globalAlpha = l.opacity;
@@ -267,14 +296,34 @@ export const renderPage = async (
       if (typeof WeakRef !== 'undefined') rendered.set(l, new WeakRef(image));
       source = image;
     }
-    paint(at, l, frames, source);
+    const mask = await maskOn(l, blank, place);
+    if (!mask) return paint(at, l, frames, source);
+    const piece = blank();
+    const on = piece.getContext('2d')!;
+    on.setTransform(place);
+    paint(on, { ...l, opacity: 1, blend: 'source-over' }, frames, source);
+    on.resetTransform();
+    on.globalCompositeOperation = 'destination-in';
+    on.drawImage(mask, 0, 0);
+    at.save();
+    at.resetTransform();
+    at.globalAlpha = l.opacity;
+    at.globalCompositeOperation = l.blend;
+    at.drawImage(piece, 0, 0);
+    at.restore();
+    piece.width = mask.width = 0;
+  };
+  const adjustOn = async (target: HTMLCanvasElement, l: Layer) => {
+    const mask = await maskOn(l, blank, place);
+    applyAdjustment(target, l, scale, blank, mask);
+    if (mask) mask.width = 0;
   };
   const shown = (l: Layer) => l.visible && l.opacity > 0;
   const effective = (l: Layer) => l.effects && (l.effects.shadow || l.effects.glow || l.effects.outline);
   for (const { base, clipped } of stacks(pageLayers(doc, page))) {
     if (!shown(base)) continue;
     if (base.kind === 'adjust') {
-      applyAdjustment(canvas, base, scale, blank);
+      await adjustOn(canvas, base);
       continue;
     }
     const inside = clipped.filter(shown);
@@ -289,7 +338,7 @@ export const renderPage = async (
     await draw(at, { ...base, opacity: 1, blend: 'source-over' });
     for (const l of inside) {
       if (l.kind === 'adjust') {
-        applyAdjustment(group, l, scale, blank);
+        await adjustOn(group, l);
         continue;
       }
       const piece = blank();
@@ -348,7 +397,7 @@ export async function renderLayer(doc: Project, page: Page, item: Layer) {
   return renderPage(doc, isolate(page, { ...item, opacity: 1, blend: 'source-over', visible: true }));
 }
 
-const composed = (l: Layer) => l.kind === 'adjust' || !!l.clip || Object.values(l.effects ?? {}).some(Boolean);
+const composed = (l: Layer) => l.kind === 'adjust' || !!l.clip || !!l.mask || Object.values(l.effects ?? {}).some(Boolean);
 export const needsFlattening = (doc: Project, p: Page) => pageLayers(doc, p).some((l) => l.visible && composed(l));
 
 /**
@@ -381,7 +430,7 @@ export async function flattenComposed(doc: Project, current: Page): Promise<Page
       flipY: false,
     };
   };
-  const strip = ({ adjust, clip, effects, nodes, gradient, text, linkedFrameId, brightness, contrast, saturation, blur, grayscale, invert, ...rest }: Layer): Layer => rest;
+  const strip = ({ adjust, clip, effects, mask, nodes, gradient, text, linkedFrameId, brightness, contrast, saturation, blur, grayscale, invert, ...rest }: Layer): Layer => rest;
   // An adjustment changes everything beneath it, so all of that becomes one picture.
   const top = all.reduce((found, { base: l }, i) => (l.kind === 'adjust' && l.visible && l.opacity > 0 ? i + 1 : found), 0);
   const layers: Layer[] = [];

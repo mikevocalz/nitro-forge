@@ -1,6 +1,8 @@
 import { layer, page, type Layer, type Page, type Point, type Project, type Rect, type RenderPage } from './model';
 import { dimensions } from './core.web';
 import { isolate, surface } from './render.web';
+import { Painter, composite, grainMap, type Affine, type Brush, type Ink } from './brush';
+import { feathered, selection, similar } from './selection';
 import type { BlendMode, Layer as PsdLayer } from 'ag-psd';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -73,100 +75,64 @@ export async function decodeImage(blob: Blob) {
   }
 }
 
-export interface BrushOptions {
+export interface StrokeOptions {
   tool: 'brush' | 'eraser' | 'clone';
+  brush: Brush;
+  size: number; // in this canvas's pixels
   color: string;
-  size: number;
   opacity: number;
-  hardness?: number;
-  selection?: Rect | undefined;
+  mask?: Uint8Array | undefined; // the selection, at this canvas's size
   cloneSource?: Point | undefined;
+  arms?: Affine[] | undefined;
+  seed?: number;
 }
+const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 
-/** Accumulate coverage, then blend once against the pre-stroke pixels. This
+/** Accumulates coverage, then blends once against the pre-stroke pixels. This
  * keeps opacity independent of event frequency and the clone source stable. */
-export function beginStroke(canvas: HTMLCanvasElement, options: BrushOptions, point: Point, pressure = 1) {
-  const { tool, cloneSource } = options;
+export function beginStroke(canvas: HTMLCanvasElement, options: StrokeOptions, point: Point, pressure = 1) {
+  const { tool, cloneSource, brush } = options;
   if (tool === 'clone' && !cloneSource) throw new Error('Set a clone source first.');
-  const clip = bounds(canvas, options.selection);
-  const diameter = clamp(options.size, 1, 4096);
-  const hard = clamp(options.hardness ?? 1, 0, 1);
-  const opacity = clamp(options.opacity, 0, 1);
-  const dst = context(canvas);
-  const prior = surface(canvas.width, canvas.height);
-  context(prior).drawImage(canvas, 0, 0);
-  const coverage = surface(canvas.width, canvas.height);
-  const paint = context(coverage);
-  // Clone color must never be baked back into the coverage mask. Sampling a
-  // translucent source twice would otherwise multiply its alpha on each move.
-  const transfer = tool === 'clone' ? surface(1, 1) : undefined;
-  const dx = Math.round(point.x - (cloneSource?.x ?? point.x));
-  const dy = Math.round(point.y - (cloneSource?.y ?? point.y));
-  let previous = point;
-  let strength = clamp(pressure, 0, 1);
-  let ended = false;
-
-  function move(next: Point, pressure = 1) {
-    if (ended || !Number.isFinite(next.x) || !Number.isFinite(next.y)) return;
-    const force = clamp(pressure, 0, 1);
-    const pad = Math.ceil(diameter / 2) + 1;
-    const x = Math.max(clip.x, Math.floor(Math.min(previous.x, next.x)) - pad);
-    const y = Math.max(clip.y, Math.floor(Math.min(previous.y, next.y)) - pad);
-    const w = Math.min(clip.x + clip.width, Math.ceil(Math.max(previous.x, next.x)) + pad) - x;
-    const h = Math.min(clip.y + clip.height, Math.ceil(Math.max(previous.y, next.y)) + pad) - y;
-    if (w > 0 && h > 0) {
-      const vx = next.x - previous.x,
-        vy = next.y - previous.y;
-      const spacing = Math.max(0.5, diameter * 0.15 * Math.min(strength, force));
-      const steps = clamp(Math.ceil(Math.hypot(vx, vy) / spacing), 1, 65536);
-      for (let i = 1; i <= steps; i++) {
-        const ratio = i / steps;
-        const px = previous.x + vx * ratio,
-          py = previous.y + vy * ratio;
-        const radius = Math.max(0.5, (diameter * (strength + (force - strength) * ratio)) / 2);
-        if (hard < 1) {
-          const fade = paint.createRadialGradient(px, py, radius * hard, px, py, radius);
-          fade.addColorStop(0, options.color);
-          fade.addColorStop(1, /^#[\da-f]{6}$/i.test(options.color) ? options.color + '00' : 'transparent');
-          paint.fillStyle = fade;
-        } else paint.fillStyle = options.color;
-        paint.beginPath();
-        paint.arc(px, py, radius, 0, Math.PI * 2);
-        paint.fill();
-      }
-      if (transfer) {
-        if (w > transfer.width || h > transfer.height) {
-          transfer.width = w;
-          transfer.height = h;
-        }
-        const staging = context(transfer);
-        staging.globalCompositeOperation = 'copy';
-        staging.drawImage(coverage, x, y, w, h, 0, 0, w, h);
-        staging.globalCompositeOperation = 'source-in';
-        staging.drawImage(prior, dx - x, dy - y);
-      }
-      dst.save();
-      dst.clearRect(x, y, w, h);
-      dst.drawImage(prior, x, y, w, h, x, y, w, h);
-      dst.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-      dst.globalAlpha = opacity;
-      if (transfer) dst.drawImage(transfer, 0, 0, w, h, x, y, w, h);
-      else dst.drawImage(coverage, x, y, w, h, x, y, w, h);
-      dst.restore();
+  const { width, height } = canvas;
+  // Kept in ordinary memory: every flush reads and writes a small rectangle.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('The browser could not allocate a paint surface.');
+  const ink: Ink = {
+    tool,
+    color: channels(options.color),
+    opacity: clamp(options.opacity, 0, 1),
+    prior: ctx.getImageData(0, 0, width, height).data,
+    mask: options.mask,
+    grain: grainMap(brush.grain, brush.grainScale),
+    depth: brush.grainDepth,
+    dx: Math.round(point.x - (cloneSource?.x ?? point.x)),
+    dy: Math.round(point.y - (cloneSource?.y ?? point.y)),
+  };
+  const painter = new Painter(width, height, brush, clamp(options.size, 0.5, 4096), options.arms, options.seed, tool === 'brush' ? ink.color : undefined);
+  ink.tints = painter.tints;
+  painter.move(point.x, point.y, pressure);
+  /** Writes what changed since the last call and returns those boxes. Call once per frame. */
+  const flush = () => {
+    const rects = painter.take();
+    for (const rect of rects) {
+      const image = ctx.createImageData(rect.width, rect.height);
+      composite(image.data, rect, width, painter.coverage, ink);
+      ctx.putImageData(image, rect.x, rect.y);
     }
-    previous = next;
-    strength = force;
-  }
-  move(point, pressure);
+    return rects;
+  };
   return {
-    move,
+    path: painter.path,
+    move: (p: Point, force = 1) => painter.move(p.x, p.y, force),
+    replay: (path: number[]) => painter.replay(path),
+    flush,
     end() {
-      ended = true;
-      prior.width = coverage.width = 0;
-      if (transfer) transfer.width = 0;
+      painter.finish();
+      return flush();
     },
   };
 }
+export type Stroke = ReturnType<typeof beginStroke>;
 
 export function sampleColor(canvas: HTMLCanvasElement, point: Point) {
   const x = clamp(Math.floor(point.x), 0, canvas.width - 1);
@@ -175,61 +141,73 @@ export function sampleColor(canvas: HTMLCanvasElement, point: Point) {
   return '#' + Array.from(rgb, (value) => value.toString(16).padStart(2, '0')).join('');
 }
 
-/** A four-connected scanline fill. Mark a span when discovered, so even
- * colors within tolerance of the seed cannot cause the search to loop. */
-export function floodFill(
-  canvas: HTMLCanvasElement,
-  point: Point,
-  color: string,
-  tolerance = 24,
-  selection?: Rect
-) {
+/** Fills like-colored pixels, by the selection's strength where there is one. */
+export function floodFill(canvas: HTMLCanvasElement, point: Point, color: string, tolerance = 24, mask?: Uint8Array, contiguous = true) {
   if (!/^#[\da-f]{6}$/i.test(color)) throw new Error('Choose a solid fill color.');
-  const { x, y, width, height } = bounds(canvas, selection);
-  const sx = Math.floor(point.x) - x,
-    sy = Math.floor(point.y) - y;
-  if (sx < 0 || sy < 0 || sx >= width || sy >= height) return false;
+  const { width, height } = canvas;
   const ctx = context(canvas);
-  const image = ctx.getImageData(x, y, width, height);
+  const image = ctx.getImageData(0, 0, width, height);
   const pixels = image.data;
-  const start = sy * width + sx;
-  const seed = pixels.slice(start * 4, start * 4 + 4);
-  const fill = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).concat(255);
-  const seen = new Uint8Array(width * height);
-  const stack = [start];
-  const distance = clamp(tolerance, 0, 255);
+  const region = similar(pixels, width, height, Math.floor(point.x), Math.floor(point.y), clamp(tolerance, 0, 255), contiguous, mask);
+  if (!region) return false;
+  const [r, g, b] = channels(color) as [number, number, number];
   let changed = false;
-  function matches(index: number) {
-    if (seen[index]) return false;
-    for (let k = 0; k < 4; k++) if (Math.abs(pixels[index * 4 + k]! - seed[k]!) > distance) return false;
-    return true;
+  for (let i = 0, k = 0; i < region.length; i++, k += 4) {
+    if (!region[i]) continue;
+    const a = mask ? mask[i]! / 255 : 1;
+    if (pixels[k] === r && pixels[k + 1] === g && pixels[k + 2] === b && pixels[k + 3] === 255) continue;
+    const under = (pixels[k + 3]! / 255) * (1 - a);
+    const all = a + under;
+    pixels[k] = (r * a + pixels[k]! * under) / all;
+    pixels[k + 1] = (g * a + pixels[k + 1]! * under) / all;
+    pixels[k + 2] = (b * a + pixels[k + 2]! * under) / all;
+    pixels[k + 3] = all * 255;
+    changed = true;
   }
-  while (stack.length) {
-    const at = stack.pop()!;
-    if (!matches(at)) continue;
-    const left = at - (at % width),
-      right = left + width;
-    let pos = at,
-      above = false,
-      below = false;
-    while (pos > left && matches(pos - 1)) pos--;
-    for (; pos < right && matches(pos); pos++) {
-      seen[pos] = 1;
-      for (let c = 0; c < 4; c++) {
-        const offset = pos * 4 + c;
-        if (pixels[offset] !== fill[c]) changed = true;
-        pixels[offset] = fill[c]!;
-      }
-      const up = pos >= width && matches(pos - width);
-      const down = pos + width < seen.length && matches(pos + width);
-      if (up && !above) stack.push(pos - width);
-      if (down && !below) stack.push(pos + width);
-      above = up;
-      below = down;
-    }
-  }
-  if (changed) ctx.putImageData(image, x, y);
+  if (changed) ctx.putImageData(image, 0, 0);
   return changed;
+}
+
+/** White where the mask is, clear where it is not: ready for `destination-in` and `destination-out`. */
+export function maskCanvas(mask: Uint8Array, width: number, height: number) {
+  const canvas = surface(width, height);
+  const image = new ImageData(width, height);
+  new Uint32Array(image.data.buffer).fill(0xffffff);
+  for (let i = 0, k = 3; i < mask.length; i++, k += 4) image.data[k] = mask[i]!;
+  context(canvas).putImageData(image, 0, 0);
+  return canvas;
+}
+
+export type Fill = { color: string; end?: string; from?: Point; to?: Point; opacity?: number };
+/** A flat color, or a gradient from one point to another, inside the mask. */
+export function fillPixels(canvas: HTMLCanvasElement, fill: Fill, mask?: HTMLCanvasElement) {
+  const { width, height } = canvas;
+  const layer = surface(width, height);
+  const on = context(layer);
+  if (fill.end && fill.from && fill.to) {
+    const ramp = on.createLinearGradient(fill.from.x, fill.from.y, fill.to.x, fill.to.y);
+    ramp.addColorStop(0, fill.color);
+    ramp.addColorStop(1, fill.end);
+    on.fillStyle = ramp;
+  } else on.fillStyle = fill.color;
+  on.fillRect(0, 0, width, height);
+  if (mask) {
+    on.globalCompositeOperation = 'destination-in';
+    on.drawImage(mask, 0, 0);
+  }
+  const ctx = context(canvas);
+  ctx.save();
+  ctx.globalAlpha = fill.opacity ?? 1;
+  ctx.drawImage(layer, 0, 0);
+  ctx.restore();
+  layer.width = 0;
+}
+export function erasePixels(canvas: HTMLCanvasElement, mask: HTMLCanvasElement) {
+  const ctx = context(canvas);
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.drawImage(mask, 0, 0);
+  ctx.restore();
 }
 
 export function adjustPixels(canvas: HTMLCanvasElement, values: Partial<Layer>, selection?: Rect) {
@@ -407,4 +385,54 @@ export async function exportPSD(project: Project, current: Page, render: RenderP
     });
   }
   return writePsdUint8Array({ width, height, canvas: composite, children }, { noBackground: true });
+}
+
+export type ShapeFill = 'solid' | 'wash' | 'outline' | 'texture';
+/**
+ * Fills a drawn shape. Solid is flat; wash thins and pools like watercolor; outline runs the brush
+ * around the edge; texture works the brush back and forth inside it.
+ */
+export function fillShape(canvas: HTMLCanvasElement, style: ShapeFill, points: Point[], shape: Uint8Array, options: Omit<StrokeOptions, 'tool' | 'arms'>) {
+  const { width, height } = canvas;
+  const { mask, color, opacity, size } = options;
+  const inside = mask ? shape.map((v, i) => Math.min(v, mask[i]!)) : shape;
+  const box = selection(width, height, shape)?.box;
+  if (!box) return false;
+  if (style === 'solid' || style === 'wash') {
+    let cover = inside;
+    if (style === 'wash') {
+      const soft = feathered({ width, height, data: shape, box }, clamp(Math.min(box.width, box.height) * 0.09, 2, 60))?.data;
+      const pools = grainMap('wash', Math.min(4, Math.max(1, Math.max(box.width, box.height) / 256)))!;
+      cover = inside.map((v, i) => {
+        if (!v) return 0;
+        const pool = pools.data[(Math.floor(i / width) % pools.size) * pools.size + ((i % width) % pools.size)]! / 255;
+        return Math.min(v, (soft?.[i] ?? v) * 1.15) * (0.4 + 0.6 * pool);
+      });
+    }
+    const painted = maskCanvas(cover, width, height);
+    fillPixels(canvas, { color, opacity }, painted);
+    painted.width = 0;
+    return true;
+  }
+  const outline = style === 'outline';
+  const at = outline ? points[0]! : { x: box.x, y: box.y };
+  const stroke = beginStroke(canvas, { ...options, tool: 'brush', mask: outline ? mask : inside }, at);
+  if (outline) stroke.replay([...points, at].flatMap((p) => [p.x, p.y, 1]));
+  else {
+    const path: number[] = [];
+    const row = Math.max(1, size * 0.45);
+    for (let y = box.y - size / 4, back = false; y <= box.y + box.height + size / 4; y += row, back = !back) {
+      const ends = [box.x - size / 2, box.x + box.width + size / 2];
+      for (const x of back ? ends.reverse() : ends) path.push(x, y, 1);
+    }
+    stroke.replay(path);
+  }
+  stroke.flush();
+  return true;
+}
+/** Paints one color through a mask. */
+export function fillMask(canvas: HTMLCanvasElement, region: Uint8Array, color: string, opacity: number, mask?: Uint8Array) {
+  const painted = maskCanvas(mask ? region.map((v, i) => (v * mask[i]!) / 255) : region, canvas.width, canvas.height);
+  fillPixels(canvas, { color, opacity }, painted);
+  painted.width = 0;
 }

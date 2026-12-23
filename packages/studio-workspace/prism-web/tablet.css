@@ -2,7 +2,7 @@
    and colour and layers open as popovers from the bar. The query is
    TABLET_QUERY in ../src/tablet.ts. */
 @media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
-  .ps-app { font-size:14px; --ps-float:inset 0 1px #ffffff14,0 0 0 1px #0008,0 14px 36px -8px #000c; }
+  .ps-app { font-size:15px; --ps-float:inset 0 1px #ffffff14,0 0 0 1px #0008,0 14px 36px -8px #000c; }
   .ps-app .ps-btn { height:44px; min-width:44px; padding:0 10px; }
   .ps-app .ps-btn svg { width:21px; height:21px; }
 
@@ -57,10 +57,10 @@
   /* Tool options: a strip at the bottom, clear of the rail. */
   .ps-app .ps-toolbar {
     position:absolute; z-index:2; left:50%; bottom:16px; transform:translateX(-50%);
-    width:max-content; max-width:calc(100% - 24px); height:56px; padding:0 8px; gap:4px;
+    width:max-content; max-width:calc(100% - 160px); height:56px; padding:0 8px; gap:4px;
     border-radius:var(--radius-md); box-shadow:var(--ps-float); scrollbar-width:none;
   }
-  .ps-app .ps-toolbar .ps-btn { height:44px; }
+  .ps-app .ps-toolbar :is(.ps-btn,.ps-field,select) { height:44px; }
   .ps-app .ps-toolbar .ps-spacer { display:none; }
   .ps-app .ps-toolbar .ps-spacer + i { background:#ffffff1f; box-shadow:none; }
   .ps-app .ps-toolbar [aria-label='Rulers'],.ps-app .ps-toolbar [aria-label='Margin and bleed guides'] { display:none; }
@@ -81,7 +81,7 @@
   /* Popovers */
   .ps-app .ps-cover { position:absolute; z-index:3; inset:0; background:transparent !important; }
   .ps-app .ps-inspector {
-    position:absolute; z-index:4; top:12px; right:12px; bottom:auto; width:340px; max-width:92%; max-height:calc(100% - 24px);
+    position:absolute; z-index:4; top:12px; right:12px; bottom:auto; width:300px; max-width:92%; max-height:calc(100% - 24px);
     border:0; border-radius:var(--radius-md); box-shadow:var(--ps-float); overflow:hidden auto;
   }
   .ps-app[data-sheet='color'] .ps-inspector > :not(.ps-palette),
@@ -117,4 +117,24 @@
     .ps-app .ps-tabs [role='tab'] * { font-size:14px !important; }
     .ps-app .ps-inspector .ps-tabs [role='tab'] { height:38px; }
   }
+}
+
+/* The same panels as popovers, tall enough to browse and clear of the tool strip. */
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .ps-app .ps-drawer {
+    position:absolute; z-index:4; right:12px; top:12px; bottom:auto; width:280px; max-width:92%; height:min(640px,calc(100% - 96px));
+    border:0; border-radius:var(--radius-md); box-shadow:var(--ps-float); overflow:hidden;
+  }
+  .ps-app .ps-drawer > header { height:44px; }
+  .ps-app .ps-drawer > header strong { font-size:15px; }
+  .ps-app .ps-textbox { height:44px; font-size:16px; }
+  .ps-app .ps-drawer h3 { font-size:13px; }
+  .ps-app .ps-drawer .ps-adjust label:not(.ps-toggle) { grid-template-columns:104px minmax(0,1fr) 54px; }
+  .ps-app .ps-drawer .ps-adjust input[type='range'] { height:44px; }
+  .ps-app .ps-drawer .ps-adjust input::-webkit-slider-thumb { width:22px; height:22px; }
+  .ps-app .ps-selecting > section > .ps-btn,.ps-app .ps-fill .ps-btn { height:44px; }
+  .ps-app .ps-fill input { width:44px; height:36px; }
+  /* The rail already says which tool is on, and colour has its own button in the bar. */
+  .ps-app .ps-toolbar:has(.ps-pick-brush) > :is(strong,strong + i) { display:none; }
+  .ps-smooth input { width:110px; height:44px; }
 }

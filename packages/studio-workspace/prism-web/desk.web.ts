@@ -9,10 +9,16 @@ import {
   type Page,
   type Point,
   type Project,
-  type Rect,
   type Studio,
 } from '../../prism/embedding/model';
 import type { Core } from '../../prism/embedding/core.web';
+import type { Symmetry } from '../../prism/embedding/brush';
+import { defaultBrush } from '../../prism/embedding/brushes';
+import { currentSteps, presetLayers, type Preset } from '../../prism/embedding/looks';
+import { combine, pack, unpack, type Look, type SelectMode, type Selection } from '../../prism/embedding/selection';
+import { adjustMask, traced } from '../../prism/embedding/select.web';
+import { Library } from './library.web';
+import { fillLasso } from './selecting.web';
 import { duplicatePage, asMaster } from '../../prism/embedding/layout.web';
 import { adjustments, type AdjustType } from '../../prism/embedding/adjust';
 import {
@@ -25,7 +31,7 @@ import {
   resizeLayer,
   type Geometry,
 } from '../../prism/embedding/vector.web';
-import { decodeImage, exportPSD, importPSD } from '../../prism/embedding/pixel.web';
+import { decodeImage, exportPSD, importPSD, type ShapeFill } from '../../prism/embedding/pixel.web';
 import { flattenComposed, needsFlattening, verifyImages, renderLayer, renderPage } from '../../prism/embedding/render.web';
 import {
   saveVersion,
@@ -68,7 +74,14 @@ export type Panel =
   | 'Rename'
   | 'Import'
   | 'Version history';
-type View = { page: string; selection: string[] };
+export type SelectKind = 'rect' | 'ellipse' | 'lasso' | 'wand' | 'brush';
+export type Drawer = 'Brushes' | 'Presets' | 'Selection' | 'References';
+export type FillKind = 'area' | 'gradient' | 'magic' | 'lasso';
+/** What a held tool key goes back to. */
+type Held = Pick<Desk, 'studio' | 'tool' | 'selectKind' | 'fillKind' | 'palette' | 'drawer' | 'selection'> & { key: string; at: number; used: number };
+type View = { page: string; selection: string[]; area: ReturnType<typeof pack> | undefined };
+/** A selection is a step of its own: the document does not change, but undo still takes it back. */
+type Step = View & { label?: string };
 type Version = Omit<DraftVersion, 'bytes'>;
 export const hint: Record<Tool, string> = {
   move: 'Move',
@@ -83,9 +96,9 @@ export const hint: Record<Tool, string> = {
   text: 'Text frame',
   brush: 'Paintbrush',
   eraser: 'Eraser',
-  bucket: 'Flood fill',
+  bucket: 'Fill',
   clone: 'Clone stamp',
-  selection: 'Marquee',
+  selection: 'Selection',
   dropper: 'Eyedropper',
   gradient: 'Gradient',
   hand: 'Hand',
@@ -145,6 +158,7 @@ export const tools: Record<Studio, Tool[]> = {
   layout: ['move', 'node', 'text', 'pen', 'rect', 'ellipse', 'line', 'gradient', 'dropper', 'hand', 'zoom'],
 };
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export function report(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -167,6 +181,7 @@ function withoutLinks(doc: Project): Project {
   };
   return { ...doc, pages: doc.pages.map(clean), masters: doc.masters.map(clean) };
 }
+const plain = ({ mask, ...rest }: Layer) => JSON.stringify(rest);
 export function duplicate(items: Layer[], offset = 16) {
   const ids = new Map(items.map((l) => [l.id, uid()]));
   return items.map((l) => {
@@ -184,10 +199,19 @@ export function duplicate(items: Layer[], offset = 16) {
 export class Desk {
   private revision = 0;
   // Keep the selected page and layers in step with the bounded project history.
-  private past: View[] = [];
-  private future: View[] = [];
+  private past: Step[] = [];
+  private future: Step[] = [];
+  private packed = new WeakMap<Selection, ReturnType<typeof pack>>();
   private location(): View {
-    return { page: this.page.id, selection: this.selection.slice() };
+    const { area } = this;
+    if (area && !this.packed.has(area)) this.packed.set(area, pack(area));
+    return { page: this.page.id, selection: this.selection.slice(), area: area && this.packed.get(area) };
+  }
+  get undoLabel() {
+    return this.past.at(-1)?.label ?? this.core.undoLabel;
+  }
+  get redoLabel() {
+    return this.future.at(-1)?.label ?? this.core.redoLabel;
   }
   private listeners = new Set<() => void>();
   snapshot = () => this.revision;
@@ -207,7 +231,14 @@ export class Desk {
   points: Node[] = [];
   preview: { id: string; props: Partial<Layer> } | undefined;
   node = -1;
-  area: Rect | undefined;
+  area: Selection | undefined;
+  selectKind: SelectKind = 'rect';
+  selectMode: SelectMode = 'new';
+  selectLook: Look = 'outline';
+  contiguous = true;
+  sampleAll = false;
+  lasso: Point[] = [];
+  lassoMode: SelectMode = 'new';
   clone: Point | undefined;
   pageId = '';
   color = '#ff6040';
@@ -216,6 +247,19 @@ export class Desk {
   size = 42;
   opacity = 1;
   hardness = 0.82;
+  brushIds = { brush: defaultBrush.id, eraser: defaultBrush.id };
+  smoothing = 0;
+  correct = true;
+  symmetry: Symmetry = { mode: 'off', count: 6, x: 0, y: 0 };
+  fillKind: FillKind = 'area';
+  /** Magic fill reads its lines from every layer, or from one by id. */
+  magicFrom = 'all';
+  gap = 4;
+  shapeFill: ShapeFill = 'solid';
+  /** Grayscale on screen only, to judge light and dark. */
+  values = false;
+  drawer: Drawer | null = null;
+  readonly library = new Library(() => this.tell('Browser storage is full or blocked. Changes last until you close this tab.'));
   tolerance = 24;
   panel: Panel | null = null;
   inspector: 'Layers' | 'Pages' | 'History' = 'Layers';
@@ -242,7 +286,7 @@ export class Desk {
   place = false;
   auto = true;
   exiting = false;
-  status = 'Ready';
+  status = '';
   versions: Version[] = [];
   private docKey = uid();
   private counter = 0;
@@ -254,6 +298,7 @@ export class Desk {
   private saving: Promise<void> | undefined;
   constructor(readonly core: Core, readonly studioName: string = PRISM_STUDIO.title) {
     this.pageId = this.doc.pages[0]!.id;
+    this.centreSymmetry();
     try {
       this.auto = localStorage.getItem('nitro-prism.autosave') !== 'off';
     } catch {
@@ -301,6 +346,74 @@ export class Desk {
     return this.paintFill && l && !l.locked && !['image', 'adjust'].includes(l.kind) && this.tool !== 'brush' && l.fill !== 'none'
       ? l.fill
       : this.color;
+  }
+  /** The clone stamp keeps a plain round tip, so copied detail stays clean. */
+  get brush() {
+    const { tool } = this;
+    const held = tool === 'clone' ? defaultBrush : this.library.brush(this.brushIds[tool === 'eraser' ? 'eraser' : 'brush']);
+    return held.hardness === this.hardness ? held : { ...held, hardness: this.hardness };
+  }
+  pickBrush(id: string) {
+    const b = this.library.brush(id);
+    this.brushIds[this.tool === 'eraser' ? 'eraser' : 'brush'] = b.id;
+    this.size = b.size;
+    this.opacity = b.opacity;
+    this.hardness = b.hardness;
+    if (!['eraser', 'brush', 'bucket'].includes(this.tool)) this.setTool('brush');
+    this.refresh();
+  }
+  held: Held | undefined;
+  /** Counts presses on the canvas, so a held key knows whether it was used. */
+  presses = 0;
+  pressing = false;
+  /** Remembers the current tool before a key brings up another. */
+  hold(key: string) {
+    if (this.held) return;
+    const { studio, tool, selectKind, fillKind, palette, drawer, selection } = this;
+    this.held = { studio, tool, selectKind, fillKind, palette, drawer, selection, key, at: performance.now(), used: this.presses };
+  }
+  /** A tap keeps the new tool. A key that was held, or drawn with, gives the old one back when it is let go. */
+  release(key?: string) {
+    const from = this.held;
+    if (!from || (key && key !== from.key)) return;
+    if (this.pressing) {
+      from.key = '';
+      return;
+    }
+    this.held = undefined;
+    if (performance.now() - from.at < 350 && this.presses === from.used) return;
+    const kept = from.selection.length ? from.selection.filter((id) => this.layers.some((l) => l.id === id)) : this.selection;
+    this.setTool(from.tool);
+    const { studio, selectKind, fillKind, palette, drawer } = from;
+    Object.assign(this, { studio, selectKind, fillKind, palette, drawer });
+    if (from.studio !== 'pixel') this.selection = kept;
+    this.refresh();
+  }
+  centreSymmetry() {
+    this.symmetry = { ...this.symmetry, x: this.page.width / 2, y: this.page.height / 2 };
+  }
+  toggleDrawer(drawer: Drawer | null) {
+    this.drawer = this.drawer === drawer ? null : drawer;
+    if (this.drawer && (this.tablet || this.compact)) this.dock = false;
+    this.refresh();
+  }
+  /** Closes the lasso and joins it to the selection in the way it was started. */
+  finishLasso(mode = this.lassoMode) {
+    const points = this.lasso;
+    this.lasso = [];
+    if (points.length < 3) return this.refresh();
+    if (this.tool === 'bucket') return fillLasso(this, points);
+    const shape = traced(this.page, (ctx) => points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))));
+    this.setArea(combine(this.area, shape, mode), 'Lasso');
+    this.refresh();
+  }
+  setArea(next: Selection | undefined, label = 'Select') {
+    if (!next && !this.area) return;
+    this.past.push({ ...this.location(), label });
+    if (this.past.length > 80) this.past.shift();
+    while (this.future.at(-1)?.label) this.future.pop();
+    this.area = next;
+    this.refresh();
   }
   warn = (e: unknown) => {
     this.error = report(e);
@@ -353,8 +466,10 @@ export class Desk {
   }
   setTool(tool: Tool) {
     this.points = [];
+    this.lasso = [];
     this.node = -1;
     this.tool = tool;
+    if (this.drawer === 'Brushes' && tool !== 'brush' && tool !== 'eraser' && tool !== 'bucket') this.drawer = null;
     if (tool === 'clone') this.clone = undefined;
     if (this.compact || this.tablet) this.dock = false;
     if (this.studio === 'pixel' && ['brush', 'eraser', 'clone', 'bucket'].includes(tool)) this.palette = 'Color';
@@ -374,8 +489,10 @@ export class Desk {
   }
   go(id: string) {
     this.points = [];
+    this.lasso = [];
     this.node = -1;
     this.pageId = id;
+    this.centreSymmetry();
     this.area = undefined;
     this.clone = undefined;
     this.selection = [];
@@ -396,8 +513,11 @@ export class Desk {
   private changed() {
     if (!this.all.some((p) => p.id === this.pageId)) this.go(this.doc.pages[0]!.id);
     this.selection = this.selection.filter((id) => this.layers.some((l) => l.id === id));
+    const { area, page: p, symmetry } = this;
+    if (area && (area.width !== Math.ceil(p.width) || area.height !== Math.ceil(p.height))) this.area = undefined;
+    if (symmetry.x > p.width || symmetry.y > p.height) this.centreSymmetry();
     this.counter++;
-    this.status = 'Unsaved changes';
+    this.status = this.auto ? 'Not saved' : 'Not saved. AutoSave is off';
     clearTimeout(this.timer);
     if (this.auto)
       this.timer = window.setTimeout(() => {
@@ -408,10 +528,13 @@ export class Desk {
   commit(label: string, doc: Project) {
     try {
       const view = this.location();
+      const { state, undoLabel } = this.core;
       this.core.commit(label, doc);
+      // The core keeps no step for an edit that changed nothing, so neither may this list.
+      if (this.core.undoLabel === undoLabel && JSON.stringify(state) === JSON.stringify(this.core.state)) return true;
       this.future = [];
       this.past.push(view);
-      if (this.past.length > 50) this.past.shift();
+      if (this.past.length > 80) this.past.shift();
       this.changed();
       return true;
     } catch (e) {
@@ -420,21 +543,25 @@ export class Desk {
     }
   }
   undo(redo = false) {
-    if (!(redo ? this.core.redoLabel : this.core.undoLabel)) return;
+    if (!(redo ? this.redoLabel : this.undoLabel)) return;
+    const [from, to] = redo ? [this.future, this.past] : [this.past, this.future];
+    const next = from.at(-1);
     try {
       const view = this.location();
-      redo ? this.core.redo() : this.core.undo();
-      (redo ? this.past : this.future).push(view);
-      const next = (redo ? this.future : this.past).pop();
+      if (!next?.label) redo ? this.core.redo() : this.core.undo();
+      from.pop();
+      to.push({ ...view, ...(next?.label && { label: next.label }) });
       if (next) {
         if (this.pageId !== next.page) this.go(next.page);
         this.selection = next.selection;
       }
+      this.area = next?.area && unpack(next.area);
       this.node = -1;
       this.points = [];
-      this.area = undefined;
+      this.lasso = [];
       this.clone = undefined;
-      this.changed();
+      if (next?.label) this.refresh();
+      else this.changed();
     } catch (e) {
       this.warn(e);
     }
@@ -480,14 +607,32 @@ export class Desk {
     this.add([layer('image', { width, height, name: 'Pixel layer', fill: 'none' })], 'New pixel layer');
     this.setTool('brush');
   }
+  /** Where an adjustment goes: over the page, or only over what is selected on it. */
+  private get reach() {
+    const { width, height } = this.page;
+    return this.area ? adjustMask(this.area, this.page) : { width, height };
+  }
+  private applied: string[] = [];
+  /** Trying one preset after another swaps them. A preset that was changed since is left in place. */
+  presetBase() {
+    const top = this.layers.slice(-this.applied.length);
+    const same = this.applied.length > 0 && top.length === this.applied.length && top.every((l, i) => plain(l) === this.applied[i]);
+    return same ? this.layers.slice(0, -this.applied.length) : this.layers;
+  }
+  applyPreset(preset: Preset) {
+    const next = presetLayers(preset, this.reach);
+    this.layersTo('Apply ' + preset.name, [...this.presetBase(), ...next], [next.at(-1)!.id]);
+    this.applied = this.layers.slice(-next.length).map(plain);
+  }
+  get steps() {
+    return currentSteps(this.layers);
+  }
   /** Goes just above the selected layer, and changes everything beneath it. */
   adjust(type: AdjustType) {
-    const { width, height } = this.page;
     const { label } = adjustments[type];
     const next = layer('adjust', {
       name: label,
-      width,
-      height,
+      ...this.reach,
       adjust: { type, values: {} },
       ...(type === 'gradientMap' && { fill: '#241a4d', gradient: { end: '#ffd9a0', angle: 0 } }),
     });
@@ -621,7 +766,7 @@ export class Desk {
     const keep = (p: Page) => p.id !== this.pageId;
     if (
       this.commit(
-        'Remove page',
+        'Delete page',
         withoutLinks({ ...this.doc, pages: this.doc.pages.filter(keep), masters: this.doc.masters.filter(keep) })
       )
     )
@@ -664,11 +809,11 @@ export class Desk {
       );
       await this.saving;
       this.stored = version;
-      if (this.counter === version) this.status = 'Saved in browser';
+      if (this.counter === version) this.status = 'Saved ' + clock();
       if (this.panel === 'Version history' || this.panel === 'File' || this.inspector === 'History')
         void this.history();
     } catch {
-      this.status = 'AutoSave failed';
+      this.status = 'Not saved. Browser storage is full or blocked';
       this.warn('Browser storage is unavailable or full. Save a .prism copy to keep your changes.');
     } finally {
       this.saving = undefined;
@@ -690,7 +835,7 @@ export class Desk {
     if (key === this.docKey) {
       this.deletedThrough = this.counter;
       this.stored = 0;
-      this.status = 'Local versions deleted';
+      this.status = 'Not saved. Its versions were deleted';
       clearTimeout(this.timer);
     }
     await this.history();
@@ -700,11 +845,12 @@ export class Desk {
     await this.flush();
     if (this.pending && !confirm('Discard the current unsaved changes?')) return;
     this.core.reset(doc);
+    this.applied = [];
     this.past = [];
     this.future = [];
     this.docKey = uid();
     this.deletedThrough = this.counter = this.downloaded = this.stored = 0;
-    this.status = 'Ready';
+    this.status = '';
     this.panel = null;
     this.error = '';
     this.go(this.doc.pages[0]!.id);
@@ -769,17 +915,17 @@ export class Desk {
         this.tell('This PSD uses unsupported effects or groups. Opened the merged image.');
     });
   }
-  private download(format: string, blob: Blob) {
+  download(format: string, blob: Blob, name = this.doc.title) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = this.doc.title.replace(/[/\\]/g, '-') + '.' + format;
+    link.download = name.replace(/[/\\]/g, '-') + '.' + format;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
   save() {
     this.download('prism', new Blob([encoded(this.doc)], { type: 'application/octet-stream' }));
     this.downloaded = this.counter;
-    if (!this.auto) this.status = 'Copy downloaded';
+    if (!this.auto) this.status = 'Saved ' + clock();
     this.show(null);
     this.tell('Downloaded an editable .prism copy');
   }
