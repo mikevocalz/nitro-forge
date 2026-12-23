@@ -12,7 +12,7 @@ export const spliceCss = `
 .sp .sp-marker {position:absolute;top:8px;transform:translateX(-50%) rotate(45deg);background:#edc4ff;width:8px;height:8px;pointer-events:none;box-shadow:0 0 0 1px #20172b}
 .sp .sp-inspect .sp-add {margin-top:6px}
 @media(max-width:1050px){
-.sp .sp-head-modes {order:9;flex-basis:100%;display:flex;justify-content:center}
+.sp .sp-head-modes {order:9;flex-basis:100%;min-width:0;display:flex;justify-content:safe center}
 .sp .nf-head {flex-wrap:wrap;gap:2px;padding-block:6px}
 }
 @media(max-width:860px) and (min-height:501px) {
@@ -108,7 +108,7 @@ export const spliceCss = `
 .sp-cue[data-on] {z-index:2}
 .sp-cue[data-on]>button {background:var(--qf-selected);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .sp-cue>i {position:absolute;top:0;bottom:0;width:18px;cursor:ew-resize;touch-action:none}
-.sp-cue>i::after {content:'';position:absolute;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--accent)}
+.sp-cue>i::after {content:'';position:absolute;top:6px;bottom:6px;width:3px;border-radius:var(--radius-sm);background:var(--accent)}
 .sp-cue>i[data-edge=start] {left:-11px}
 .sp-cue>i[data-edge=start]::after {right:2px}
 .sp-cue>i[data-edge=end] {right:-10px}
@@ -128,7 +128,7 @@ export const spliceCss = `
 .sp .sp-switch input:checked {background:var(--accent)}
 .sp .sp-switch input:checked::before {transform:translateX(16px);background:var(--qf-on-accent)}
 .sp-swatch {display:grid;grid-auto-flow:column;place-content:center;width:30px;height:22px;border-radius:var(--radius-sm);background:#000}
-.sp-swatch em {font-style:normal;border-radius:2px}
+.sp-swatch em {font-style:normal;border-radius:var(--radius-sm)}
 .sp-caps .sp-looks .qf-btn {justify-content:flex-start;padding:0 8px;gap:8px}
 .sp-colors {display:flex;gap:8px}
 .sp .sp-colors label {flex:1;margin:4px 0 8px}
@@ -190,6 +190,11 @@ export const spliceCss = `
 .sp-wide{display:none}
 .sp .nf-head{gap:2px}
 .sp .nf-head small{font-size:11px;white-space:normal;line-height:1.1;text-align:center}
+}
+@media(max-width:560px){
+.sp-transport {grid-template-columns:1fr auto}
+.sp .sp-view-tools {grid-column:1/-1;justify-self:end}
+.sp .sp-view-tools .sp-wide {display:inline}
 }
 @media(max-height:500px){
 .sp .nf-head,.sp .nf-tools,.sp-transport{padding-block:0;min-height:40px}

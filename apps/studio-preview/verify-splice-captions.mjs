@@ -478,6 +478,33 @@ export async function verifySpliceCaptions(browser, base, route) {
     await click('Use Cadence mix');
     await page.getByText('96 BPM from Cadence').waitFor();
     assert.deepEqual(errors, []);
+
+    // --- The same hold with a finger on a sideways iPad
+    const size = { width: 1180, height: 820 };
+    const touch = await browser.newContext({ viewport: size, screen: size, hasTouch: true, isMobile: true });
+    try {
+      const pad = await touch.newPage();
+      await pad.goto(base + route + 'splice');
+      await pad.locator('[aria-label="Import video"]:enabled').waitFor();
+      const session = await touch.newCDPSession(pad);
+      const finger = (type, x) => session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 260 }] });
+      await finger('touchStart', 400);
+      await pad.locator('.sp-scrub').waitFor();
+      for (let x = 410; x <= 520; x += 10) await finger('touchMove', x);
+      const reached = Number(await pad.getByLabel('Playhead', { exact: true }).inputValue());
+      assert.ok(reached > 0.2, 'a held finger scrubs: ' + reached);
+      await finger('touchEnd');
+      await pad.locator('.sp-scrub').waitFor({ state: 'hidden' });
+      // Chromium ignores a tap straight after an instant synthetic flick, on any page.
+      await pad.waitForTimeout(1500);
+      await pad.getByRole('tab', { name: 'Captions', exact: true }).tap();
+      await pad.getByRole('button', { name: 'Add caption at playhead', exact: true }).tap();
+      const small = await pad.locator('.sp button, .sp select, .sp-inspect textarea').evaluateAll(nodes => nodes
+        .map(n => [n.getAttribute('aria-label') ?? n.textContent, n.getBoundingClientRect()])
+        .filter(([, box]) => box.width && box.height < 43.5).map(([name, box]) => name + ' ' + box.height));
+      assert.deepEqual(small, [], 'touch targets under 44 px');
+      assert.deepEqual(await pad.locator('.sp-inspect').evaluateAll(n => n.map(e => e.offsetWidth)), [300]);
+    } finally { await touch.close(); }
     console.log('splice captions, frames, beats and clip sound passed');
   } finally {
     await context.close();

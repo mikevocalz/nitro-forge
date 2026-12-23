@@ -952,7 +952,7 @@ export function Splice({
           )}
         </div>
         {showEdit && (
-          <aside className="nf-panel sp-inspect" onPointerDownCapture={event => {
+          <aside key={mode} className="nf-panel sp-inspect" onPointerDownCapture={event => {
             gesture.current = event.target instanceof HTMLInputElement && event.target.type === 'range'
               ? {pointer: event.pointerId, saved: false} : null;
           }}>
@@ -984,7 +984,7 @@ export function Splice({
               </fieldset>
             ) : mode === 'Captions' ? (
               <fieldset disabled={busy || !ready}>
-                <CaptionPanel project={project} captions={captions} tools={captionTools} change={caption} focus={cueFocus} add={addCue}
+                <CaptionPanel project={project} captions={captions} tools={captionTools} change={caption} focus={cueFocus} focused={() => focusCue(0)} add={addCue}
                   coalesce={on => { gesture.current = on ? { pointer: -1, saved: false } : null; }} />
               </fieldset>
             ) : item && mode === 'Motion' ? (
