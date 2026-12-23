@@ -87,6 +87,14 @@
   .ps-app[data-sheet='color'] .ps-inspector > :not(.ps-palette),
   .ps-app[data-sheet='layers'] .ps-inspector > .ps-palette { display:none; }
   .ps-app .ps-color-body { height:auto; min-height:270px; }
+  .ps-app .ps-color-body[data-tall='true'] { height:min(58vh,500px); }
+  .ps-app .ps-adjust-kinds { gap:6px; }
+  .ps-app .ps-adjust-kinds .ps-btn { height:44px; font-size:14.5px; }
+  .ps-app .ps-adjust-list strong,.ps-app .ps-adjust label { font-size:14px; }
+  .ps-app .ps-adjust label { grid-template-columns:84px minmax(0,1fr) 54px; min-height:40px; }
+  .ps-app .ps-adjust label.ps-toggle { min-height:44px; font-size:15px; }
+  .ps-app .ps-toggle input { width:20px; height:20px; }
+  .ps-app .ps-curve { height:170px; }
   .ps-app .ps-color-picker { grid-template-columns:minmax(0,1fr) 104px; gap:16px; padding:18px 16px; }
   .ps-app .ps-channels { gap:6px; }
   .ps-app .ps-channels .ps-field { height:40px; }

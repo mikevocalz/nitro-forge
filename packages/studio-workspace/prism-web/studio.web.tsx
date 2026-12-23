@@ -1,3 +1,4 @@
+import { adjustments, type AdjustType } from '../../prism/embedding/adjust';
 import { useStudioBrand } from '../src/brand-context';
 import { useTablet } from '../src/tablet';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -72,7 +73,7 @@ function actions(d: Desk) {
     'Convert to curves',
     () => d.convert(),
     undefined,
-    !d.canEdit || ['image', 'text', 'path'].includes(d.selected!.kind)
+    !d.canEdit || ['image', 'text', 'path', 'adjust'].includes(d.selected!.kind)
   );
   add(
     'Layer',
@@ -83,7 +84,12 @@ function actions(d: Desk) {
     },
     'Mod+Shift+L'
   );
-  add('Layer', 'Rasterize', () => d.rasterize(), undefined, !d.canEdit);
+  add('Layer', 'Rasterize', () => d.rasterize(), undefined, !d.canEdit || d.selected?.kind === 'adjust');
+  add('Layer', d.selected?.clip ? 'Release clip' : 'Clip to layer below', () => d.toggleClip(), 'Mod+Shift+G', !d.canClip);
+  for (const type of Object.keys(adjustments) as AdjustType[])
+    add('Adjust', 'Add ' + adjustments[type].label.toLowerCase(), () => d.adjust(type));
+  for (const operation of ['Add', 'Subtract', 'Intersect', 'Exclude'] as const)
+    add('Geometry', operation + ' shapes', () => d.combine(operation), undefined, !d.shapes);
   add('Layer', 'Rename layer', () => d.rename('Layer'), 'F2', !d.canEdit);
   for (const side of ['left', 'center', 'right'])
     add('Arrange', 'Align ' + side, () => align(d, side), undefined, !d.canEdit);

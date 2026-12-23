@@ -65,6 +65,7 @@ export async function verifyPrismStudio(page, base) {
   const layers = edited.pages[0].layers;
   assert.equal(layers.at(-2).kind, 'path');
   assert.match(layers.at(-1).src, /^data:image\/png;base64,/);
+  await verifyComposition(page, { btn, tab, save, download, drag });
   await tab('Layout').click();
   await btn('Duplicate page').click();
   await page.getByText('Page 2 of 4', { exact: true }).waitFor();
@@ -143,4 +144,62 @@ export async function verifyPrismStudio(page, base) {
   console.log(
     'Prism gestures, undo, command search, pages, draft recovery, corruption, six exports and mobile panels passed'
   );
+}
+
+/** Adjustment layers, clipping, effects and geometry, read back from the exported picture. */
+async function verifyComposition(page, { btn, tab, save, download, drag }) {
+  const pictured = async (points) => {
+    await btn('Export').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Format', { exact: true }).selectOption('png');
+    const png = await download(dialog.getByRole('button', { name: 'Export', exact: true }), 'png');
+    return page.evaluate(
+      async ([data, points]) => {
+        const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        return points.map(([x, y]) => [...ctx.getImageData(x * image.width, y * image.height, 1, 1).data.subarray(0, 3)]);
+      },
+      [png.toString('base64'), points]
+    );
+  };
+  const undo = async (times) => {
+    for (let i = 0; i < times; i++) await btn('Undo').click();
+  };
+  const tool = (name) => page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name, exact: true });
+  const before = await save();
+  const spots = [[0.03, 0.03], [0.5, 0.95]];
+  const plain = await pictured(spots);
+  await btn('Add adjustment layer').click();
+  await btn('Add Invert').click();
+  const inverted = await pictured(spots);
+  plain.forEach((rgb, i) => rgb.forEach((n, c) => assert.ok(Math.abs(255 - n - inverted[i][c]) <= 1, 'invert reaches every layer')));
+  assert.equal((await save()).pages[0].layers.find((l) => l.kind === 'adjust').adjust.type, 'invert');
+  await undo(1);
+  assert.deepEqual(await pictured(spots), plain, 'undo removes the adjustment');
+
+  await tab('Vector').click();
+  await tool('Rectangle').click();
+  await drag(0.1, 0.1, 0.2, 0.2);
+  await tool('Rectangle').click();
+  await drag(0.2, 0.1, 0.2, 0.2);
+  const count = (await save()).pages[0].layers.length;
+  await btn('Clip to layer below').click();
+  const [inside, outside] = await pictured([[0.25, 0.2], [0.37, 0.2]]);
+  assert.notDeepEqual(inside, outside, 'a clipped layer shows only inside its base');
+  await btn('Release clip').click();
+  await tool('Move').click();
+  await page.locator('.ps-layer-name').nth(1).click({ modifiers: ['Shift'] });
+  await btn('Subtract shapes').click();
+  await page.waitForFunction((n) => document.querySelectorAll('.ps-layer').length === n - 1, count);
+  const cut = (await save()).pages[0].layers.at(-1);
+  assert.equal(cut.kind, 'path');
+  assert.ok(cut.nodes.some((n) => n.close));
+  await tab('Effects').click();
+  await page.getByRole('checkbox', { name: 'Shadow' }).check();
+  assert.ok((await save()).pages[0].layers.at(-1).effects.shadow);
+  await undo(6);
+  assert.deepEqual((await save()).pages, before.pages, 'undo returns to the exact artwork');
+  await tab('Pixel').click();
 }

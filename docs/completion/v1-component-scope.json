@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "reachableFiles": 330,
+  "reachableFiles": 331,
   "v1": {
     "platforms": [
       "ios",
@@ -333,7 +333,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/prism-web/palette.web.tsx:85",
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:86",
             "kind": "render",
             "binding": "SVColorField",
             "module": "@nitro-forge/editor-controls/color/SVColorField",
@@ -347,7 +347,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/prism-web/palette.web.tsx:82",
+            "at": "packages/studio-workspace/prism-web/palette.web.tsx:83",
             "kind": "render",
             "binding": "ColorWheel",
             "module": "@nitro-forge/editor-controls/color/ColorWheel",
@@ -1248,10 +1248,10 @@
       "uses": [
         "apps/studio-preview/src/prism-detail-controls.tsx:90",
         "apps/studio-preview/src/prism-detail-controls.tsx:160",
-        "packages/studio-workspace/prism-web/palette.web.tsx:11",
-        "packages/studio-workspace/prism-web/palette.web.tsx:48",
-        "packages/studio-workspace/prism-web/palette.web.tsx:58",
-        "packages/studio-workspace/prism-web/palette.web.tsx:61"
+        "packages/studio-workspace/prism-web/palette.web.tsx:12",
+        "packages/studio-workspace/prism-web/palette.web.tsx:49",
+        "packages/studio-workspace/prism-web/palette.web.tsx:59",
+        "packages/studio-workspace/prism-web/palette.web.tsx:62"
       ]
     },
     {
@@ -1261,8 +1261,8 @@
         "writeChannel"
       ],
       "uses": [
-        "packages/studio-workspace/prism-web/palette.web.tsx:64",
-        "packages/studio-workspace/prism-web/palette.web.tsx:112"
+        "packages/studio-workspace/prism-web/palette.web.tsx:65",
+        "packages/studio-workspace/prism-web/palette.web.tsx:113"
       ]
     },
     {

@@ -14,9 +14,19 @@ import {
 } from '../../prism/embedding/model';
 import type { Core } from '../../prism/embedding/core.web';
 import { duplicatePage, asMaster } from '../../prism/embedding/layout.web';
-import { importSvg, exportSvg, pathLayer, pathNodes, resizeLayer } from '../../prism/embedding/vector.web';
+import { adjustments, type AdjustType } from '../../prism/embedding/adjust';
+import {
+  canCombine,
+  combineShapes,
+  exportSvg,
+  importSvg,
+  pathLayer,
+  pathNodes,
+  resizeLayer,
+  type Geometry,
+} from '../../prism/embedding/vector.web';
 import { decodeImage, exportPSD, importPSD } from '../../prism/embedding/pixel.web';
-import { verifyImages, renderLayer, renderPage } from '../../prism/embedding/render.web';
+import { flattenComposed, needsFlattening, verifyImages, renderLayer, renderPage } from '../../prism/embedding/render.web';
 import {
   saveVersion,
   readVersion,
@@ -209,7 +219,7 @@ export class Desk {
   tolerance = 24;
   panel: Panel | null = null;
   inspector: 'Layers' | 'Pages' | 'History' = 'Layers';
-  palette: 'Color' | 'Swatches' | 'Adjust' = 'Color';
+  palette: 'Color' | 'Swatches' | 'Adjust' | 'Effects' = 'Color';
   dock = true;
   compact = false;
   /** Tablet layout: panels are popovers, and `sheet` is the one that is open. */
@@ -288,7 +298,7 @@ export class Desk {
   }
   get fill() {
     const l = this.selected;
-    return this.paintFill && l && !l.locked && l.kind !== 'image' && this.tool !== 'brush' && l.fill !== 'none'
+    return this.paintFill && l && !l.locked && !['image', 'adjust'].includes(l.kind) && this.tool !== 'brush' && l.fill !== 'none'
       ? l.fill
       : this.color;
   }
@@ -454,7 +464,7 @@ export class Desk {
   }
   setFill(color: string) {
     this.color = color;
-    if (this.canEdit && this.selected?.kind !== 'image' && this.paintFill)
+    if (this.canEdit && !['image', 'adjust'].includes(this.selected!.kind) && this.paintFill)
       this.patch('Fill color', { fill: color });
     this.refresh();
   }
@@ -469,6 +479,47 @@ export class Desk {
     const { width, height } = this.page;
     this.add([layer('image', { width, height, name: 'Pixel layer', fill: 'none' })], 'New pixel layer');
     this.setTool('brush');
+  }
+  /** Goes just above the selected layer, and changes everything beneath it. */
+  adjust(type: AdjustType) {
+    const { width, height } = this.page;
+    const { label } = adjustments[type];
+    const next = layer('adjust', {
+      name: label,
+      width,
+      height,
+      adjust: { type, values: {} },
+      ...(type === 'gradientMap' && { fill: '#241a4d', gradient: { end: '#ffd9a0', angle: 0 } }),
+    });
+    const at = this.selected ? this.layers.indexOf(this.selected) + 1 : this.layers.length;
+    this.layersTo('Add ' + label.toLowerCase(), [...this.layers.slice(0, at), next, ...this.layers.slice(at)], [next.id]);
+    this.setTool('move');
+    this.palette = 'Adjust';
+    this.dock = true;
+    this.refresh();
+  }
+  get canClip() {
+    return this.canEdit && this.layers.indexOf(this.selected!) > 0;
+  }
+  toggleClip() {
+    if (!this.canClip) return;
+    const clip = !this.selected!.clip;
+    this.patch(clip ? 'Clip to layer below' : 'Release clip', { clip });
+  }
+  get shapes() {
+    return this.chosen.length > 1 && this.chosen.every(canCombine);
+  }
+  combine(operation: Geometry) {
+    void this.task('Combining shapes', async () => {
+      const items = this.chosen;
+      const next = await combineShapes(items, operation);
+      const top = items.at(-1)!;
+      this.layersTo(
+        operation + ' shapes',
+        this.layers.flatMap((l) => (l === top ? [next] : items.includes(l) ? [] : [l])),
+        [next.id]
+      );
+    });
   }
   remove() {
     const keep = this.layers.filter((l) => l.locked || !this.selection.includes(l.id));
@@ -495,7 +546,7 @@ export class Desk {
   }
   rasterize() {
     const item = this.selected;
-    if (!item || item.locked) return;
+    if (!item || item.locked || item.kind === 'adjust') return;
     if (item.linkedFrameId || this.all.some((p) => p.layers.some((l) => l.linkedFrameId === item.id)))
       return this.tell('Unlink this text frame before rasterizing.');
     void this.task('Rasterizing', async () => {
@@ -508,6 +559,7 @@ export class Desk {
         opacity: item.opacity,
         visible: item.visible,
         blend: item.blend,
+        clip: !!item.clip,
         src: canvas.toDataURL(),
       });
       this.layersTo(
@@ -535,7 +587,7 @@ export class Desk {
   }
   convert() {
     const item = this.selected;
-    if (!item || item.locked || item.kind === 'image' || item.kind === 'text') return;
+    if (!item || item.locked || ['image', 'text', 'adjust'].includes(item.kind)) return;
     this.patch('Convert to curves', { nodes: pathNodes(item), kind: 'path' });
     this.setTool('node');
   }
@@ -735,17 +787,19 @@ export class Desk {
     void this.task('Exporting ' + format.toUpperCase(), async () => {
       const doc = this.doc,
         p = this.page;
+      const layered = format === 'pdf' || format === 'psd' || format === 'svg';
+      const flattened = layered && (format === 'pdf' ? doc.pages : [p]).some((item) => needsFlattening(doc, item));
       let blob: Blob;
       if (format === 'pdf') {
         const { exportPdf } = await import('../../prism/embedding/pdf.web');
-        blob = new Blob([(await exportPdf(doc, renderPage, { bleed, marks, creator: this.studioName })).slice().buffer], {
+        blob = new Blob([(await exportPdf(doc, renderPage, { bleed, marks, creator: this.studioName, prepare: (item) => flattenComposed(doc, item) })).slice().buffer], {
           type: 'application/pdf',
         });
       } else if (format === 'psd') {
-        blob = new Blob([(await exportPSD(doc, p, renderPage)).slice().buffer], {
+        blob = new Blob([(await exportPSD(doc, await flattenComposed(doc, p), renderPage)).slice().buffer], {
           type: 'image/vnd.adobe.photoshop',
         });
-      } else if (format === 'svg') blob = new Blob([exportSvg(doc, p)], { type: 'image/svg+xml' });
+      } else if (format === 'svg') blob = new Blob([exportSvg(doc, await flattenComposed(doc, p))], { type: 'image/svg+xml' });
       else {
         const canvas = await renderPage(doc, p, bleed, scale);
         if (format === 'jpeg') {
@@ -767,7 +821,9 @@ export class Desk {
       }
       this.download(format, blob);
       this.show(null);
-      this.tell('Exported ' + format.toUpperCase());
+      this.tell(
+        'Exported ' + format.toUpperCase() + (flattened ? '. Adjustments, clips and effects became pictures.' : '')
+      );
     });
   }
 }

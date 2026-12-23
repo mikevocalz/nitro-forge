@@ -91,11 +91,17 @@ export function deleteNode(d: Desk) {
   d.node = -1;
   d.patch('Remove node', normalizePath({ ...l, nodes }));
 }
+const hintGeometry = {
+  Add: 'Add: join the shapes',
+  Subtract: 'Subtract: cut the front shapes out of the back one',
+  Intersect: 'Intersect: keep where they all overlap',
+  Exclude: 'Exclude: keep where they do not overlap',
+};
 export function Toolbar({ d }: { d: Desk }) {
   const l = d.selected,
     t = d.tool,
     paint = ['brush', 'clone', 'eraser', 'bucket'].includes(t);
-  const canVector = d.paintFill && l && l.kind !== 'image' && d.canEdit;
+  const canVector = d.paintFill && l && l.kind !== 'image' && l.kind !== 'adjust' && d.canEdit;
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     el.current!.scrollLeft = 0;
@@ -329,6 +335,14 @@ export function Toolbar({ d }: { d: Desk }) {
         <Btn label="Edit text" icon="text" disabled={!d.canEdit} onClick={() => d.show('Edit text')}>
           Edit text
         </Btn>
+      )}
+      {d.shapes && !paint && (
+        <>
+          <i />
+          {(['Add', 'Subtract', 'Intersect', 'Exclude'] as const).map((k) => (
+            <Btn key={k} label={k + ' shapes'} title={hintGeometry[k]} icon={k.toLowerCase()} onClick={() => d.combine(k)} />
+          ))}
+        </>
       )}
       {!paint && (
         <>

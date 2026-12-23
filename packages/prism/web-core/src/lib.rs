@@ -227,6 +227,29 @@ mod tests {
     }
 
     #[test]
+    fn adjustments_clipping_and_effects_are_checked() {
+        let with = |extra: Value| {
+            let mut l = layer("a");
+            for (k, v) in extra.as_object().unwrap() {
+                l[k] = v.clone();
+            }
+            let mut d = doc("t");
+            d["project"]["pages"] = json!([page("p", vec![l])]);
+            run(&mut Core::default(), 0, &d)
+        };
+        let levels = json!({"type":"levels","values":{"black":12,"gamma":1.4}});
+        assert!(with(json!({"kind":"adjust","adjust":levels.clone(),"clip":true})).is_ok());
+        assert!(with(json!({"adjust":levels})).is_err());
+        assert!(with(json!({"kind":"adjust"})).is_err());
+        assert!(with(json!({"kind":"adjust","adjust":{"type":"other","values":{}}})).is_err());
+        assert!(with(json!({"kind":"adjust","adjust":{"type":"levels","values":{"black":"1"}}})).is_err());
+        assert!(with(json!({"clip":1})).is_err());
+        let shadow = json!({"color":"#000000","opacity":0.5,"x":-4,"y":8,"blur":12});
+        assert!(with(json!({"effects":{"shadow":shadow}})).is_ok());
+        assert!(with(json!({"effects":{"glow":{"color":"none","opacity":1,"blur":4}}})).is_err());
+        assert!(with(json!({"effects":{"outline":{"color":"#ffffff","opacity":1,"width":-1}}})).is_err());
+    }
+    #[test]
     fn invalid_paints_paths_and_sources_are_rejected() {
         let mut core = Core::default();
         let mut v = doc("Poster");

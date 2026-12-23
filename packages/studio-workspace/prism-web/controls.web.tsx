@@ -52,6 +52,13 @@ const art: Record<string, string> = {
   path: 'M4 17Q6 3 18 6M2 17h4v4H2zM18 4h4v4h-4z',
   image: 'M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M14 8h1v1h-1z',
   alert: 'M12 3 2 20h20zM12 9v5m0 3v.2',
+  adjust: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18M12 7l6 0M12 12h9M12 17h6',
+  effects: 'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M18 6l-2.5 2.5m-7 7L6 18M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  clip: 'M9 3h12v12H9zM5 8v11h11M2 16l3 3 3-3',
+  add: 'M3 3h11v7h7v11H10v-7H3z',
+  subtract: 'M3 3h11v7h-4v4H3zM17 10h4v4m0 3v4h-4m-3 0h-4v-4',
+  intersect: 'M10 10h4v4h-4zM6 3H3v3m0 3v5h4M9 3h5v4m4 3h3v3m0 3v5h-5m-3 0h-3v-4',
+  exclude: 'M3 3h11v7h-4v4H3zM14 10h7v11H10v-7h4z',
   ruler: 'M3 15 15 3l6 6L9 21zM7 11l3 3m0-6 2 2m1-5 3 3',
 };
 export function Glyph({ name }: { name: string }) {

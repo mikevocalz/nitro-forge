@@ -1,10 +1,16 @@
 /// <reference lib="dom" />
+import type { Adjustment } from './adjust';
 export const PRISM_STUDIO = { title: 'Prism' } as const;
 export type Studio = 'vector' | 'pixel' | 'layout';
 export type Point = { x: number; y: number };
 export type Node = Point & { in?: Point; out?: Point; move?: boolean; close?: boolean };
 export type Rect = Point & { width: number; height: number };
-export type Kind = 'rect' | 'ellipse' | 'star' | 'polygon' | 'line' | 'path' | 'text' | 'image';
+export type Kind = 'rect' | 'ellipse' | 'star' | 'polygon' | 'line' | 'path' | 'text' | 'image' | 'adjust';
+export interface Effects {
+  shadow?: { color: string; opacity: number; x: number; y: number; blur: number };
+  glow?: { color: string; opacity: number; blur: number };
+  outline?: { color: string; opacity: number; width: number };
+}
 export interface Layer extends Rect {
   id: string;
   name: string;
@@ -43,6 +49,9 @@ export interface Layer extends Rect {
   columns?: number;
   gutter?: number;
   linkedFrameId?: string;
+  adjust?: Adjustment; // kind 'adjust': changes everything beneath it
+  clip?: boolean; // shows only inside the nearest unclipped layer below
+  effects?: Effects;
 }
 export interface Page {
   id: string;

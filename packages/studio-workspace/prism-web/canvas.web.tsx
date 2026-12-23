@@ -580,7 +580,7 @@ export function Canvas({ d }: { d: Desk }) {
         )}
         {(d.tool === 'node' || d.tool === 'move' || d.tool === 'gradient') &&
           layers
-            .filter((l) => d.selection.includes(l.id) && l.visible)
+            .filter((l) => d.selection.includes(l.id) && l.visible && l.kind !== 'adjust')
             .map((l) => (
               <div
                 className="ps-bound"
