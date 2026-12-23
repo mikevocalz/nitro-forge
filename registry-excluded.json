@@ -160,6 +160,11 @@
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
     },
     {
+      "name": "board",
+      "package": "@nitro-forge/board",
+      "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
+    },
+    {
       "name": "collaboration-server",
       "package": "@nitro-forge/collaboration-server",
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."

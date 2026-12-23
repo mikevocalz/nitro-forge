@@ -171,7 +171,7 @@ export function ColorPickerDialog({
         {...{className:styled?"bg-text/50":undefined}} style={{position:"absolute",left:0,right:0,top:0,bottom:0}}/>
       <View accessibilityViewIsModal role="dialog" aria-label={heading} aria-modal
         {...(testID?{testID}:{})}
-        {...{onKeyDown,className:joinClasses("w-full",styled&&"rounded-control border border-border bg-surface-raised",className)}}
+        {...{onKeyDown,className:joinClasses("w-full",styled&&"rounded-card border border-border bg-surface-raised",className)}}
         style={{maxWidth:tokens.spacing.off480,maxHeight:"92%"}}>
         <Text accessibilityRole="header" {...{className:joinClasses("text-start",styled&&"text-lg font-semibold text-text")}}
           style={{paddingHorizontal:tokens.spacing.fixedGroup,paddingTop:tokens.spacing.fixedGroup,paddingBottom:tokens.spacing.fixedInset}}>{heading}</Text>
