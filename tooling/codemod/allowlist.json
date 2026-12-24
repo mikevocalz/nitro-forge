@@ -13,6 +13,10 @@
     {
       "path": "packages/icons/src/catalog.js",
       "reason": "Icon id catalog data."
+    },
+    {
+      "path": "packages/board/src/skia/quickdraw-palette.ts",
+      "reason": "QuickDraw document palette: maps the color names stored in board records to the values Android's InkColor.kt draws. Document format data, not style values."
     }
   ],
   "entries": [
