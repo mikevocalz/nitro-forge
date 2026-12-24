@@ -20,7 +20,9 @@
     "./offline/mmkv": "./src/offline-mmkv.ts",
     "./offline/yjs": "./src/offline-yjs.ts",
     "./scene": "./src/universal-scene.ts",
-    "./offline/sync": "./src/offline-sync.ts"
+    "./offline/sync": "./src/offline-sync.ts",
+    "./xr": "./src/xr/presentation.ts",
+    "./xr/viro": "./src/xr/ViroDocumentSurface.tsx"
   },
   "files": [
     "src",

@@ -17,6 +17,8 @@ The board *renders* a document owned by its host. It does not create a second ed
 | `@nitro-forge/board/offline/mmkv` | Native **MMKV v4** single-key scoped binary persistence and corruption checks (host supplies storage instance) |
 | `@nitro-forge/board/offline/yjs` | Adapter to the host's **existing Yjs** document: local autosave, CRDT remote merge, sync receipts and unsaved-state indicator |
 | `@nitro-forge/board/offline/sync` | Host-transport-neutral Yjs upload/reconnect coordinator, with exact revision ACKs |
+| `@nitro-forge/board/xr` | Renderer-neutral XR presentation model with bounded render work and image-load leases |
+| `@nitro-forge/board/xr/viro` | Optional Viro surface adapter for that presentation model (host supplies Viro) |
 | `@nitro-forge/board` | Original QuickDraw snapshot/diff encoder and Android renderer binding |
 
 The QuickDraw and Zustand packages are **optional peer dependencies**: drawing/graphics consumers can use `/scene` and `/ink` without installing QuickDraw. Nitro v1 and Skia v3 are separate native runtimes; subpath imports avoid loading unsupported native modules on web.
@@ -77,6 +79,10 @@ try {
 
 The app owns its MMKV instance, identity, permission checks and encryption; the SDK requires a scoped key to prevent shared-tablet learner data leaks. Yjs merges are nondestructive. Failed MMKV writes remain **unsaved** and cannot be ACKed as synchronized; an ACK for an already saved revision still lands, and the newer edits stay pending. Reopen/merge/sync behavior is tested at source level, not on actual devices.
 
+New MMKV records use checkpoint format 2: one CRC32 covers the metadata and the Yjs payload. Format 1 records remain readable and are rewritten as format 2 on the next successful save. CRC32 catches accidental corruption; it does not authenticate the record.
+
+On leaving the board, `await session.close()` before destroying the host's document: close drains queued writes, including local edits that arrive during the final save. A Yjs restore or remote merge that throws part-way puts the session in `failed`; open a fresh host-owned document from the retained checkpoint instead of reusing the partially merged one.
+
 An existing Moyo board is already based on a Yjs `Y.Doc`, `Y.Map` record IDs, local-author UndoManager and MMKV storage. Its old local board key is unscoped and must be migrated **after ownership is verified**, with a safe old-data read-through. The current native Moyo experiment also mirrors strokes into a second QuickDraw session; this needs a separate single-document consumer migration.
 
 ## Native support and version gates
@@ -91,7 +97,7 @@ An existing Moyo board is already based on a Yjs `Y.Doc`, `Y.Map` record IDs, lo
 
 **Optional native autolinking:** `react-native.config.cjs` enables the board's Android Viro-specific module only if the host has the native Viro AAR; a normal Skia v3-only phone app must not compile the XR Kotlin `CanvasSurfaces` backend.
 
-Current pins: `react-native-skia@3.8.1` Graphite; Nitro v1 `nitro-core`, `nitrogen`, and `react-native-nitro-modules` **`1.0.0-alpha.nightly.120.g33ef045b96c0`** in the native XR part. Do not co-install old Shopify Skia v2 and Skia v3, nor Nitro v0 and v1. Moyo's current MMKV 4.3.2 was generated with older Nitro v0 declarations; its compatibility with Nitro v1 must be proven in a separate consumer build before rollout.
+Current pins: `react-native-skia@3.9.1` Graphite; Nitro v1 `nitro-core`, `nitrogen`, and `react-native-nitro-modules` **`1.0.0-nightly.145.g8bde43445887`** in the native XR part. Do not co-install old Shopify Skia v2 and Skia v3, nor Nitro v0 and v1. The native acceptance app uses the Nitro v1 MMKV port (`react-native-mmkv@4.3.2-nitro-v1`) with its bindings regenerated at nightly 145; see [the MMKV port guide](../../docs/native/MMKV_V1_PORT.md) before using the same native dependency graph.
 
 See [universal/offline acceptance and skill roster](../../docs/native/BOARD_OFFLINE_UNIVERSAL.md), [original Android native extraction](../../docs/native/NATIVE_BOARD_EXTRACTION.md), and [Skia v3 adapter](../../docs/native/BOARD_SKIA3.md).
 

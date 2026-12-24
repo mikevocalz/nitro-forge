@@ -31,7 +31,7 @@ test("adoption preserves every row field while converting only source, evidence 
   const forge = JSON.parse(readFileSync(new URL("../../docs/completion/components.json", import.meta.url), "utf8"));
   assert.deepEqual(forge.components.map(row => [row.id, row.name]), ledger.components.map(row => [row.id, row.name]));
   assert.deepEqual(Object.fromEntries(["unverified", "in-progress", "blocked"].map(status => [status, forge.components.filter(row => row.completion === status).length])),
-    { unverified: 35, "in-progress": 274, blocked: 32 });
+    { unverified: 32, "in-progress": 278, blocked: 31 });
 });
 
 test("pinned URL resolution rejects mutable refs, other hosts, traversal, encoded paths and the wrong tree prefix", () => {

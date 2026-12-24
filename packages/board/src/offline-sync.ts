@@ -57,7 +57,10 @@ export function createYjsBoardSyncCoordinator(options: {
         return Promise.reject(new OfflineBoardError("lifecycle", "Board sync coordinator disposed"));
       }
       if (inFlight) return inFlight;
-      const request = (async (): Promise<BoardSyncResult> => {
+      // Install the shared promise before invoking any host callbacks, which
+      // may synchronously re-enter syncNow().
+      const request = Promise.resolve().then(async (): Promise<BoardSyncResult> => {
+        if (disposed) throw new OfflineBoardError("lifecycle", "Board sync coordinator disposed");
         // The same Yjs document is local authority. No write under failed
         // storage may be acknowledged, even when the network is working.
         if (session.hasUnpersistedChanges) await session.saveLocal();
@@ -72,6 +75,7 @@ export function createYjsBoardSyncCoordinator(options: {
         if (update === null) return { kind: "up-to-date", revision: checkpoint.revision };
 
         const sentRevision = checkpoint.revision;
+        if (disposed) throw new OfflineBoardError("lifecycle", "Board sync coordinator disposed");
         await transport.sendAndAcknowledge({
           documentId, revision: sentRevision,
           update: new Uint8Array(update),
@@ -83,7 +87,7 @@ export function createYjsBoardSyncCoordinator(options: {
         }
         await session.acknowledgeSync(sentRevision);
         return { kind: "uploaded", revision: sentRevision };
-      })();
+      });
       inFlight = request;
       void request.then(() => { if (inFlight === request) inFlight = undefined; },
         () => { if (inFlight === request) inFlight = undefined; });
