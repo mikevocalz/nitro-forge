@@ -20,7 +20,9 @@
     ]
   },
   "include": [
-    "App.tsx"
+    "App.tsx",
+    "RuntimeAcceptance.tsx",
+    "yjs-random.native.ts"
   ],
   "extends": "expo/tsconfig.base"
 }
