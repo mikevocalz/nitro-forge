@@ -165,6 +165,11 @@
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
     },
     {
+      "name": "bluetooth-v1",
+      "package": "@nitro-forge/bluetooth-v1",
+      "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
+    },
+    {
       "name": "board",
       "package": "@nitro-forge/board",
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
@@ -192,6 +197,11 @@
     {
       "name": "native-signal",
       "package": "@nitro-forge/native-signal",
+      "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
+    },
+    {
+      "name": "pen-connect",
+      "package": "@nitro-forge/pen-connect",
       "reason": "Outside the admission pass. 03-design-handoff.md covers studio-workspace and icons only. Not assessed, not excluded on merit."
     },
     {
