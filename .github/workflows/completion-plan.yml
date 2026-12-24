@@ -6,6 +6,7 @@ on:
       - 'docs/release/v1-readiness.json'
       - 'tooling/nyc-tron.json'
       - 'tooling/verify-completion-plan*'
+      - 'tooling/sync-library-implementation*'
       - 'tooling/verify-component-program.mjs'
       - 'tooling/tests/component-program*.mjs'
       - '.github/workflows/completion-plan.yml'
@@ -32,6 +33,7 @@ jobs:
           node-version: '24.19.0'
       - run: node tooling/verify-completion-plan.mjs
       - run: node --test tooling/verify-completion-plan.test.mjs
+      - run: node --test tooling/sync-library-implementation.test.mjs
   tron-component-program:
     runs-on: ubuntu-latest
     steps:

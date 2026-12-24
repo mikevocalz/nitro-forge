@@ -77,6 +77,13 @@
       "import": "./lib/autosave.js",
       "default": "./lib/autosave.js"
     },
+    "./autosave/mmkv": {
+      "@nitro-forge/source": "./src/autosave-mmkv.ts",
+      "types": "./lib/autosave-mmkv.d.ts",
+      "react-native": "./lib/autosave-mmkv.js",
+      "import": "./lib/autosave-mmkv.js",
+      "default": "./lib/autosave-mmkv.js"
+    },
     "./transactions": {
       "@nitro-forge/source": "./src/transactions.ts",
       "types": "./lib/transactions.d.ts",

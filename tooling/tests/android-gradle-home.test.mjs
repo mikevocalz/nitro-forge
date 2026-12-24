@@ -31,7 +31,7 @@ function gradleJobs() {
 test('every Gradle job restores the CI Gradle home first and saves the module cache right after its first build', () => {
   const jobs = gradleJobs();
   assert.deepEqual(jobs.map(({ file, name }) => file + ':' + name).sort(), [
-    'app-identity.yml:rebranded-android-build', 'audio-sdk58-native-build.yml:android-native-build',
+    'app-identity.yml:rebranded-android-build', 'audio-sdk58-native-build.yml:android-native-build', 'board-skia-android-build.yml:android-native',
     'cadence-native-consumer.yml:android', 'forge-bluetooth-v1-codegen.yml:android-native-build',
     'forge-clean-consumer.yml:native-compile',
   ]);

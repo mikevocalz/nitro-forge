@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "uniwind";
-/* Forge radius tokens; the lab keeps its own palette below. */
+/* Forge radius tokens (control 4px, card 6px). */
 @import "../../packages/studio-workspace/src/radius.css";
 
 /* NYC-Tron components ship no colors. These are the neutral reference values
@@ -36,5 +36,6 @@
     }
   }
 }
+
 
 @source "./node_modules/@nyc-tron/ui/dist/components";
