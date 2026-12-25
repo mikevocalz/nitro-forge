@@ -283,7 +283,8 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
     }
 
     // pnpm accepts the URL peer as met by the installed Ignition. The only
-    // reported peers are Ignition's own Nitro runtime, left out on purpose.
+    // reported peer is nitro-core, left out on purpose. react-native-nitro-modules
+    // is an optional peer since Qt hosts register Ignition without React Native.
     let peers = "";
     try {
       peers = execFileSync("pnpm", ["peers", "check"], { cwd: consumer, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -292,7 +293,7 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
     }
     assert.doesNotMatch(peers, /peer @nitro-forge\//, peers);
     const reported = [...peers.matchAll(/\b(?:missing|unmet|invalid|bad) peer (\S+)/gi)].map((m) => m[1]).sort();
-    assert.deepEqual([...new Set(reported)], ["nitro-core", "react-native-nitro-modules"], peers);
+    assert.deepEqual([...new Set(reported)], ["nitro-core"], peers);
 
     const specs = dirs.flatMap((d) => {
       const manifest = JSON.parse(readFileSync(join(consumer, "node_modules", "@nitro-forge", d, "package.json"), "utf8"));
@@ -300,6 +301,7 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
     });
     assert.ok(specs.length > 10, `only ${specs.length} Node exports found`);
     writeFileSync(join(consumer, "smoke.mjs"), [
+      "import { existsSync } from 'node:fs';",
       `const specs = ${JSON.stringify(specs)};`,
       "const failures = [];",
       "for (const spec of specs) {",
@@ -307,6 +309,10 @@ describe("packed tarballs in a clean consumer", { timeout: 300_000 }, () => {
       "    const url = import.meta.resolve(spec);",
       "    if (!url.startsWith(new URL('./node_modules/', import.meta.url).href)) throw new Error(`resolved outside the consumer: ${url}`);",
       "    if (spec.endsWith('/package.json')) await import(spec, { with: { type: 'json' } });",
+      // Non-module exports such as ignition/native (CMakeLists.txt, found with
+      // require.resolve by CMake hosts) must resolve to a packed file; Node
+      // cannot import them.
+      "    else if (!/\\.[cm]?js$/.test(new URL(url).pathname)) { if (!existsSync(new URL(url))) throw new Error(`missing file: ${url}`); }",
       "    else await import(spec);",
       "  } catch (error) { failures.push(`${spec}: ${error.message}`); }",
       "}",

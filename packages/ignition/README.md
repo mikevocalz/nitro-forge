@@ -100,7 +100,8 @@ exercises the same engine logic as the app. They do not test the native bridge.
 | --- | --- |
 | `@nitro-forge/ignition` | `createNitroHost`, `NitroHost`, `DocumentHandle`, `EngineError`, `ENGINE_KINDS`, base64 helpers and the shared types. |
 | `@nitro-forge/ignition/cli` | **Node only.** `CliHost`, the `nf-cli` transport for tests and tooling. Never bundle it into an app. |
-| `@nitro-forge/ignition/nitro` | The Nitro HybridObject spec (`ForgeFactory`) that nitrogen generates the native bindings from. |
+| `@nitro-forge/ignition/nitro` | The Nitro HybridObject spec (`ForgeFactory`) that nitrogen generates the native bindings from. Under the `qnx` and `marathon` conditions it resolves to `portable/ForgeFactory.cjs`, which looks the class up through `nitro-core`. |
+| `@nitro-forge/ignition/native` | The package's `CMakeLists.txt`, for C++ hosts. See [Portable C++](#portable-c). |
 | `@nitro-forge/ignition/v1-host` | `ForgeV1EngineHost` and `registerForgeV1Factory`, which adapt a native-owned Nitro v1 document factory to `EngineHost`. |
 | `@nitro-forge/ignition/workspace` | `WorkspaceSession`: one open document shared by several editing modes, with per-mode layouts and presets in an app-supplied store. |
 | `@nitro-forge/ignition/workspace-ui` | View and callback bindings for a workspace mode and preset switcher. |
@@ -114,6 +115,46 @@ exercises the same engine logic as the app. They do not test the native bridge.
 | `@nitro-forge/ignition/collaboration-checkpoint` | Recovery checkpoints for a collaboration session in private app storage. |
 
 Only `./cli` imports Node built-ins. No entry point imports React.
+
+## Qt hosts
+
+On QNX and Marathon the Qt host installs Nitro itself, so the app does not need
+`react-native-nitro-modules`; it is an optional peer. The `qnx` and `marathon`
+package conditions route the generated `ForgeFactory` lookup through
+`nitro-core` instead of the React Native installer.
+
+The host's native-package loader finds the `rnqnxNative` block in
+`package.json`. It builds `qt/CMakeLists.txt`, which needs the host's
+`rnqnx_nitro_core` and `rnqnx_nitro_qt` targets, and calls
+`nitroforge::native::registerNitroForgeClasses()` once, before the bundle runs
+and after the host has installed its Nitro runtime and JavaScript dispatcher.
+The host core must be Nitro `1.0.0-nightly.145.g8bde43445887`, the same version
+the Apple and Android bindings are generated with; `NitroForgeBindings.cmake`
+stops the configure step on any other version.
+
+Pass `NITRO_FORGE_RUST_ARCHIVE` as an absolute path to an `nf-sys` static
+archive built for the target, as a CMake definition or environment variable.
+The package does not download or substitute a binary.
+
+## Portable C++
+
+`require.resolve('@nitro-forge/ignition/native')` returns the installed
+package's `CMakeLists.txt`. Add its directory with `add_subdirectory` and link
+`NitroForge::RustSession`, plus `NitroForge::SerialQueue` for ordered worker
+scheduling. These use the same C ABI and ownership classes as the generated
+native host and need neither Nitro, Qt nor a checkout of this repository. Run
+expensive operations on a native worker.
+
+A host that owns a Nitro core target can also call
+`nitroforge_add_nitro_bindings(NITRO_TARGET <target>)` and link
+`NitroForge::Nitro`. The target must set the `NITRO_CORE_VERSION` property to
+the version above.
+
+CI packs the package, installs it into an empty consumer, builds it with CMake
+against a Linux `nf-sys` archive and opens, edits and reopens all twelve
+engines (`tooling/native/installed-ignition/verify.mjs`). That run does not use
+Qt, QNX or Marathon. [IGNITION_QT.md](../../docs/native/IGNITION_QT.md) lists
+what has and has not run on those hosts.
 
 ## Reference
 

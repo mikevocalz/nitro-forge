@@ -450,3 +450,30 @@ test('locked supplement archives, when cached, lack their own text and carry the
   }
   if (!checked) t.skip('No locked supplement archives in the Cargo registry cache; run cargo fetch --locked');
 });
+
+
+test('private import closure checks every Qt condition and generated wildcard', t => {
+  const root = fixture(t);
+  for (const path of ['generated/ForgeFactory.cjs', 'generated/ForgeFactory.d.cts', 'portable/ForgeFactory.cjs']) {
+    mkdirSync(resolve(root, path, '..'), { recursive: true });
+    writeFileSync(resolve(root, path), 'fixture');
+  }
+  const pkg = { name: 'test', imports: {
+    '#nitro/*': './generated/*.cjs',
+    '#forge-factory': {
+      types: './generated/ForgeFactory.d.cts',
+      qnx: './portable/ForgeFactory.cjs',
+      marathon: './portable/ForgeFactory.cjs',
+      default: './generated/ForgeFactory.cjs'
+    }
+  }};
+  assert.doesNotThrow(() => checkExports(root, pkg));
+  for (const invalid of ['./portable/missing.cjs', '../outside.cjs', './generated/../portable/ForgeFactory.cjs', 'external-package', './generated/*.cjs']) {
+    const bad = structuredClone(pkg);
+    bad.imports['#forge-factory'].marathon = invalid;
+    assert.throws(() => checkExports(root, bad), /private import/);
+  }
+  const missing = structuredClone(pkg);
+  missing.imports['#nitro/*'] = './generated/*.wasm';
+  assert.throws(() => checkExports(root, missing), /Missing generated private import/);
+});
