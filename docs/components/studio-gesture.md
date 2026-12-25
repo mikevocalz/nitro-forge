@@ -27,7 +27,7 @@ Forge's one-finger drag recogniser: `forgeDragTransport` selects NYC-Tron UI's d
 - Requires: `@nyc-tron/gestures/GestureHandlerDrag`; `@nyc-tron/gestures/PanResponderDrag`
 - Command: `npx shadcn@4.23.0 add @nitro-forge/studio-gesture`
 - Installs: none (the CLI adds them when they are absent)
-- Files: `components/forge/studio-gesture.ts`, `components/forge/drag-transport.ts`, `components/forge/drag-transport.native.ts`
+- Files: `components/forge/studio-gesture.ts`, `components/forge/studio-gesture-types.ts` (deprecated compatibility path), `components/forge/drag-transport.ts`, `components/forge/drag-transport.native.ts`
 
 ## Props
 
