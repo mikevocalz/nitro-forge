@@ -10,6 +10,8 @@ on:
       - 'scripts/verify-board-android-link.mjs'
       - 'scripts/test-viro-canvas-capability.mjs'
       - '.github/workflows/board-skia-android-build.yml'
+      - '.github/actions/android-gradle-home/**'
+      - 'tooling/native/ci-gradle/**'
   # Full native Android compilation is expensive. Trigger only on native source
   # changes to this preview branch, or explicit manual dispatch, not every
   # TS offline test/doc change in a long-lived stacked PR.
@@ -49,10 +51,15 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
+      - name: Restore the CI Gradle home
+        uses: ./.github/actions/android-gradle-home
+        with:
+          mode: restore
+          cache-key: board-skia-android-build-android-native
       - name: Install Android API 37.0 (Expo SDK 58 AAR requirement) and NDK
         run: |
           # Android 37 uses minor-versioned platform package IDs, not
@@ -82,6 +89,11 @@ jobs:
       - name: Compile and link native Android Skia v3 (no emulator)
         working-directory: apps/board-native-lab/android
         run: ./gradlew :app:assembleDebug --no-daemon --max-workers=1 -PreactNativeArchitectures=arm64-v8a -PndkVersion=28.2.13676358 --stacktrace '-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g'
+      - name: Save the Gradle module cache
+        uses: ./.github/actions/android-gradle-home
+        with:
+          mode: save
+          cache-key: board-skia-android-build-android-native
       - name: Verify old Viro AARs select the unavailable backend
         run: node scripts/test-viro-canvas-capability.mjs
       - name: Verify Board uses the real Nitro runtime for the requested ABI

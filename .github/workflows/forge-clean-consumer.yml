@@ -16,6 +16,9 @@ on:
       - 'tooling/nyc-tron.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/forge-clean-consumer.yml'
+      - '.github/actions/android-gradle-home/**'
+      - 'tooling/tests/android-gradle-home.test.mjs'
+      - 'tooling/native/ci-gradle/**'
   workflow_call:
     inputs:
       engines:
@@ -33,9 +36,14 @@ on:
         default: all
 permissions:
   contents: read
+# Literal prefix, not github.workflow: when quill-standalone-kit.yml calls this
+# workflow, github.workflow is the caller's name, and a group shared with the
+# caller would be cancelled as a deadlock. The engines suffix keeps the direct
+# run (all) and the Quill kit run (quill) on one PR from cancelling each other.
+# Only pull_request runs cancel; other runs get a group of their own (run_id).
 concurrency:
-  group: forge-clean-consumer-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.engines || 'all' }}
-  cancel-in-progress: true
+  group: forge-clean-consumer-${{ github.event.pull_request.number || github.run_id }}-${{ inputs.engines || 'all' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CI: '1'
   EXPO_NO_TELEMETRY: '1'
@@ -52,6 +60,8 @@ jobs:
       - run: corepack enable
       - run: node --test tooling/release/archive-boundaries.test.mjs packages/ignition/plugin/withForge.node.cjs tooling/release/native-ui/*.test.mjs
       - run: node tooling/release/check-package-boundaries.mjs
+      - name: Android Gradle home wiring and Central mirror init script
+        run: node --test tooling/tests/android-gradle-home.test.mjs
   apple-payload:
     needs: source
     runs-on: xcode-27
@@ -214,10 +224,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24.19.0'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
+      - name: Restore the CI Gradle home
+        if: matrix.platform == 'android'
+        uses: ./.github/actions/android-gradle-home
+        with:
+          mode: restore
+          cache-key: forge-clean-consumer-native-compile-android
       - run: corepack enable
       - uses: actions/download-artifact@v4
         with:
@@ -246,6 +262,12 @@ jobs:
         if: matrix.platform == 'android'
         working-directory: ${{ runner.temp }}/consumer/android
         run: ./gradlew assembleRelease --no-daemon
+      - name: Save the Gradle module cache
+        if: matrix.platform == 'android'
+        uses: ./.github/actions/android-gradle-home
+        with:
+          mode: save
+          cache-key: forge-clean-consumer-native-compile-android
       - name: Compile iOS; retain documented Expo macros workaround
         if: matrix.platform == 'ios'
         working-directory: ${{ runner.temp }}/consumer/ios
