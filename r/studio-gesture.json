@@ -43,7 +43,8 @@
     "sourceFiles": [
       "packages/studio-workspace/src/studio-gesture.ts",
       "packages/studio-workspace/src/drag-transport.ts",
-      "packages/studio-workspace/src/drag-transport.native.ts"
+      "packages/studio-workspace/src/drag-transport.native.ts",
+      "packages/studio-workspace/src/studio-gesture-types.ts"
     ],
     "platforms": [
       "ios",
