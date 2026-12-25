@@ -25,6 +25,12 @@
       "content": "import { GestureHandlerDrag } from '@/components/nyc-tron/ui/components/gestures/GestureHandlerDrag';\nimport type { DragTransport } from '@/components/nyc-tron/ui/components/gestures/drag-transport';\n\n/** Native drags run on NYC-Tron's Gesture Handler transport (Pan raced against Tap). */\nexport const forgeDragTransport: DragTransport = GestureHandlerDrag;\n",
       "type": "registry:lib",
       "target": "@components/forge/drag-transport.native.ts"
+    },
+    {
+      "path": "tooling/registry/stage/studio-gesture/studio-gesture-types.ts",
+      "content": "/** @deprecated Import these aliases from `./studio-gesture` or NYC-Tron's drag transport. */\nexport type { GesturePoint, StudioGestureProps } from './studio-gesture';\n",
+      "type": "registry:lib",
+      "target": "@components/forge/studio-gesture-types.ts"
     }
   ],
   "meta": {
