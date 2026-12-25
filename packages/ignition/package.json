@@ -19,7 +19,10 @@
       "import": "./lib/index.js",
       "default": "./lib/index.js"
     },
-    "./native": "./CMakeLists.txt",
+    "./native": {
+      "types": "./src/native.d.ts",
+      "default": "./CMakeLists.txt"
+    },
     "./cli": {
       "@nitro-forge/source": {
         "node": "./src/host-cli.ts",
