@@ -328,6 +328,10 @@
     {
      "from": "packages/studio-workspace/src/drag-transport.native.ts",
      "target": "drag-transport.native.ts"
+    },
+    {
+     "from": "packages/studio-workspace/src/studio-gesture-types.ts",
+     "target": "studio-gesture-types.ts"
     }
    ]
   },
