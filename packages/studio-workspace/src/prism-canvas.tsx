@@ -1,4 +1,4 @@
-import { keyboardKey, type StudioKeyboardEvent } from './keyboard-event';
+import { keyboardKey, type KeyEventLike } from '@nyc-tron/ui/components/gestures/drag-transport';
 import type { StudioViewRef } from './ui';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {useStore} from 'zustand';
@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { View, Text, Button } from './ui';
 import { forgeRadius } from './theme';
-import { StudioGesture } from './studio-gesture';
+import { forgeDragTransport as ForgeDrag } from './drag-transport';
 import { shapeOutline, windowToPageRect, type CanvasDocument, type CanvasRect } from './prism-canvas-model';
 import { createCanvasGesture, type CanvasPreview } from './prism-canvas-model';
 import { tokens } from './tokens';
@@ -83,11 +83,11 @@ export function PrismCanvas(props: {
   const layer = props.document.layers.find(item => item.id === (preview?.id ?? props.selectedId));
   const touchStyle = Platform.OS === 'web' ? { touchAction: 'none' as const } : {};
   const outline = shapeOutline(props.document, props.width, props.height, layer, preview ?? undefined);
-  return <StudioGesture disabled={props.disabled}
+  return <ForgeDrag disabled={props.disabled}
     onBegin={point => { view.current?.focus(); gesture.begin(point); }}
     onMove={gesture.move} onRelease={point => { void gesture.release(point); }} onCancel={gesture.cancel}>
     <View ref={view} collapsable={false} focusable onLayout={() => gesture.cancel()}
-    {...{ onKeyDown: (event: StudioKeyboardEvent) => { if (keyboardKey(event) === 'Escape') gesture.cancel(); } }}
+    {...{ onKeyDown: (event: KeyEventLike) => { if (keyboardKey(event) === 'Escape') gesture.cancel(); } }}
     testID="prism-artboard" accessibilityLabel="Prism artboard. Select layers or use Transform for accessible move actions."
     style={{ ...touchStyle, width: props.width, height: props.height, backgroundColor: ARTBOARD_CHECKER.light, overflow: 'hidden', boxShadow: tokens.shadow.artboard }}>
     <TransparencyChecker width={props.width} height={props.height} />
@@ -98,5 +98,5 @@ export function PrismCanvas(props: {
       <Text style={{ color: tokens.color.onOverlayChip, fontSize: tokens.text.off11 }}>Move preview · release to apply</Text>
       <Button title="Cancel move" aria-label="Cancel shape move" onPress={() => gesture.cancel()} variant="ghost" size="sm" tone="carolina" cornerRadius={forgeRadius.sm} />
     </View>}
-  </View></StudioGesture>;
+  </View></ForgeDrag>;
 }

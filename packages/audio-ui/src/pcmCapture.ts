@@ -1,5 +1,5 @@
 import type { StoreApi } from "zustand/vanilla";
-import type { WaveformPeak } from "@nitro-forge/media-ui";
+import type { WaveformPeak } from "@nitro-forge/editor-controls/waveform";
 import { MAX_METER_HISTORY, type RecordingSnapshot } from "./recording";
 import { WaveformPeakAccumulator, type PcmEncoding } from "./pcmPeaks";
 import { planarPeak } from "./audioApiContracts";

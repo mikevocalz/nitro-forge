@@ -66,7 +66,7 @@ One interaction vocabulary across Prism, Cadence, Splice, Quill, Tally, Pitch, F
 
 ## Layout is continuous, not breakpoint theatre
 
-Responsive inputs are **usable pane dimensions**, real safe areas, keyboard/window insets, pointer/pen availability and actual separating hinge/occlusion geometry. No invented desktop "mobile mode" or magic device IDs. Existing adaptive-layout and source-owned reserved-region adapters calculate panes; the Forge overlay planner receives the already valid pane and never spans a blocked region.
+Responsive inputs are **usable pane dimensions**, real safe areas, keyboard/window insets, pointer/pen availability and actual separating hinge/occlusion geometry. No invented desktop "mobile mode" or magic device IDs. NYC-Tron's `@nyc-tron/core/folds` and source-owned reserved-region adapters calculate panes; the Forge overlay planner receives the already valid pane and never spans a blocked region.
 
 | Working space | Workbench composition | Menu / popover |
 | --- | --- | --- |

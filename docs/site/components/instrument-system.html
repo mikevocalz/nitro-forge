@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Instrument System | Nitro Forge</title>
-<meta name="description" content="Instrument policy, not UI: 18 blueprints, precision scrubbing math, ruler ticks, motion budgets, overlay planner. No provider needed.">
+<meta name="description" content="Instrument policy, not UI: 18 blueprints, motion budgets, hit targets, overlay planner. No provider needed.">
 <link rel="stylesheet" href="../site.css">
 </head>
 <body>
@@ -33,14 +33,14 @@
 <div class="cols">
 <article class="sheet">
 <h1>Instrument System</h1>
-<p class="lead">Instrument policy, not UI: 18 blueprints, precision scrubbing math, ruler ticks, motion budgets, overlay planner. No provider needed.</p><div class="strip" role="note"><strong>Prerequisite</strong><p>No provider needed.</p></div>
+<p class="lead">Instrument policy, not UI: 18 blueprints, motion budgets, hit targets, overlay planner. No provider needed.</p><div class="strip" role="note"><strong>Prerequisite</strong><p>No provider needed.</p></div>
 <div class="block"><header><span>Install command</span><button type="button" class="btn" hidden data-copy="cmd-instrument-system" hidden>Copy</button></header><pre id="cmd-instrument-system">npx shadcn@4.23.0 add @nitro-forge/instrument-system</pre></div>
 <button type="button" class="btn copypage" id="copypage" hidden>Copy page</button><h2 id="purpose">Purpose</h2>
-<p>Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, precision scrubbing math, timebase and ruler tick helpers, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Not a component; this page lists the API.</p>
+<p>Non-visual policy: 18 instrument blueprints with input modalities and edit boundaries, per-event motion budgets, hit-target sizes and an overlay placement planner. The planner never renders. Precision scrubbing math (<code>scrubPrecision</code>, <code>beginPrecisionGesture</code>, <code>advancePrecisionGesture</code>, <code>snapTypedPrecision</code>) is NYC-Tron UI's <code>@nyc-tron/ui/components/shell/precision</code>. Not a component; this page lists the API.</p>
 <h2 id="install">Install</h2>
 <ul><li>Package: <code>@nitro-forge/instrument-system</code> (registry item)</li><li>Import: <code>import { forgeInstrumentBlueprints, forgeMotionProfile, planForgeOverlay } from '@/components/forge/instrument-system';</code>  (the original line carried a note; see Notes)</li><li>Peers: none</li><li>Requires: none</li><li>Command: <code>npx shadcn@4.23.0 add @nitro-forge/instrument-system</code></li><li>Installs: none (the CLI adds them when they are absent)</li><li>Files: <code>components/forge/instrument-system.ts</code>, <code>components/forge/interaction-policy.ts</code></li></ul>
 <h2 id="props">Props</h2>
-<table><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Required</th><th scope="col">Description</th></tr></thead><tbody><tr><td data-l="Name"><code>forgeInstrumentBlueprints</code>, <code>instrumentsForStudio</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">18 blueprints.</td></tr><tr><td data-l="Name"><code>scrubPrecision</code>, <code>scrubModeForOffset</code>, <code>beginPrecisionGesture</code>, <code>advancePrecisionGesture</code>, <code>snapTypedPrecision</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">Fine, normal, coarse modes.</td></tr><tr><td data-l="Name"><code>nearestTimeUnit</code>, <code>timeAtUnit</code>, <code>temporalRulerTicks</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">Timebase helpers.</td></tr><tr><td data-l="Name"><code>forgeMotionProfile(event, {reducedMotion, highContrast})</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">In <code>interaction-policy.ts</code>.</td></tr><tr><td data-l="Name"><code>forgeHitTarget(input, density)</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">48 for touch, pen, controller or presentation, else 44.</td></tr><tr><td data-l="Name"><code>planForgeOverlay(query)</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">Sheet or anchored plan; throws <code>RangeError</code> on bad geometry.</td></tr></tbody></table>
+<table><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Required</th><th scope="col">Description</th></tr></thead><tbody><tr><td data-l="Name"><code>forgeInstrumentBlueprints</code>, <code>instrumentsForStudio</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">18 blueprints.</td></tr><tr><td data-l="Name"><code>forgeMotionProfile(event, {reducedMotion, highContrast})</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">In <code>interaction-policy.ts</code>.</td></tr><tr><td data-l="Name"><code>forgeHitTarget(input, density)</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">48 for touch, pen, controller or presentation, else 44.</td></tr><tr><td data-l="Name"><code>planForgeOverlay(query)</code></td><td data-l="Type"></td><td data-l="Default"></td><td data-l="Required"></td><td data-l="Description">Sheet or anchored plan; throws <code>RangeError</code> on bad geometry.</td></tr></tbody></table>
 <h2 id="variants">Variants</h2>
 <h3 id="motion-event">motion event</h3>
 <table><thead><tr><th scope="col">Value</th><th scope="col">Effect</th></tr></thead><tbody><tr><td data-l="Value">hover</td><td data-l="Effect">70 ms</td></tr><tr><td data-l="Value">press</td><td data-l="Effect">90 ms, scale 0.985</td></tr><tr><td data-l="Value">selection</td><td data-l="Effect">120 ms</td></tr><tr><td data-l="Value">popover</td><td data-l="Effect">150 ms, scale 0.98, travel 5</td></tr><tr><td data-l="Value">panel-dock</td><td data-l="Effect">190 ms, travel 8</td></tr><tr><td data-l="Value">detent</td><td data-l="Effect">65 ms linear</td></tr><tr><td data-l="Value">commit</td><td data-l="Effect">110 ms</td></tr><tr><td data-l="Value">cancel</td><td data-l="Effect">85 ms</td></tr><tr><td data-l="Value">error</td><td data-l="Effect">140 ms</td></tr></tbody></table>
@@ -70,7 +70,7 @@ export const press = forgeMotionProfile('press', { reducedMotion: false });</cod
 <dt>Peers</dt><dd>none</dd>
 <dt>Installs</dt><dd>none</dd>
 <dt>Source files</dt><dd class="mono">studio-workspace/src/instrument-system.ts<br>studio-workspace/src/interaction-policy.ts</dd>
-<dt>Generated from</dt><dd class="mono">de7c3d37</dd>
+<dt>Generated from</dt><dd class="mono">59f0571f</dd>
 </dl></aside>
 </div>
 </main>
@@ -78,7 +78,7 @@ export const press = forgeMotionProfile('press', { reducedMotion: false });</cod
 <footer class="status" role="contentinfo">
 <span>Registry: r/ built, 18 items, ref <code>master</code> (moving branch)</span>
 <span>Packages 0.1.0, no tag or tarball cut, npm not-used, distribution status NOT RUN</span>
-<span>Generated from inputs <code>de7c3d37</code></span>
+<span>Generated from inputs <code>59f0571f</code></span>
 <span><a href="../../../llms.txt">llms.txt</a> <a href="../../../AGENTS.md">AGENTS.md</a></span>
 </footer>
 <script src="../site.js"></script>

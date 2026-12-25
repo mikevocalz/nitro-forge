@@ -21,13 +21,6 @@
   ],
   "entries": [
     {
-      "file": "packages/media-ui/src/video/NativeVideoMonitor.tsx",
-      "kind": "number",
-      "property": "gap",
-      "value": "8",
-      "reason": "packages/media-ui is outside this pass (owned by another change). tokens.map.json has the row (--spacing-fixed-element, 8); media-ui cannot import studio-workspace tokens, so it needs its own token module when it adopts them."
-    },
-    {
       "file": "packages/pitch/src/office-cluster.ts",
       "kind": "number",
       "property": "width",

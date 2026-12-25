@@ -21,7 +21,7 @@ Rules used: 140 characters at most, facts only, no adjectives that cannot be che
 | persona-turret | Persona Turret | Persona switcher dial with four stops. Drag or arrows preview, Enter commits. Needs StudioUIProvider, studio-theme, forge-directions. | 133 |
 | persona-composer | Persona Composer | Persona form: name it, order instruments, pick capabilities, save, export, import. Needs StudioUIProvider and a PersonaStore. | 125 |
 | persona-model | Persona Model | Persona data, not UI: 4 personas, 11 capabilities, 7 surfaces, compose, import, export, per-document store. No provider needed. | 127 |
-| instrument-system | Instrument System | Instrument policy, not UI: 18 blueprints, precision scrubbing math, ruler ticks, motion budgets, overlay planner. No provider needed. | 133 |
+| instrument-system | Instrument System | Instrument policy, not UI: 18 blueprints, motion budgets, hit targets, overlay planner. No provider needed. | 133 |
 | workspace-utilities | Workspace Utilities | Helpers, not UI: APP_MANIFESTS (task line, glyph, category per studio), jsonProblem (JSON parse error as a sentence). Needs studio-layout. | 138 |
 | studio-ui-provider | Studio UI Provider | Provider: StudioUIProvider supplies the 27 UI slots. Every studio component throws without it. Fill the slots with nyc-tron-host. | 129 |
 | nyc-tron-host | NYC-Tron Host | Provider adapter: nycTronStudioUI() maps @nyc-tron controls onto the StudioUIProvider slots. Needs the @nyc-tron tarballs installed. | 132 |
