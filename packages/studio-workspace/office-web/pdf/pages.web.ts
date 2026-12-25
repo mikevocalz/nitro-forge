@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+/// <reference path="./pdfjs-worker.d.ts" />
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 /** One run of text: where it starts in the page's text and its box on the page as people see it, 0 to 1 from the top left. */
