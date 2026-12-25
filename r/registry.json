@@ -901,6 +901,11 @@
           "path": "tooling/registry/stage/studio-gesture/drag-transport.native.ts",
           "type": "registry:lib",
           "target": "@components/forge/drag-transport.native.ts"
+        },
+        {
+          "path": "tooling/registry/stage/studio-gesture/studio-gesture-types.ts",
+          "type": "registry:lib",
+          "target": "@components/forge/studio-gesture-types.ts"
         }
       ],
       "meta": {
@@ -913,7 +918,8 @@
         "sourceFiles": [
           "packages/studio-workspace/src/studio-gesture.ts",
           "packages/studio-workspace/src/drag-transport.ts",
-          "packages/studio-workspace/src/drag-transport.native.ts"
+          "packages/studio-workspace/src/drag-transport.native.ts",
+          "packages/studio-workspace/src/studio-gesture-types.ts"
         ],
         "platforms": [
           "ios",
