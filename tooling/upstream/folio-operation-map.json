@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 1,
+  "product": "Folio",
+  "upstreamRepository": "storytold/pdfcraft",
+  "forgePackage": "@nitro-forge/folio",
+  "purpose": "Initial candidate mapping only. A candidate op does not prove feature completeness, UI exposure, cross-platform behavior or tests.",
+  "mappedAt": "2026-12-23",
+  "sourceFeatureCount": 870,
+  "forgeExportedOpsCount": 36,
+  "entries": [
+    {
+      "sourceFeature": "core.open-pdf",
+      "candidateOps": [
+        "open"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "PDF open API accepts bytes and optional user password; verify fixtures and UI flow.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "core.open-rc4",
+      "candidateOps": [
+        "open"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Open path supports password-bearing PDFs; RC4 coverage needs algorithm-specific tests.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "core.open-aes",
+      "candidateOps": [
+        "open"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Open path supports password-bearing PDFs; AES revision/profile coverage needs algorithm-specific tests.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "core.incremental-save",
+      "candidateOps": [],
+      "status": "gap",
+      "verification": "not-assessed",
+      "rationale": "Folio save is documented as lopdf doc.save_to; no incremental-update operation is exposed.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "core.save-as-full-rewrite",
+      "candidateOps": [
+        "save"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Save returns serialized PDF bytes; verify rewrite/garbage-collection behavior.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "core.encrypted-save",
+      "candidateOps": [
+        "encrypt",
+        "save"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Encryption and save operations exist; verify re-encryption preserves keys and permissions.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "view.bookmarks-panel",
+      "candidateOps": [
+        "listOutlines",
+        "addBookmark",
+        "removeBookmark"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Engine exposes outline tree and bookmark mutations; panel interaction and current-item state need UI evidence.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "view.attachments-panel",
+      "candidateOps": [
+        "listAttachments",
+        "getAttachment",
+        "addFileAttachment"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Engine exposes embedded attachment listing, retrieval and insertion.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "organize.rotate-pages",
+      "candidateOps": [
+        "rotatePage"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Page rotation command exists; verify multi-page/range workflows separately.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "organize.delete-pages",
+      "candidateOps": [
+        "deletePage"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Page deletion command exists; verify inbound destination/reference handling.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "organize.move-pages",
+      "candidateOps": [
+        "movePage"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Page reorder command exists.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "organize.duplicate-pages",
+      "candidateOps": [
+        "duplicatePage"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Page duplication command exists; verify shared resource semantics and annotation copies.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "organize.insert-blank",
+      "candidateOps": [
+        "insertBlankPage"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Blank-page insertion command exists.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "organize.bookmark-add",
+      "candidateOps": [
+        "addBookmark"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Bookmark creation command exists.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "organize.bookmark-delete",
+      "candidateOps": [
+        "removeBookmark"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Bookmark removal command exists.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "comment.list-view",
+      "candidateOps": [
+        "listAnnotations",
+        "listCommentThreads"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Engine can list annotations and threaded comments; visual review panel still requires UI evidence.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "comment.sticky-note",
+      "candidateOps": [
+        "addAnnotation"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Text/markup annotation creation exists; verify all supported subtypes and appearance.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "comment.reply",
+      "candidateOps": [
+        "addAnnotationReply"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Threaded annotation replies exist.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "comment.delete-comment",
+      "candidateOps": [
+        "removeAnnotation"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Annotation subtree removal exists.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "form.field-list",
+      "candidateOps": [
+        "listFormFields"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Engine lists widget fields and values.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "form.fill-text",
+      "candidateOps": [
+        "fillFormField"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Text form-field values can be written through fillFormField; checkbox/radio and choice controls need separate behavior verification.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "form.fill-sign-signature",
+      "candidateOps": [],
+      "status": "gap",
+      "verification": "not-assessed",
+      "rationale": "The exposed listSignatures op is read-only; no cryptographic signing or Fill & Sign signature-creation operation is exposed.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "sign.pkcs7-detached",
+      "candidateOps": [],
+      "status": "gap",
+      "verification": "not-assessed",
+      "rationale": "No signature creation operation is exposed in the current Folio OPS registry.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "protect.redact-area",
+      "candidateOps": [
+        "redactRect"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "A redaction rectangle operation exists; verify destructive content removal and residue tests.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "protect.apply-redactions",
+      "candidateOps": [
+        "redactRect"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Redaction operation may apply destructive removal; verify pixels, text glyphs, vectors, annotations, tags and residue tests independently.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "misc.compare-text",
+      "candidateOps": [
+        "comparePdf"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "A PDF comparison op exists; verify whether it implements text diff only or the full source visual comparison scope.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "edit.image-add",
+      "candidateOps": [
+        "insertPageImage"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Page image insertion operation exists; verify supported codecs, color spaces and placement UI.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "form.fill-checkbox-radio",
+      "candidateOps": [
+        "fillFormField"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Checkbox/radio widget values route through the same field-fill operation; verify appearance state (/AS), group semantics and export.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "form.fill-choice",
+      "candidateOps": [
+        "fillFormField"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Choice fields route through the same field-fill operation; verify options, multi-select and /I index arrays.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "misc.compare-visual",
+      "candidateOps": [
+        "comparePdf"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Candidate mapping only; the operation name alone does not prove visual comparison quality.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    },
+    {
+      "sourceFeature": "misc.compare-side-by-side",
+      "candidateOps": [
+        "comparePdf"
+      ],
+      "status": "candidate",
+      "verification": "not-assessed",
+      "rationale": "Candidate mapping only; synchronized scrolling is a UI workflow and needs separate evidence.",
+      "evidence": {
+        "sourceCatalog": "upstream.candidates.json@062efe5250c405a5c6269da1f3fa37324c4133af",
+        "forgeOpsDoc": "docs/ENGINE_OPS.md#folio-engine",
+        "forgeOpsIndex": "packages/folio/src/index.ts@c9b8f327d2200009cfbb2b88c6e137b8ed1268e3"
+      }
+    }
+  ]
+}
