@@ -90,7 +90,7 @@ export function useEditorDoc(
       // Closing is best-effort during teardown; never reject an unobserved promise.
       if (owned) void owned.handle.close().catch(() => {});
     };
-  }, [open, reload, store]);
+  }, [getHost, open, reload, store]);
 
   const apply = useCallback(
     async <T,>(op: string, payload?: unknown): Promise<CommandResult<T>> => {
