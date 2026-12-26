@@ -7,8 +7,8 @@
   },
   "pitch": {
     "name": "deckcraft",
-    "version": "0.20.0",
-    "url": "https://github.com/storytold/deckcraft/releases/download/v0.20.0/deckcraft-web-0.20.0.zip",
-    "sha256": "43df09982a8472b7abf3519b9018c049f3b5024e77f7983ed7fd9644860e0551"
+    "version": "0.21.0",
+    "url": "https://github.com/storytold/deckcraft/releases/download/v0.21.0/deckcraft-web-0.21.0.zip",
+    "sha256": "d23f0dc62b087b09fbed2c8cecd2428117efda5f81abfc7efac32fb8e168ef62"
   }
 }
