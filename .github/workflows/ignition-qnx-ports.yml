@@ -17,5 +17,5 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install 1.101.0 --profile minimal
       - run: bash packages/ignition/qnx/build.sh --check-ports
-      - run: node --test packages/ignition/qnx/probe.test.mjs
+      - run: node --test packages/ignition/qnx/probe.node.mjs
       - run: git diff --exit-code -- Cargo.lock packages/ignition/qnx/Cargo.lock
