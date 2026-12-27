@@ -187,3 +187,21 @@ capture screen's review stage is fully wired: NYC-Tron SliderField
 warmth/brightness, touch-up toggle and Save/Recapture drive the Nitro
 appearance API and the session's explicit save/recapture safety. Generation/fitting, phone-headset
 transport and persistence are still host-owned and not implemented.
+
+### Drive a GaussianExpo rig from a native XR host
+
+Include `nitroforge/gaussian_playback.hpp` with GaussianExpo's cpp directory on the include path. Link the same Gaussian engine that owns the scene. After loading the matching pack and binding the scene, construct GaussianPlayback with the retained rig handle, its GaussianRigInfo and neutral expression vector. Once per render tick call:
+
+```cpp
+playback.draw(sessionSeconds, maximumAge, &mappedFace.controls,
+              &performance, clipSeconds, jointRotations);
+```
+
+Use FaceRig::map with a SessionClock anchor and a provider calibration targeting this exact model. Supply the final audio playback offset independently. Either source can be null. The selector keeps valid recent measurements, including zeros, and fills missing channels from the calibrated Performance timeline or neutral. Joint rotations are bone-aligned axis angles in radians. Recreate playback when replacing the rig or restarting the session clock. This optional native path requires a host XR session, calibration and tracking permissions. The phone viewer previews captured expressions separately.
+
+Run the host contract test from native/persona with GAUSSIANEXPO pointing at the sibling checkout. It uses recording functions at the C ABI boundary.
+
+```sh
+c++ -std=c++17 -Iinclude -I"$GAUSSIANEXPO/cpp" src/persona.cpp interop/gaussian_playback_test.cpp -o /tmp/persona-playback
+/tmp/persona-playback
+```
