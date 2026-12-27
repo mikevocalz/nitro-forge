@@ -47,3 +47,28 @@ test('save requires explicit server confirmation and discard tolerates an absent
   assert.equal(await personaRequest(...args, 'discard'), 'deleted');
   await assert.rejects(personaRequest(...args, 'status'), /404/);
 });
+
+test('upload sends the accepted photos in order and omits absent cancellation signals', async t => {
+  const { buildTransferManifest, uploadCaptureBundle } = await import('./transfer.ts');
+  const samples = ['front', 'turn_left', 'turn_right'].map(stepId => ({
+    stepId, filePath: '/tmp/' + stepId + '.jpg',
+  }));
+  const manifest = buildTransferManifest(42, samples);
+  const entries = [];
+  const original = globalThis.FormData;
+  t.after(() => { globalThis.FormData = original; });
+  globalThis.FormData = class {
+    append(key, value) { entries.push([key, value]); }
+  };
+  const acknowledgement = '2'.repeat(32);
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, 'https://owner/capture');
+    assert.equal(init.headers.authorization, 'Bearer test');
+    assert.equal('signal' in init, false);
+    return Response.json({ epoch: 42, acknowledgement }, { status: 202 });
+  });
+  const result = await uploadCaptureBundle('https://owner/capture', manifest, samples, 'test');
+  assert.equal(result.acknowledgement, acknowledgement);
+  assert.deepEqual(entries.map(([key]) => key), ['manifest', 'sample_front', 'sample_turn_left', 'sample_turn_right']);
+  assert.equal(entries[1][1].uri, 'file:///tmp/front.jpg');
+});

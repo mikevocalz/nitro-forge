@@ -68,7 +68,7 @@ class Jobs:
         for path in root.iterdir():
             if re.fullmatch('[0-9a-f]{32}', path.name) and not path.is_symlink():
                 status = path / 'status.json'
-                if not status.exists() or json.loads(status.read_text())['state'] != 'saved':
+                if status.exists() and json.loads(status.read_text()).get('state') in ('processing', 'review', 'failed'):
                     shutil.rmtree(path)
 
     def submit(self, steps, photos):
@@ -101,13 +101,15 @@ class Jobs:
                 (folder / f).unlink(missing_ok=True)
             info = dict(state='failed')
         finally:
-            with self.lock:
-                if folder in self.cancelled:
-                    self.cancelled.remove(folder)
-                    shutil.rmtree(folder)
-                else:
-                    publish(folder, info)
-            self.busy.release()
+            try:
+                with self.lock:
+                    if folder in self.cancelled:
+                        self.cancelled.remove(folder)
+                        shutil.rmtree(folder)
+                    else:
+                        publish(folder, info)
+            finally:
+                self.busy.release()
 
     def expire(self):
         with self.lock:

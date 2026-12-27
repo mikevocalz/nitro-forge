@@ -103,7 +103,8 @@ export async function uploadCaptureBundle(
     const response = await fetch(endpoint, {
       method: 'POST',
       ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
-      body: form, signal, redirect: 'error',
+      body: form, redirect: 'error',
+      ...(signal ? { signal } : {}),
     });
     if (!response.ok) {
       return { ok: false, status: response.status, error: `HTTP ${response.status}` };
