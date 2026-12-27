@@ -15,9 +15,15 @@ Experimental integration for Quill, Tally, Pitch, Folio and Prism. The platform 
 | Forge integration with Marathon | ⚪ Unverified |
 | Full editor rendering on QNX | ⚪ Unverified |
 
+## QNX dependency check
+
+Run `bash packages/ignition/qnx/build.sh --check-ports` with Rust 1.101.0 and Git access before loading the SDP. Folio needs both getrandom versions. Quill and Tally also need 0.4.3 via zip. The two QNX revisions are scoped to this command. The build uses the same locked resolution and builds std from source.
+
+When refreshing the workspace lock, start the adjacent QNX Cargo.lock from the new root lock, run the same cargo tree command without --locked using the two configs in build.sh, and review the diff. Only the two getrandom sources and checksums should differ. Recheck both locked graphs before committing.
+
 ## Build and test
 
-1. Source the QNX SDP 8 environment. Install nightly Rust with rust-src and check the [Rust target documentation](https://doc.rust-lang.org/rustc/platform-support/nto-qnx.html). From the repository root run `bash packages/ignition/qnx/build.sh`. Only the five engine features are requested.
+1. Source the QNX SDP 8 environment. Install the pinned compiler with `rustup toolchain install 1.101.0 --profile minimal --component rust-src` and check the [Rust target documentation](https://doc.rust-lang.org/rustc/platform-support/nto-qnx.html). From the repository root run `bash packages/ignition/qnx/build.sh`. Only the five engine features are requested.
 2. Copy the resulting forge-smoke to the board and run it. Require five PASS lines and exit zero. It exercises C++ and Rust independently of JS. It uses fresh documents and compares serialized describe output, so investigate ordering differences before diagnosing corruption.
 3. From the QNX host CMake project, include ForgeQnx.cmake and call `forge_link_qnx(my_app my_nitro_target "${archive}")` with the absolute archive path and actual targets. The host supplies Nitro v1, JSI and React Native. Regenerate bindings if pins change and verify the reused descriptor files remain free of JNI dependencies.
 4. In the application startup translation unit include `<NitroForgeV1/private/NitroForgeV1OnLoad.hpp>`. After Nitro initialization and before loading the JS bundle call `margelo::nitro::nitroforge::ignitionv1::registerAllNatives();` once per process. Do not also autolink a second copy.

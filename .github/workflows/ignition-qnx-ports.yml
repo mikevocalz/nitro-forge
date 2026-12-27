@@ -1,0 +1,21 @@
+name: Ignition QNX dependencies
+on:
+  pull_request:
+    paths:
+      - 'packages/ignition/qnx/**'
+      - '**/Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/ignition-qnx-ports.yml'
+permissions:
+  contents: read
+jobs:
+  ports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.101.0 --profile minimal
+      - run: bash packages/ignition/qnx/build.sh --check-ports
+      - run: node --test packages/ignition/qnx/probe.test.mjs
+      - run: git diff --exit-code -- Cargo.lock packages/ignition/qnx/Cargo.lock
