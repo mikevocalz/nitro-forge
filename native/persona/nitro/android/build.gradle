@@ -1,0 +1,39 @@
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply from: '../nitrogen/generated/android/NitroForgePersona+autolinking.gradle'
+
+android {
+  namespace 'com.margelo.nitro.nitroforge.persona'
+  ndkVersion rootProject.ext.ndkVersion
+  compileSdkVersion rootProject.ext.compileSdkVersion
+
+  defaultConfig {
+    minSdkVersion rootProject.ext.minSdkVersion
+    targetSdkVersion rootProject.ext.targetSdkVersion
+    externalNativeBuild {
+      cmake {
+        cppFlags '-frtti -fexceptions -fstack-protector-all'
+        arguments '-DANDROID_STL=c++_shared', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+        if (rootProject.hasProperty('reactNativeArchitectures')) {
+          abiFilters (*rootProject.property('reactNativeArchitectures').split(','))
+        }
+      }
+    }
+  }
+
+  externalNativeBuild { cmake { path 'CMakeLists.txt' } }
+  buildFeatures { prefab true }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  packagingOptions {
+    excludes = ['**/libc++_shared.so', '**/libNitroModules.so', '**/libfbjni.so',
+                '**/libjsi.so', '**/libreactnative.so', '**/libhermes.so']
+  }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation project(':react-native-nitro-modules')
+}

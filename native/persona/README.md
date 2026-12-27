@@ -55,9 +55,7 @@ not a fabricated facial pose. Rendering/host policy decides what to show.
 The spec and implementation are in `nitro/`. Generate using the pinned nitrogen
 and nitro-core versions in that directory's package.json. Generated output is
 checked in. Host build integration must include the core sources/headers as well
-as `nitro/cpp` and generated platform sources. RN pod/Gradle/autolink packaging,
-view attachment and release artifacts are still pending. A generated adapter is
-not proof of an installable end-to-end RN package.
+as `nitro/cpp` and generated platform sources. The local package includes a podspec, SwiftPM and Gradle integration. Native application builds and release artifacts still need verification. See [phone capture and receiver setup](tools/README.md#connect-a-phone-to-gaussianexpo).
 
 The synchronous JS methods are bounded ingest/inspection controls. They are not
 an audio inference API and are not the production per-frame renderer loop.

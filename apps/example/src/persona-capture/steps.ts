@@ -4,7 +4,7 @@
  * expressions with optional skips). Step ids are opaque to the native
  * session; the host decides which are skippable.
  */
-export const CAPTURE_SOURCE = 'local_device' as const;
+export const CAPTURE_SOURCE = 'companion_phone' as const;
 
 export interface CaptureStepDef {
   id: string;
@@ -26,3 +26,11 @@ export const CAPTURE_STEPS: readonly CaptureStepDef[] = [
 
 export const CAPTURE_STEP_IDS = CAPTURE_STEPS.map((s) => s.id);
 export const CAPTURE_STEP_SKIPPABLE = CAPTURE_STEPS.map((s) => s.skippable);
+
+/** Null means this detector does not expose yaw. Require explicit confirmation then. */
+export function poseMatches(step: string, yaw: number | null): boolean | null {
+  if (yaw === null) return null;
+  if (step === 'turn_left') return yaw >= 14 && yaw <= 40;
+  if (step === 'turn_right') return yaw <= -14 && yaw >= -40;
+  return Math.abs(yaw) <= 10;
+}

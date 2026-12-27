@@ -4,9 +4,18 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/PersonaPerformance.nitro.ts",
-    "./performance": "./src/PersonaPerformance.nitro.ts",
-    "./capture": "./src/PersonaCapture.nitro.ts"
+    ".": {
+      "types": "./src/PersonaPerformance.nitro.ts",
+      "default": "./nitrogen/generated/shared/javascript/PersonaPerformance.cjs"
+    },
+    "./performance": {
+      "types": "./src/PersonaPerformance.nitro.ts",
+      "default": "./nitrogen/generated/shared/javascript/PersonaPerformance.cjs"
+    },
+    "./capture": {
+      "types": "./src/PersonaCapture.nitro.ts",
+      "default": "./nitrogen/generated/shared/javascript/PersonaCapture.cjs"
+    }
   },
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
@@ -19,5 +28,11 @@
   },
   "devDependencies": {
     "nitrogen": "1.0.0-nightly.145.g8bde43445887"
+  },
+  "swiftpmConfig": {
+    "name": "NitroForgePersona",
+    "dependencies": [
+      "react-native-nitro-modules"
+    ]
   }
 }

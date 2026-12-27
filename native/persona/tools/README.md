@@ -32,8 +32,8 @@ python gnm_fit.py --input landmarks.json --output persona_out
 ```
 
 `landmarks.json` carries 68 GNM sparse-landmark pixel coordinates plus
-intrinsics (`fx/fy/cx/cy`). On-device extraction uses MediaPipe Face
-Landmarker (478 pts) — a sparse-68 mapping layer is the next piece of work.
+intrinsics (`fx/fy/cx/cy`). The host uses MediaPipe Face
+Landmarker (478 pts) — the mapping is described below.
 
 ## How it works
 
@@ -94,7 +94,7 @@ python gnm_fit.py --selftest-mp     # landmark mapping sanity
 All three PASS. Joint fit: shared identity RMSE 0.37, per-frame px RMSE
 <0.2 on synthetic two-pose data.
 
-## Not yet done
+## Earlier OBJ path limitations
 
 - On-device MediaPipe extraction feeding `mp478_to_gnm68` (mapping table
   exists; the RN-side extractor does not).
@@ -103,3 +103,30 @@ All three PASS. Joint fit: shared identity RMSE 0.37, per-frame px RMSE
 - Rigged export for the RN renderer (joints/LBS weights exist upstream;
   OBJ export is static posed geometry).
 - Renderer integration (OBJ → Nitro Forge splat/mesh pipeline).
+
+## Connect a phone to GaussianExpo
+
+Use the private development host below for the Forge example's Persona Capture route.
+The older transfer_server.py only stores uploads and cannot complete this flow.
+
+1. Prepare the GNM Head v3 environment above. Install numpy, Pillow, mediapipe and opencv-python in that environment. Set PERSONA_FACE_MODEL to the absolute path of the MediaPipe face_landmarker.task. Run the fitter self-tests before using personal data.
+2. Use a private machine with encrypted storage. Set PERSONA_TOKEN to a randomly generated session secret (at least 32 ASCII characters). Run one process per owner, with a separate private data directory. Never share a directory between owners or processes.
+3. Run the following in native/persona/tools.
+
+```sh
+python -m unittest test_export_persona test_persona_host
+python persona_host.py --out "$HOME/.forge-personas"
+```
+
+4. Forward a trusted private HTTPS origin to loopback port 8777. Disable caching, redirects, body logging and disk buffering, enforce a 64 MiB request cap and restrict access to the paired devices. This is a single-user development server. Anyone holding the key can read and delete every saved persona in that directory.
+5. Set EXPO_PUBLIC_PERSONA_ORIGIN to that HTTPS origin in both the Forge and GaussianExpo examples. Restart Metro and use native builds. Only the origin belongs in the bundle. Enter the key at runtime on both devices.
+6. Open Persona Capture. Capture the three views and any desired expressions. Confirm the destination before uploading. Review the projected image, save and open My Personas in GaussianExpo. Match the first eight characters of the ID. Selecting the saved item downloads the rig, splats and expression samples. The preview shows the original fit. The viewer applies warmth, brightness and a simple contrast adjustment for touch-up.
+7. Remove unwanted captures in My Personas. Raw images are temporary during fitting. Unsaved results expire after 30 minutes or on server restart. Saved results remain until deleted. Restart with a new secret to revoke access. Disconnect both clients after use.
+
+The fitted Head v3 has one head joint and 383 expression channels. The exporter samples 120,000 splats from the fitted surface and colors visible areas from three photos. Hidden areas use median color. This cannot recover hair, ears hidden behind hair, clothing, hands or details missing from the photos. The separate Body v4 demo uses a different rig. Real-camera accuracy, native linking, headset playback, live tracking and speech calibration require further validation.
+
+Run the phone tests from the repository root with Node 24.
+
+```sh
+node --test apps/example/src/persona-capture/transfer.test.mjs
+```

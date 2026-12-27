@@ -3,7 +3,13 @@
     "version": "0.1.0",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "ios": { "supportsTablet": true },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Use the front camera to capture your face for a 3D persona."
+      }
+    },
+    "android": { "permissions": ["android.permission.CAMERA"] },
     "plugins": [
       ["../../tooling/brand/plugin.cjs", { "brands": "./brands", "default": "suite", "selectNativeEngines": true, "allowWordCraft": true, "allowOfficeWeb": true }],
       "expo-router",
