@@ -82,7 +82,7 @@
       ]
     }
   ],
-  "reachableFiles": 369,
+  "reachableFiles": 370,
   "v1": {
     "platforms": [
       "ios",
@@ -146,14 +146,14 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:516",
+            "at": "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:641",
             "kind": "render",
             "binding": "SliderField",
             "module": "@nyc-tron/ui/components/shell/SliderField",
             "mappedBy": "name"
           },
           {
-            "at": "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:529",
+            "at": "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:654",
             "kind": "render",
             "binding": "SliderField",
             "module": "@nyc-tron/ui/components/shell/SliderField",
@@ -1465,11 +1465,15 @@
         "Button"
       ],
       "uses": [
-        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:488",
-        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:499",
-        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:542",
-        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:554",
-        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:562",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:597",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:599",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:619",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:625",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:628",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:634",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:667",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:679",
+        "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:688",
         "apps/pen-connect-lab/App.tsx:43",
         "packages/studio-workspace/src/nyc-tron-button.tsx:8"
       ]
