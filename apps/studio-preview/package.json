@@ -23,7 +23,7 @@
     "@nitro-forge/ignition": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-native-web": "0.21.4",
+    "react-native-web": "0.22.0",
     "zustand": "5.1.0",
     "@nitro-forge/icons": "workspace:*",
     "react-native-svg": "15.16.0",
