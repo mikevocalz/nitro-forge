@@ -138,7 +138,10 @@ export async function verifyOffline(browser, base, route) {
       recorder.ondataavailable = event => chunks.push(event.data);
       const stopped = new Promise(resolve => { recorder.onstop = resolve; });
       recorder.start();
-      await new Promise(resolve => setTimeout(resolve, 250));
+      for (let frame = 0; frame < 11; frame++) {
+        await new Promise(resolve => setTimeout(resolve, 34));
+        paint.fillRect(frame, 0, 1, canvas.height);
+      }
       recorder.stop();
       await stopped;
       stream.getTracks().forEach(track => track.stop());
@@ -158,7 +161,8 @@ export async function verifyOffline(browser, base, route) {
     });
     await page.reload();
     await page.getByRole('tab', { name: 'Deliver', exact: true }).click();
-    const silent = await load(await render());
+    const silentFile = await render();
+    const silent = await load(silentFile);
     const silentResult = await silent.evaluate(async input => {
       const video = document.createElement('video');
       video.muted = true;
@@ -176,5 +180,54 @@ export async function verifyOffline(browser, base, route) {
     });
     assert.ok(silentResult.duration > 0.1);
     assert.equal(silentResult.hasOpus, false);
+
+    // Older drafts can retain a cut beyond the available source media.
+    const cut = (name, replace = false) => page.evaluate(({ name, replace }) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('nf.splice.reel.v1', 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('projects', name ? 'readwrite' : 'readonly');
+          const store = tx.objectStore('projects');
+          const current = store.get('current');
+          const revision = store.get('revision');
+          current.onsuccess = () => {
+            if (!name) return;
+            const shot = current.result.shots[0];
+            const source = replace ? document.querySelector('#offline-output').files[0] : shot.source;
+            store.put({ shots: [{ ...shot, name, source, duration: 3, end: 3 }], soundtrack: null }, 'current');
+          };
+          tx.onabort = () => reject(tx.error);
+          tx.oncomplete = () => {
+            const shot = current.result.shots[0];
+            resolve({ name: shot.name, end: shot.end, bytes: shot.source.size, revision: revision.result });
+          };
+          db.close();
+        };
+      }), { name, replace });
+    const rejectedDownload = async (action, name) => {
+      await page.reload();
+      await page.bringToFront();
+      await page.getByRole('tab', { name: 'Deliver', exact: true }).click();
+      const before = await cut(null);
+      assert.equal(before.name, name);
+      let downloads = 0;
+      const downloaded = () => { downloads++; };
+      page.on('download', downloaded);
+      try {
+        const button = page.getByRole('button', { name: action, exact: true });
+        await button.click();
+        await page.getByRole('alert').filter({ hasText: `${name} ends before its saved Out point.` }).waitFor();
+        assert.equal(await button.isEnabled(), true);
+        assert.equal(downloads, 0);
+        assert.deepEqual(await cut(null), before);
+      } finally { page.off('download', downloaded); }
+    };
+    await cut('Short sequence cut');
+    await rejectedDownload('Render sequence', 'Short sequence cut');
+    await load(silentFile);
+    await cut('Short offline cut', true);
+    await rejectedDownload('Render offline', 'Short offline cut');
   } finally { await context.close(); }
 }
