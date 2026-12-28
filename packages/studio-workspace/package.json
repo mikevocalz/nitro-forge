@@ -33,7 +33,7 @@
     "@tesseract.js-data/eng": "1.0.0",
     "tesseract.js-core": "6.1.2",
     "@nitro-forge/studio-layout": "workspace:*",
-    "zustand": "5.1.0",
+    "zustand": "5.1.1",
     "@nitro-forge/icons": "workspace:*",
     "react-native-svg": "15.16.0",
     "@nitro-forge/ignition": "workspace:*",
