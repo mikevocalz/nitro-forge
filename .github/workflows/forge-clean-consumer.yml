@@ -46,6 +46,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CI: '1'
+  # Producers and the archive validator must agree on the exact Rust release.
+  FORGE_RELEASE_RUST: '1.101.0'
   EXPO_NO_TELEMETRY: '1'
   NF_ENGINES: ${{ inputs.engines || 'all' }}
 jobs:
@@ -73,6 +75,7 @@ jobs:
           node-version: '24.19.0'
       - uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ env.FORGE_RELEASE_RUST }}
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
       - run: bash packages/ignition/scripts/build-apple.sh
       - run: node tooling/release/native-fragment.mjs --platform apple --output "$RUNNER_TEMP/native-apple"
@@ -92,6 +95,7 @@ jobs:
           node-version: '24.19.0'
       - uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ env.FORGE_RELEASE_RUST }}
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
       - name: Build all declared Android Rust ABIs using pinned RN NDK
         shell: bash
@@ -122,6 +126,8 @@ jobs:
       - name: Build, typecheck and verify the release tarballs (lib/ output) the candidate repacks
         run: corepack pnpm run check:packages
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.FORGE_RELEASE_RUST }}
       - uses: actions/download-artifact@v4
         with:
           pattern: forge-native-*
