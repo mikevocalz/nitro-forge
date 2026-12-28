@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 // Decode the actual download. Fractional cuts should share one 30 fps clock,
 // with the source-trimmed Motion layer and delayed audio intact.
@@ -64,7 +65,7 @@ export async function verifyOffline(browser, base, route) {
         document.body.append(input);
       });
       const output = page.locator('#offline-output');
-      await output.setInputFiles(await file.path());
+      await output.setInputFiles({ name: file.suggestedFilename(), mimeType: 'video/webm', buffer: await readFile(await file.path()) });
       return output;
     };
     const inspect = async output => output.evaluate(async input => {

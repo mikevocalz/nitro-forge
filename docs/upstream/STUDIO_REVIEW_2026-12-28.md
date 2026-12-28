@@ -58,3 +58,9 @@ The [December 22 ArtCraft bundle](https://github.com/zamkara/storytold/releases/
 - soundcraft [v0.21.0-nightly.20261228.52232409745.1.g9a2368189d16](https://github.com/storytold/soundcraft/releases/tag/v0.21.0-nightly.20261228.52232409745.1.g9a2368189d16), published 2026-12-28T06:57:26Z UTC.
 
 LoopCraft arrangement signature and typed export inputs, PDFCraft 3D saved views, EffectCraft deep-colour and 16-bit image output, and AniCraft encoder options remain separate gaps or applicability reviews. Native device acceptance remains open.
+
+## Verification
+
+Cadence passed 79 engine tests on x86-64. The new regression reproduced the wraparound on 32-bit WASI before the fix and passed after it. The WASI suite passed 77 tests, with two thread-dependent cases covered by the x86-64 suite. Folio, Motion and Splice engine suites passed 340 tests combined. Production-web unit tests and the component-scope check passed.
+
+The repository-wide observer could not verify SolidCraft, which is outside these 12 routes. All 12 requested histories succeeded independently and are recorded above.
