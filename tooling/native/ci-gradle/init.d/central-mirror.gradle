@@ -1,0 +1,58 @@
+// CI only. .github/actions/android-gradle-home copies this file into
+// $GRADLE_USER_HOME/init.d on Android jobs. Nothing here ships in a package
+// and no consumer project file is changed.
+//
+// GitHub-hosted runners share a small pool of egress addresses, and Maven
+// Central answers them with HTTP 429 when that pool is busy. Google's official
+// Maven Central mirror serves the same paths, files and .sha1/.md5 checksums,
+// so every request Gradle would send to Central goes there instead:
+//
+// 1. An existing mavenCentral() repository keeps its name, position and
+//    content filters. Only its URL changes. Dependency verification and
+//    checksum checks run exactly as before.
+// 2. A settings file that declares no plugin repositories gets Gradle's
+//    implicit Plugin Portal. The Portal answers Central-hosted modules with a
+//    redirect to Central, so the mirror is placed in front of that same
+//    Portal. Plugin markers are excluded from the mirror and still come from
+//    the Portal, which keeps its own copies of them.
+def central = ['https://repo.maven.apache.org/maven2', 'https://repo1.maven.org/maven2']
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def mirrorCentral = { repositories ->
+  repositories.withType(MavenArtifactRepository).configureEach { repo ->
+    // Only Gradle's own mavenCentral() repositories. Reading the URL of a
+    // custom repository could realize its credentials provider early.
+    if (repo.name ==~ /MavenRepo[0-9]*/ && repo.url?.toString()?.replaceAll('/+$', '') in central) {
+      repo.url = mirror
+    }
+  }
+}
+
+gradle.beforeSettings { settings ->
+  def plugins = settings.pluginManagement.repositories
+  def files = ['settings.gradle', 'settings.gradle.kts']
+    .collect { new File(settings.settingsDir, it) }
+    .findAll { it.isFile() }
+  // Without a repositories block or an applied script, nothing can add plugin
+  // repositories before the plugins block resolves, so the implicit Portal is
+  // the whole list. Anything else is left exactly as declared.
+  def implicitPortal = plugins.isEmpty() && files.every { file ->
+    def source = file.getText('UTF-8')
+    !(source =~ /\brepositories\b/) && !(source =~ /\bapply\b/)
+  }
+  if (implicitPortal) {
+    plugins.maven { repo ->
+      repo.name = 'MavenCentralMirror'
+      repo.url = mirror
+      repo.content { filter -> filter.excludeModuleByRegex('.+', '.+[.]gradle[.]plugin') }
+    }
+    plugins.gradlePluginPortal()
+  }
+  mirrorCentral(plugins)
+  mirrorCentral(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.beforeProject { project ->
+  mirrorCentral(project.buildscript.repositories)
+  mirrorCentral(project.repositories)
+}

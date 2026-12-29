@@ -11,6 +11,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "test:rust": "cargo test --locked --workspace",
+    "test:native:installed": "node tooling/native/installed-ignition/verify.mjs",
     "test:completion-backends": "cargo test --locked -p photo-engine -p motion-engine -p design-engine -p draft-engine && cargo build --locked -p nf-cli && vitest run --config tooling/completion-backends.vitest.config.mjs",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
@@ -26,6 +27,7 @@
     "test:completion": "node --test tooling/verify-completion-plan.test.mjs",
     "check:radius": "node tooling/check-radius.mjs",
     "test:check-radius": "node --test tooling/tests/check-radius.test.mjs",
+    "test:android-gradle-home": "node --test tooling/tests/android-gradle-home.test.mjs",
     "test:radius-inventory": "node --test tooling/tests/radius-inventory.test.mjs",
     "check:token-mirror": "node tooling/check-token-mirror.mjs",
     "test:check-token-mirror": "node --test tooling/tests/check-token-mirror.test.mjs",
@@ -46,7 +48,7 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "ts-morph": "28.0.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "turbo": "2.11.17",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

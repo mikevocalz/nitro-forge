@@ -2,257 +2,33 @@
   "schemaVersion": 1,
   "description": "Observed Git HEADs of public ArtCraft repos, never an admitted/linked Rust engine dependency. Updating a lastObservedSha does not install or approve any upstream source.",
   "candidates": [
-    {
-      "name": "photocraft",
-      "repository": "storytold/photocraft",
-      "baseRef": "main",
-      "lastObservedSha": "1db00fb5fab0bc5d4a39f18e9a59755727a32c5a",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "wordcraft",
-      "repository": "storytold/wordcraft",
-      "baseRef": "main",
-      "lastObservedSha": "c0a849c3a8041d7141425fb9fbb67d436bc60e86",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "gridcraft",
-      "repository": "storytold/gridcraft",
-      "baseRef": "main",
-      "lastObservedSha": "894b418bf24f4366c83e35a964567c876cfe6df1",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "deckcraft",
-      "repository": "storytold/deckcraft",
-      "baseRef": "main",
-      "lastObservedSha": "f2a99ed8e3e3a8b9ad895ed28561eadcf8ce7d74",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "pdfcraft",
-      "repository": "storytold/pdfcraft",
-      "baseRef": "main",
-      "lastObservedSha": "040569a38491ff93ff07e872de38c54fc41402b6",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "filmcraft",
-      "repository": "storytold/filmcraft",
-      "baseRef": "main",
-      "lastObservedSha": "c4e987c11c3b06e9f2d337421b6697ce7bb081d0",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "soundcraft",
-      "repository": "storytold/soundcraft",
-      "baseRef": "main",
-      "lastObservedSha": "073a24ba363165a5a763d56e2235a578cd90f833",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "vectorcraft",
-      "repository": "storytold/vectorcraft",
-      "baseRef": "main",
-      "lastObservedSha": "7acff152bd9d679da1d8aecbf432923187a2f887",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "designcraft",
-      "repository": "storytold/designcraft",
-      "baseRef": "main",
-      "lastObservedSha": "da4575d0dea8872ab2f16ef6c3f9b3828db8902e",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "effectcraft",
-      "repository": "storytold/effectcraft",
-      "baseRef": "main",
-      "lastObservedSha": "fac86c57d9bf7a6ec4f546687be173db133785ed",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "figcraft",
-      "repository": "storytold/figcraft",
-      "baseRef": "main",
-      "lastObservedSha": "7de86388882bf35b23fb5151ffa1d08aa4a15adb",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "lightcraft",
-      "repository": "storytold/lightcraft",
-      "baseRef": "main",
-      "lastObservedSha": "a5d48c42903b4ce4aff307fd289c05dc67eac694",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "procraft",
-      "repository": "bearcraft-studios/procraft",
-      "baseRef": "main",
-      "lastObservedSha": "2c7fcd11816ba69684456748ded87e5f87767bab",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "lightcraft-android",
-      "repository": "bearcraft-studios/lightcraft-android",
-      "baseRef": "main",
-      "lastObservedSha": "0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "wordcraft-android",
-      "repository": "bearcraft-studios/wordcraft-android",
-      "baseRef": "main",
-      "lastObservedSha": "b2b7cf913c6f61604062e2db30962f32ec921b11",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "gridcraft-android",
-      "repository": "bearcraft-studios/gridcraft-android",
-      "baseRef": "main",
-      "lastObservedSha": "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "craft-libs",
-      "repository": "storytold/craft-libs",
-      "baseRef": "main",
-      "lastObservedSha": "56fbb719a63999d343ae590214bab7de69543740",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "craft-fonts",
-      "repository": "storytold/craft-fonts",
-      "baseRef": "main",
-      "lastObservedSha": "0a3de2629c4138c3afc0edba320e4cd3748d5300",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "craft-i18n",
-      "repository": "storytold/craft-i18n",
-      "baseRef": "main",
-      "lastObservedSha": "f6bf38b4737a2ad98b571baa2f33fa7904981c2b",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "pdfcraft-android",
-      "repository": "bearcraft-studios/pdfcraft-android",
-      "baseRef": "main",
-      "lastObservedSha": "6873a87e0acecae61c0ac02422deb99e890abdf7",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "filmcraft-android",
-      "repository": "bearcraft-studios/filmcraft-android",
-      "baseRef": "main",
-      "lastObservedSha": "c41b58467edd28d098336286528159b24c5203b5",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "capcraft-android",
-      "repository": "bearcraft-studios/capcraft-android",
-      "baseRef": "main",
-      "lastObservedSha": "31b4109dbee216612c5416eb400532e4d01a8a16",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "loopcraft",
-      "repository": "storytold/loopcraft",
-      "baseRef": "main",
-      "lastObservedSha": "7c9eba2ab7494d8d1ecde9a2a974866fcab8bb55",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "anicraft",
-      "repository": "storytold/anicraft",
-      "baseRef": "main",
-      "lastObservedSha": "08ab8e5a1a36079f50d9495d9c62e12885091be3",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "cadcraft",
-      "repository": "storytold/cadcraft",
-      "baseRef": "main",
-      "lastObservedSha": "8ba4ac547b9f402689344e457f9f43d288f834c4",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "texturecraft",
-      "repository": "storytold/texturecraft",
-      "baseRef": "main",
-      "lastObservedSha": "3102cd13e1828bc3a70b91aeef8074f23febd781",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "materialcraft",
-      "repository": "storytold/materialcraft",
-      "baseRef": "main",
-      "lastObservedSha": "944db3ddee0b383ae87c48e7f9cd391d1a3c80b1",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    },
-    {
-      "name": "solidcraft",
-      "repository": "tangency-labs/solidcraft",
-      "baseRef": "main",
-      "lastObservedSha": "040be9a5127482adbe824ff0e2f1ffcc74863475",
-      "admittedSha": null,
-      "licenseReview": "unreviewed",
-      "runtimeStatus": "not-integrated"
-    }
+    {"name":"photocraft","repository":"storytold/photocraft","baseRef":"main","lastObservedSha":"ebc0248071b1adb0dfb0f55b3c7d8c0f34a99e3a","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"wordcraft","repository":"storytold/wordcraft","baseRef":"main","lastObservedSha":"96289607b7487cab1a3ab4d1664388736070c63b","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"gridcraft","repository":"storytold/gridcraft","baseRef":"main","lastObservedSha":"75bd528a468fd42a1ad2855fd82a1d691c35bcec","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"deckcraft","repository":"storytold/deckcraft","baseRef":"main","lastObservedSha":"78d52af9664fefedda289acf845fdf65cc26f798","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"pdfcraft","repository":"storytold/pdfcraft","baseRef":"main","lastObservedSha":"f38a5d82557b94dabdfa3ad7aad930fffa246597","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"filmcraft","repository":"storytold/filmcraft","baseRef":"main","lastObservedSha":"5a1dcee991cd920338c7fa9eb81d4581a9d2da61","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"soundcraft","repository":"storytold/soundcraft","baseRef":"main","lastObservedSha":"48673392dc1fcea070afaa787717b4baccbcd8dc","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"vectorcraft","repository":"storytold/vectorcraft","baseRef":"main","lastObservedSha":"f18169ac75432cedb6622ed050643ab4a0e892f7","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"designcraft","repository":"storytold/designcraft","baseRef":"main","lastObservedSha":"ccbf05b31021b9dcc8bb98e069ea01e9041bd825","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"effectcraft","repository":"storytold/effectcraft","baseRef":"main","lastObservedSha":"dfa38e9280a9ca421931f1f651d6f3b1c2763ef2","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"figcraft","repository":"storytold/figcraft","baseRef":"main","lastObservedSha":"ee4ddeba452d1325578c4a249b31f4c650211bf6","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"lightcraft","repository":"storytold/lightcraft","baseRef":"main","lastObservedSha":"e4bb9ea709775d0a26388dad7c28e349eef40482","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"procraft","repository":"bearcraft-studios/procraft","baseRef":"main","lastObservedSha":"2205d7d4e1f81433066c9df9289647b47aae891e","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"lightcraft-android","repository":"bearcraft-studios/lightcraft-android","baseRef":"main","lastObservedSha":"0378c7ee5a430ffc7ba1907325c0ae2314b7b1cf","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"wordcraft-android","repository":"bearcraft-studios/wordcraft-android","baseRef":"main","lastObservedSha":"b2b7cf913c6f61604062e2db30962f32ec921b11","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"gridcraft-android","repository":"bearcraft-studios/gridcraft-android","baseRef":"main","lastObservedSha":"72d5bfc0729d0966e9bd966c2eabaa0312eea3ff","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"craft-libs","repository":"storytold/craft-libs","baseRef":"main","lastObservedSha":"95a8f5b7cd5876a545711080ab9e9a297d3e1d0e","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"craft-fonts","repository":"storytold/craft-fonts","baseRef":"main","lastObservedSha":"0a3de2629c4138c3afc0edba320e4cd3748d5300","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"craft-i18n","repository":"storytold/craft-i18n","baseRef":"main","lastObservedSha":"2288e68621828718312eeb16fe5932863c154e8a","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"pdfcraft-android","repository":"bearcraft-studios/pdfcraft-android","baseRef":"main","lastObservedSha":"6873a87e0acecae61c0ac02422deb99e890abdf7","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"filmcraft-android","repository":"bearcraft-studios/filmcraft-android","baseRef":"main","lastObservedSha":"c41b58467edd28d098336286528159b24c5203b5","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"capcraft-android","repository":"bearcraft-studios/capcraft-android","baseRef":"main","lastObservedSha":"31b4109dbee216612c5416eb400532e4d01a8a16","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"loopcraft","repository":"storytold/loopcraft","baseRef":"main","lastObservedSha":"82d385947f9370ae5c3de463e1e5dd60ba7514bc","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"anicraft","repository":"storytold/anicraft","baseRef":"main","lastObservedSha":"b7c4984d8405c4acc3a69d625372a918288a9334","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"cadcraft","repository":"storytold/cadcraft","baseRef":"main","lastObservedSha":"cda6ac37a6bdd609ce74df5738b1bc835fea890f","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"texturecraft","repository":"storytold/texturecraft","baseRef":"main","lastObservedSha":"a05b554834badcc130d277a89924712728eb3d25","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"materialcraft","repository":"storytold/materialcraft","baseRef":"main","lastObservedSha":"0fdb194ed159209a980e29fe563b34874ba871f3","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"},
+    {"name":"solidcraft","repository":"tangency-labs/solidcraft","baseRef":"main","lastObservedSha":"b4066102e9e8d5bbd5dd592097d015356265b52c","admittedSha":null,"licenseReview":"unreviewed","runtimeStatus":"not-integrated"}
   ]
 }

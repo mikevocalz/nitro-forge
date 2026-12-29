@@ -24,7 +24,7 @@
     "react-native-web": "~0.21.4",
     "tailwindcss": "4.3.5",
     "uniwind": "1.13.2",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.3",
