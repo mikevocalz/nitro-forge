@@ -2297,7 +2297,7 @@
   },
   "dependencies": {
     "@nyc-tron/ui": "https://raw.githubusercontent.com/mikevocalz/nitro-forge/a0d523fe41ed0f2f819ee64e892e68d3f47cad4c/tooling/vendor/nyc-tron-v2/nyc-tron-ui-1.0.0-rc.3.tgz",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "peerDependencies": {
     "@expo/ui": "^58.0.0",
