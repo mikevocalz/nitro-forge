@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@nitro-forge/ignition": "workspace:*",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.12",
     "react": "19.3.1",
     "react-native": "0.88.1",
     "typescript": "7.0.2",
