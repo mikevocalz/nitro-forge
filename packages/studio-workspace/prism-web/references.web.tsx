@@ -138,8 +138,10 @@ export function References({ d }: { d: Desk }) {
     const [x, y] = [((e.clientX - r.left) / r.width) * art.width, ((e.clientY - r.top) / r.height) * art.height];
     if (x < 0 || y < 0 || x >= art.width || y >= art.height) return;
     const color = sampleColor(art, { x, y });
-    d.setFill(color);
-    d.tell('Picked ' + color.toUpperCase());
+    if (color) {
+      d.setFill(color);
+      d.tell('Picked ' + color.toUpperCase());
+    }
   };
   const move = (e: PE) => {
     const before = fingers.current.get(e.pointerId);

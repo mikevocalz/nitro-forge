@@ -439,7 +439,8 @@ export function Canvas({ d }: { d: Desk }) {
   }
   function pickColor(a: Point) {
     const c = pixels.current!;
-    d.setFill(sampleColor(c, { x: (a.x * c.width) / p.width, y: (a.y * c.height) / p.height }));
+    const color = sampleColor(c, { x: (a.x * c.width) / p.width, y: (a.y * c.height) / p.height });
+    if (color) d.setFill(color);
   }
   function settle(app: Element | null) {
     waits.current.forEach(clearTimeout);
