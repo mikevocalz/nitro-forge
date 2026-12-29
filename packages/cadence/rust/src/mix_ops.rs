@@ -214,7 +214,7 @@ impl CadenceEngine {
             None | Some(Value::Null) => len,
             Some(v) => {
                 let i = v.as_u64().ok_or_else(|| EngineError::invalid("invalid 'index'"))?;
-                if i as usize > len {
+                if i > len as u64 {
                     return Err(EngineError::out_of_bounds(format!("insert index {i} out of range")));
                 }
                 i as usize
@@ -235,13 +235,13 @@ impl CadenceEngine {
 
     fn move_insert(&mut self, p: &Value) -> OpResult {
         let (ti, si) = self.insert_location(p)?;
-        let to = req_u64(p, "index")? as usize;
-        if to >= self.doc.tracks[ti].inserts.len() {
+        let to = req_u64(p, "index")?;
+        if to >= self.doc.tracks[ti].inserts.len() as u64 {
             return Err(EngineError::out_of_bounds(format!("insert index {to} out of range")));
         }
         self.record();
         let ins = self.doc.tracks[ti].inserts.remove(si);
-        self.doc.tracks[ti].inserts.insert(to, ins);
+        self.doc.tracks[ti].inserts.insert(to as usize, ins);
         Ok(Self::changed(json!({ "ok": true })))
     }
 
@@ -278,7 +278,7 @@ impl CadenceEngine {
         let (ti, si) = self.insert_location(p)?;
         let points = match p.get("points") {
             None | Some(Value::Null) => 128,
-            Some(v) => v.as_u64().ok_or_else(|| EngineError::invalid("invalid 'points'"))? as usize,
+            Some(v) => v.as_u64().ok_or_else(|| EngineError::invalid("invalid 'points'"))?,
         };
         if !(2..=1024).contains(&points) {
             return Err(EngineError::validation("points must be in 2..=1024"));
@@ -291,7 +291,7 @@ impl CadenceEngine {
             return Err(EngineError::validation("eqResponse needs an eq insert"));
         };
         let top = 20000f64.min(sr * 0.49);
-        let curve: Vec<Value> = (0..points)
+        let curve: Vec<Value> = (0..points as usize)
             .map(|i| {
                 let hz = 20.0 * (top / 20.0).powf(i as f64 / (points - 1) as f64);
                 let db = eq_response_db(bands, hz, sr);
@@ -383,13 +383,14 @@ impl CadenceEngine {
 
     fn move_automation_point(&mut self, p: &Value) -> OpResult {
         let (ti, param) = self.lane_target(p)?;
-        let index = req_u64(p, "index")? as usize;
+        let index = req_u64(p, "index")?;
         let ticks = req_ticks(p, "ticks")?;
         let value = Self::automation_value(param, p)?;
         let points = &self.doc.tracks[ti].automation.lane(param).points;
-        if index >= points.len() {
+        if index >= points.len() as u64 {
             return Err(EngineError::out_of_bounds(format!("point index {index} out of range")));
         }
+        let index = index as usize;
         // A point moves between its neighbours; it never jumps past them, so
         // indices held by an editor stay valid.
         let lo = if index == 0 { None } else { Some(points[index - 1].ticks) };
@@ -404,12 +405,12 @@ impl CadenceEngine {
 
     fn remove_automation_point(&mut self, p: &Value) -> OpResult {
         let (ti, param) = self.lane_target(p)?;
-        let index = req_u64(p, "index")? as usize;
-        if index >= self.doc.tracks[ti].automation.lane(param).points.len() {
+        let index = req_u64(p, "index")?;
+        if index >= self.doc.tracks[ti].automation.lane(param).points.len() as u64 {
             return Err(EngineError::out_of_bounds(format!("point index {index} out of range")));
         }
         self.record();
-        self.doc.tracks[ti].automation.lane_mut(param).points.remove(index);
+        self.doc.tracks[ti].automation.lane_mut(param).points.remove(index as usize);
         Ok(Self::changed(json!({ "ok": true })))
     }
 

@@ -77,6 +77,16 @@ export function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
+function shortSource(shot: Shot) {
+  return new Error(`${shot.name} ends before its saved Out point. Relink the shot or shorten the cut, then export again.`);
+}
+
+function checkCutEnd(shot: Shot, available: number) {
+  // Allow a millisecond for container timestamp rounding. Recorded WebM can
+  // report an infinite duration until playback or seeking reaches its end.
+  if (Number.isFinite(available) && available + 0.001 < shot.end) throw shortSource(shot);
+}
+
 export async function movie(
   project: Project,
   controller: AbortController,
@@ -134,6 +144,8 @@ export async function movie(
           await new Promise<void>((resolve, reject) => {
             v.onerror = () => reject(new Error('Cannot decode ' + s.name));
             v.onloadedmetadata = () => {
+              try { checkCutEnd(s, v.duration); }
+              catch (error) { reject(error); return; }
               if (s.start) v.currentTime = s.start;
             };
             v.oncanplay = () => {
@@ -180,6 +192,7 @@ export async function movie(
             try {
               if (v?.error) throw new Error('Playback failed for ' + s.name);
               const t = v ? v.currentTime : s.start + (performance.now() - start) / 1000;
+              if (v?.ended) checkCutEnd(s, t);
               if (t >= s.end || v?.ended) {
                 v?.pause();
                 resolve();
@@ -651,12 +664,20 @@ export async function offlineMovie(
       const v = typeof s.source === 'number' ? undefined : document.createElement('video');
       const end = offset + length(s);
       try {
-        if (v) await decodeFrame(v, signal, () => { v.src = URL.createObjectURL(s.source as File); });
+        if (v) {
+          await decodeFrame(v, signal, () => { v.src = URL.createObjectURL(s.source as File); });
+          checkCutEnd(s, v.duration);
+        }
         // Round the cumulative boundary, never individual shot durations.
         for (; i < Math.ceil(end * 30 - 1e-8); i++) {
           signal.throwIfAborted();
           const t = s.start + Math.max(0, i / 30 - offset);
-          if (v) await decodeFrame(v, signal, () => { v.currentTime = t; });
+          if (v) {
+            await decodeFrame(v, signal, () => { v.currentTime = t; });
+            checkCutEnd(s, v.duration);
+            // Sources with unknown duration can clamp a seek to EOF.
+            if (v.currentTime + 1 / 30 < t) throw shortSource(s);
+          }
           paint(c, s, t, v, captions && { ...captions, at: i / 30 });
           const frame = new VideoFrame(canvas, { timestamp: stamp(i), duration: stamp(i + 1) - stamp(i) });
           try { encoder.encode(frame, { keyFrame: i % 30 === 0 }); } finally { frame.close(); }

@@ -61,12 +61,29 @@ export function checkExports(root, pkg) {
       if (/^(workspace:|link:|file:)/.test(version)) throw new Error(`Unresolved local dependency: ${name}@${version}`);
     }
   }
-  for (const target of Object.values(pkg.imports ?? {})) {
-    if (typeof target !== 'string' || !target.includes('*')) throw new Error(`Unsupported private import mapping: ${target}`);
-    const [prefix, suffix] = target.split('*');
-    if (!files(root).some(p => (`./${p}`).startsWith(prefix) && p.endsWith(suffix)))
-      throw new Error(`Missing generated private import: ${target}`);
+  // Conditional private imports are part of the installed package contract.
+  // Validate every branch (not merely the default), and never accept external targets.
+  const available = new Set(files(root).map(p => `./${p}`));
+  function checkPrivate(target, pattern) {
+    if (target && typeof target === 'object' && !Array.isArray(target) && Object.keys(target).length) {
+      for (const branch of Object.values(target)) checkPrivate(branch, pattern);
+      return;
+    }
+    if (typeof target !== 'string' || !target.startsWith('./') ||
+        target.split('/').slice(1).some(part => !part || part === '.' || part === '..' || part === 'node_modules') ||
+        target.includes('\\') || target.includes('%'))
+      throw new Error(`Unsupported private import mapping: ${target}`);
+    inside(root, target);
+    const parts = target.split('*');
+    if (parts.length > 2 || (parts.length === 2 && !pattern))
+      throw new Error(`Unsupported private import mapping: ${target}`);
+    const exists = parts.length === 1 ? available.has(target) :
+      [...available].some(p => p.startsWith(parts[0]) && p.endsWith(parts[1]) &&
+        p.length > parts[0].length + parts[1].length);
+    if (!exists) throw new Error(`Missing generated private import: ${target}`);
   }
+  for (const [key, target] of Object.entries(pkg.imports ?? {}))
+    checkPrivate(target, key.includes('*'));
 }
 
 /** Check literal source imports independently of the all-studio fixture graph.
