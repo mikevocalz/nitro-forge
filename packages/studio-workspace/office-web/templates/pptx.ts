@@ -51,9 +51,9 @@ function theme({ display, body, colors: [dark, light, ...accents] }: Deck) {
   const slot = (name: string, color: string) => `<a:${name}><a:srgbClr val="${color}"/></a:${name}>`;
   const accent = (i: number) => accents[i % accents.length]!;
   const fills = solid('FFFFFF').replace('<a:srgbClr val="FFFFFF"/>', '<a:schemeClr val="phClr"/>');
-  return `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Forge"><a:themeElements><a:clrScheme name="Forge">${slot('dk1', dark)}${slot('lt1', light)}${slot('dk2', accent(0))}${slot('lt2', light)}${[0, 1, 2, 3, 4, 5].map(i => slot('accent' + (i + 1), accent(i))).join('')}${slot('hlink', accent(0))}${slot('folHlink', accent(1))}</a:clrScheme>`
-    + `<a:fontScheme name="Forge"><a:majorFont><a:latin typeface="${display}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${body}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>`
-    + `<a:fmtScheme name="Forge"><a:fillStyleLst>${fills.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${`<a:ln w="9525">${fills}</a:ln>`.repeat(3)}</a:lnStyleLst><a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fills.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
+  return `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">${slot('dk1', dark)}${slot('lt1', light)}${slot('dk2', accent(0))}${slot('lt2', light)}${[0, 1, 2, 3, 4, 5].map(i => slot('accent' + (i + 1), accent(i))).join('')}${slot('hlink', accent(0))}${slot('folHlink', accent(1))}</a:clrScheme>`
+    + `<a:fontScheme name="Office"><a:majorFont><a:latin typeface="${display}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${body}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>`
+    + `<a:fmtScheme name="Office"><a:fillStyleLst>${fills.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${`<a:ln w="9525">${fills}</a:ln>`.repeat(3)}</a:lnStyleLst><a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fills.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
 }
 
 /** A widescreen deck. Titles and body text are placeholders, and fonts and colours come from the theme. */
