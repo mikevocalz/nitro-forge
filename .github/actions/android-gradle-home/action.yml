@@ -1,0 +1,78 @@
+name: Android Gradle home
+description: >-
+  CI-only Gradle user home for Android jobs. With mode "restore" (before any
+  Gradle build) it restores this job's Gradle module cache, routes Maven
+  Central requests through Google's official Central mirror and gives HTTP 429
+  and other transient download failures a longer backoff. With mode "save"
+  (right after a successful Gradle build) it saves the module cache once per
+  key. It changes no project file, no dependency version and no task.
+inputs:
+  mode:
+    description: '"restore" before the first Gradle build, "save" right after a successful one.'
+    required: true
+  cache-key:
+    description: Name of the job (and matrix entry) that owns the module cache.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check the mode
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+      run: '[[ "$MODE" == restore || "$MODE" == save ]] || { echo "mode must be restore or save, got: $MODE" >&2; exit 1; }'
+    - name: Install the CI Gradle properties and Central mirror init script
+      if: inputs.mode == 'restore'
+      shell: bash
+      env:
+        SOURCE: ${{ github.workspace }}/tooling/native/ci-gradle
+      run: |
+        set -euo pipefail
+        home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+        [[ "$home" == "$HOME/.gradle" ]] || { echo "The module cache paths below assume ~/.gradle, not $home" >&2; exit 1; }
+        mkdir -p "$home/init.d"
+        cp "$SOURCE/init.d/central-mirror.gradle" "$home/init.d/central-mirror.gradle"
+        # Append, so a property another step wrote earlier still applies.
+        { echo; cat "$SOURCE/gradle.properties"; } >> "$home/gradle.properties"
+        grep -E '^systemProp[.]' "$home/gradle.properties"
+    - name: Name this job's Gradle module cache
+      id: key
+      shell: bash
+      env:
+        PREFIX: android-gradle-v1-${{ runner.os }}-${{ inputs.cache-key }}-
+        INPUTS: ${{ hashFiles('pnpm-lock.yaml', 'examples/native-cadence/pnpm-lock.yaml', 'tooling/native/ci-gradle/**') }}
+      run: |
+        echo "prefix=$PREFIX" >> "$GITHUB_OUTPUT"
+        echo "key=$PREFIX$INPUTS" >> "$GITHUB_OUTPUT"
+    - name: Restore this job's Gradle module cache
+      if: inputs.mode == 'restore'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        # Downloaded modules only. Build outputs and transforms are rebuilt.
+        path: |
+          ~/.gradle/caches/modules-2
+          !~/.gradle/caches/modules-2/*.lock
+          !~/.gradle/caches/modules-2/gc.properties
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.prefix }}
+    # Cache entries are immutable. Skip the upload when this exact key exists.
+    - name: Look up this job's exact Gradle module cache
+      id: lookup
+      if: inputs.mode == 'save'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          !~/.gradle/caches/modules-2/*.lock
+          !~/.gradle/caches/modules-2/gc.properties
+        key: ${{ steps.key.outputs.key }}
+        lookup-only: true
+    - name: Save this job's Gradle module cache
+      if: inputs.mode == 'save' && steps.lookup.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          !~/.gradle/caches/modules-2/*.lock
+          !~/.gradle/caches/modules-2/gc.properties
+        key: ${{ steps.key.outputs.key }}

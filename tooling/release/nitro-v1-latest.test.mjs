@@ -72,3 +72,18 @@ test("native hosts and code generators cannot silently leave the accepted v1 fam
   delete persona.pkg.devDependencies.nitrogen;
   assert.throws(() => assertCoherentNitroV1([persona], v120), /must declare nitrogen/);
 });
+
+test("Qt host native metadata follows the accepted v1 release", () => {
+  const ignition = { path: "packages/native/package.json", pkg: {
+    peerDependencies: { "nitro-core": v120 },
+    rnqnxNative: { schemaVersion: 1, platforms: {
+      qnx: { nitroCoreVersions: [v120] }, marathon: { nitroCoreVersions: [v120] },
+    } },
+  } };
+  assert.doesNotThrow(() => assertCoherentNitroV1([ignition], v120));
+  for (const versions of [[v115], [v115, v120], []]) {
+    const changed = structuredClone(ignition);
+    changed.pkg.rnqnxNative.platforms.marathon.nitroCoreVersions = versions;
+    assert.throws(() => assertCoherentNitroV1([changed], v120), /nitroCoreVersions/);
+  }
+});

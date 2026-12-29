@@ -19,6 +19,10 @@
       "import": "./lib/index.js",
       "default": "./lib/index.js"
     },
+    "./native": {
+      "types": "./src/native.d.ts",
+      "default": "./CMakeLists.txt"
+    },
     "./cli": {
       "@nitro-forge/source": {
         "node": "./src/host-cli.ts",
@@ -28,6 +32,8 @@
       "node": "./lib/host-cli.js"
     },
     "./nitro": {
+      "qnx": "./portable/ForgeFactory.cjs",
+      "marathon": "./portable/ForgeFactory.cjs",
       "@nitro-forge/source": {
         "react-native": "./src/specs/ForgeFactory.nitro.ts",
         "types": "./src/specs/ForgeFactory.nitro.ts"
@@ -135,11 +141,47 @@
     "@nitro-forge/editor-controls": "workspace:*"
   },
   "imports": {
-    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs",
+    "#forge-factory": {
+      "types": "./nitrogen/generated/shared/javascript/ForgeFactory.d.cts",
+      "qnx": "./portable/ForgeFactory.cjs",
+      "marathon": "./portable/ForgeFactory.cjs",
+      "default": "./nitrogen/generated/shared/javascript/ForgeFactory.cjs"
+    }
+  },
+  "rnqnxNative": {
+    "schemaVersion": 1,
+    "platforms": {
+      "qnx": {
+        "cmakeListsPath": "qt/CMakeLists.txt",
+        "target": "nitroforge_nitro",
+        "registrationHeader": "NitroForgeV1/NitroForgeRegistration.hpp",
+        "registrationFunction": "nitroforge::native::registerNitroForgeClasses",
+        "nitroCoreVersions": [
+          "1.0.0-nightly.145.g8bde43445887"
+        ],
+        "requiresDispatcher": true
+      },
+      "marathon": {
+        "cmakeListsPath": "qt/CMakeLists.txt",
+        "target": "nitroforge_nitro",
+        "registrationHeader": "NitroForgeV1/NitroForgeRegistration.hpp",
+        "registrationFunction": "nitroforge::native::registerNitroForgeClasses",
+        "nitroCoreVersions": [
+          "1.0.0-nightly.145.g8bde43445887"
+        ],
+        "requiresDispatcher": true
+      }
+    }
   },
   "peerDependencies": {
     "react-native-nitro-modules": "1.0.0-nightly.145.g8bde43445887",
     "nitro-core": "1.0.0-nightly.145.g8bde43445887"
+  },
+  "peerDependenciesMeta": {
+    "react-native-nitro-modules": {
+      "optional": true
+    }
   },
   "swiftpmConfig": {
     "name": "NitroForgeV1",
@@ -165,6 +207,10 @@
     "plugin/withForge.cjs",
     "skills",
     "THIRD_PARTY_NOTICES.md",
-    "licenses"
+    "licenses",
+    "CMakeLists.txt",
+    "cmake",
+    "portable",
+    "qt"
   ]
 }
