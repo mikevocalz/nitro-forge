@@ -124,6 +124,28 @@ export async function verifyFolioSignatures(page, click, download, savedFolioRev
   await click('Next matching page');
   await expect(page.getByLabel('Page number')).toHaveValue('3');
   await verifyStamps(page, click, upload, download);
+  const pdf = await PDFDocument.create();
+  for (let i = 0; i < 12; i++) pdf.addPage([300, 420]);
+  await upload('thumbnails.pdf', Buffer.from(await pdf.save()));
+  const before = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 650 });
+  try {
+    const pageNumber = page.getByLabel('Page number');
+    await pageNumber.fill('12');
+    await pageNumber.press('Enter');
+    await expect(pageNumber).toHaveValue('12');
+    for (let reopen = 0; reopen < 2; reopen++) {
+      await click('Pages');
+      const panel = page.getByRole('complementary', { name: 'Page thumbnails' });
+      const selected = panel.getByRole('button', { name: 'Page 12', exact: true });
+      await expect(selected).toHaveAttribute('aria-pressed', 'true');
+      await expect(selected).toBeInViewport();
+      assert.ok(await panel.evaluate(el => el.scrollTop > 0));
+      await click('Pages');
+    }
+  } finally {
+    if (before) await page.setViewportSize(before);
+  }
   await verifyFolioOcr(page, click, upload, PDFDocument);
 }
 

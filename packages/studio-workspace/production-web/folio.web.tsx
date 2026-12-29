@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl } from '@nitro-forge/studio-workspace/ui';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import { FolioFind } from './folio-find.web';
@@ -77,6 +77,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
 
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(false);
+  const thumbnails = useRef<HTMLElement>(null);
   const [history, setHistory] = useState(false);
   const [edits, setEdits] = useState<HistoryEntry[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -166,6 +167,15 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
   const total = source?.pdf.numPages ?? 0;
   const order = pageOrder(total, active);
   const position = order.indexOf(page);
+  useLayoutEffect(() => {
+    const panel = thumbnails.current;
+    const selected = panel?.querySelector('.folio-thumb[aria-pressed="true"]');
+    if (!panel || !selected) return;
+    const viewport = panel.getBoundingClientRect();
+    const thumbnail = selected.getBoundingClientRect();
+    if (thumbnail.top < viewport.top) panel.scrollTop += thumbnail.top - viewport.top;
+    else if (thumbnail.bottom > viewport.bottom) panel.scrollTop += thumbnail.bottom - viewport.bottom;
+  }, [pages, page, position, source?.pdf]);
   const navigate = (offset: number) => jump(order[position + offset] ?? 0);
 
   async function open(file?: File, id?: string) {
@@ -373,7 +383,7 @@ export function Folio({ onExit, exitLabel, base, active: focused = true }: { act
           ? 'Tap to place your name. This visual mark has no digital certificate.' : tool === 'Text' ? 'Type a note, then tap to place it.' : 'Tap the page to stamp its center.'}</span>}
       </div>}
       <div className="nf-body" inert={busy}>
-        {pages && <aside className="nf-panel" aria-label="Page thumbnails">
+        {pages && <aside ref={thumbnails} className="nf-panel" aria-label="Page thumbnails">
           <h3>Pages · {total}</h3>
           <div className="nf-group">
             <Button icon="back" label="Move page earlier" disabled={locked || position === 0} onPress={() => add({ kind: 'Move', page, to: position - 1 })} />
