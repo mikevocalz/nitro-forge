@@ -44,7 +44,7 @@
   "devDependencies": {
     "@nitro-forge/editor-controls": "workspace:*",
     "@nitro-forge/ignition": "workspace:*",
-    "ag-psd": "34.2.6",
+    "ag-psd": "34.2.9",
     "path-bool": "1.0.5",
     "pdf-lib": "1.17.1",
     "typescript": "7.0.2",
