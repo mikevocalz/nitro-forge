@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Forge Pen Connect Lab",
+    "slug": "forge-pen-connect-lab",
+    "version": "0.1.0",
+    "android": {
+      "package": "ai.nitroforge.penconnectlab"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

@@ -11,6 +11,7 @@ export const cadenceCss = `
 .cd-key[data-black=true]{background:#1f2129}
 .cd-key span{width:60px;display:grid;place-items:center;background:#dfdfe4;color:#171822;font-size:11px}
 .cd-key[data-black=true] span{background:#111219;color:#eee}
+.cd-key[data-held=true] span{background:var(--accent);color:#112220;font-weight:700;outline:2px solid currentColor;outline-offset:-2px}
 .cd-key>div{flex:1;position:relative;display:flex}
 .cd-key button{border:0;flex:1;padding:0;background:none;border-left:1px solid #ffffff14}
 .cd-key button:nth-child(4n+1){border-color:#ffffff44}

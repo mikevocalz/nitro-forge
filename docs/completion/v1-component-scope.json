@@ -26,6 +26,13 @@
       ]
     },
     {
+      "name": "@nitro-forge/board-native-lab",
+      "dir": "apps/board-native-lab",
+      "entries": [
+        "apps/board-native-lab/index.js"
+      ]
+    },
+    {
       "name": "@nitro-forge/example",
       "dir": "apps/example",
       "entries": [
@@ -55,8 +62,16 @@
         "examples/native-cadence/index.js",
         "examples/native-cadence/media-acceptance.js",
         "examples/native-cadence/player-acceptance.js",
+        "examples/native-cadence/runtime-acceptance.js",
         "examples/native-cadence/telemetry-acceptance.js",
         "examples/native-cadence/transaction-acceptance.js"
+      ]
+    },
+    {
+      "name": "@nitro-forge/pen-connect-lab",
+      "dir": "apps/pen-connect-lab",
+      "entries": [
+        "apps/pen-connect-lab/index.ts"
       ]
     },
     {
@@ -67,7 +82,7 @@
       ]
     }
   ],
-  "reachableFiles": 391,
+  "reachableFiles": 439,
   "v1": {
     "platforms": [
       "ios",
@@ -103,14 +118,14 @@
             "mappedBy": "module"
           },
           {
-            "at": "examples/native-cadence/App.tsx:262",
+            "at": "examples/native-cadence/App.tsx:263",
             "kind": "render",
             "binding": "PrecisionScrubber",
             "module": "@nyc-tron/ui/components/shell/PrecisionScrubber",
             "mappedBy": "module"
           },
           {
-            "at": "examples/native-cadence/App.tsx:266",
+            "at": "examples/native-cadence/App.tsx:267",
             "kind": "render",
             "binding": "PrecisionScrubber",
             "module": "@nyc-tron/ui/components/shell/PrecisionScrubber",
@@ -459,7 +474,7 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "packages/studio-workspace/production-web/cadence.web.tsx:52",
+            "at": "packages/studio-workspace/production-web/cadence.web.tsx:53",
             "kind": "render",
             "binding": "AudioClipWaveform",
             "module": "@nitro-forge/editor-controls/timeline/AudioClipWaveform",
@@ -1005,14 +1020,14 @@
             "mappedBy": "module"
           },
           {
-            "at": "examples/native-cadence/App.tsx:262",
+            "at": "examples/native-cadence/App.tsx:263",
             "kind": "render",
             "binding": "PrecisionScrubber",
             "module": "@nyc-tron/ui/components/shell/PrecisionScrubber",
             "mappedBy": "module"
           },
           {
-            "at": "examples/native-cadence/App.tsx:266",
+            "at": "examples/native-cadence/App.tsx:267",
             "kind": "render",
             "binding": "PrecisionScrubber",
             "module": "@nyc-tron/ui/components/shell/PrecisionScrubber",
@@ -1033,21 +1048,21 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "examples/native-cadence/App.tsx:87",
+            "at": "examples/native-cadence/App.tsx:88",
             "kind": "call",
             "binding": "createKeyboardMap",
             "module": "@nyc-tron/ui/components/shell/keyboard-map",
             "mappedBy": "module"
           },
           {
-            "at": "examples/native-cadence/App.tsx:94",
+            "at": "examples/native-cadence/App.tsx:95",
             "kind": "call",
             "binding": "useHardwareKeyboard",
             "module": "@nyc-tron/hardware-keys",
             "mappedBy": "module"
           },
           {
-            "at": "examples/native-cadence/App.tsx:209",
+            "at": "examples/native-cadence/App.tsx:210",
             "kind": "call",
             "binding": "isHardwareKeysAvailable",
             "module": "@nyc-tron/hardware-keys",
@@ -1061,14 +1076,14 @@
         "basis": "derived: renders or calls",
         "hits": [
           {
-            "at": "examples/native-cadence/App.tsx:77",
+            "at": "examples/native-cadence/App.tsx:78",
             "kind": "call",
             "binding": "resolveUsableRegions",
             "module": "@nyc-tron/core/folds",
             "mappedBy": "module"
           },
           {
-            "at": "examples/native-cadence/App.tsx:78",
+            "at": "examples/native-cadence/App.tsx:79",
             "kind": "call",
             "binding": "foldFeaturesFromRegions",
             "module": "@nyc-tron/core/folds",
@@ -1280,6 +1295,15 @@
       ]
     },
     {
+      "module": "@nitro-forge/editor-controls/devices/DevicePairingDialog",
+      "names": [
+        "DevicePairingDialog"
+      ],
+      "uses": [
+        "packages/pen-connect/src/PenConnectionDialog.native.tsx:49"
+      ]
+    },
+    {
       "module": "@nitro-forge/editor-controls/document/ribbon-model",
       "names": [
         "ribbonStateFor"
@@ -1295,8 +1319,8 @@
         "InstrumentKnob"
       ],
       "uses": [
-        "examples/native-cadence/App.tsx:249",
-        "examples/native-cadence/App.tsx:254"
+        "examples/native-cadence/App.tsx:250",
+        "examples/native-cadence/App.tsx:255"
       ]
     },
     {
@@ -1305,7 +1329,7 @@
         "InstrumentXYPad"
       ],
       "uses": [
-        "examples/native-cadence/App.tsx:271"
+        "examples/native-cadence/App.tsx:272"
       ]
     },
     {
@@ -1422,8 +1446,8 @@
         "ArcKnob"
       ],
       "uses": [
-        "examples/native-cadence/App.tsx:233",
-        "examples/native-cadence/App.tsx:239"
+        "examples/native-cadence/App.tsx:234",
+        "examples/native-cadence/App.tsx:240"
       ]
     },
     {
@@ -1445,8 +1469,8 @@
       ],
       "uses": [
         "apps/example/src/persona/persona-placement-host.tsx:32",
-        "examples/native-cadence/App.tsx:75",
-        "examples/native-cadence/App.tsx:192"
+        "examples/native-cadence/App.tsx:76",
+        "examples/native-cadence/App.tsx:193"
       ]
     },
     {
@@ -1460,6 +1484,7 @@
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:542",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:554",
         "apps/example/src/persona-capture/PersonaCaptureScreen.tsx:562",
+        "apps/pen-connect-lab/App.tsx:43",
         "packages/studio-workspace/src/nyc-tron-button.tsx:8"
       ]
     },
@@ -1469,6 +1494,7 @@
         "Card"
       ],
       "uses": [
+        "apps/pen-connect-lab/App.tsx:42",
         "packages/studio-workspace/src/nyc-tron-host.tsx:45"
       ]
     },
@@ -1645,8 +1671,8 @@
         "SegmentedControl"
       ],
       "uses": [
-        "examples/native-cadence/App.tsx:196",
-        "examples/native-cadence/App.tsx:291",
+        "examples/native-cadence/App.tsx:197",
+        "examples/native-cadence/App.tsx:292",
         "packages/studio-workspace/src/nyc-tron-host.tsx:68"
       ]
     },
@@ -1665,7 +1691,7 @@
         "focusForScreenReader"
       ],
       "uses": [
-        "examples/native-cadence/App.tsx:71"
+        "examples/native-cadence/App.tsx:72"
       ]
     },
     {

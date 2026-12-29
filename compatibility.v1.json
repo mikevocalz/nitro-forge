@@ -3,10 +3,10 @@
   "product": "nitro-forge",
   "status": "not-released",
   "version": "0.0.0",
-  "generatedAt": "2026-11-13",
+  "generatedAt": "2026-11-29",
   "baseCommit": "0ad4ed22f7523d4dcf16574a57ea62b067d264da",
   "candidateCommit": null,
-  "generatedFrom": "Selective F0 status refresh read at b000c8ab9f8201bcba3c67163f6c8f700acf6453. Historical engine, C ABI and native receipt identities below remain unchanged; web adds source-bound PR #81/#82 browser receipts. Current partial PR #85 CI is recorded separately in docs/release/evidence/2026-11-13-b000c8a/README.md. docs/ROSTER.md (Transport status) states the same results.",
+  "generatedFrom": "Selective F0 status refresh read at b000c8ab9f8201bcba3c67163f6c8f700acf6453. Historical engine, C ABI and native receipt identities below remain unchanged; web adds source-bound PR #81/#82 browser receipts. Current partial PR #85 CI is recorded separately in docs/release/evidence/2026-11-13-b000c8a/README.md. docs/ROSTER.md (Transport status) states the same results. 2026-11-29: receipts at 680346ed6e124bdab75dfeea019d3d59e44682a4 (master before drafts #131-#133, not the final candidate) were added from docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md. No status changed; raw-decode's real-fixture decode now has a receipt.",
   "rules": [
     "A result applies only to the commit, host and target named in its receipt. It does not transfer to another commit, platform or lane.",
     "passed: a receipt shows the target running the named checks. build-passed: a receipt shows a compile or bundle, nothing launched. not-verified: a receipt exists but cannot be bound to a source commit, or does not show the claimed result. NOT RUN: no receipt.",
@@ -43,9 +43,16 @@
           "capturedAt": "2026-11-11",
           "runId": 43123839431,
           "result": "Splice timeline engine (push to master): Splice engine unit tests and the workspace Rust tests step (cargo test --workspace) passed."
+        },
+        {
+          "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+          "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+          "capturedAt": "2026-11-29",
+          "runId": 46311971716,
+          "result": "CI (push to master) / Rust workspace tests, job 141500171755, ubuntu-26.04 x86_64, rustc 1.100.0: cargo test --locked --workspace, 50 result lines, 1477 passed, 0 failed, 2 ignored. The 2 ignored real-fixture tests then passed under --ignored. Studio workspace and dock contract / rust-session-contracts (run 46311971720, job 141500171478) also passed."
         }
       ],
-      "notRun": ["macOS, Windows and mobile hosts for cargo test at 0ad4ed2"]
+      "notRun": ["macOS, Windows and mobile hosts for cargo test at 0ad4ed2 and at 680346e", "Any run at the final candidate after drafts #131-#133 merge"]
     },
     "rust-c-abi": {
       "label": "nf-sys C ABI and the C++ session linked to it",
@@ -58,9 +65,16 @@
           "capturedAt": "2026-11-11",
           "runId": 43113143918,
           "result": "Ignition v1 shared host: nf_v1.h headers identical, cargo test --locked -p nf-sys (28 pass), real C++ session linked to Rust with a round trip, v1 implementations compiled against generated specs."
+        },
+        {
+          "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+          "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+          "capturedAt": "2026-11-29",
+          "runId": 46323513546,
+          "result": "Ignition v1 shared host (workflow_dispatch), job 141536893323, ubuntu-26.04: nf_v1.h identical in packages/ignition/cpp and rust/nf-sys/include, cargo test --locked -p nf-sys 37 passed, the prism-only feature set passed, and the C++ RAII session smoke and prism-only subset smoke linked to Rust and passed."
         }
       ],
-      "notRun": ["C ABI on macOS, Windows and QNX hosts at 0ad4ed2"]
+      "notRun": ["C ABI on macOS, Windows and QNX hosts at 0ad4ed2 and at 680346e", "Any run at the final candidate after drafts #131-#133 merge"]
     },
     "nf-cli-package-suites": {
       "label": "TypeScript package suites driving real engines through nf-cli",
@@ -72,6 +86,13 @@
           "commit": "0ad4ed22f7523d4dcf16574a57ea62b067d264da",
           "capturedAt": "2026-11-11",
           "result": "Push runs 43123839431, 43123839417, 43123839367, 43123839410 and 43123839487: each compiled nf-cli and ran its e2e suite against real Rust."
+        },
+        {
+          "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+          "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+          "capturedAt": "2026-11-29",
+          "runId": 46311971716,
+          "result": "CI (push to master) / TypeScript typecheck and tests, job 141500172080, ubuntu-26.04: 41 of 41 turbo test tasks passed with nf-cli, folio-render and raw-decode built; the folio and photo e2e reports show 5 and 4 passed, nothing skipped."
         }
       ],
       "notRun": ["Photo, Motion, Design, Draft and Scene vitest suites in CI at 0ad4ed2"]
@@ -96,6 +117,13 @@
             "capturedAt": "2026-11-11",
             "runId": 43113144035,
             "result": "Forge audio SDK58 native builds / ios-native-build: forge-audio-lab compiled for iOS Simulator without signing. Not launched."
+          },
+          {
+            "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+            "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+            "capturedAt": "2026-11-29",
+            "runId": 46323510697,
+            "result": "Cadence + NYC-Tron native consumer (workflow_dispatch) / Expo 58 iOS consumer compile, job 141537107817, xcode-27-arm64 image, Xcode 27.1, iphonesimulator27.1 SDK: ** BUILD SUCCEEDED **. Not installed or launched. Audio lab (run 46323524706) and rebranded app (run 46323522098) simulator builds also succeeded."
           }
         ]
       },
@@ -113,11 +141,20 @@
             "commit": "defae632b6a00d58eff28c9eaff255501db49e3c",
             "capturedAt": "2026-11-06",
             "result": "P01 fresh iOS simulator build: seven engines and the Cadence edit/undo/redo/reopen probe passed."
+          },
+          {
+            "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+            "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+            "capturedAt": "2026-11-29",
+            "runId": 46323508102,
+            "result": "Forge clean tarball consumer (workflow_dispatch) / native-compile (xcode-27, ios), job 141543073382: the Release consumer built from the eight candidate tarballs was installed on a newly created iPhone 18 Pro simulator and Maestro 2.12.1 drove the seven-studio flow (Prism, Cadence, Splice, Folio, Pitch, Tally, Quill: open, edit, save NFD1, reopen, undo/redo, malformed-restore rejection, relaunch) through XCTest OS touches; tooling/release/native-ui/run.mjs exited 0. Runtime artifact forge-consumer-ios-runtime-attempt-1 sha256:c6a3a567602135a2b86c6a9abe6a9d2929aa06b2a8125d0353fb87b46201aa2a, not downloaded."
           }
         ]
       },
       "notRun": [
         "Runtime at 0ad4ed2 (latest runtime receipt is ad2696e)",
+        "Runtime at the final candidate; the 680346e receipt is master before drafts #131-#133",
+        "Photo, Motion, Design, Draft and Scene on the simulator at 680346e (the Maestro flow covers the seven studios only)",
         "Physical iPhone or iPad",
         "Telemetry, decoder/player/encoder, speech and audio providers in the W32 pass",
         "Speech start and audio openInput (P01b: simulator CoreAudio deadlock, unverified)"
@@ -143,6 +180,13 @@
             "capturedAt": "2026-11-11",
             "runId": 43113144035,
             "result": "Forge audio SDK58 native builds / android-native-build: forge-audio-lab :app:assembleDebug passed. Not launched."
+          },
+          {
+            "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+            "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+            "capturedAt": "2026-11-29",
+            "runId": 46323510697,
+            "result": "Cadence + NYC-Tron native consumer (workflow_dispatch) / Expo 58 Android consumer compile, job 141537107818, ubuntu-26.04: gradlew assembleDebug, BUILD SUCCESSFUL. Not installed or launched. Audio lab (run 46323524706) and rebranded app (run 46323522098) assembleDebug builds also succeeded."
           }
         ]
       },
@@ -160,11 +204,20 @@
             "commit": "defae632b6a00d58eff28c9eaff255501db49e3c",
             "capturedAt": "2026-11-06",
             "result": "P01 fresh Android build (243 Gradle tasks) and emulator run: seven engines and the Cadence edit/undo/redo/reopen probe passed."
+          },
+          {
+            "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+            "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+            "capturedAt": "2026-11-29",
+            "runId": 46323508102,
+            "result": "Forge clean tarball consumer (workflow_dispatch) / native-compile (ubuntu-latest, android), job 141543073329: the Release APK built from the eight candidate tarballs was installed on an Android 15 (API 35) google_apis x86_64 emulator (AVD ForgeF6Acceptance, swiftshader GPU) set to 320x800 at density 160, and Maestro 2.12.1 drove the seven-studio flow through OS touches; tooling/release/native-ui/run.mjs exited 0. Runtime artifact forge-consumer-android-runtime-attempt-1 sha256:ad6c8abef9220dbd8f32f01bedb4b65c06e1472be92f2c7aff2d457236a2592f, not downloaded."
           }
         ]
       },
       "notRun": [
         "Runtime at 0ad4ed2 (latest runtime receipt is 313973f)",
+        "Runtime at the final candidate; the 680346e receipt is master before drafts #131-#133",
+        "Photo, Motion, Design, Draft and Scene on the emulator at 680346e (the Maestro flow covers the seven studios only)",
         "Physical Android device",
         "Telemetry, decoder/player/encoder, speech and audio providers in the W31 pass"
       ]
@@ -194,6 +247,20 @@
           "capturedAt": "2026-11-13",
           "runId": 43518003107,
           "result": "Unchanged production artifact plus source-bound nf-cli: Tally All-filter pivot refresh/undo/redo and Cadence sensitivity/detection/marker rename/tick preservation/undo/redo observed in Chrome 157. Review scope and omitted checks are in the original receipt."
+        },
+        {
+          "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+          "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+          "capturedAt": "2026-11-29",
+          "runId": 46311971720,
+          "result": "Studio workspace and dock contract (push to master): expo-native-bundles job 141500171674 exported iOS, Android and web bundles through Metro (nothing ran in a browser); dock-layout job 141500171593 ran studio-preview unit and integration tests in Chrome for Testing 151.0.7922.34, including mutation, undo/redo and snapshot/reopen for every engine kind against nf-cli."
+        },
+        {
+          "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+          "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+          "capturedAt": "2026-11-29",
+          "runId": 46311971782,
+          "result": "Editor controls rendered web acceptance (push to master), job 141500171928, ubuntu-26.04: 508 Playwright tests passed in Chromium (Chrome for Testing 151.0.7922.34)."
         }
       ],
       "notRun": [
@@ -257,9 +324,16 @@
           "capturedAt": "2026-11-11",
           "runId": 43113143814,
           "result": "raw-decode tests/service.rs 11 pass, 1 ignored; nf-raw 7 pass, 1 ignored."
+        },
+        {
+          "path": "docs/release/evidence/2026-11-29-680346e-f7-emulator/README.md",
+          "commit": "680346ed6e124bdab75dfeea019d3d59e44682a4",
+          "capturedAt": "2026-11-29",
+          "runId": 46311971716,
+          "result": "CI (push to master) / Rust workspace tests, job 141500171755: with LibRaw 0.22.3 and the pinned Pentax K-7 DNG fixture, nf-raw fixture_probe_and_decode_preview and raw-decode fixture_probe_and_decode_preview_via_service passed under --ignored."
         }
       ],
-      "notRun": ["Real-fixture decode at a recorded commit", "Mobile and WASM targets"]
+      "notRun": ["Mobile and WASM targets", "Any run at the final candidate after drafts #131-#133 merge"]
     },
     "scene-render": {
       "status": "passed",

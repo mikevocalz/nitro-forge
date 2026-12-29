@@ -1,0 +1,13 @@
+# C ABI entry points packages/ignition/cpp/ForgeRustSession.cpp calls. Every
+# Rust archive and every linked host binary must define all of them; keep in
+# sync with rust/nf-sys/include/nf_v1.h and ForgeRustSession.cpp.
+nf_v1_open
+nf_v1_apply_parts
+nf_v1_free_command_result
+nf_v1_apply_binary
+nf_v1_snapshot
+nf_v1_restore
+nf_v1_close
+nf_v1_resident_bytes
+nf_free_bytes
+nf_free_string

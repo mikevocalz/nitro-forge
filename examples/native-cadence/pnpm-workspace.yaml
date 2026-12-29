@@ -8,14 +8,20 @@ packages:
   - "../../packages/telemetry"
   - "../../packages/prism"
   - "../../packages/editor-controls"
-# Keep the app and shared Ignition dependency on the same Nitro v1 nightly.
-# Metro must bundle a single react-native-nitro-modules runtime.
+  - "../../packages/board"
+# Keep the app, the shared Ignition dependency and the MMKV port on the same
+# Nitro v1 nightly. Metro must bundle a single react-native-nitro-modules runtime.
 overrides:
   react-native-nitro-modules: "1.0.0-nightly.145.g8bde43445887"
+  nitro-core: "1.0.0-nightly.145.g8bde43445887"
 minimumReleaseAge: 0
 allowBuilds:
   esbuild: false
-# @expo/ui 58.0.28 ships spm.config.json but no prebuilt XCFramework, so Expo's
-# SwiftPM plugin refuses it. The patch adds its Package.swift (see the file).
 patchedDependencies:
+  # @expo/ui 58.0.28 ships spm.config.json but no prebuilt XCFramework, so Expo's
+  # SwiftPM plugin refuses it. The patch adds its Package.swift (see the file).
   "@expo/ui@58.0.28": patches/@expo__ui@58.0.28.patch
+  # The vendored Nitro v1 MMKV port was generated with nightly 100. The patch
+  # regenerates its Nitrogen output with nightly 145 and carries two C++ fixes;
+  # see docs/native/MMKV_V1_PORT.md.
+  "react-native-mmkv@4.3.2-nitro-v1": patches/react-native-mmkv@4.3.2-nitro-v1.patch

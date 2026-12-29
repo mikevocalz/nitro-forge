@@ -137,8 +137,11 @@ export type Stroke = ReturnType<typeof beginStroke>;
 export function sampleColor(canvas: HTMLCanvasElement, point: Point) {
   const x = clamp(Math.floor(point.x), 0, canvas.width - 1);
   const y = clamp(Math.floor(point.y), 0, canvas.height - 1);
-  const rgb = context(canvas).getImageData(x, y, 1, 1).data.subarray(0, 3);
-  return '#' + Array.from(rgb, (value) => value.toString(16).padStart(2, '0')).join('');
+  const pixel = context(canvas).getImageData(x, y, 1, 1).data;
+  // Transparent pixels have no visible fill. Discarding their alpha would
+  // silently give the next shape an opaque black fill.
+  if (pixel[3] === 0) return null;
+  return '#' + Array.from(pixel.subarray(0, 3), (value) => value.toString(16).padStart(2, '0')).join('');
 }
 
 /** Fills like-colored pixels, by the selection's strength where there is one. */

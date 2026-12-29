@@ -38,6 +38,7 @@ import { beatTimes, findBeats, toBeat, trimToBeats } from './splice-beats';
 import { BeatPanel, ClipSound, Framing } from './splice-controls.web';
 import { Guides, guides, useHoldScrub, type Guide } from './splice-stage.web';
 import { spliceCss } from './splice-style.web';
+import { spliceShortcut } from '../src/production-shortcuts';
 
 type Status = 'opening' | 'new' | 'saving' | 'saved' | 'full' | 'session' | 'conflict';
 /** The same words in every studio. A reel that was never edited has nothing to report. */
@@ -626,26 +627,24 @@ export function Splice({
     play(!playing);
   };
   useEffect(() => {
-    if (!active || !ready || busy) return;
+    if (!active || !ready || busy || !item || item.source === failed) return;
     const keys = (e: KeyboardEvent) => {
       if (document.querySelector('.sp dialog[open]')) return;
       if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable],[role=radio],[role=slider],summary'))
         return;
-      if (e.altKey || e.defaultPrevented) return;
-      if (e.metaKey || e.ctrlKey) {
-        if (e.key.toLowerCase() === 'z') { history(!e.shiftKey); e.preventDefault(); }
-        return;
-      }
-      if (!item || item.source === failed) return;
+      const shortcut = spliceShortcut(e);
+      const plain = !(e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented);
       const step = e.shiftKey ? 10 / 30 : 1 / 30;
-      if (e.code === 'Space') {
+      if (shortcut === 'undo' || shortcut === 'redo') history(shortcut === 'undo');
+      else if (shortcut === 'toggle') {
         if (e.target instanceof Element && e.target.closest('button')) return;
         toggle();
-      } else if (e.key === 'ArrowLeft') seek(time - step);
-      else if (e.key === 'ArrowRight') seek(time + step);
-      else if (e.key.toLowerCase() === 's') split();
-      else if (e.key.toLowerCase() === 'h') setHidden(index, true);
-      else if (e.key.toLowerCase() === 'c' && addCue) addCue();
+      } else if (shortcut === 'previous-frame' || shortcut === 'next-frame') seek(time + (shortcut === 'next-frame' ? step : -step));
+      else if (shortcut === 'split') split();
+      else if (plain && e.key === 'ArrowLeft') seek(time - step);
+      else if (plain && e.key === 'ArrowRight') seek(time + step);
+      else if (plain && e.key.toLowerCase() === 'h') setHidden(index, true);
+      else if (plain && e.key.toLowerCase() === 'c' && addCue) addCue();
       else return;
       e.preventDefault();
     };

@@ -107,6 +107,7 @@ exercises the same engine logic as the app. They do not test the native bridge.
 | `@nitro-forge/ignition/transfer` | `runExport`/`runImport` and the `.nfd` snapshot format, for a file import/export sheet. Returns bytes; the app writes them. |
 | `@nitro-forge/ignition/transfer-ui` | Bindings that drive the export sheet's formats, status and destination (files, share, download). |
 | `@nitro-forge/ignition/autosave` | `DocumentAutosave` and `createCheckpointStore`: periodic checkpoints to app-supplied storage, with validation on reopen. |
+| `@nitro-forge/ignition/autosave/mmkv` | `createMMKVCheckpointStorage`: checkpoint storage for every engine on an MMKV instance the app owns, for `createCheckpointStore`. Imports no native module. |
 | `@nitro-forge/ignition/transactions` | `UndoTransactionCoordinator`: preview a gesture locally, then commit it as one batch and one undo step. |
 | `@nitro-forge/ignition/collaboration` | `DocumentCollaboration`: one authoritative session synced to a revision store with compare-and-swap. |
 | `@nitro-forge/ignition/collaboration-http` | `createHttpCollaborationTransport`, an HTTP revision transport. The app supplies authentication through its `fetch`. |
