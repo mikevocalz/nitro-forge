@@ -18,6 +18,15 @@ on:
       - '.github/workflows/quill-standalone-kit.yml'
 permissions:
   contents: read
+# The called workflow (forge-clean-consumer.yml) uses its own literal group
+# prefix, so this caller and the callee never share a concurrency group (a
+# shared group makes GitHub cancel the called run as a deadlock).
+# A newer commit on the same pull request cancels this workflow's older run,
+# so superseded runs stop holding hosted macOS slots. Runs that are not
+# pull_request runs get a group of their own (run_id) and are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   native-kit:
     uses: ./.github/workflows/forge-clean-consumer.yml

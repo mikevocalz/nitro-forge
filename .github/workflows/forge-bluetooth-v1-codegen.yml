@@ -10,6 +10,8 @@ on:
       - 'apps/pen-connect-lab/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/forge-bluetooth-v1-codegen.yml'
+      - '.github/actions/android-gradle-home/**'
+      - 'tooling/native/ci-gradle/**'
   workflow_dispatch:
 
 permissions:
@@ -53,16 +55,26 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
+      - name: Restore CI Gradle home
+        uses: ./.github/actions/android-gradle-home
+        with:
+          mode: restore
+          cache-key: forge-bluetooth-v1-codegen-android-native-build
       - run: pnpm install --frozen-lockfile
       - name: Generate Expo 58 Android project
         run: pnpm --dir apps/pen-connect-lab exec expo prebuild --platform android --no-install
       - name: Compile the app with the linked BLE central
         working-directory: apps/pen-connect-lab/android
         run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Save Gradle module cache
+        uses: ./.github/actions/android-gradle-home
+        with:
+          mode: save
+          cache-key: forge-bluetooth-v1-codegen-android-native-build
       - name: Built APK carries the BLE central and its permissions
         working-directory: apps/pen-connect-lab/android
         run: |
