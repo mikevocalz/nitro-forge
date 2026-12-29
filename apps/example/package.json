@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@expo/html-elements": "58.0.3",
-    "@expo/metro-runtime": "58.0.17",
+    "@expo/metro-runtime": "58.0.19",
     "@expo/ui": "58.0.28",
     "@nitro-forge/cadence": "workspace:*",
     "@nitro-forge/design": "workspace:*",
