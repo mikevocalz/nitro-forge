@@ -31,7 +31,7 @@
     "react-native-mmkv": "file:../../tooling/react-native-mmkv-v1/react-native-mmkv-4.3.2-nitro-v1.tgz",
     "react-native-nitro-modules": "1.0.0-nightly.145.g8bde43445887",
     "yjs": "13.6.32",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@react-native-community/cli": "20.2.0",
