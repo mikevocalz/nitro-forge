@@ -17,9 +17,11 @@ export interface PdfPages {
 let engine: Promise<typeof import('pdfjs-dist')> | undefined;
 /** PDF.js (Mozilla, Apache-2.0). It loads the first time a PDF is read outside the editor, and works in its own thread. */
 const load = () => engine ??= (async () => {
-  const [pdf, { default: Worker }] = await Promise.all([
+  const [pdf, workerModule] = await Promise.all([
     import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?worker&inline')]);
-  pdf.GlobalWorkerOptions.workerPort = new Worker();
+  const Worker = workerModule.default as (new () => Worker) | undefined;
+  if (Worker) pdf.GlobalWorkerOptions.workerPort = new Worker();
+  else (globalThis as { pdfjsWorker?: object }).pdfjsWorker = workerModule;
   return pdf;
 })().catch(error => { engine = undefined; throw error; });
 
