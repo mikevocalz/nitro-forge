@@ -17,8 +17,8 @@
 /** The `localStorage` key WordCraft reads its settings from. */
 export const WORDCRAFT_CONFIG_KEY = 'wordcraft/config.toml';
 
-/** Boolean top-level settings the host writes, keyed by WordCraft's own names. */
-export type WordCraftHostSettings = Readonly<Record<string, boolean>>;
+/** Top-level settings the host writes, keyed by WordCraft's own names. */
+export type WordCraftHostSettings = Readonly<Record<string, boolean | number>>;
 
 /**
  * What Quill needs from WordCraft's own chrome: the tab strip collapsed, no
@@ -37,7 +37,7 @@ const TABLE_HEADER = /^\s*\[/;
 function assertSettings(settings: WordCraftHostSettings): void {
   for (const [key, value] of Object.entries(settings)) {
     if (!BARE_KEY.test(key)) throw new Error(`"${key}" is not a bare TOML key.`);
-    if (typeof value !== 'boolean') throw new Error(`"${key}" must be true or false.`);
+    if (typeof value !== 'boolean' && !Number.isFinite(value)) throw new Error(`"${key}" must be true or false, or a number.`);
   }
 }
 
@@ -155,5 +155,20 @@ export function restoreWordCraftChrome(storage: ConfigStorage | null | undefined
     storage.setItem(CHROME_MIGRATION_KEY, '1');
   } catch {
     // WordCraft can still launch with storage disabled.
+  }
+}
+
+/**
+ * Draws WordCraft's ribbon and menus at touch size on a tablet. `uiScale` is
+ * `"auto"` until someone chooses a size in WordCraft, and a chosen size wins.
+ */
+export function enlargeWordCraft(storage: ConfigStorage | null | undefined, percent: number): void {
+  if (!storage) return;
+  try {
+    const current = storage.getItem(WORDCRAFT_CONFIG_KEY);
+    if (/^\s*uiScale\s*=\s*(?!"auto")/m.test(current ?? '')) return;
+    storage.setItem(WORDCRAFT_CONFIG_KEY, seedWordCraftConfig(current, { uiScale: percent }));
+  } catch {
+    // WordCraft keeps its own size with storage disabled.
   }
 }

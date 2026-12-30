@@ -14,7 +14,7 @@
     "test:engine": "vitest run tests",
     "test:render": "node verify-render.mjs dev",
     "test:prism-blend": "node verify-prism-blend.mjs",
-    "test:render:build": "node verify-render.mjs preview"
+    "test:render:build": "node --experimental-strip-types verify-render.mjs preview"
   },
   "dependencies": {
     "expo-linear-gradient": "58.0.4",

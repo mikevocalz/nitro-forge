@@ -956,6 +956,11 @@
           "target": "@components/forge/app-manifest.ts"
         },
         {
+          "path": "tooling/registry/stage/workspace-utilities/app-marks.ts",
+          "type": "registry:lib",
+          "target": "@components/forge/app-marks.ts"
+        },
+        {
           "path": "tooling/registry/stage/workspace-utilities/json-problem.ts",
           "type": "registry:lib",
           "target": "@components/forge/json-problem.ts"
@@ -971,6 +976,7 @@
         "needsProvider": false,
         "sourceFiles": [
           "packages/studio-workspace/src/app-manifest.ts",
+          "packages/studio-workspace/src/app-marks.ts",
           "packages/studio-workspace/src/json-problem.ts"
         ],
         "prerequisites": [

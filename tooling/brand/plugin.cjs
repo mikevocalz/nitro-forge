@@ -68,6 +68,12 @@ function withForgeBrand(config, props = {}) {
     // `expo config` and NYC-Tron's launcher check see the launcher label.
     infoPlist: { ...config.ios?.infoPlist, ...infoPlist, CFBundleDisplayName: brand.shortName, CFBundleName: brand.shortName },
   };
+  // A single-studio build of a timeline editor stays sideways on iPad.
+  if (brand.engine === 'splice' || brand.engine === 'cadence') {
+    config.ios.requireFullScreen = true;
+    config.ios.infoPlist = { ...config.ios.infoPlist,
+      'UISupportedInterfaceOrientations~ipad': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'] };
+  }
   config.android = {
     ...config.android,
     package: brand.android.package,

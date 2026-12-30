@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FloatingGroup } from '@nitro-forge/editor-controls/chrome/FloatingGroup';
+import { isTablet } from '@nitro-forge/studio-workspace/tablet';
 import { ChromeButton, type IconName } from './quill-chrome.web';
 import { useQuillChrome } from './quill-live.web';
 import { useWordCraftCanvas } from './wordcraft-bridge.web';
@@ -23,9 +24,9 @@ export function useDesktopLayout() {
     return () => observer.disconnect();
   }, []);
   // Keep room for WordCraft's native menus and a full print sheet.
-  const wide = width >= 1024;
+  const wide = width >= (isTablet() ? 700 : 1024);
   return { host, wide, desktop: wide && !compact, setCompact, setInspector,
-    inspector: inspector ?? width >= 1360 };
+    inspector: inspector ?? (width >= 1360 && !isTablet()) };
 }
 
 type RailProps = {
@@ -72,7 +73,7 @@ export function DesktopRail({ inspector, onInspector, onCompact, selected, toggl
       {panel('page', 'Page', 'page')}
       {panel('review', 'Review', 'review')}
       {panel('commands', 'Commands', 'docs')}
-      <div style={{ flex: 1 }} />
+      <div className="qd-rule" />
       <ChromeButton label="Compact toolbar" icon="compact" onPress={onCompact}>Compact</ChromeButton>
     </FloatingGroup>
   </div>;
@@ -97,7 +98,7 @@ export const desktopCss = `
 }
 .qd-rail .qf-btn {
   width:calc(100% - 8px); min-width:0; height:50px; flex-direction:column; gap:4px; line-height:1.15;
-  font-size:10px; font-weight:500; color:inherit; letter-spacing:-.01em;
+  font-size:11px; font-weight:500; color:inherit; letter-spacing:-.01em;
 }
 .qd-rail .qf-btn svg { width:21px; height:21px; stroke-width:1.85; }
 .qd-rail .qf-btn:is([aria-pressed="true"],[aria-expanded="true"]) {

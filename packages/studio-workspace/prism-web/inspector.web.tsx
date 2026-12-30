@@ -34,7 +34,9 @@ const blends = [
 function Mini({ l }: { l: Layer }) {
   return (
     <span className="ps-mini rounded-sm" aria-hidden>
-      {l.kind === 'image' ? (
+      {l.kind === 'adjust' ? (
+        <Glyph name="adjust" />
+      ) : l.kind === 'image' ? (
         l.src ? (
           <img alt="" loading="lazy" src={l.src} />
         ) : (
@@ -89,6 +91,7 @@ function Layers({ d }: { d: Desk }) {
             ref={l === item ? row : null}
             className="ps-layer"
             data-active={d.selection.includes(l.id)}
+            data-clip={!!l.clip}
             draggable={!l.locked}
             onDragStart={(e) => e.dataTransfer.setData('application/x-prism-layer', l.id)}
             onDragOver={(e) => e.preventDefault()}
@@ -115,6 +118,27 @@ function Layers({ d }: { d: Desk }) {
               <Mini l={l} />
               <span>{l.name}</span>
             </button>
+            {l.mask && (
+              <Btn
+                label={'Mask on ' + l.name}
+                icon="mask"
+                onClick={() => {
+                  d.select(l.id);
+                  if (d.drawer !== 'Selection') d.toggleDrawer('Selection');
+                }}
+              />
+            )}
+            {Object.values(l.effects ?? {}).some(Boolean) && (
+              <Btn
+                label={'Effects on ' + l.name}
+                icon="effects"
+                onClick={() => {
+                  d.select(l.id);
+                  d.palette = 'Effects';
+                  d.refresh();
+                }}
+              />
+            )}
             <Btn
               label={(l.locked ? 'Unlock ' : 'Lock ') + l.name}
               icon={l.locked ? 'lock' : 'unlock'}
@@ -134,7 +158,23 @@ function Layers({ d }: { d: Desk }) {
             d.blank();
           }}
         />
-        <Btn label="Place artwork" icon="image" onClick={() => d.pick(true)} />
+        <Btn
+          label="Add adjustment layer"
+          icon="adjust"
+          active={d.palette === 'Adjust'}
+          onClick={() => {
+            if (item?.kind === 'adjust') d.select();
+            d.palette = 'Adjust';
+            d.refresh();
+          }}
+        />
+        <Btn
+          label={item?.clip ? 'Release clip' : 'Clip to layer below'}
+          icon="clip"
+          active={!!item?.clip}
+          disabled={!d.canClip}
+          onClick={() => d.toggleClip()}
+        />
         <Btn
           label="Duplicate layers"
           icon="copy"
@@ -170,7 +210,7 @@ function Transform({ d }: { d: Desk }) {
   return (
     <details className="ps-transform" open>
       <summary>
-        Transform <span>{l ? (l.kind === 'image' ? 'Pixel' : l.kind) : 'No selection'}</span>
+        Transform <span>{l ? (l.kind === 'image' ? 'Pixel' : l.kind === 'adjust' ? 'Adjustment' : l.kind) : 'No selection'}</span>
       </summary>
       <div className="ps-layer-actions">
         <Field label="X" disabled={!d.canEdit} value={l?.x ?? 0} onChange={(x) => d.patch('Position', { x })} />
@@ -206,7 +246,7 @@ function Transform({ d }: { d: Desk }) {
       </div>
       <div className="ps-layer-actions">
         <Field
-          label="Angle °"
+          label="Angle"
           disabled={!d.canEdit}
           min={-360}
           max={360}
@@ -233,11 +273,11 @@ function Transform({ d }: { d: Desk }) {
 function History({ d }: { d: Desk }) {
   return (
     <div className="ps-scroll ps-history">
-      <Btn label="Undo last edit" icon="undo" disabled={!d.core.undoLabel} onClick={() => d.undo()}>
-        Undo {d.core.undoLabel}
+      <Btn label="Undo last edit" icon="undo" disabled={!d.undoLabel} onClick={() => d.undo()}>
+        Undo {d.undoLabel}
       </Btn>
-      <Btn label="Redo last edit" icon="redo" disabled={!d.core.redoLabel} onClick={() => d.undo(true)}>
-        Redo {d.core.redoLabel}
+      <Btn label="Redo last edit" icon="redo" disabled={!d.redoLabel} onClick={() => d.undo(true)}>
+        Redo {d.redoLabel}
       </Btn>
       <Btn label="Version history" icon="recover" onClick={() => d.show('Version history')}>
         All saved versions
@@ -279,7 +319,7 @@ export function Inspector({ d }: { d: Desk }) {
           <Typography d={d} />
         </div>
       ) : (
-        (d.inspector === 'Layers' || !!d.selected) && <Transform d={d} />
+        d.selected?.kind !== 'adjust' && (d.inspector === 'Layers' || !!d.selected) && <Transform d={d} />
       )}
     </aside>
   );
