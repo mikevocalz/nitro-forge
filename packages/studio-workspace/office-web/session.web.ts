@@ -140,7 +140,13 @@ export function useSession(app: OfficeAdapter, percent = 100) {
       if (!win || closed || manual.current || !auto.current) return;
       await withFrames(win, async () => {
         await capture.current;
-        const state = await app.inspect(win);
+        // A dialog or progress can be a frame or two behind a just-answered
+        // command, so give it a moment to clear before leaving without a save.
+        let state = await app.inspect(win);
+        for (let wait = 0; state.fragile && wait < 10; wait++) {
+          await new Promise(done => setTimeout(done, 300));
+          state = await app.inspect(win);
+        }
         // Dirty and pending can both lag a just-answered command, so the leave
         // path always snapshots; save() skips the write when the digest matches.
         if (state.fragile || manual.current || capture.current) return;
