@@ -1,0 +1,143 @@
+diff --git a/cpp/MMKVTypes.hpp b/cpp/MMKVTypes.hpp
+index 9a53a2e..73471d8 100644
+--- a/cpp/MMKVTypes.hpp
++++ b/cpp/MMKVTypes.hpp
+@@ -11,8 +11,13 @@
+ // Platform-specific MMKV includes
+ #ifdef __ANDROID__
+ #include <MMKV/MMKV.h>
++#else
++#include <MMKVCore/MMKV.h>
++#endif
+ 
+-// On Android, bring global namespace types into mmkv namespace for consistency
++// Apple builds declare the core types inside namespace mmkv. Android and the
++// Linux compile check in nitro-forge declare them globally, so alias them.
++#ifndef __APPLE__
+ namespace mmkv {
+ using MMKV = ::MMKV;
+ using MMKVMode = ::MMKVMode;
+@@ -29,10 +34,6 @@ constexpr auto MMKV_SINGLE_PROCESS = ::MMKV_SINGLE_PROCESS;
+ constexpr auto MMKV_MULTI_PROCESS = ::MMKV_MULTI_PROCESS;
+ constexpr auto MMKV_READ_ONLY = ::MMKVMode::MMKV_READ_ONLY;
+ } // namespace mmkv
+-
+-#else
+-#include <MMKVCore/MMKV.h>
+-// iOS already has everything in mmkv:: namespace
+ #endif
+ 
+ /**
+diff --git a/cpp/MMKVValueChangedListenerRegistry.cpp b/cpp/MMKVValueChangedListenerRegistry.cpp
+index faff1bf..cf59b99 100644
+--- a/cpp/MMKVValueChangedListenerRegistry.cpp
++++ b/cpp/MMKVValueChangedListenerRegistry.cpp
+@@ -48,8 +48,9 @@ void MMKVValueChangedListenerRegistry::notifyOnValueChanged(const std::string& m
+     // There are no listeners. Return
+     return;
+   }
+-  // 2. Call each listener.
+-  auto& listeners = entry->second;
++  // 2. Call each listener on a copy: a listener may add or remove listeners
++  //    for this instance, which would invalidate iterators into the live vector.
++  const auto listeners = entry->second;
+   for (const auto& listener : listeners) {
+     listener.callback(key);
+   }
+diff --git a/cpp/MMKVValueChangedListenerRegistry.hpp b/cpp/MMKVValueChangedListenerRegistry.hpp
+index aaaa2b5..7253821 100644
+--- a/cpp/MMKVValueChangedListenerRegistry.hpp
++++ b/cpp/MMKVValueChangedListenerRegistry.hpp
+@@ -9,8 +9,11 @@
+ 
+ #include "MMKVTypes.hpp"
+ #include <NitroModules/Callback.hpp>
++#include <algorithm>
+ #include <atomic>
++#include <string>
+ #include <unordered_map>
++#include <vector>
+ 
+ namespace margelo::nitro::mmkv {
+ 
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/mmkv/HybridMMKVPlatformContextSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/mmkv/HybridMMKVPlatformContextSpec.kt
+index 6c9de17..b695ba4 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/mmkv/HybridMMKVPlatformContextSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/mmkv/HybridMMKVPlatformContextSpec.kt
+@@ -82,8 +82,7 @@ abstract class HybridMMKVPlatformContextSpec: HybridObject() {
+     @DoNotStrip
+     @Keep
+     private fun constructor_cxx(): HybridMMKVPlatformContextSpec {
+-      val __result = HybridMMKVPlatformContext.constructor()
+-      return __result
++      return HybridMMKVPlatformContext.constructor()
+     }
+   }
+ }
+diff --git a/nitrogen/generated/apple/c++/HybridMMKVPlatformContextSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridMMKVPlatformContextSpecSwift.cpp
+index 92da2d7..80ed65c 100644
+--- a/nitrogen/generated/apple/c++/HybridMMKVPlatformContextSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridMMKVPlatformContextSpecSwift.cpp
+@@ -21,8 +21,8 @@ namespace margelo::nitro::mmkv {
+   // Methods
+ 
+   swift::String HybridMMKVPlatformContextSpecSwift::getBaseDirectory() {
+-    auto __result = withSwiftResult<swift::String>([&](void* __outResult) {
+-      return _swiftPart.getBaseDirectory(__outResult);
++    auto __result = receiveSwiftResult<swift::String>([&](const void* __onResult) {
++      return _swiftPart.getBaseDirectory(__onResult);
+     });
+     if (__result.hasError()) [[unlikely]] {
+       std::rethrow_exception(__result.error());
+@@ -31,8 +31,8 @@ namespace margelo::nitro::mmkv {
+   }
+ 
+   swift::Optional<swift::String> HybridMMKVPlatformContextSpecSwift::getAppGroupDirectory() {
+-    auto __result = withSwiftResult<swift::Optional<swift::String>>([&](void* __outResult) {
+-      return _swiftPart.getAppGroupDirectory(__outResult);
++    auto __result = receiveSwiftResult<swift::Optional<swift::String>>([&](const void* __onResult) {
++      return _swiftPart.getAppGroupDirectory(__onResult);
+     });
+     if (__result.hasError()) [[unlikely]] {
+       std::rethrow_exception(__result.error());
+diff --git a/nitrogen/generated/apple/swift/HybridMMKVPlatformContextSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridMMKVPlatformContextSpec_cxx.swift
+index 12bf12d..b27d9b1 100644
+--- a/nitrogen/generated/apple/swift/HybridMMKVPlatformContextSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridMMKVPlatformContextSpec_cxx.swift
+@@ -7,6 +7,7 @@
+ internal import NitroModules
+ internal import CxxStdlib
+ internal import NitroMmkvAppleCxx
++internal import NitroModulesAppleCxx
+ 
+ /**
+  * A class implementation that bridges HybridMMKVPlatformContextSpec over to C++.
+@@ -129,20 +130,24 @@ public final class HybridMMKVPlatformContextSpec_cxx {
+ 
+   // Methods
+ 
+-  public final func getBaseDirectory(__outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
++  public final func getBaseDirectory(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+     do {
+       let value = try __implementation.getBaseDirectory()
+-      __outResult.assumingMemoryBound(to: String.self).initialize(to: value)
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
+       return bridge.Result_void.withValue()
+     } catch {
+       return bridge.Result_void.withError(error.toCpp())
+     }
+   }
+ 
+-  public final func getAppGroupDirectory(__outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
++  public final func getAppGroupDirectory(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+     do {
+       let value = try __implementation.getAppGroupDirectory()
+-      __outResult.assumingMemoryBound(to: String?.self).initialize(to: value)
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
+       return bridge.Result_void.withValue()
+     } catch {
+       return bridge.Result_void.withError(error.toCpp())

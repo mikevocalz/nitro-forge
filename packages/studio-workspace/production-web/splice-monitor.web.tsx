@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { Shot } from './splice-project';
 
 const skies = [
@@ -17,7 +17,7 @@ export function landscape(c: CanvasRenderingContext2D, id: number, t: number) {
   c.fillStyle = sky;
   c.fillRect(0, 0, 1280, 720);
   c.fillStyle = '#fff7cf';
-  for (let i = 0; i < 90; i++) c.fillRect((i * 163) % 1280, (i * i * 47) % 235, 1.3, 1.3);
+  for (let i = 0; i < 90; i++) c.fillRect((i * 163) % 1280, (i * i * 47 + i * 71) % 235, 1.3, 1.3);
   c.beginPath();
   c.arc(890 - 245 * id + 7 * t, 290 + 7 * t, 110 - id * 23, 0, 2 * Math.PI);
   c.shadowColor = base;
@@ -48,7 +48,7 @@ export function landscape(c: CanvasRenderingContext2D, id: number, t: number) {
   c.globalAlpha = 1;
 }
 
-export function Monitor({ item, time, full = false }: { item: Shot; time: number; full?: boolean }) {
+export function Monitor({ item, time, full = false, style }: { item: Shot; time: number; full?: boolean; style?: CSSProperties | undefined }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const c = ref.current?.getContext('2d');
@@ -58,5 +58,5 @@ export function Monitor({ item, time, full = false }: { item: Shot; time: number
     landscape(c, item.source, time);
     c.restore();
   }, [item.source, time]);
-  return <canvas ref={ref} width={full ? 1280 : 256} height={full ? 720 : 144} />;
+  return <canvas ref={ref} width={full ? 1280 : 256} height={full ? 720 : 144} style={style} />;
 }

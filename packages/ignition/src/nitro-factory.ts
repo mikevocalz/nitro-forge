@@ -1,4 +1,4 @@
-import generated from "#nitro/ForgeFactory";
+import generated from "#forge-factory";
 import { NitroHost, type EngineHost } from "./host.ts";
 import type { ForgeFactory } from "./specs/ForgeFactory.nitro.ts";
 

@@ -17,7 +17,7 @@ test('other brands stage no spreadsheets or presentations', t => {
   assert.deepEqual(readdirSync(root), []);
 });
 
-for (const [id, name] of [['tally', 'gridcraft'], ['pitch', 'deckcraft']]) {
+for (const [id, name] of [['tally', 'gridcraft'], ['pitch', 'deckcraft'], ['folio', 'pdfcraft']]) {
   test(id + ' rejects a mismatched release before extraction', t => {
     const root = directory(t);
     const archive = join(root, 'invalid.zip');
@@ -31,7 +31,7 @@ for (const [id, name] of [['tally', 'gridcraft'], ['pitch', 'deckcraft']]) {
     prepareOfficeWeb(root, id);
     assert.deepEqual(readdirSync(root), [name]);
     const html = readFileSync(join(root, name, 'index.html'), 'utf8');
-    assert.ok(html.includes('id="' + name + '_canvas"'));
+    assert.ok(html.includes('id="' + name + (id === 'folio' ? '"' : '_canvas"')));
     const prefix = /<base href="\.\/(v[\w.-]+)\/">/.exec(html)[1];
     const release = join(root, name, prefix);
     for (const file of ['NOTICE', 'LICENSE-MIT', 'LICENSE-APACHE', 'FONT-LICENSES.txt']) {

@@ -1,5 +1,7 @@
 import { base64ToBytes, bytesToBase64 } from '@nitro-forge/ignition';
-import type { OfficeAdapter, OfficeCommand, OfficeState } from '../../studio-workspace/office-web/contract';
+import { fitPanes } from '../../studio-workspace/office-web/panes.web';
+import type { ReadPart, ReadSource } from '../../studio-workspace/office-web/read-aloud.web';
+import type { Clip, OfficeAdapter, OfficeCommand, OfficeEdit, OfficeState } from '../../studio-workspace/office-web/contract';
 
 interface Presentation {
   title: string;
@@ -15,12 +17,12 @@ interface DocumentInfo extends Presentation {
     slide: number;
     target: { kind: string };
     shapes: number[];
-    text: { cell?: unknown } | null;
+    text: { cell?: unknown; anchor?: unknown; caret?: unknown } | null;
   };
 }
 
 interface DeckUI {
-  ui: { tab: string; uiScale: number; view: string; thumbsWidth: number; ribbonCollapsed: boolean };
+  ui: { tab: string; uiScale: number; view: string; thumbsWidth: number; ribbonCollapsed: boolean; pane: string | null; paneWidth: number };
   documents: Presentation[];
   home: boolean;
   backstage: string | null;
@@ -134,6 +136,81 @@ const searchable = new Set([
   'app.insertAudioDialog', 'app.insertVideoDialog', 'app.reuseSlidesDialog', 'app.browseThemeDialog',
 ]);
 
+/** DeckCraft pastes and duplicates without selecting, so the next tap would act on the slide. Select what arrived. */
+async function withNew(api: DeckCraft, paste: () => Promise<unknown>) {
+  const ids = async () => (await api.execute<{ shapes: { id: number }[] }>('slide.inspect')).shapes.map(shape => shape.id);
+  const { slides, selection } = await api.docInspect();
+  const before = selection.text || !slides.length ? undefined : new Set(await ids());
+  await paste();
+  if (!before || (await api.docInspect()).slides.length !== slides.length) return;
+  const added = (await ids()).filter(id => !before.has(id));
+  if (added.length) await api.execute('edit.select', { ids: added });
+}
+
+const edit: OfficeEdit = {
+  async target(win) {
+    const { slides, selection: { shapes, text, slide } } = await deck(win).docInspect();
+    if (text) {
+      const range = JSON.stringify(text.anchor) !== JSON.stringify(text.caret);
+      return { label: range ? 'Selected text' : 'Text box', can: { cut: range, copy: range, paste: true, delete: range, selectAll: true } };
+    }
+    const some = shapes.length > 0 || slides.length > 1;
+    return {
+      label: shapes.length > 1 ? shapes.length + ' objects' : shapes.length ? '1 object' : 'Slide ' + (slide + 1),
+      can: { cut: some, copy: true, paste: true, duplicate: true, delete: some, selectAll: true },
+    };
+  },
+  async run(win, action, clip) {
+    const api = deck(win);
+    const { slides, selection: { shapes, text } } = await api.docInspect();
+    // With nothing selected on it, the slide itself is what people mean.
+    const scope = text || shapes.length ? {} : { scope: 'slides' };
+    // The bar can lag a moment behind the selection. Never take the only slide away.
+    if ((action === 'cut' || action === 'delete') && !text && !shapes.length && slides.length < 2) return;
+    switch (action) {
+      case 'cut': case 'copy': return api.execute<Clip>('edit.' + action, scope);
+      case 'paste':
+        if (clip?.image) return api.execute('insert.picture', { data: clip.image.base64, name: 'Pasted picture' });
+        return withNew(api, () => api.execute('edit.paste', clip ? { text: clip.text, ...(clip.html && { html: clip.html }) } : {}));
+      case 'duplicate': return shapes.length ? withNew(api, () => api.execute('edit.duplicate')) : api.execute('slide.duplicate');
+      case 'delete': return text ? api.execute('text.delete') : api.execute('edit.delete', scope);
+      case 'selectAll': return api.execute(text ? 'text.selectAll' : 'edit.selectAll');
+    }
+  },
+};
+
+type SlideText = { notes?: string; shapes: { id: number; box: [number, number, number, number]; text?: string }[] };
+
+/** Slides from the current one on. Slide text is read from top to bottom, as it is laid out. */
+function reader(win: Window): ReadSource {
+  const api = deck(win);
+  let shown = '';
+  return {
+    async parts(mode = 'Slide text') {
+      const { slides, selection } = await api.docInspect();
+      const parts: ReadPart[] = [];
+      let at = 0;
+      for (let index = 0; index < slides.length; index++) {
+        if (index === selection.slide) at = parts.length;
+        const { notes, shapes } = await api.execute<SlideText>('slide.inspect', { index });
+        if (mode === 'Speaker notes') parts.push({ id: index + ':', text: notes ?? '' });
+        else for (const { id, text } of [...shapes].sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0])) {
+          if (text?.trim()) parts.push({ id: index + ':' + id, text });
+        }
+      }
+      return { parts, at: { part: at, offset: 0 } };
+    },
+    async show({ id }) {
+      if (id === shown) return;
+      shown = String(id);
+      const [slide, shape] = shown.split(':');
+      if ((await api.docInspect()).selection.slide !== Number(slide)) await api.execute('slide.go', { index: Number(slide) });
+      if (shape) await api.execute('edit.select', { ids: [Number(shape)] });
+    },
+    hide() { shown = ''; },
+  };
+}
+
 async function snapshot(win: Window, format: 'pptx' | 'deckcraft') {
   // A query, unlike Save As, keeps the current path, undo stack and dirty flag intact.
   const { data } = await deck(win).execute<{ data: string }>('file.saveBytes', { format });
@@ -195,8 +272,25 @@ export const pitch: OfficeAdapter = {
   localExtension: 'deckcraft',
   src: '/engines/deckcraft/index.html?host=parent&webgl',
   ready: win => typeof deck(win)?.execute === 'function',
-  initialize: win => deck(win).request('ui.set', { dark: true, tab: 'Home' }),
+  // DeckCraft 0.20.0 has an interface size slider in Preferences but no command for it.
+  magnify: true,
+  async initialize(win, scale) {
+    await deck(win).request('ui.set', { dark: true, tab: 'Home' });
+    // Task panes share one width and start wide. Size it now, behind the loading screen, so none is seen to shrink.
+    if ((await deck(win).uiInspect()).home) return;
+    await deck(win).execute('view.pane', { pane: 'format' });
+    await fitPanes(win, () => pitch.panes(win), scale > 100);
+    await deck(win).execute('view.pane', { pane: null });
+  },
   inspect,
+  edit,
+  reader,
+  async panes(win) {
+    const { ui } = await deck(win).uiInspect();
+    const width = win.innerWidth / ui.uiScale;
+    const right = ui.pane ? ui.paneWidth : 0;
+    return { left: ui.view === 'normal' ? ui.thumbsWidth : 0, right, edge: { left: ui.thumbsWidth, right: width - right }, width, unit: ui.uiScale };
+  },
   choose: (win, tab) => tab === 'File'
     ? deck(win).execute('app.backstage', { page: 'home' })
     : deck(win).request('ui.set', { tab: tab === 'Diagram Design' ? 'SmartArt Design' : tab }),

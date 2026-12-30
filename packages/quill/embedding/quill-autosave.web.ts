@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWordCraftBridge, useWordCraftCanvas, useWordCraftFrameRef, type WordCraftPageApi } from './wordcraft-bridge.web';
 import { deleteDraft, saveVersion } from './quill-draft-store.web';
+import { clearUnsaved, clock, isFull, keepStorage, markUnsaved, onLeave, withFrames } from '../../studio-workspace/office-web/unsaved.web';
 
 const preference = 'nitro-quill.autosave';
 const prefix = 'quill-recovery-';
@@ -70,6 +71,21 @@ export function useAutoSave(report: (message: string) => void) {
   const [writing, setWriting] = useState(false);
   const failures = useRef(0);
   const saved = useRef(new Map<number, number>());
+  const savedAt = useRef(new Map<number, number>());
+  /** Opened from a recovery offer and not downloaded since, although the editor calls them unchanged. */
+  const recovered = useRef(new Set<number>());
+  const [failure, setFailure] = useState<{ id: number; full: boolean; savedAt: number | undefined }>();
+  const done = (doc: number) => {
+    const at = savedAt.current.get(doc);
+    if (at) setStatus({ id: doc, text: 'Saved ' + clock(at) });
+  };
+  const settled = (doc: number) => {
+    recovered.current.delete(doc);
+    const key = keys.current.get(doc);
+    if (key) clearUnsaved('quill', key);
+  };
+  const activeId = useRef(id);
+  activeId.current = id;
   const lastDirty = useRef(false);
   const first = useRef(0);
   const input = useSyncExternalStore(bridge.store.subscribe, () => bridge.store.get().editRevision, () => 0);
@@ -77,7 +93,10 @@ export function useAutoSave(report: (message: string) => void) {
   async function deliver(host: Host, name: string, bytes: ArrayBuffer) {
     writes.current++;
     setWriting(true);
-    try { await writeFile(host, name, bytes); }
+    try {
+      await writeFile(host, name, bytes);
+      if (activeId.current !== undefined && /\.(docx|docm|dotx|odt|rtf)$/i.test(name)) settled(activeId.current);
+    }
     catch (error) {
       failures.current++;
       setFailed(files => [...files, { name, bytes }]);
@@ -132,7 +151,7 @@ export function useAutoSave(report: (message: string) => void) {
     const before = await editor.uiInspect({}) as { document: number; dirty: boolean };
     if (before.document !== doc || !before.dirty) return;
     if (saved.current.get(doc) === edit && valid()) {
-      setStatus({ id: doc, text: 'Saved in browser' });
+      done(doc);
       return;
     }
     const info = await editor.execute('file.info', {}) as { encrypted: boolean };
@@ -164,11 +183,15 @@ export function useAutoSave(report: (message: string) => void) {
         keys.current.set(doc, docKey);
         await saveVersion({ id: version, docKey, title, timestamp: Date.now(), bytes });
         hashes.current.set(doc, digest);
+        markUnsaved('quill', docKey);
+        keepStorage();
         browser.dispatchEvent(new Event('quill:drafts'));
       }
+      savedAt.current.set(doc, Date.now());
+      setFailure(undefined);
       if (valid() && bridge.currentEdit() === edit) {
         saved.current.set(doc, edit);
-        setStatus({ id: doc, text: 'Saved in browser' });
+        done(doc);
       }
     } finally {
       clearTimeout(timer);
@@ -181,15 +204,47 @@ export function useAutoSave(report: (message: string) => void) {
     const epoch = generation.current;
     const edit = bridge.currentEdit();
     first.current = 0;
-    saving.current = saving.current.then(() => snapshot(active.id, active.title, epoch, edit)).catch(() => {
-      if (epoch === generation.current) setStatus({ id: active.id, text: 'Draft failed · Save manually' });
+    saving.current = saving.current.then(() => snapshot(active.id, active.title, epoch, edit)).catch((cause: unknown) => {
+      if (epoch !== generation.current) return;
+      setStatus({ id: active.id, text: 'Not saved' });
+      setFailure({ id: active.id, full: isFull(cause), savedAt: savedAt.current.get(active.id) });
     });
     await saving.current;
+  };
+  const latest = useRef(flush);
+  latest.current = flush;
+  // Nothing runs after a page is closed or an app is put away, so store the last edits first.
+  useEffect(() => {
+    const element = frame.current as unknown as Element | null;
+    if (!element) return;
+    return onLeave(element, () => {
+      const host = current();
+      const { canvas: now } = bridge.store.get();
+      if (host && now.dirty && !now.dialogs.length) void withFrames(host as unknown as Window, () => latest.current());
+    });
+  }, [frame, bridge]);
+  useEffect(() => {
+    if (!failure || !enabled) return;
+    const timer = setTimeout(() => { void latest.current(); }, 15000);
+    return () => clearTimeout(timer);
+  }, [failure, enabled]);
+  useEffect(() => {
+    if (id !== undefined && !canvas.dirty && canvas.ready && savedAt.current.has(id) && !recovered.current.has(id)) settled(id);
+  }, [id, canvas.dirty, canvas.ready]);
+  /** Goes on saving a recovered document under its own history. */
+  const adopt = async (docKey: string, timestamp: number) => {
+    const { document: doc } = await current()!.wordcraft!.uiInspect({}) as { document: number };
+    keys.current.set(doc, docKey);
+    savedAt.current.set(doc, timestamp);
+    recovered.current.add(doc);
+    markUnsaved('quill', docKey);
+    done(doc);
   };
   const remove = async (key: string) => {
     generation.current++;
     await saving.current;
     await deleteDraft(key);
+    clearUnsaved('quill', key);
     for (const [doc, value] of keys.current) {
       if (value === key) {
         keys.current.delete(doc);
@@ -204,7 +259,7 @@ export function useAutoSave(report: (message: string) => void) {
     if (saved.current.get(id) === input) return;
     const start = first.current ||= Date.now();
     setStatus({ id, text: 'Saving…' });
-    const timer = setTimeout(() => { void flush(); }, Math.min(1800, Math.max(0, start + 10000 - Date.now())));
+    const timer = setTimeout(() => { void flush(); }, Math.min(1200, Math.max(0, start + 5000 - Date.now())));
     return () => clearTimeout(timer);
   }, [id, enabled, canvas.dirty, canvas.backstage, canvas.dialogs.length, input]);
   const toggle = () => {
@@ -213,8 +268,9 @@ export function useAutoSave(report: (message: string) => void) {
     setEnabled(!enabled);
   };
   const label = failed.length ? 'Save failed · Retry in Export' : writing ? 'Writing file…'
-    : canvas.dirty ? (enabled && status && status.id === id ? status.text : 'Unsaved changes')
-    : active?.path ? 'Saved' : 'Not saved yet';
-  return { enabled, toggle, label, flush, remove, retry, retryName: failed[0]?.name };
+    : canvas.dirty ? (enabled && status && status.id === id ? status.text : 'Not saved yet')
+    : id !== undefined && recovered.current.has(id) && status?.id === id ? status.text
+    : enabled ? '' : 'AutoSave off';
+  return { enabled, toggle, label, flush, remove, retry, adopt, failure: canvas.dirty && failure?.id === id ? failure : undefined, retryName: failed[0]?.name };
 }
 export type AutoSave = ReturnType<typeof useAutoSave>;

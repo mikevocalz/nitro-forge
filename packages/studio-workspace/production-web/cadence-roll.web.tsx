@@ -1,6 +1,7 @@
-import { type ClipboardEvent, type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
+import { type ClipboardEvent, type ComponentProps, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChromeButton as Button } from '../../quill/embedding/quill-chrome.web';
 import type { Note } from './cadence-midi.web';
+import { useAudition } from './cadence-audition.web';
 
 const pitches = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 function pitch(n: number) {
@@ -25,7 +26,9 @@ function editingText(target: EventTarget) {
     !!target.closest('input,textarea,select,[role=textbox]'));
 }
 
-export function PianoRoll({ notes, selected, select, save, close, bpm }: {
+export function PianoRoll({ notes, selected, select, save, close, bpm, getAudio, active }: {
+  getAudio: () => AudioContext;
+  active: boolean;
   bpm: number;
   notes: Note[];
   selected: number;
@@ -45,6 +48,9 @@ export function PianoRoll({ notes, selected, select, save, close, bpm }: {
   }, [current]);
   const from = bar * 4;
   const low = octave * 12;
+  const roll = useRef<HTMLElement>(null);
+  const keyHelp = useId();
+  const audition = useAudition(getAudio, active, low, roll);
   const visible = notes
     .map((n, i) => ({ ...n, i }))
     .filter((n) => n.pitch >= low && n.pitch < low + 12 && n.start < from + 4 && n.end > from);
@@ -87,7 +93,7 @@ export function PianoRoll({ notes, selected, select, save, close, bpm }: {
     save(notes.map((n, i) => (i === selected ? { ...n, ...patch } : n)), selected, remember);
   }
   return (
-    <section className="cd-roll" aria-label="Piano roll" tabIndex={-1}
+    <section className="cd-roll" aria-label="Piano roll" tabIndex={-1} ref={roll}
       title="Copy or cut the selected note. Paste after it or at a focused step."
       onCopy={clipboard} onCut={clipboard} onPaste={clipboard}
       onKeyDown={event => {
@@ -101,6 +107,18 @@ export function PianoRoll({ notes, selected, select, save, close, bpm }: {
         <Button icon="minus" label="Lower octave" disabled={!octave} onPress={() => move(octave - 1)} />
         {pitch(low)}
         <Button icon="plus" label="Higher octave" disabled={octave === 10} onPress={() => move(octave + 1)} />
+        <Button label="Audition keyboard" pressed={audition.keyboard} describedBy={audition.keyboard ? keyHelp : undefined}
+          title="Play the visible octave with your typing keyboard, without adding notes" onPress={audition.toggleKeyboard}>
+          Keys
+        </Button>
+        {audition.midiSupported && (
+          <Button label={audition.midi === 'off' ? 'Enable MIDI audition' : audition.midi === 'connecting' ? 'Cancel MIDI connection' : 'Disable MIDI audition'}
+            pressed={audition.midi === 'on'} onPress={() => void audition.toggleMidi()}>MIDI</Button>
+        )}
+        {audition.keyboard && <small id={keyHelp}>A W S E D F T G Y H U J</small>}
+        {audition.midi === 'on' && <small role="status">{audition.inputs ? `${audition.inputs} MIDI input${audition.inputs === 1 ? '' : 's'}` : 'Connect a MIDI input'}</small>}
+        {audition.message && <small role="alert">{audition.message}</small>}
+        <output aria-label="Held notes" aria-live="off">{audition.held.map(pitch).join(', ')}</output>
         {selectedHere && (
           <>
             <b>
@@ -144,7 +162,7 @@ export function PianoRoll({ notes, selected, select, save, close, bpm }: {
         {Array.from({ length: Math.min(12, 128 - low) }, (_, i) => low + i)
           .reverse()
           .map((p) => (
-            <div key={p} className="cd-key" data-black={pitch(p).includes('♯')}>
+            <div key={p} className="cd-key" data-black={pitch(p).includes('♯')} data-held={audition.held.includes(p)}>
               <span>{pitch(p)}</span>
               <div>
                 {Array.from({ length: 16 }, (_, j) => (

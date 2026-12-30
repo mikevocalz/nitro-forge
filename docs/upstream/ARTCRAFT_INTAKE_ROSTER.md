@@ -29,6 +29,15 @@ Quill 0.21.0 stores the verified ZIP in six numbered parts. Run `node packages/q
 
 The 28 routes start at the existing observation checkpoints, known imported revisions where available, or the first captured head for a newly tracked source. SolidCraft routes to Draft and Scene. LightCraft, CADCraft, TextureCraft, MaterialCraft and SolidCraft retain the earlier review checkpoints from [the original 16-source proposal](https://github.com/mikevocalz/nitro-forge/pull/142). Zero commits indicates no change since that starting point. It says nothing about older feature coverage. The source scan fetches only Git history for public main branches under the configured owners, with no checkout of upstream code. It does not track open PRs.
 
+### Prism browser review
+
+Two independent implementations address specific behavior observed on December 13, 2026. Both reuse Prism controls and browser APIs. Neither imports upstream code, assets, fonts or dependencies. The surrounding histories remain open for review, so the source cursors stay in place.
+
+| Upstream change | Prism behavior | Regression check |
+| --- | --- | --- |
+| [VectorCraft 21bccd26](https://github.com/storytold/vectorcraft/commit/21bccd26bcdc1a263e0d0f6ecaa55760583a0717) | File → Transparency grid sets the checker size and colors for this browser. Equal colors give a solid backdrop. Shift+G toggles visibility. Prism has no per-document checker settings. | Preview, cancel, persistence after reload, reset, unchanged project data and a transparent PNG corner. |
+| [PhotoCraft dbb0868d](https://github.com/storytold/photocraft/commit/dbb0868d3b70134df5dc23eeeaf92c7eded5999d) | Alt-click samples the next shape’s fill without changing the selected layer. Empty pixels leave the color intact. The separate PhotoCraft polygon fixture change does not apply to Prism’s model. | Save before and after sampling, compare layers, draw an ellipse, verify its fill, and check a transparent sample in the pixel fixture. |
+
 ### Proposals and recovery
 
 The read-only job verifies and uploads its outputs before the trusted master job copies allowlisted files. The publisher checks for an existing PR, preserves its history and refuses stale builds or manual edits on a bot branch. If GitHub blocks automatic PR creation, follow the compare link in the job summary to open the prepared branch. Future runs reuse that PR. Do not add a personal token or weaken branch protection.

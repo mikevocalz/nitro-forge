@@ -1,10 +1,16 @@
 name: Persona native core
 on:
   pull_request:
-    paths: ['native/persona/**', '.github/workflows/persona-native-core.yml']
+    paths: ['native/persona/**', '.github/workflows/persona-native-core.yml', '!**/*.md']
   workflow_dispatch:
 permissions:
   contents: read
+# A newer commit on the same pull request cancels this workflow's older run,
+# so superseded runs stop holding hosted macOS slots. Runs that are not
+# pull_request runs get a group of their own (run_id) and are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   native:
     strategy:

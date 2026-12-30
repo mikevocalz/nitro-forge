@@ -10,6 +10,7 @@
  * ponytail: swap for S4's exported floatEdge/float shadow tokens when studio-workspace exports them.
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { accentVar } from '@nitro-forge/studio-workspace/brand';
 import { forgeRadius, workspaceThemes } from '@nitro-forge/studio-workspace/theme';
 
 export type ChromeTheme = 'light' | 'dark';
@@ -31,7 +32,7 @@ const floatMd = '0 4px 16px #00000030';
 
 /** Colour and depth roles for one scheme. */
 export interface ChromePalette {
-  /** Group and panel surface: `raised`, tinted a little towards the accent so it reads as Forge, not as a white card. */
+  /** Group and panel surface: `raised`, the grey every studio shares. */
   surface: string;
   /** Wells inside panels (steppers, segmented controls). */
   well: string;
@@ -59,19 +60,19 @@ export function chromePalette(theme: ChromeTheme): ChromePalette {
   const c = workspaceThemes[theme];
   if (theme === 'light') {
     return {
-      surface: '#FCFBFF', well: c.deep, edge: floatEdge.light, divider: c.line, text: c.text, muted: c.muted,
-      accent: c.accent, onAccent: c.ink, selected: c.soft, error: c.error,
+      surface: '#FCFCFD', well: c.deep, edge: floatEdge.light, divider: c.line, text: c.text, muted: c.muted,
+      accent: 'var(--studio-accent, #3559C7)', onAccent: '#FFFFFF', selected: '#E3EAFC', error: c.error,
       groupShadow: `inset 0 1px 0 #FFFFFF, 0 1px 2px #1B1D2124, ${floatSm}`,
       panelShadow: `inset 0 1px 0 #FFFFFF, 0 1px 3px #1B1D2124, ${floatMd}, 0 18px 40px -16px #1B1D2140`,
       desk: '#E9EBF1', paper: c.paper, paperInk: c.paperInk, paperMuted: c.paperMuted,
     };
   }
   return {
-    surface: '#282A36', well: c.deep, edge: floatEdge.dark, divider: c.line, text: c.text, muted: c.muted,
-    accent: c.accent, onAccent: c.ink, selected: c.soft, error: c.error,
+    surface: '#2B2C31', well: '#1C1D20', edge: floatEdge.dark, divider: '#FFFFFF1F', text: '#F1F1F4', muted: '#B0B3BD',
+    accent: accentVar('quill'), onAccent: '#16171A', selected: '#2E374F', error: c.error,
     groupShadow: `inset 0 1px 0 #FFFFFF12, 0 1px 2px #00000080, ${floatSm}, 0 8px 22px #00000059`,
     panelShadow: `inset 0 1px 0 #FFFFFF12, 0 1px 3px #00000080, ${floatMd}, 0 22px 48px -14px #000000A6`,
-    desk: '#16171C', paper: c.paper, paperInk: c.paperInk, paperMuted: c.paperMuted,
+    desk: '#17181B', paper: c.paper, paperInk: c.paperInk, paperMuted: c.paperMuted,
   };
 }
 
@@ -244,6 +245,14 @@ const paths = {
   paste: 'M8 4.5h8v3H8zM6.5 6H5v14h14V6h-1.5M9 12h6M9 16h4',
   cut: 'M6.5 17.5a2.5 2.5 0 1 0 0 .01M17.5 17.5a2.5 2.5 0 1 0 0 .01M8.5 15.5L17 4M15.5 15.5L7 4',
   copy: 'M8 8h11v12H8zM5 16V4h11',
+  duplicate: 'M9 9h11v11H9zM5.5 15H4V4h11v1.5M14.5 12v5M12 14.5h5',
+  trash: 'M4.5 6.5h15M9 6.5V4h6v2.5M6.5 6.5L7.5 20h9l1-13.5M10.5 10.5v5.5M13.5 10.5v5.5',
+  selectAll: 'M4 7V4h3M10.5 4h3M17 4h3v3M20 10.5v3M20 17v3h-3M13.5 20h-3M7 20H4v-3M4 13.5v-3M8.5 8.5h7v7h-7z',
+  play: 'M7.5 4.5l11 7.5-11 7.5z',
+  pause: 'M8.5 5v14M15.5 5v14',
+  stop: 'M6.5 6.5h11v11h-11z',
+  speak: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10',
+  timer: 'M12 6.5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM12 10v3.5l2.5 1.5M9.5 3.5h5M12 3.5v3',
   home: 'M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5.5h4V20',
   info: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 11v5.5M12 7.8v.01',
   recover: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4M12 8v4.5l3 2',
