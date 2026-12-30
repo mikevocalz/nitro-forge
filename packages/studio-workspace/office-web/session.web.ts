@@ -141,9 +141,9 @@ export function useSession(app: OfficeAdapter, percent = 100) {
       await withFrames(win, async () => {
         await capture.current;
         const state = await app.inspect(win);
-        // pending lags behind the editors that mutate without input events, so
-        // inspect's own dirty answer is what decides; save skips a stored digest.
-        if (!state.dirty || state.fragile || manual.current || capture.current) return;
+        // Dirty and pending can both lag a just-answered command, so the leave
+        // path always snapshots; save() skips the write when the digest matches.
+        if (state.fragile || manual.current || capture.current) return;
         pending = false;
         capture.current = save(win, state, forDocument(identity(state))).finally(() => { capture.current = null; });
         await capture.current;
