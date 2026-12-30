@@ -30,7 +30,7 @@ export async function verifySpliceDrafts(browser, base, route) {
     const original = await read(true);
     for (const page of [first, second]) {
       await page.goto(base + route + 'splice');
-      await page.getByText('Saved locally', { exact: true }).waitFor();
+      await page.getByText(/^Saved( \d|$)/).waitFor();
       await button(page, 'Go to shot 1').waitFor();
       assert.equal(await button(page, 'Go to shot 2').count(), 0);
       assert.deepEqual(await read(), original);
@@ -55,14 +55,14 @@ export async function verifySpliceDrafts(browser, base, route) {
     await button(first, 'Go to shot 2').waitFor();
     await button(first, 'Undo').click();
     await button(first, 'Go to shot 2').waitFor({ state: 'hidden' });
-    await first.getByText('Saved locally', { exact: true }).waitFor();
+    await first.getByText(/^Saved( \d|$)/).waitFor();
     await button(first, 'Duplicate shot').click();
     await button(first, 'Go to shot 2').waitFor();
-    await first.getByText('Saved locally', { exact: true }).waitFor();
+    await first.getByText(/^Saved( \d|$)/).waitFor();
     const saved = await read();
     assert.equal(saved.value.shots.length, 2);
     assert.ok(saved.revision);
-    await button(second, 'Remove shot').click();
+    await button(second, 'Delete shot').click();
     await second.getByRole('alert').filter({ hasText: 'Another tab saved' }).waitFor();
     let warning;
     second.once('dialog', async dialog => {
@@ -95,7 +95,7 @@ export async function verifySpliceDrafts(browser, base, route) {
     await dialog.waitFor({ state: 'hidden' });
     assert.equal((await read()).value.shots.length, 1);
     await button(first, 'Undo').click();
-    await first.getByText('Saved locally', { exact: true }).waitFor();
+    await first.getByText(/^Saved( \d|$)/).waitFor();
     assert.equal((await read()).value.shots.length, 2);
     // The automatic copy taken before restore survives a reload.
     await first.reload();
@@ -114,7 +114,7 @@ export async function verifySpliceDrafts(browser, base, route) {
     const log = first.getByRole('dialog', { name: 'Shot metadata' });
     const apply = async () => {
       await button(first, 'Apply metadata').click();
-      await first.getByText('Saved locally', { exact: true }).waitFor();
+      await first.getByText(/^Saved( \d|$)/).waitFor();
       return (await read()).value.shots.map(s => s.log);
     };
     await button(first, 'Go to shot 2').click();
@@ -130,10 +130,10 @@ export async function verifySpliceDrafts(browser, base, route) {
     const logged = [{ Scene: '12' }, { Scene: '12', Take: '3B' }];
     assert.deepEqual(await apply(), logged);
     await button(first, 'Undo').click();
-    await first.getByText('Saved locally', { exact: true }).waitFor();
+    await first.getByText(/^Saved( \d|$)/).waitFor();
     assert.deepEqual((await read()).value.shots.map(s => s.log), [undefined, { Take: '3B' }]);
     await button(first, 'Redo').click();
-    await first.getByText('Saved locally', { exact: true }).waitFor();
+    await first.getByText(/^Saved( \d|$)/).waitFor();
     await first.reload();
     await button(first, 'Edit shot metadata').click();
     assert.equal(await log.getByLabel('Scene', { exact: true }).inputValue(), '12');
@@ -207,7 +207,7 @@ export async function verifySpliceDrafts(browser, base, route) {
     await relink(Buffer.from(clip));
     await unavailable.waitFor({ state: 'hidden' });
     const names = async () => {
-      await first.getByText('Saved locally', { exact: true }).waitFor();
+      await first.getByText(/^Saved( \d|$)/).waitFor();
       return (await read()).value.shots.map(s => s.name);
     };
     const replaced = ['replacement.webm', 'replacement.webm', 'rush.webm'];

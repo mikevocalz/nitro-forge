@@ -15,7 +15,7 @@ case "$1" in
     title='Update Quill to the verified WordCraft release'
     paths=(tooling/upstream/commands/quill.txt packages/quill/embedding/wordcraft-{release,build}.json tooling/vendor/quill/wordcraft-web.zip)
     body='The Quill rebuild passed offline DOCX save/reopen and the browser workflow. Review changes in the command list, the pinned source, build notice, licenses and changes to the host controls before merging.' ;;
-  tally|pitch)
+  tally|pitch|folio)
     branch=bot/embedded-"$1"-release
     title="Update ${1^} to the verified upstream web release"
     paths=(tooling/upstream/office-releases.json "tooling/upstream/commands/$1.txt")

@@ -2,6 +2,43 @@ import { useEffect, useRef } from 'react';
 import { normalizePath } from '../../prism/embedding/vector.web';
 import { Btn, Field, Glyph } from './controls.web';
 import { Desk, hint, keys, tools } from './desk.web';
+import { BrushTools, FillTools, SelectionTools, StrokeTools } from './drawers.web';
+
+const painting = (d: Desk) => ['brush', 'clone', 'eraser'].includes(d.tool) || (d.tool === 'bucket' && d.fillKind !== 'area');
+
+/** Tablet only: brush size and opacity under the free hand, with undo and redo beneath. */
+export function BrushSliders({ d }: { d: Desk }) {
+  if (!painting(d)) return null;
+  const slider = (label: string, reading: string, value: number, set: (v: number) => void) => (
+    <label>
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={reading}
+        min={0}
+        max={100}
+        step={0.5}
+        value={value}
+        onChange={(e) => {
+          set(e.currentTarget.valueAsNumber);
+          d.refresh();
+        }}
+      />
+      <output>{reading}</output>
+    </label>
+  );
+  // The square gives small brushes most of the travel.
+  return (
+    <div className="ps-sliders" role="group" aria-label="Brush">
+      {slider('Brush size', Math.round(d.size) + ' px', Math.sqrt((d.size - 1) / 511) * 100, (v) => {
+        d.size = 1 + (v / 100) ** 2 * 511;
+      })}
+      {slider('Brush opacity', Math.round(d.opacity * 100) + '%', d.opacity * 100, (v) => {
+        d.opacity = Math.max(1, v) / 100;
+      })}
+    </div>
+  );
+}
 
 export function Rail({ d }: { d: Desk }) {
   return (
@@ -22,7 +59,8 @@ export function Rail({ d }: { d: Desk }) {
         label="Color panel"
         className="ps-colors"
         onClick={() => {
-          d.dock = true;
+          d.dock = !d.tablet || !d.dock || d.sheet !== 'color';
+          d.sheet = 'color';
           d.palette = 'Color';
           d.refresh();
         }}
@@ -52,13 +90,21 @@ export function deleteNode(d: Desk) {
   const nodes = l.nodes.filter((_, i) => i !== d.node);
   if (l.nodes[d.node]?.close) nodes[nodes.length - 1] = { ...nodes.at(-1)!, close: true };
   d.node = -1;
-  d.patch('Remove node', normalizePath({ ...l, nodes }));
+  d.patch('Delete node', normalizePath({ ...l, nodes }));
 }
+const hintGeometry = {
+  Add: 'Add: join the shapes',
+  Subtract: 'Subtract: cut the front shapes out of the back one',
+  Intersect: 'Intersect: keep where they all overlap',
+  Exclude: 'Exclude: keep where they do not overlap',
+};
 export function Toolbar({ d }: { d: Desk }) {
   const l = d.selected,
     t = d.tool,
-    paint = ['brush', 'clone', 'eraser', 'bucket'].includes(t);
-  const canVector = d.paintFill && l && l.kind !== 'image' && d.canEdit;
+    paint = ['brush', 'clone', 'eraser', 'bucket'].includes(t),
+    selecting = t === 'selection',
+    brushing = t === 'brush' || t === 'eraser';
+  const canVector = d.paintFill && l && l.kind !== 'image' && l.kind !== 'adjust' && d.canEdit;
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     el.current!.scrollLeft = 0;
@@ -122,7 +168,15 @@ export function Toolbar({ d }: { d: Desk }) {
           <i />
         </>
       )}
-      {d.studio === 'pixel' && (
+      {selecting && <SelectionTools d={d} />}
+      {t === 'bucket' && <FillTools d={d} />}
+      {brushing && (
+        <>
+          <BrushTools d={d} />
+          <i />
+        </>
+      )}
+      {d.studio === 'pixel' && !selecting && !brushing && (
         <>
           <Btn label="Add pixel layer" icon="plus" onClick={() => d.blank()}>
             Pixel layer
@@ -132,16 +186,14 @@ export function Toolbar({ d }: { d: Desk }) {
               Rasterize
             </Btn>
           )}
+          {!paint && (
+            <Btn label="Adjustment presets" icon="effects" active={d.drawer === 'Presets'} onClick={() => d.toggleDrawer('Presets')}>
+              Presets
+            </Btn>
+          )}
           {d.area && (
-            <Btn
-              label="Deselect marquee"
-              icon="close"
-              onClick={() => {
-                d.area = undefined;
-                d.refresh();
-              }}
-            >
-              Deselect
+            <Btn label="Selection options" icon="selection" active={d.drawer === 'Selection'} onClick={() => d.toggleDrawer('Selection')}>
+              Selection
             </Btn>
           )}
           {t === 'clone' && (
@@ -170,21 +222,32 @@ export function Toolbar({ d }: { d: Desk }) {
           }}
         />
       )}
-      {t !== 'eraser' && color(d.studio === 'pixel' ? 'Color' : 'Fill', d.fill, (v) => d.setFill(v))}
+      {t !== 'eraser' && !selecting && !(d.tablet && brushing) && color(d.studio === 'pixel' ? 'Color' : 'Fill', d.fill, (v) => d.setFill(v))}
       {paint ? (
         t === 'bucket' ? (
-          <Field
-            label="Tolerance"
-            value={d.tolerance}
-            min={0}
-            max={255}
-            onChange={(v) => {
-              d.tolerance = v;
-              d.refresh();
-            }}
-          />
+          <>
+            {d.fillKind === 'gradient' &&
+              color('End', d.stroke, (v) => {
+                d.stroke = v;
+                d.refresh();
+              })}
+            {d.fillKind === 'area' && (
+              <Field
+                label="Tolerance"
+                value={d.tolerance}
+                min={0}
+                max={255}
+                onChange={(v) => {
+                  d.tolerance = v;
+                  d.refresh();
+                }}
+              />
+            )}
+          </>
         ) : (
           <>
+            {!d.tablet && (
+              <>
             <Field
               label="Size"
               value={d.size}
@@ -205,6 +268,8 @@ export function Toolbar({ d }: { d: Desk }) {
                 d.refresh();
               }}
             />
+              </>
+            )}
             <Field
               label="Hardness %"
               value={100 * d.hardness}
@@ -215,6 +280,7 @@ export function Toolbar({ d }: { d: Desk }) {
                 d.refresh();
               }}
             />
+            {t !== 'clone' && <StrokeTools d={d} />}
           </>
         )
       ) : (
@@ -289,7 +355,15 @@ export function Toolbar({ d }: { d: Desk }) {
           Edit text
         </Btn>
       )}
-      {!paint && (
+      {d.shapes && !paint && !selecting && (
+        <>
+          <i />
+          {(['Add', 'Subtract', 'Intersect', 'Exclude'] as const).map((k) => (
+            <Btn key={k} label={k + ' shapes'} title={hintGeometry[k]} icon={k.toLowerCase()} onClick={() => d.combine(k)} />
+          ))}
+        </>
+      )}
+      {!paint && !selecting && (
         <>
           <i />
           {['left', 'center', 'right'].map((k) => (
@@ -299,12 +373,13 @@ export function Toolbar({ d }: { d: Desk }) {
       )}
       <span className="ps-spacer" />
       <i />
-      {(['snap', 'grid', 'guides', 'rulers', 'focus'] as const).map((k, i) => (
+      {d.studio === 'pixel' && <Btn label="References" icon="reference" active={d.drawer === 'References'} onClick={() => d.toggleDrawer('References')} />}
+      {(['snap', 'grid', 'guides', 'rulers', 'values', 'focus'] as const).map((k, i) => (paint || selecting) && (k === 'snap' || k === 'guides') ? null : (
         <Btn
           key={k}
-          label={['Snapping', 'Show grid', 'Margin and bleed guides', 'Rulers', 'Focus mode'][i]!}
+          label={['Snapping', 'Show grid', 'Margin and bleed guides', 'Rulers', 'Check values', 'Focus mode'][i]!}
           active={d[k]}
-          icon={['snap', 'grid', 'layout', 'ruler', 'focus'][i]!}
+          icon={['snap', 'grid', 'layout', 'ruler', 'value', 'focus'][i]!}
           onClick={() => {
             d[k] = !d[k];
             d.refresh();

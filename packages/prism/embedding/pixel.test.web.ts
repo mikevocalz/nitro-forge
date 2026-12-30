@@ -10,6 +10,7 @@ import {
 } from './pixel.web';
 import { surface, renderPage } from './render.web';
 import { layer, page, project } from './model';
+import { defaultBrush } from './brushes';
 
 function check(ok: boolean, what: string) {
   if (!ok) throw new Error(what);
@@ -20,7 +21,7 @@ export async function verifyPixel() {
   const canvas = surface(32, 16);
   const ctx = canvas.getContext('2d')!;
   const alpha = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data[3]!;
-  const paint = { color: '#d02a24', size: 8, opacity: 0.5 };
+  const paint = { color: '#d02a24', size: 8, opacity: 0.5, brush: { ...defaultBrush, hardness: 1 } };
   const pen = beginStroke(canvas, { ...paint, opacity: 1, tool: 'brush' }, { x: 5, y: 8 }, 0.2);
   pen.move({ x: 24, y: 8 }, 1);
   pen.end();
@@ -39,14 +40,14 @@ export async function verifyPixel() {
   clone.move({ x: 11, y: 13 });
   clone.end();
   check(Math.abs(alpha(8, 13) - alpha(8, 6)) <= 1, 'Cloned pixels preserve source alpha.');
-  const rect = { x: 12, y: 0, width: 10, height: 16 };
-  beginStroke(canvas, { ...paint, opacity: 1, tool: 'eraser', selection: rect }, { x: 12, y: 6 }).end();
+  const mask = Uint8Array.from({ length: 32 * 16 }, (_, i) => (i % 32 >= 12 && i % 32 < 22 ? 255 : 0));
+  beginStroke(canvas, { ...paint, opacity: 1, tool: 'eraser', mask }, { x: 12, y: 6 }).end();
   check(alpha(11, 6) > 120 && alpha(12, 6) === 0, 'Eraser is clipped to the selected region.');
 
   ctx.clearRect(0, 0, 32, 16);
   ctx.fillStyle = '#ff0000';
   ctx.fillRect(16, 0, 1, 16);
-  check(floodFill(canvas, { x: 15, y: 7 }, '#ff00ff', 0, rect), 'Connected region changed.');
+  check(floodFill(canvas, { x: 15, y: 7 }, '#ff00ff', 0, mask), 'Connected region changed.');
   check(
     alpha(11, 5) === 0 && alpha(13, 5) === 255 && alpha(20, 5) === 0,
     'Fill respects selection and opaque bounds.'

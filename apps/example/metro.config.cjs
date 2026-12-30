@@ -4,7 +4,6 @@ const { createHash } = require('node:crypto');
 const { getConfig } = require('expo/config');
 const { withUniwindConfig } = require('uniwind/metro');
 const { createHostNativeResolver } = require('./tooling/host-native-resolver.cjs');
-require('../../packages/studio-workspace/production-web/assets.cjs')(path.join(__dirname, 'public'));
 const config = getDefaultConfig(__dirname);
 // Expo embeds its config into the bundle. The same source file can therefore
 // produce different JavaScript for the suite and for each standalone editor.

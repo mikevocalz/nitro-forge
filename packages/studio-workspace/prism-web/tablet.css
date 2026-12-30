@@ -1,0 +1,144 @@
+/* Tablet layout for Prism: the canvas fills the screen, tools float at the left,
+   and colour and layers open as popovers from the bar. The query is
+   TABLET_QUERY in ../src/tablet.ts. */
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .ps-app { font-size:15px; --ps-float:inset 0 1px #ffffff14,0 0 0 1px #0008,0 14px 36px -8px #000c; }
+  .ps-app .ps-btn { height:44px; min-width:44px; padding:0 10px; }
+  .ps-app .ps-btn svg { width:21px; height:21px; }
+
+  .ps-app .ps-studio-bar { height:56px; gap:2px; padding:0 8px; }
+  .ps-app .ps-studio-bar .ps-brand b { display:block; font-size:18px; }
+  .ps-app .ps-studio-bar .ps-brand svg { width:28px; height:28px; }
+  .ps-app .ps-studio-bar :is(.ps-auto,.ps-tabs svg) { display:none; }
+  .ps-app .ps-studio-bar .ps-quick { display:flex; border:0; padding:0; }
+  .ps-app .ps-studio-bar .ps-title { display:flex; }
+  .ps-app .ps-title .ps-btn { height:24px; font-size:15px; }
+  .ps-app .ps-title button + button { font-size:12px; }
+  .ps-app .ps-studio-bar .ps-export { height:44px; margin:0 0 0 4px; padding:0 14px; font-size:15px; }
+  .ps-app .ps-studio-bar .ps-export span { display:inline; }
+  .ps-app .ps-sheet-color i { display:block; width:30px; height:30px; box-shadow:0 0 0 2px #fff,0 0 0 3px #191919; }
+  .ps-app .ps-btn.ps-sheet-color[aria-pressed='true'] { background:none; box-shadow:none; }
+  .ps-app .ps-btn.ps-sheet-color[aria-pressed='true'] i { box-shadow:0 0 0 2px var(--accent),0 0 0 4px #191919; }
+
+  @container prism (max-width:940px) {
+    .ps-app .ps-studio-bar .ps-brand b,
+    .ps-app .ps-studio-bar [aria-label='Save a copy'],
+    .ps-app .ps-studio-bar .ps-tabs svg { display:none; }
+    .ps-app .ps-studio-bar .ps-title { margin:0 4px; }
+  }
+
+  /* Canvas edge to edge, everything else above it. */
+  .ps-app .ps-body { flex-direction:row; }
+  .ps-app .ps-rail {
+    position:absolute; z-index:2; left:12px; top:50%; transform:translateY(-50%); order:0;
+    flex-direction:column; width:56px; max-height:calc(100% - 24px); padding:6px; gap:2px; overflow:hidden auto;
+    border:0; border-radius:var(--radius-md); background:var(--panel); box-shadow:var(--ps-float);
+  }
+  .ps-app .ps-rail .ps-btn { width:44px; height:44px; flex:none; }
+  .ps-app .ps-rail .ps-btn svg { width:22px; height:22px; }
+  .ps-app .ps-rail .ps-split { margin-top:7px; }
+  .ps-app .ps-rail .ps-split:before { display:block; top:-5px; left:8px; right:8px; }
+  .ps-app .ps-rail .ps-colors { display:none; }
+
+  .ps-app .ps-sliders {
+    position:absolute; z-index:2; left:80px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; gap:14px; padding:14px 0; width:52px;
+    border-radius:var(--radius-md); background:var(--panel); box-shadow:var(--ps-float);
+  }
+  .ps-sliders label { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .ps-sliders output { font-size:11px; color:var(--text); white-space:nowrap; }
+  .ps-sliders input {
+    appearance:none; writing-mode:vertical-lr; direction:rtl; width:44px; height:clamp(120px,22vh,210px); margin:0; touch-action:none;
+    background:linear-gradient(var(--well),var(--well)) center/18px 100% no-repeat;
+  }
+  .ps-sliders input::-webkit-slider-thumb { appearance:none; width:36px; height:22px; border-radius:var(--radius-sm); background:#e9eaf0; box-shadow:0 1px 4px #000a; }
+  .ps-sliders input::-moz-range-thumb { width:36px; height:22px; border:0; border-radius:var(--radius-sm); background:#e9eaf0; }
+
+  /* Tool options: a strip at the bottom, clear of the rail. */
+  .ps-app .ps-toolbar {
+    position:absolute; z-index:2; left:50%; bottom:16px; transform:translateX(-50%);
+    width:max-content; max-width:calc(100% - 160px); height:56px; padding:0 8px; gap:4px;
+    border-radius:var(--radius-md); box-shadow:var(--ps-float); scrollbar-width:none;
+  }
+  .ps-app .ps-toolbar :is(.ps-btn,.ps-field,select) { height:44px; }
+  .ps-app .ps-toolbar .ps-spacer { display:none; }
+  .ps-app .ps-toolbar .ps-spacer + i { background:#ffffff1f; box-shadow:none; }
+  .ps-app .ps-toolbar [aria-label='Rulers'],.ps-app .ps-toolbar [aria-label='Margin and bleed guides'] { display:none; }
+  .ps-app .ps-field,.ps-app select { height:44px; font-size:15px; }
+  .ps-app .ps-field input { width:52px; font-size:16px; }
+  .ps-app .ps-pick input { width:40px; height:36px; }
+
+  /* The page has the screen to itself while a stroke is being drawn. */
+  .ps-app :is(.ps-rail,.ps-toolbar,.ps-inspector,.ps-sliders,.ps-footer,.ps-drawer) { transition:opacity 140ms; }
+  .ps-app[data-working] :is(.ps-rail,.ps-toolbar,.ps-inspector,.ps-sliders,.ps-footer,.ps-drawer) { opacity:0; pointer-events:none; }
+
+  /* Page and zoom, top right under the bar. */
+  .ps-app .ps-footer {
+    position:absolute; z-index:2; right:12px; top:68px; width:auto; height:44px; padding:0; gap:0; font-size:13px; border:0;
+    border-radius:var(--radius-md); background:var(--panel); box-shadow:var(--ps-float); color:var(--text);
+  }
+  .ps-app .ps-footer .ps-btn { height:44px; min-width:44px; }
+  .ps-app .ps-footer :is(.ps-dim,.ps-tip,.ps-mobile-actions),
+  .ps-app .ps-footer [aria-label='Page navigator'] span,
+  .ps-app .ps-footer :is([aria-label='Zoom in'],[aria-label='Zoom out']) { display:none; }
+
+  /* Popovers */
+  .ps-app .ps-cover { position:absolute; z-index:3; inset:0; background:transparent !important; }
+  .ps-app .ps-inspector {
+    position:absolute; z-index:4; top:12px; right:12px; bottom:auto; width:300px; max-width:92%; max-height:calc(100% - 24px);
+    border:0; border-radius:var(--radius-md); box-shadow:var(--ps-float); overflow:hidden auto;
+  }
+  .ps-app[data-sheet='color'] .ps-inspector > :not(.ps-palette),
+  .ps-app[data-sheet='layers'] .ps-inspector > .ps-palette { display:none; }
+  .ps-app .ps-color-body { height:auto; min-height:270px; }
+  .ps-app .ps-color-body[data-tall='true'] { height:min(58vh,500px); }
+  .ps-app .ps-adjust-kinds { gap:6px; }
+  .ps-app .ps-adjust-kinds .ps-btn { height:44px; font-size:14.5px; }
+  .ps-app .ps-adjust-list strong,.ps-app .ps-adjust label { font-size:14px; }
+  .ps-app .ps-adjust label { grid-template-columns:84px minmax(0,1fr) 54px; min-height:40px; }
+  .ps-app .ps-adjust label.ps-toggle { min-height:44px; font-size:15px; }
+  .ps-app .ps-toggle input { width:20px; height:20px; }
+  .ps-app .ps-curve { height:170px; }
+  .ps-app .ps-color-picker { grid-template-columns:minmax(0,1fr) 104px; gap:16px; padding:18px 16px; }
+  .ps-app .ps-channels { gap:6px; }
+  .ps-app .ps-channels .ps-field { height:40px; }
+  .ps-app .ps-ink span { height:40px; }
+  .ps-app .ps-scroll { flex:1 1 auto; max-height:min(52vh,560px); }
+  .ps-app .ps-layer { min-height:56px; padding:4px 6px; font-size:15px; }
+  .ps-app .ps-layer .ps-btn { min-width:44px; min-height:44px; }
+  .ps-app .ps-layer .ps-btn svg { width:19px; height:19px; }
+  .ps-app .ps-layer-name { height:46px; gap:12px; }
+  .ps-app .ps-mini { width:48px; height:42px; }
+  .ps-app .ps-mini :is(img,svg) { width:36px; height:32px; }
+  .ps-app .ps-layer-actions .ps-btn { min-height:44px; min-width:0; }
+  .ps-app .ps-transform .ps-layer-actions { grid-template-columns:1fr 1fr 44px; }
+  .ps-app .ps-transform summary { padding:12px 14px; }
+  .ps-app .ps-toast { bottom:88px; font-size:15px; }
+}
+@layer utilities {
+  @media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+    .ps-app .ps-tabs [role='tab'] { height:40px; padding:0 14px !important; }
+    .ps-app .ps-tabs [role='tab'] * { font-size:14px !important; }
+    .ps-app .ps-inspector .ps-tabs [role='tab'] { height:38px; }
+  }
+}
+
+/* The same panels as popovers, tall enough to browse and clear of the tool strip. */
+@media (pointer:coarse) and (min-width:700px) and (min-height:560px) {
+  .ps-app .ps-drawer {
+    position:absolute; z-index:4; right:12px; top:12px; bottom:auto; width:280px; max-width:92%; height:min(640px,calc(100% - 96px));
+    border:0; border-radius:var(--radius-md); box-shadow:var(--ps-float); overflow:hidden;
+  }
+  .ps-app .ps-drawer > header { height:44px; }
+  .ps-app .ps-drawer > header strong { font-size:15px; }
+  .ps-app .ps-textbox { height:44px; font-size:16px; }
+  .ps-app .ps-drawer h3 { font-size:13px; }
+  .ps-app .ps-drawer .ps-adjust label:not(.ps-toggle) { grid-template-columns:104px minmax(0,1fr) 54px; }
+  .ps-app .ps-drawer .ps-adjust input[type='range'] { height:44px; }
+  .ps-app .ps-drawer .ps-adjust input::-webkit-slider-thumb { width:22px; height:22px; }
+  .ps-app .ps-selecting > section > .ps-btn,.ps-app .ps-fill .ps-btn { height:44px; }
+  .ps-app .ps-fill input { width:44px; height:36px; }
+  /* The rail already says which tool is on, and colour has its own button in the bar. */
+  .ps-app .ps-toolbar:has(.ps-pick-brush) > :is(strong,strong + i) { display:none; }
+  .ps-smooth input { width:110px; height:44px; }
+}

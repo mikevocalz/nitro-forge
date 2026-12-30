@@ -133,12 +133,12 @@ export async function verifyFullQuill(page, base, url = new URL('#/apps/quill', 
   await activeRow.waitFor();
   assert.ok(await activeRow.evaluate(row => row.clientHeight <= 100 && row.scrollWidth <= row.clientWidth),
     'the current-document icon must leave room for the name and save status');
-  await opened.getByRole('button', { name: /quill-check.md.*Unsaved changes/ }).click();
+  await opened.getByRole('button', { name: /quill-check.md.*Not saved yet/ }).click();
   await library.waitFor({ state: 'hidden' });
   await runtime.waitForFunction(async () => (await window.wordcraft.docInspect({})).blocks
     .some(block => block.text.includes('Opened from the file picker.')));
   await button('Documents').click();
-  await opened.getByRole('button', { name: /Document.*Unsaved changes/ }).click();
+  await opened.getByRole('button', { name: /Document.*Not saved yet/ }).click();
   await library.waitFor({ state: 'hidden' });
   await page.waitForFunction(() => document.activeElement === document.querySelector('iframe'));
   await page.keyboard.press('Control+a');

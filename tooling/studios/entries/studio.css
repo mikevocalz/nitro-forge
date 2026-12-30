@@ -1,0 +1,14 @@
+@layer theme, base, utilities;
+@import "../../../apps/studio-preview/node_modules/tailwindcss/theme.css" layer(theme) important;
+@import "../../../apps/studio-preview/node_modules/tailwindcss/preflight.css" layer(base);
+@import "../../../apps/studio-preview/node_modules/tailwindcss/utilities.css" layer(utilities) important;
+@source "../../../packages/studio-workspace";
+@source "../../../packages/quill/embedding";
+@source "../../../packages/editor-controls/src";
+@source "../../../apps/studio-preview/node_modules/@nyc-tron/ui/dist/components";
+@source "../../../apps/studio-preview/node_modules/@nyc-tron/expo-controls/dist/components";
+@import "../../../packages/studio-workspace/src/theme.css";
+.forge-studio { display: flex; flex-direction: column; position: relative; width: 100%; height: 100%; min-height: 0; min-width: 0; overflow: hidden; background: #17181b; color: #f1f1f4; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.forge-studio > * { flex: 1; min-height: 0; }
+.forge-studio .nf-desk, .forge-studio .nf-loading { height: 100%; }
+.back-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
