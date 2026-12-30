@@ -193,23 +193,23 @@ importers:
         specifier: workspace:*
         version: link:../../packages/telemetry
       '@nyc-tron/core':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz
       '@nyc-tron/hardware-keys':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-hardware-keys-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-hardware-keys-2.0.0-alpha.1.tgz(@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6))(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-hardware-keys-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-hardware-keys-2.0.0-alpha.2.tgz(@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634))(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@nyc-tron/native-controls':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-native-controls-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-native-controls-2.0.0-alpha.1.tgz(25552f4b33d2c0ae77c39a3ae38a219a)
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-native-controls-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-native-controls-2.0.0-alpha.2.tgz(bfd573442720b55070a2f61e761548c2)
       '@nyc-tron/platform-services':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-platform-services-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-platform-services-2.0.0-alpha.1.tgz(42abf7ab3210535015eb5160a5a9db21)
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-platform-services-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-platform-services-2.0.0-alpha.2.tgz(42abf7ab3210535015eb5160a5a9db21)
       '@nyc-tron/reserved-regions':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-reserved-regions-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-reserved-regions-2.0.0-alpha.1.tgz(@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz)(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1))
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-reserved-regions-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-reserved-regions-2.0.0-alpha.2.tgz(@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz)(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1))
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6)
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634)
       expo:
         specifier: 58.0.24
         version: 58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -312,8 +312,8 @@ importers:
         specifier: workspace:*
         version: link:../ignition
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6)
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634)
       '@types/react':
         specifier: ~19.3.4
         version: 19.3.4
@@ -336,8 +336,8 @@ importers:
         specifier: ^58.0.0
         version: 58.0.28(patch_hash=31bc17a2705543809605aed1a85f8e0f3581c684d2d76eefc2d710336d39e282)(@babel/core@7.29.13(supports-color@8.1.1))(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@nyc-tron/ui':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6)
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634)
       expo-linear-gradient:
         specifier: ^58.0.0
         version: 58.0.4(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -358,8 +358,8 @@ importers:
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@nyc-tron/core':
-        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz
-        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz
+        specifier: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz
+        version: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz
       '@types/react':
         specifier: ~19.3.4
         version: 19.3.4
@@ -1115,25 +1115,25 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz':
-    resolution: {integrity: sha512-VfagxJRJvRGfybnxY7yX+asUQ4G0gTEzGQgccG0eXH1oX/+Es9Pdn/9sXFZGU1hbf+3oopDLSx4BsCEYEfjF6g==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz}
-    version: 2.0.0-alpha.1
+  '@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz':
+    resolution: {integrity: sha512-wuGG6+INP8yE9s6rWSIRf9bh3vMYQhniK7B6jpWFKewU5Kr8XT/Q+PPEGd7C0N1bGEYc00mCAnUW8+zGIh0SVA==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz}
+    version: 2.0.0-alpha.2
 
-  '@nyc-tron/hardware-keys@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-hardware-keys-2.0.0-alpha.1.tgz':
-    resolution: {integrity: sha512-hso3cprt5F9z0XPCYCZMwHW9TzDhgndJreIjtYo9WgAuDENTsz/OD+iWBUWsaYLVtekXyuVgAwW4JanyPm+tOA==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-hardware-keys-2.0.0-alpha.1.tgz}
-    version: 2.0.0-alpha.1
+  '@nyc-tron/hardware-keys@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-hardware-keys-2.0.0-alpha.2.tgz':
+    resolution: {integrity: sha512-htaKGphRjU2hN2EPbdsjand+VDjfx7nEDSjRI0o4SL7xDuRYif46JOT3SlfKlnnfkZVmm2VrmA9lyWhNFtuVCQ==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-hardware-keys-2.0.0-alpha.2.tgz}
+    version: 2.0.0-alpha.2
     peerDependencies:
-      '@nyc-tron/ui': ^2.0.0-alpha.1
+      '@nyc-tron/ui': ^2.0.0-alpha.2
       expo: ^58.0.0
       react: '>=19.0.0'
       react-native: '>=0.88.0'
 
-  '@nyc-tron/native-controls@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-native-controls-2.0.0-alpha.1.tgz':
-    resolution: {integrity: sha512-bUVYjajHXb0mHLkg38n45OzEDZffY44zMLlLWj8RYhVhwz5wU690GEl9xIzh1vdDY+BgOreh7lWaQuOdM2CmmQ==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-native-controls-2.0.0-alpha.1.tgz}
-    version: 2.0.0-alpha.1
+  '@nyc-tron/native-controls@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-native-controls-2.0.0-alpha.2.tgz':
+    resolution: {integrity: sha512-Q0Wp+026tkg372j8Ylu9ObXDTHP83+mD5kipC6qY+p79mWBZsaZFKzktWRsZ/1Haz+GvZnuqGUdD4z0JoSZusw==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-native-controls-2.0.0-alpha.2.tgz}
+    version: 2.0.0-alpha.2
     peerDependencies:
       '@expo/ui': ^58.0.0 || 59.0.0
-      '@nyc-tron/ui': ^2.0.0-alpha.1
+      '@nyc-tron/ui': ^2.0.0-alpha.2
       expo: '>=58.0.21'
       react: '>=19.0.0'
       react-native: '>=0.88.0'
@@ -1144,9 +1144,9 @@ packages:
       zustand:
         optional: true
 
-  '@nyc-tron/platform-services@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-platform-services-2.0.0-alpha.1.tgz':
-    resolution: {integrity: sha512-x0ZpQZz9KRFe17+Je2ql13JebnhDrA/MYuKjPwoIhwLrMMFa1u9iiHml9ziJrfN7L26Jygvb7EU18VlwvLEIiw==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-platform-services-2.0.0-alpha.1.tgz}
-    version: 2.0.0-alpha.1
+  '@nyc-tron/platform-services@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-platform-services-2.0.0-alpha.2.tgz':
+    resolution: {integrity: sha512-Z2BwlqQaQSeM+BIzE4/uRfsF3NhXCxerQtiLEaZEGchNooOThaIjUb3Ba7kyRrxva6L0qcP7HnD2npIb3t4ynw==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-platform-services-2.0.0-alpha.2.tgz}
+    version: 2.0.0-alpha.2
     peerDependencies:
       expo: ^58.0.0
       expo-file-system: ^58.0.0
@@ -1157,22 +1157,22 @@ packages:
       expo-file-system:
         optional: true
 
-  '@nyc-tron/reserved-regions@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-reserved-regions-2.0.0-alpha.1.tgz':
-    resolution: {integrity: sha512-f4TzKkR8uD21TGt2tjGZH6SyUh8OI6Jw0zV6ED+o49E/uqfSIFmz7WaTAQrI/laCiZlJxhOh3II2IsJwLe5LpQ==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-reserved-regions-2.0.0-alpha.1.tgz}
-    version: 2.0.0-alpha.1
+  '@nyc-tron/reserved-regions@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-reserved-regions-2.0.0-alpha.2.tgz':
+    resolution: {integrity: sha512-QW4NSgni4ON8J9Zp1A8kSWtC6BcgIkgKQpuYBIxGKKHh5XnIw8bqNiH4QOptUW0kHEQKb4ARzDBiAagAgqSgjw==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-reserved-regions-2.0.0-alpha.2.tgz}
+    version: 2.0.0-alpha.2
     peerDependencies:
-      '@nyc-tron/core': ^2.0.0-alpha.1
+      '@nyc-tron/core': ^2.0.0-alpha.2
       expo: ^58.0.0
       react: '>=19.0.0'
       react-native: '>=0.88.0'
       zustand: ^5.0.0
 
-  '@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz':
-    resolution: {integrity: sha512-xGNH3JieG9xM9IDdkltBduUSyC31iRXHZIP/wIc1ZBlUwuTHhaO1pRfa14IpsxerhlJxUduzZlM7/FtgfD7TSQ==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz}
-    version: 2.0.0-alpha.1
+  '@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz':
+    resolution: {integrity: sha512-fSJGigCSMEv1VLZWhLW4kk4qzoJU1EMHIM++0WysoaWf+LUpDvJA+Qk+o2vV5jpYynvmCSOpfetkaJ1AkDewkQ==, tarball: https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz}
+    version: 2.0.0-alpha.2
     peerDependencies:
       '@expo/ui': ^58.0.0 || 59.0.0
-      '@nyc-tron/core': ^2.0.0-alpha.1
+      '@nyc-tron/core': ^2.0.0-alpha.2
       '@tanstack/react-form': ^1.33.6
       '@tanstack/react-table': ^9.0.0
       expo-drag-drop-content-view: '>=0.9.2 <1'
@@ -5029,26 +5029,26 @@ snapshots:
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.1.12':
     optional: true
 
-  '@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz': {}
+  '@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz': {}
 
-  '@nyc-tron/hardware-keys@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-hardware-keys-2.0.0-alpha.1.tgz(@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6))(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)':
+  '@nyc-tron/hardware-keys@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-hardware-keys-2.0.0-alpha.2.tgz(@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634))(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)':
     dependencies:
-      '@nyc-tron/ui': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6)
+      '@nyc-tron/ui': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634)
       expo: 58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
 
-  '@nyc-tron/native-controls@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-native-controls-2.0.0-alpha.1.tgz(25552f4b33d2c0ae77c39a3ae38a219a)':
+  '@nyc-tron/native-controls@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-native-controls-2.0.0-alpha.2.tgz(bfd573442720b55070a2f61e761548c2)':
     dependencies:
       '@expo/ui': 58.0.28(patch_hash=31bc17a2705543809605aed1a85f8e0f3581c684d2d76eefc2d710336d39e282)(@babel/core@7.29.13(supports-color@8.1.1))(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       expo: 58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
     optionalDependencies:
-      '@nyc-tron/ui': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6)
+      '@nyc-tron/ui': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634)
       zustand: 5.1.1(@types/react@19.3.4)(react@19.3.1)
 
-  '@nyc-tron/platform-services@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-platform-services-2.0.0-alpha.1.tgz(42abf7ab3210535015eb5160a5a9db21)':
+  '@nyc-tron/platform-services@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-platform-services-2.0.0-alpha.2.tgz(42abf7ab3210535015eb5160a5a9db21)':
     dependencies:
       expo: 58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
       mediabunny: 1.65.2
@@ -5058,21 +5058,21 @@ snapshots:
     optionalDependencies:
       expo-file-system: 58.0.13(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))
 
-  '@nyc-tron/reserved-regions@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-reserved-regions-2.0.0-alpha.1.tgz(@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz)(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1))':
+  '@nyc-tron/reserved-regions@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-reserved-regions-2.0.0-alpha.2.tgz(@nyc-tron/core@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz)(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1))':
     dependencies:
-      '@nyc-tron/core': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz
+      '@nyc-tron/core': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz
       expo: 58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
       zustand: 5.1.1(@types/react@19.3.4)(react@19.3.1)
 
-  '@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz(6b6992c9c472fff1f8937ef25362cbb6)':
+  '@nyc-tron/ui@https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz(58a6d927d70b607c9dc5aa0410e93634)':
     dependencies:
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
     optionalDependencies:
       '@expo/ui': 58.0.28(patch_hash=31bc17a2705543809605aed1a85f8e0f3581c684d2d76eefc2d710336d39e282)(@babel/core@7.29.13(supports-color@8.1.1))(expo@58.0.24(@babel/core@7.29.13(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      '@nyc-tron/core': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-core-2.0.0-alpha.1.tgz
+      '@nyc-tron/core': https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-core-2.0.0-alpha.2.tgz
       react-native-gesture-handler: 3.5.0(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@7.0.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       zustand: 5.1.1(@types/react@19.3.4)(react@19.3.1)
 

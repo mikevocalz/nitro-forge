@@ -18,12 +18,12 @@
     "react-dom": "19.3.1",
     "react-native": "0.88.1",
     "react-native-web": "~0.21.4",
-    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-ui-2.0.0-alpha.1.tgz",
+    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz",
     "zustand": "^5.1.1",
     "react-native-audio-api": "1.0.3",
     "tailwindcss": "4.3.5",
     "uniwind": "1.13.2",
-    "@nyc-tron/platform-services": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.1/nyc-tron-platform-services-2.0.0-alpha.1.tgz",
+    "@nyc-tron/platform-services": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-platform-services-2.0.0-alpha.2.tgz",
     "expo-constants": "58.0.16"
   },
   "devDependencies": {
