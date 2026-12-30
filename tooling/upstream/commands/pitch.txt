@@ -20,10 +20,12 @@ app.compareDialog
 app.dialog
 app.exportDialog
 app.find
+app.forgetRecent
 app.home
 app.insertAudioDialog
 app.insertPictureDialog
 app.insertVideoDialog
+app.language
 app.links
 app.openDialog
 app.palette
@@ -93,6 +95,7 @@ file.adopt
 file.close
 file.export
 file.info
+file.list
 file.new
 file.open
 file.openBytes
@@ -163,6 +166,7 @@ guide.add
 guide.delete
 guide.list
 guide.move
+guide.set
 handout.placeholders
 insert.actionButton
 insert.audio
@@ -349,6 +353,7 @@ text.selectAll
 text.selectParagraph
 text.selectWord
 text.set
+tool.set
 transition.applyAll
 transition.list
 transition.options
@@ -364,6 +369,7 @@ view.gridOptions
 view.gridlines
 view.guides
 view.handoutMaster
+view.handoutPerPage
 view.newWindow
 view.normal
 view.notes
