@@ -111,7 +111,6 @@ export function useSession(app: OfficeAdapter, percent = 100) {
         if (input === lastInput && before.revision === after.revision) setStatus(saved(draft));
         else if (!pending) { pending = true; firstChange = Date.now(); }
       } catch (e) {
-        ((window as unknown as { __leave?: string[] }).__leave ??= []).push(app.id + ' save-error ' + String(e));
         draft.failed = true;
         setStatus('Not saved');
         setFailure({ full: isFull(e), savedAt: draft.savedAt });
@@ -138,30 +137,28 @@ export function useSession(app: OfficeAdapter, percent = 100) {
     /** The page may never come back, so whatever is not stored yet goes in now. */
     async function leave() {
       const win = owner;
-      const trail = ((window as unknown as { __leave?: string[] }).__leave ??= []);
-      const note = (m: string) => { trail.push(app.id + ' ' + m); if (trail.length > 40) trail.shift(); };
-      note('enter win=' + !!win + ' closed=' + closed + ' manual=' + manual.current + ' auto=' + auto.current);
-      if (!win || closed || manual.current || !auto.current) return;
+      if (!win || closed || !auto.current) return;
       await withFrames(win, async () => {
-        await capture.current;
-        note('capture-done');
+        // An action still in flight owns the editor, but its calls need the
+        // pumped frames anyway — wait for it rather than dropping the draft.
+        for (let wait = 0; (manual.current || capture.current) && wait < 40; wait++) {
+          await capture.current;
+          await new Promise(done => setTimeout(done, 100));
+        }
         // A dialog or progress can be a frame or two behind a just-answered
         // command, so give it a moment to clear before leaving without a save.
         let state = await app.inspect(win);
-        note('inspected dirty=' + state.dirty + ' fragile=' + state.fragile);
         for (let wait = 0; state.fragile && wait < 10; wait++) {
           await new Promise(done => setTimeout(done, 300));
           state = await app.inspect(win);
         }
-        note('fragile-cleared fragile=' + state.fragile + ' capture=' + !!capture.current + ' manual=' + manual.current);
         // Dirty and pending can both lag a just-answered command, so the leave
         // path always snapshots; save() skips the write when the digest matches.
         if (state.fragile || manual.current || capture.current) return;
         pending = false;
         capture.current = save(win, state, forDocument(identity(state))).finally(() => { capture.current = null; });
         await capture.current;
-        note('saved');
-      }).catch(e => note('error ' + String(e)));
+      }).catch(() => {});
     }
     async function poll() {
       const win = frame.current?.contentWindow;
