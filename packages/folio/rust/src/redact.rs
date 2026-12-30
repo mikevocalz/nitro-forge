@@ -42,6 +42,9 @@
 //!   standard locations — XMP or other metadata carried under
 //!   non-standard keys (form XObjects, `/OCProperties`, custom
 //!   dictionaries) is out of scope and survives.
+//! - **Page thumbnails**: the target page's `/Thumb` and any other page's
+//!   `/Thumb` pointing to the same indirect object are removed. A thumbnail
+//!   still referenced outside these standard page slots remains reachable.
 //!
 //! What is NOT removed — the honesty contract:
 //!
@@ -1303,6 +1306,29 @@ fn metadata_present(doc: &Document) -> bool {
     })
 }
 
+/// Remove the target page's stale thumbnail and matching page aliases. Other
+/// pages can share the same image, for example after duplicating a page.
+fn scrub_page_thumbnail(doc: &mut Document, page_id: ObjectId) -> usize {
+    let Ok(page) = doc.get_object_mut(page_id).and_then(Object::as_dict_mut) else {
+        return 0;
+    };
+    let Some(thumb) = page.remove(b"Thumb") else {
+        return 0;
+    };
+    let mut count = 1;
+    if let Object::Reference(id) = thumb {
+        for other_id in doc.get_pages().into_values() {
+            if let Ok(other) = doc.get_object_mut(other_id).and_then(Object::as_dict_mut) {
+                if matches!(other.get(b"Thumb"), Ok(Object::Reference(other_id)) if *other_id == id) {
+                    other.remove(b"Thumb");
+                    count += 1;
+                }
+            }
+        }
+    }
+    count
+}
+
 fn capped_u64s(ids: &[ObjectId]) -> (Vec<u64>, bool) {
     let total = ids.len();
     let out: Vec<u64> = ids.iter().take(MAX_LISTED).map(|id| id.0 as u64).collect();
@@ -1374,7 +1400,12 @@ impl FolioEngine {
         // Read phase: everything fallible resolves against self.doc.
         let annot_plan = plan_annotation_removal(&self.doc, page_id, rect)?;
         let image_plan = analyze_images(&self.doc, page_id, rect)?;
-        let meta_present = metadata_present(&self.doc);
+        let meta_present = metadata_present(&self.doc)
+            || self
+                .doc
+                .get_object(page_id)
+                .and_then(Object::as_dict)
+                .is_ok_and(|d| d.has(b"Thumb"));
         if annot_plan.remove_slots.is_empty()
             && image_plan.strip.is_empty()
             && !meta_present
@@ -1391,7 +1422,11 @@ impl FolioEngine {
                 remove_xobject_entries(&mut next, *img, holders)?;
             }
         }
-        let metadata = scrub_metadata(&mut next);
+        let mut metadata = scrub_metadata(&mut next);
+        let thumbnails = scrub_page_thumbnail(&mut next, page_id);
+        if thumbnails > 0 {
+            metadata.insert("Thumb".to_string(), thumbnails);
+        }
         page_ops::prune_unreachable(&mut next);
         self.journal.record(self.doc.clone());
         self.doc = next;
@@ -1843,6 +1878,51 @@ mod tests {
         let b64 = saved_b64(&mut e);
         let reloaded = Document::load_mem(&b64_decode(&b64).unwrap()).unwrap();
         assert!(reloaded.trailer.get(b"Info").is_err());
+    }
+
+    #[test]
+    fn redact_rect_removes_target_and_shared_page_thumbnails() {
+        let mut doc = build_blank_doc(3);
+        let pages: Vec<_> = doc.get_pages().into_values().collect();
+        let stale = add_image(&mut doc);
+        let unrelated = add_image(&mut doc);
+        for (page_id, thumb) in pages.iter().copied().zip([stale, stale, unrelated]) {
+            doc.get_object_mut(page_id)
+                .unwrap()
+                .as_dict_mut()
+                .unwrap()
+                .set("Thumb", Object::Reference(thumb));
+        }
+        let mut e = FolioEngine::new();
+        e.doc = doc;
+
+        let report = apply(
+            &mut e,
+            "redactRect",
+            json!({"page":0,"rect":[0,0,1,1]}),
+        );
+        assert_eq!(report["removed"]["metadata"]["Thumb"], 2);
+        let bytes = b64_decode(&saved_b64(&mut e)).unwrap();
+        let reloaded = Document::load_mem(&bytes).unwrap();
+        for id in &pages[..2] {
+            assert!(!reloaded.get_object(*id).unwrap().as_dict().unwrap().has(b"Thumb"));
+        }
+        assert!(!reloaded.objects.contains_key(&stale));
+        assert!(reloaded.objects.contains_key(&unrelated));
+        assert_eq!(
+            reloaded.get_object(pages[2]).unwrap().as_dict().unwrap()
+                .get(b"Thumb").unwrap().as_reference().unwrap(),
+            unrelated,
+        );
+
+        assert!(e.undo().unwrap());
+        for id in &pages[..2] {
+            assert_eq!(
+                e.doc.get_object(*id).unwrap().as_dict().unwrap()
+                    .get(b"Thumb").unwrap().as_reference().unwrap(),
+                stale,
+            );
+        }
     }
 
     // -- review-finding regressions --------------------------------------------

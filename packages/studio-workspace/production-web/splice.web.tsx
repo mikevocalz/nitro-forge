@@ -159,6 +159,7 @@ export function Splice({
     typeof window !== 'undefined' && window.innerWidth > 860 && !isTablet() ? 'both' : mode === 'Motion' ? 'edit' : 'none',
   );
   const [status, setStatus] = useState<Status>('opening');
+  const [saveAttempt, setSaveAttempt] = useState(0);
   const edited = useRef(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -421,7 +422,7 @@ export function Splice({
     return () => {
       live = false;
     };
-  }, [project, ready]);
+  }, [project, ready, saveAttempt]);
   useEffect(() => {
     if (!atRisk) return;
     const guard = (e: BeforeUnloadEvent) => {
@@ -882,6 +883,14 @@ export function Splice({
         <div role="alert">
           {error}
           <Button label="Dismiss error" icon="close" onPress={() => setError('')} />
+        </div>
+      )}
+      {status === 'full' && (
+        <div role="alert">
+          Your latest changes are still in this tab.
+          <Button label="Retry AutoSave" icon="save" onPress={() => setSaveAttempt(attempt => attempt + 1)}>
+            Retry AutoSave
+          </Button>
         </div>
       )}
       {status === 'conflict' && (

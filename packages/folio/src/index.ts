@@ -214,8 +214,9 @@ export type FolioRedactRetainedReason =
  * stripped while the object stayed reachable through a shared resource
  * chain. `metadata` maps scrubbed metadata kinds to removal counts —
  * coverage is standard locations only (`/PieceInfo` and XMP `/Metadata`
- * on every page and the catalog, trailer `/Info`); XMP under
- * non-standard keys survives. `retained.inline_images` counts inline
+ * on every page and the catalog, trailer `/Info`, and the target page's
+ * `/Thumb` plus matching page thumbnail references). Metadata and
+ * thumbnail objects reached through non-standard keys can survive. `retained.inline_images` counts inline
  * `BI`…`EI` images plus inline stream XObjects seen during the scan;
  * content streams containing them are never re-encoded, so image draws
  * inside them are retained as `inline_images_in_stream`. Widget /
@@ -699,7 +700,8 @@ export class FolioDocument {
    * on shared content streams and shared resource chains are RETAINED
    * and reported with reasons in `FolioRedactReport`. Also scrubs
    * `/PieceInfo`, XMP `/Metadata` streams and the trailer `/Info`
-   * dictionary document-wide.
+   * dictionary document-wide. Removes the target page thumbnail and
+   * matching thumbnail references on other pages.
    *
    * HONESTY CONTRACT — read before relying on this for compliance:
    * text and vector content under the rect is NEVER removed. lopdf has
