@@ -39,7 +39,6 @@ overrides:
 # core (docs/release/RELEASE_TRAIN.md, SDK 59 migration).
 patchedDependencies:
   "@expo/metro-file-map@59.0.0": patches/@expo__metro-file-map@59.0.0.patch
-  '@react-native-masked-view/masked-view@0.3.2': patches/@react-native-masked-view__masked-view@0.3.2.patch
   react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887: patches/react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887.patch
   react-native-pulsar@1.7.0: patches/react-native-pulsar@1.7.0.patch
   react-native-safe-area-context@5.11.1: patches/react-native-safe-area-context@5.11.1.patch
