@@ -135,19 +135,24 @@ export function useSession(app: OfficeAdapter, percent = 100) {
       if (draft.failed) throw new Error('Save a copy before switching files or turn off AutoSave.');
     };
     /** The page may never come back, so whatever is not stored yet goes in now. */
+    const leaveLog: string[] = [];
+    (window as { __officeLeave?: string[] }).__officeLeave = leaveLog;
     async function leave() {
       const win = owner;
+      leaveLog.push(`enter win=${!!win} closed=${closed} manual=${manual.current} auto=${auto.current}`);
       if (!win || closed || manual.current || !auto.current) return;
       await withFrames(win, async () => {
         await capture.current;
         const state = await app.inspect(win);
+        leaveLog.push(`inspected dirty=${state.dirty} fragile=${state.fragile} pending=${pending} capture=${!!capture.current}`);
         // pending lags behind the editors that mutate without input events, so
         // inspect's own dirty answer is what decides; save skips a stored digest.
         if (!state.dirty || state.fragile || manual.current || capture.current) return;
         pending = false;
         capture.current = save(win, state, forDocument(identity(state))).finally(() => { capture.current = null; });
         await capture.current;
-      }).catch(() => {});
+        leaveLog.push('saved');
+      }).catch(e => leaveLog.push('error ' + String(e)));
     }
     async function poll() {
       const win = frame.current?.contentWindow;
