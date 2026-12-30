@@ -33,6 +33,10 @@
   .nf-production .nf-desk .nf-group { gap:0; padding:0; background:none; }
   .nf-production .nf-brand b { font-size:18px; }
   .nf-production .nf-title { font-size:15px; }
+  /* Splice: the centred title only has the lane the icon rail leaves, so the
+     two utility buttons go icon-only on a tablet, like they do on a phone. */
+  .nf-production .sp .nf-head :is([aria-label="Import video"],[aria-label="Save frame as PNG"]) { font-size:0; gap:0; }
+  .nf-production .sp .nf-head .nf-title { max-width:240px; }
   .nf-production .nf-title small { font-size:12px; }
   .nf-production .nf-desk select { height:44px; padding:0 30px 0 12px; font-size:15px; background-position:right 12px center; }
 
