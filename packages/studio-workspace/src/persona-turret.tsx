@@ -4,9 +4,8 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Stop } from 'react-native-s
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { Pressable, Text, View, type StudioViewRef } from './ui';
-import { StudioGesture } from './studio-gesture';
-import type { GesturePoint } from './studio-gesture-types';
-import { keyboardKey, type StudioKeyboardEvent } from './keyboard-event';
+import { forgeDragTransport as ForgeDrag } from './drag-transport';
+import { keyboardKey, type DragPoint, type KeyEventLike } from '@nyc-tron/ui/components/gestures/drag-transport';
 import { personaManifest, personasOn, type PersonaSpec, type PersonaSurface } from './persona';
 import {
   scaleTurretGeometry, turretAnnouncement, turretArrowKey, turretDisplayAngle, turretFrame, turretLogicalAngle, turretReduce,
@@ -188,7 +187,7 @@ export function documentRtl(): boolean {
   return doc?.documentElement?.dir === 'rtl' || doc?.body?.dir === 'rtl';
 }
 
-const angleFrom = (origin: { x: number; y: number }, point: GesturePoint) =>
+const angleFrom = (origin: { x: number; y: number }, point: DragPoint) =>
   Math.atan2(point.x - origin.x, origin.y - point.y) * 180 / Math.PI;
 const polar = (deg: number, r: number) => {
   const rad = deg * Math.PI / 180;
@@ -279,7 +278,7 @@ export function PersonaTurret(props: PersonaTurretProps) {
     if (!view?.measureInWindow) return resolve(null);
     view.measureInWindow((x, y, w, h) => resolve(w > 0 && h > 0 ? { x: x + w / 2, y: y + h / 2 } : null));
   });
-  const dragTo = (origin: { x: number; y: number }, point: GesturePoint) =>
+  const dragTo = (origin: { x: number; y: number }, point: DragPoint) =>
     dispatch({ type: 'drag', angleDeg: turretLogicalAngle(angleFrom(origin, point), rtl) }, 'drag');
 
   const shown = state.turret.peek ?? state.turret.committed;
@@ -375,7 +374,7 @@ export function PersonaTurret(props: PersonaTurretProps) {
   return (
     <View testID="persona-turret" style={{ alignSelf: 'stretch', alignItems: 'center', gap: scale.space.inset, opacity: props.disabled ? 0.5 : 1 }}
       onLayout={event => { const w = event.nativeEvent.layout.width; if (w > 0 && Math.abs(w - store.getState().width) > 0.5) store.setState({ width: w }); }}
-      {...{ onKeyDown: (event: StudioKeyboardEvent & { metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean; code?: string; preventDefault?: () => void; stopPropagation?: () => void }) => {
+      {...{ onKeyDown: (event: KeyEventLike & { metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean; code?: string; preventDefault?: () => void; stopPropagation?: () => void }) => {
         const key = keyboardKey(event);
         if (!key) return;
         const consume = () => { event.preventDefault?.(); event.stopPropagation?.(); };
@@ -404,7 +403,7 @@ export function PersonaTurret(props: PersonaTurretProps) {
             borderWidth: state.focused ? tokens.borderWidth.strong : 0, borderColor: focusColor,
             ...(state.focused && Platform.OS === 'web' ? { outlineStyle: 'solid', outlineWidth: forced ? tokens.borderWidth.strong : 0, outlineColor: focusColor, outlineOffset: tokens.borderWidth.hairline } : {}),
           } as ViewStyle} />
-          <StudioGesture disabled={!!props.disabled}
+          <ForgeDrag disabled={!!props.disabled}
             onBegin={point => { void measureOrigin().then(origin => { store.setState({ origin }); if (origin) dragTo(origin, point); }); }}
             onMove={(point, touches) => { const origin = store.getState().origin; if (touches > 1) { dispatch({ type: 'cancel' }, null); return; } if (origin) dragTo(origin, point); }}
             onRelease={() => { dispatch({ type: 'release' }, null); store.setState({ origin: null }); }}
@@ -484,7 +483,7 @@ export function PersonaTurret(props: PersonaTurretProps) {
                 </Text>
               </View>
             </View>
-          </StudioGesture>
+          </ForgeDrag>
           {!stacked && stopGroup}
         </View>
       </View>

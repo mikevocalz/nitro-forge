@@ -1,9 +1,2 @@
-import type { ReactElement } from 'react';
-export type GesturePoint = { x: number; y: number };
-export type StudioGestureProps = {
-  children: ReactElement; disabled?: boolean;
-  onBegin: (point: GesturePoint) => void;
-  onMove: (point: GesturePoint, touches: number) => void;
-  onRelease: (point: GesturePoint) => void;
-  onCancel: () => void;
-};
+/** @deprecated Import these aliases from `./studio-gesture` or NYC-Tron's drag transport. */
+export type { GesturePoint, StudioGestureProps } from './studio-gesture';

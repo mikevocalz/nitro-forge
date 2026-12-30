@@ -8,7 +8,7 @@ import { iconStroke } from '@nitro-forge/icons';
 import {
   Banner, Button, FieldGroup, IconButton, Menu, NightScope, Pressable, SegmentedControl, Text, TextInput, View,
 } from './ui';
-import { keyboardKey, type StudioKeyboardEvent } from './keyboard-event';
+import { keyboardKey, type KeyEventLike } from '@nyc-tron/ui/components/gestures/drag-transport';
 import { DragGrabHandle } from '@nyc-tron/ui/components/DragGrabHandle';
 import { forgeDragTransport } from './drag-transport';
 import { PERSONA_SURFACES, type PersonaSpec, type PersonaSurface } from './persona';
@@ -430,7 +430,7 @@ export function PersonaComposer(props: PersonaComposerProps) {
 
 
   const form = <FieldGroup>{nameSection}{railSection}{phone ? null : capabilitySection}{surfaceSection}</FieldGroup>;
-  const cancelDrag = (event: StudioKeyboardEvent) => { if (keyboardKey(event) === 'Escape' && ui.getState().drag) ui.setState({ drag: null }); };
+  const cancelDrag = (event: KeyEventLike) => { if (keyboardKey(event) === 'Escape' && ui.getState().drag) ui.setState({ drag: null }); };
   const body = <View testID="persona-composer" onLayout={e => ui.setState({ width: e.nativeEvent.layout.width })}
     {...{ onKeyDown: cancelDrag }}
     style={{ gap: scale.space.group, padding: wide ? scale.space.section : scale.space.group, backgroundColor: c.base }}>

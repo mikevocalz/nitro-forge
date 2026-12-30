@@ -2,12 +2,6 @@
  "_note": "Curated from docs/agent-native/03-design-handoff.md. Edit by hand; build.mjs derives dependencies, registryDependencies and prerequisites from the imports in the listed files. movedFiles records files whose owner differs from the handoff.",
  "movedFiles": [
   {
-   "file": "keyboard-event.ts",
-   "from": "forge-workspace",
-   "to": "studio-gesture",
-   "reason": "persona-turret imports it and forge-workspace imports persona-turret: leaving it in forge-workspace made a registryDependencies cycle and pulled the whole chrome into prism-canvas, persona-turret and persona-composer."
-  },
-  {
    "file": "drag-transport.ts",
    "from": "forge-workspace",
    "to": "studio-gesture",
@@ -324,20 +318,8 @@
    "handoffRegistryDependencies": [],
    "files": [
     {
-     "from": "packages/studio-workspace/src/studio-gesture.tsx",
-     "target": "studio-gesture.tsx"
-    },
-    {
-     "from": "packages/studio-workspace/src/studio-gesture.native.tsx",
-     "target": "studio-gesture.native.tsx"
-    },
-    {
-     "from": "packages/studio-workspace/src/studio-gesture-types.ts",
-     "target": "studio-gesture-types.ts"
-    },
-    {
-     "from": "packages/studio-workspace/src/keyboard-event.ts",
-     "target": "keyboard-event.ts"
+     "from": "packages/studio-workspace/src/studio-gesture.ts",
+     "target": "studio-gesture.ts"
     },
     {
      "from": "packages/studio-workspace/src/drag-transport.ts",
@@ -346,6 +328,10 @@
     {
      "from": "packages/studio-workspace/src/drag-transport.native.ts",
      "target": "drag-transport.native.ts"
+    },
+    {
+     "from": "packages/studio-workspace/src/studio-gesture-types.ts",
+     "target": "studio-gesture-types.ts"
     }
    ]
   },
