@@ -140,7 +140,13 @@ export async function verifySafety(browser, base, id) {
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(2500);
     // AutoSave may already have stored it on a slow machine; reopening below checks what was stored.
-    await until(page, () => stored(page, id, typed), id + ' stores the last edit when its app is left', 30_000);
+    try {
+      await until(page, () => stored(page, id, typed), id + ' stores the last edit when its app is left', 30_000);
+    } catch (e) {
+      const trail = await page.evaluate(() => window.__leave ?? 'no trail').catch(err => 'eval failed: ' + err);
+      console.error('LEAVE-DIAG ' + JSON.stringify(trail));
+      throw e;
+    }
     await kill(page);
     page = await reopen();
     await until(page, () => editor.holds(page, 'Kept after leaving', 2), id + ' stores the last edit when its app is left');
