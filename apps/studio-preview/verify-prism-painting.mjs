@@ -488,7 +488,7 @@ export async function verifyPrismPainting(page, { btn, tab, open, save, download
   await btn('Zoom reference in').click();
   assert.ok((await reference.boundingBox()).width > width * 1.2);
   const before = JSON.stringify(await save());
-  assert.ok(!before.includes('sea'));
+  assert.ok(!before.includes('sea.png'));
   await open('again.prism', Buffer.from(before));
   await page.locator('.ps-reference canvas[aria-label=sea]').waitFor();
   await btn('Delete reference').click();
