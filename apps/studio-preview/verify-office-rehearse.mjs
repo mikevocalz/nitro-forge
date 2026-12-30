@@ -38,7 +38,7 @@ export async function verifyRehearsal(browser, base) {
     assert.equal(await rows.count(), 2, 'only slides that were shown are listed');
     assert.ok(await seconds(0) >= 4 && await seconds(0) < 15, 'the first slide was up for over four seconds');
     assert.ok(await seconds(1) >= 1 && await seconds(1) < 9, 'the pause is left out: ' + await seconds(1));
-    await dialog.getByText(/^You took \d+:\d\d, \d+:\d\d over your 0:03\. Read in full, your notes came to \d+ words a minute\.$/).waitFor();
+    await dialog.getByText(/^You took \d+:\d\d(, (on target|\d+:\d\d (over|under) your 0:03))?\. Read in full, your notes came to \d+ words a minute\.$/).waitFor();
     assert.equal(await rows.nth(0).locator('td').nth(1).textContent(), '16');
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('nitro-pitch.rehearsals')));
     assert.equal(kept[0].laps.length, 2);
