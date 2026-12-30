@@ -3,7 +3,7 @@ import { saveVersion, deleteDraft } from '../../quill/embedding/quill-draft-stor
 import type { OfficeAdapter, OfficeState } from './contract';
 import { download } from './download.web';
 import { fitPanes } from './panes.web';
-import { clearUnsaved, clock, isFull, keepStorage, markUnsaved, onLeave, withFrames } from './unsaved.web';
+import { armFrames, clearUnsaved, clock, isFull, keepStorage, markUnsaved, onLeave, withFrames } from './unsaved.web';
 
 const uniqueKey = () => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
 const identity = (s: OfficeState) => String(s.docId ?? s.title);
@@ -165,6 +165,7 @@ export function useSession(app: OfficeAdapter, percent = 100) {
           if (closed) return;
           connected = true;
           owner = win;
+          armFrames(win);
           watch(win, true);
         }
         const next = await app.inspect(win);

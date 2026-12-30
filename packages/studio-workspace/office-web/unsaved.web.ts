@@ -77,8 +77,12 @@ export function keepStorage() {
  * A page in the background draws no frames, and the engines answer on a frame.
  * Runs `task` while stepping the frames `win` asked for, so a last save can finish.
  */
-export async function withFrames<T>(win: Window, task: () => Promise<T>): Promise<T> {
-  type Stepped = Window & { nitroFrames?: Map<number, FrameRequestCallback> };
+type Stepped = Window & { nitroFrames?: Map<number, FrameRequestCallback> };
+
+/** Route the window's frame queue through a map `withFrames` can step while the
+ * page is hidden. Arm it as soon as the session owns the window: a frame asked
+ * for before the shim existed went to the native queue and is unreachable. */
+export function armFrames(win: Window): Map<number, FrameRequestCallback> {
   const target = win as Stepped;
   let waiting = target.nitroFrames;
   if (!waiting) {
@@ -94,9 +98,13 @@ export async function withFrames<T>(win: Window, task: () => Promise<T>): Promis
     };
     win.cancelAnimationFrame = id => { frames.delete(id); };
   }
+  return waiting;
+}
+
+export async function withFrames<T>(win: Window, task: () => Promise<T>): Promise<T> {
+  const frames = armFrames(win);
   // Timers slow to one a second in a hidden page. Messages do not.
   const { port1, port2 } = new MessageChannel();
-  const frames = waiting;
   let last = 0;
   port1.onmessage = () => {
     const now = win.performance.now();
