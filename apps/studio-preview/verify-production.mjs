@@ -189,13 +189,18 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         await click('Undo');
         await click('Piano roll');
         const level = page.getByRole('slider', { name: 'Low kick level' });
+        await click('Select Low kick');
         await level.press('ArrowRight');
         assert.equal(await level.inputValue(), '76');
         assert.equal(await button('Redo').isDisabled(), true);
+        await click('Select Paper hats');
         await page.keyboard.press('Control+z');
         assert.equal(await level.inputValue(), '75');
+        await expect(button('Select Paper hats')).toHaveAttribute('aria-pressed', 'true');
+        await click('Select Velvet keys');
         await page.keyboard.press('Control+y');
         assert.equal(await level.inputValue(), '76');
+        await expect(button('Select Velvet keys')).toHaveAttribute('aria-pressed', 'true');
         const rect = await level.boundingBox();
         const y = rect.y + rect.height / 2;
         await page.mouse.move(rect.x + 10, y);
@@ -227,11 +232,43 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
           await stale.goto(base + route + id);
           await stale.getByText(/^Saved (locally|\d)/).first().waitFor();
           await page.bringToFront();
+          const committedMix = () => page.evaluate(() => new Promise((resolve, reject) => {
+            const request = indexedDB.open('nf.cadence.mix', 1);
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+              const db = request.result;
+              const tx = db.transaction('mix');
+              const store = tx.objectStore('mix');
+              const current = store.get('current');
+              const revision = store.get('revision');
+              tx.onabort = () => reject(tx.error);
+              tx.oncomplete = () => resolve({ muted: current.result[0].mute, revision: revision.result });
+              db.close();
+            };
+          }));
+          const beforeRetry = await committedMix();
+          await page.evaluate(() => {
+            const put = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function (...args) {
+              const request = put.apply(this, args);
+              if (this.name === 'mix' && this.transaction.db.name === 'nf.cadence.mix' && args[1] === 'current') {
+                IDBObjectStore.prototype.put = put;
+                request.addEventListener('success', () => this.transaction.abort(), { once: true });
+              }
+              return request;
+            };
+          });
           await click('Mute Low kick');
+          await expect(button('Retry AutoSave')).toBeVisible();
+          assert.deepEqual(await committedMix(), beforeRetry);
+          assert.equal(await button('Mute Low kick').getAttribute('aria-pressed'), 'false');
+          await click('Retry AutoSave');
           await page.getByText(/^Saved (locally|\d)/).first().waitFor();
+          assert.deepEqual(await committedMix(), { muted: false, revision: beforeRetry.revision + 1 });
           await stale.bringToFront();
           await stale.getByRole('button', { name: 'Solo Low kick', exact: true }).click();
           await stale.getByRole('alert').filter({ hasText: 'Another tab saved this mix' }).waitFor();
+          assert.equal(await stale.getByRole('button', { name: 'Retry AutoSave', exact: true }).count(), 0);
           assert.equal(await stale.getByRole('button', { name: 'Export WAV', exact: true }).isEnabled(), true);
         } finally {
           await stale.close();
@@ -305,6 +342,23 @@ export async function verifyProduction(browser, base, route = '#/apps/') {
         const mode = name => page.getByRole(name === '1080p' ? 'radio' : 'tab', { name, exact: true }).click();
         const playhead = page.getByRole('slider', { name: 'Playhead', exact: true });
         const position = await playhead.inputValue();
+        const monitor = page.locator('.sp-view');
+        await monitor.scrollIntoViewIfNeeded();
+        const monitorBox = await monitor.boundingBox();
+        assert.ok(monitorBox);
+        const x = monitorBox.x + monitorBox.width / 2;
+        const y = monitorBox.y + monitorBox.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.locator('.sp-scrub').waitFor();
+        await page.mouse.move(x + 48, y);
+        await expect(playhead).not.toHaveValue(position);
+        await page.keyboard.press('Escape');
+        await expect(playhead).toHaveValue(position);
+        await expect(page.locator('.sp-scrub')).toHaveCount(0);
+        await page.mouse.move(x + 72, y);
+        await page.mouse.up();
+        await expect(playhead).toHaveValue(position);
         await mode('Motion');
         assert.equal(await playhead.inputValue(), position);
         await click('Add keyframe');

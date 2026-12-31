@@ -65,7 +65,8 @@ const ClipPeaks = memo(function ClipPeaks({ audio }: { audio: AudioBuffer }) {
   );
 });
 
-type Snapshot = { tracks: Track[]; selected: number; note: number; roll: boolean };
+type Selection = { track: number; note: number; roll: boolean };
+type Snapshot = { tracks: Track[]; selection?: Selection };
 
 export function Cadence({
   onExit,
@@ -100,6 +101,7 @@ export function Cadence({
   const [counting, setCounting] = useState(0);
   const [pos, setPos] = useState(0);
   const [status, setStatus] = useState('Opening…');
+  const [saveAttempt, setSaveAttempt] = useState(0);
   const saveText = useSaveText(status);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState('');
@@ -143,7 +145,7 @@ export function Cadence({
       return;
     }
     try {
-      replace(retime(tracks, value));
+      replace(retime(tracks, value), false);
       setError('');
     } catch {
       setError('Cannot render this mix at the requested tempo. Check MIDI duration.');
@@ -210,7 +212,7 @@ export function Cadence({
       active = false;
       clearTimeout(timer);
     };
-  }, [tracks, history, future, conflict]);
+  }, [tracks, history, future, conflict, saveAttempt]);
 
   const dirty = mic.phase !== 'idle' || (status !== 'Saved locally' && status !== 'Ready' && tracks.length > 0);
   useEffect(() => {
@@ -342,8 +344,9 @@ export function Cadence({
     return () => clearInterval(timer);
   }, [playing, duration, tracks, loop]);
 
-  function snapshot(): Snapshot {
-    return { tracks: latest.current, selected, note, roll };
+  function snapshot(restoreSelection: boolean): Snapshot {
+    const tracks = latest.current;
+    return restoreSelection ? { tracks, selection: { track: selected, note, roll } } : { tracks };
   }
   function restore(redo: boolean) {
     const entry = (redo ? future : history)[0];
@@ -351,19 +354,23 @@ export function Cadence({
     stop();
     setPos(0);
     if (redo) {
-      setHistory([snapshot(), ...history]);
+      setHistory([snapshot(!!entry.selection), ...history]);
       setFuture(future.slice(1));
     } else {
-      setFuture([snapshot(), ...future]);
+      setFuture([snapshot(!!entry.selection), ...future]);
       setHistory(history.slice(1));
     }
     setTracks(entry.tracks);
-    selectTrack(entry.selected);
-    selectNote(entry.note);
-    showRoll(entry.roll);
+    // Mixer settings leave the current inspector open. Structural and MIDI
+    // edits restore their selection because a track or note may have moved.
+    if (entry.selection) {
+      selectTrack(entry.selection.track);
+      selectNote(entry.selection.note);
+      showRoll(entry.selection.roll);
+    }
   }
-  function edit(list: Track[], remember = true) {
-    if (remember) setHistory([snapshot(), ...history].slice(0, 12));
+  function edit(list: Track[], remember = true, restoreSelection = false) {
+    if (remember) setHistory([snapshot(restoreSelection), ...history].slice(0, 12));
     if (future.length) setFuture([]);
     const playingAt = run.current && audio.current && chainShape(list) !== chainShape(latest.current)
       ? audio.current.currentTime - run.current.anchor : undefined;
@@ -376,13 +383,14 @@ export function Cadence({
     edit(
       tracks.map((t, j) => (i === j ? { ...t, ...patch } : t)),
       remember,
+      patch.notes !== undefined,
     );
   }
-  function replace(list: Track[]) {
+  function replace(list: Track[], restoreSelection = true) {
     stop();
     setPos(0);
     select(Math.min(selected, list.length - 1));
-    edit(list);
+    edit(list, true, restoreSelection);
     if (list[selected]?.notes !== tracks[selected]?.notes) {
       selectNote(0);
     }
@@ -714,6 +722,14 @@ export function Cadence({
       {conflict && (
         <div role="alert">
           Another tab saved this mix. Your changes are still here. Export WAV before reloading to open the saved mix.
+        </div>
+      )}
+      {status === 'Save failed' && !conflict && (
+        <div role="alert">
+          Your latest changes are still in this tab.
+          <Button label="Retry AutoSave" icon="save" onPress={() => setSaveAttempt(attempt => attempt + 1)}>
+            Retry AutoSave
+          </Button>
         </div>
       )}
       {error && (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 
 /** Outlines over the monitor. They are drawn in the page, never in the picture. */
 export const guides = {
@@ -45,30 +45,47 @@ export function useHoldScrub({ time, total, seek, disabled }: {
   time: number; total: number; seek: (t: number) => void; disabled: boolean;
 }) {
   const [scrub, show] = useState<{ fine: boolean } | null>(null);
-  const press = useRef<{ id: number; x: number; y: number; at: number; speed: number; frame: number; moved: number; live: boolean } | null>(null);
+  const press = useRef<{
+    id: number; node: HTMLDivElement; x: number; y: number; at: number;
+    speed: number; from: number; frame: number; moved: number; live: boolean;
+  } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const now = useRef({ time, total, seek });
   now.current = { time, total, seek };
-  const end = () => {
+  const end = useCallback(() => {
     clearTimeout(timer.current);
+    const held = press.current;
     press.current = null;
+    if (held?.node.hasPointerCapture(held.id)) held.node.releasePointerCapture(held.id);
     show(null);
-  };
+  }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
-  useEffect(() => { if (disabled) end(); }, [disabled]);
+  useEffect(() => { if (disabled) end(); }, [disabled, end]);
+  useEffect(() => {
+    const cancel = (e: KeyboardEvent) => {
+      const held = press.current;
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !held?.live) return;
+      e.preventDefault();
+      end();
+      now.current.seek(held.from);
+    };
+    window.addEventListener('keydown', cancel);
+    return () => window.removeEventListener('keydown', cancel);
+  }, [end]);
   return {
     scrub,
     handlers: {
       onPointerDown(e: PointerEvent<HTMLDivElement>) {
         if (disabled || e.button || press.current) return;
         const node = e.currentTarget, id = e.pointerId;
-        press.current = { id, x: e.clientX, y: e.clientY, at: e.timeStamp, speed: 0, frame: 0, moved: 0, live: false };
+        press.current = { id, node, x: e.clientX, y: e.clientY, at: e.timeStamp, speed: 0, from: 0, frame: 0, moved: 0, live: false };
         timer.current = setTimeout(() => {
           const p = press.current;
           if (!p) return;
           try { node.setPointerCapture(id); } catch { return end(); }
           p.live = true;
-          p.frame = Math.round(now.current.time * 30);
+          p.from = now.current.time;
+          p.frame = Math.round(p.from * 30);
           now.current.seek(p.frame / 30);
           show({ fine: false });
         }, hold);
@@ -94,8 +111,9 @@ export function useHoldScrub({ time, total, seek, disabled }: {
         if (Math.abs(target - now.current.time) > 1e-6) now.current.seek(target);
         show(s => s?.fine === fine ? s : { fine });
       },
-      onPointerUp: end,
-      onPointerCancel: end,
+      onPointerUp(e: PointerEvent<HTMLDivElement>) { if (press.current?.id === e.pointerId) end(); },
+      onPointerCancel(e: PointerEvent<HTMLDivElement>) { if (press.current?.id === e.pointerId) end(); },
+      onLostPointerCapture(e: PointerEvent<HTMLDivElement>) { if (press.current?.id === e.pointerId) end(); },
       onContextMenu(e: { preventDefault(): void }) { if (press.current) e.preventDefault(); },
     },
   };
