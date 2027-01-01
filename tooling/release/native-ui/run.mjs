@@ -14,6 +14,7 @@ import { exactFlowScreenshot, iosRuntimeIdentity, iosSimulatorTemplate, newIosSi
 import { waitForIosInstallReady } from './ios-readiness.mjs';
 import { stopIosXcTestRunners } from './xctest-runner.mjs';
 import { annotation, flowFailureReport, hierarchySummary, logHighlights } from './failure-report.mjs';
+import { captureHierarchy } from './hierarchy-transport.mjs';
 
 const { values } = parseArgs({ options: { platform: { type: 'string' }, 'artifact-root': { type: 'string' }, source: { type: 'string' }, output: { type: 'string' } } });
 assert.ok(['ios', 'android'].includes(values.platform));
@@ -139,8 +140,22 @@ function screenshot(name) {
   }
   return path;
 }
-function hierarchy(name) {
-  const raw = driver(['--device', device, '--platform', platform, '--no-ansi', 'hierarchy', '--no-reinstall-driver'], { timeout: 240000, log: `${name}-hierarchy-command.log` }, 'hierarchy-' + name);
+async function hierarchy(name) {
+  const args = ['--device', device, '--platform', platform, '--no-ansi', 'hierarchy', '--no-reinstall-driver'];
+  let raw;
+  if (platform === 'ios') {
+    const session = 'session-' + (++cliSequence) + '-hierarchy-' + name;
+    stopRunners('before-' + session);
+    const startedAt = new Date().toISOString(), started = Date.now();
+    try {
+      const result = await captureHierarchy(maestro, args, { env, timeout: 240000 });
+      raw = result.stdout;
+      writeFileSync(inside(output, `${name}-hierarchy-command.log`), raw + result.stderr);
+      appendFileSync(resolve(output, 'commands.jsonl'), JSON.stringify({
+        startedAt, file: maestro, args, elapsedMs: Date.now() - started, completeHierarchyCaptured: true,
+      }) + '\n');
+    } finally { stopRunners('after-' + session, { optional: true }); }
+  } else raw = driver(args, { timeout: 240000, log: `${name}-hierarchy-command.log` }, 'hierarchy-' + name);
   const tree = parseHierarchy(raw);
   writeFileSync(inside(output, `${name}-hierarchy.json`), JSON.stringify(tree, null, 2) + '\n');
   return tree;
@@ -276,7 +291,7 @@ try {
     run(adb, ['-s', device, 'install', '-r', app], { timeout: 120000, log: 'install.log' });
   }
   const picker = flow('picker', createPickerFlow({ screenshotPrefix: 'picker' }));
-  const tree = hierarchy('picker');
+  const tree = await hierarchy('picker');
   requireSemanticLabels(tree, STUDIOS);
   let pickerImage;
   if (platform === 'ios') {
@@ -294,7 +309,7 @@ try {
   nativeViewport = { width: geometry.viewportWidth, height: geometry.viewportHeight };
   for (const pass of [1, 2]) {
     flow(`pass-${pass}`, createFlow({ screenshotPrefix: 'f6' }));
-    const tree = hierarchy(`pass-${pass}`);
+    const tree = await hierarchy(`pass-${pass}`);
     requireSemanticLabels(tree, ['Forge clean consumer', 'Studio: quill', 'Document: closed']);
     stages.at(-1).documents = collectDocuments(`pass-${pass}`);
   }
@@ -314,7 +329,7 @@ try {
   if (device) {
     if (platform === 'ios') { try { iosHealth('failure'); } catch { /* Preserve original failure. */ } }
     try { screenshot('failure'); } catch { /* Original failure remains authoritative. */ }
-    try { printDiagnostics('Accessibility hierarchy after failure', hierarchySummary(hierarchy('failure'))); } catch { /* Driver failure must not erase original evidence. */ }
+    try { printDiagnostics('Accessibility hierarchy after failure', hierarchySummary(await hierarchy('failure'))); } catch { /* Driver failure must not erase original evidence. */ }
   }
   throw error;
 } finally {
