@@ -122,7 +122,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run && node --test qnx/probe.test.mjs",
+    "test": "vitest run && node --test qnx/probe.node.mjs qnx/build.node.mjs",
     "codegen": "nitrogen",
     "test:plugin": "node --test plugin/withForge.node.cjs"
   },

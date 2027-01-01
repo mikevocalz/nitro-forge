@@ -43,7 +43,7 @@ export async function checkMarathonBridge() {
 }
 ```
 
-Run `node --test packages/ignition/qnx/probe.node.mjs` for host fixture tests only.
+Run `node --test packages/ignition/qnx/probe.node.mjs packages/ignition/qnx/build.node.mjs` for host fixture tests only.
 
 ## Device acceptance still required
 

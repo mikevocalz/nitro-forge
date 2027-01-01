@@ -6,6 +6,6 @@ export default {
   ...sourceCondition,
   test: {
     ...sourceCondition.test,
-    exclude: [...(sourceCondition.test?.exclude ?? configDefaults.exclude), "qnx/probe.test.mjs"],
+    exclude: [...(sourceCondition.test?.exclude ?? configDefaults.exclude), "qnx/**/*.node.mjs"],
   },
 };

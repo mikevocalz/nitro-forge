@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -35,5 +35,18 @@ console.log("getrandom v0.4.3 (https://github.com/qnx-ports/getrandom-rs?rev=exa
     assert.ok(args.includes("--locked"));
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the package test entry point runs the existing QNX Node suites", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const nodeCommand = manifest.scripts.test.split(" && ").find(command => command.startsWith("node --test "));
+  assert.ok(nodeCommand, "QNX Node tests must run after Vitest");
+  const paths = nodeCommand.slice("node --test ".length).split(/\s+/);
+  for (const expected of ["qnx/probe.node.mjs", "qnx/build.node.mjs"]) {
+    assert.ok(paths.includes(expected), expected + " missing from package test");
+  }
+  for (const path of paths) {
+    assert.ok(existsSync(new URL("../" + path, import.meta.url)), path + " does not exist");
   }
 });
