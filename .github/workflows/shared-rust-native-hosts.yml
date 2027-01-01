@@ -177,7 +177,7 @@ jobs:
           cmake -S packages/ignition-native -B target/native-host -DNF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake-args }} \
             "-DNF_RUST_LIBRARY=$GITHUB_WORKSPACE/target/${{ matrix.rust-target }}/release/${{ matrix.library }}"
           cmake --build target/native-host --config Release --parallel 2 --target forge_shared_engine_roundtrip
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: tally-nfd1-*
           path: interchange
