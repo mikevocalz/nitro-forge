@@ -1,5 +1,8 @@
 # ArtCraft intake and release gates
 
+> **Independent acceptance rule:** the 28-source observer and commit review queue track synchronization only. Feature implementation and acceptance are tracked separately in [FEATURE_PARITY_STANDARD.md](FEATURE_PARITY_STANDARD.md) and [feature-parity.json](../../tooling/upstream/feature-parity.json). Never advance a source's feature-parity status because its observed head or reviewed commit cursor moved.
+
+
 Forge uses two update paths. The [review queue](../../reports/upstream/review-queue.md) tracks source changes. Verified release proposals update the embedded browsers used by Quill, Tally and Pitch. Nothing here merges a PR, publishes a package, changes a consumer app or admits a source into an Ignition engine.
 
 ## Daily jobs on master
