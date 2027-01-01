@@ -1,4 +1,4 @@
-import { duration, length, newId, type Project, type Shot, type Soundtrack } from './splice-project.ts';
+import { duration, length, newId, snapFrame, type Project, type Shot, type Soundtrack } from './splice-project.ts';
 
 /**
  * Captions are kept in the source seconds of what they sit on: a shot, or the
@@ -135,7 +135,8 @@ export function wordTimes({ text, start, end }: Placed) {
   });
 }
 
-export function splitCue(cue: Placed, at: number): [Placed, Placed] | undefined {
+export function splitCue(cue: Placed, time: number): [Placed, Placed] | undefined {
+  const at = snapFrame(time);
   const timed = wordTimes(cue);
   if (at - cue.start < shortest || cue.end - at < shortest || timed.length < 2) return;
   const cut = Math.min(timed.length - 1, Math.max(1, timed.filter(w => (w.start + w.end) / 2 < at).length));

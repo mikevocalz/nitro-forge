@@ -1091,9 +1091,32 @@ impl SpliceEngine {
             "splitClip" => {
                 let id = req_u64(p, "id")?;
                 let at = req_f64(p, "at_s")?;
+                let snap = match p.get("snap_to_frame") {
+                    None => false,
+                    Some(Value::Bool(value)) => *value,
+                    Some(_) => return Err(EngineError::invalid("invalid 'snap_to_frame'")),
+                };
                 let (ti, ci) = self.doc.require_clip(id)?;
                 self.doc.require_unlocked(ti)?;
-                // split_at validates before it changes anything.
+                // Validate the requested position as well as the snapped one:
+                // an out-of-clip request must not round back into the clip.
+                let clip = &self.doc.tracks[ti].clips[ci];
+                if at <= clip.timeline_start_s + EPS || at >= clip.timeline_end() - EPS {
+                    return Err(EngineError::validation(
+                        "at_s must be strictly inside the clip's timeline span",
+                    ));
+                }
+                let at = if snap {
+                    let frame = at * self.doc.fps;
+                    let snapped = frame.round() / self.doc.fps;
+                    if !frame.is_finite() || !snapped.is_finite() {
+                        return Err(EngineError::validation("frame position is out of range"));
+                    }
+                    snapped
+                } else {
+                    at
+                };
+                // split_at also rejects a snapped position on either boundary.
                 let mut next = self.doc.clone();
                 let right_id = next.split_at(ti, ci, at)?;
                 Ok(self.commit(next, json!({ "left_id": id, "right_id": right_id }), true))
@@ -1732,6 +1755,75 @@ mod tests {
         let before = describe(&e);
         expect_err(&mut e, "splitClip", json!({"id": right, "at_s": 4.0}));
         assert_eq!(describe(&e), before);
+    }
+
+    #[test]
+    fn split_on_frame_uses_the_timeline_grid_and_preserves_exact_mode() {
+        let mut e = eng();
+        let fps = 24_000.0 / 1_001.0;
+        apply(&mut e, "new", json!({"fps": fps})).unwrap();
+        let (src, track) = setup(&mut e);
+        let clip = apply(
+            &mut e,
+            "addClip",
+            json!({
+                "track": track, "source": src, "in_s": 2.0, "out_s": 10.0, "speed": 2.0,
+                "start_s": 1.0
+            }),
+        )
+        .unwrap()["clip_id"]
+            .as_u64()
+            .unwrap();
+        let before = describe(&e);
+        let result = apply(
+            &mut e,
+            "splitClip",
+            json!({
+                "id": clip, "at_s": 3.5, "snap_to_frame": true
+            }),
+        )
+        .unwrap();
+        let after = describe(&e);
+        let parts = &after["tracks"][0]["clips"];
+        let frame_84 = 84.0 / fps;
+        assert_eq!(parts[1]["id"], result["right_id"]);
+        assert!((parts[1]["timeline_start_s"].as_f64().unwrap() - frame_84).abs() < 1e-10);
+        assert!(
+            (parts[1]["in_s"].as_f64().unwrap() - (2.0 + (frame_84 - 1.0) * 2.0)).abs() < 1e-10
+        );
+        assert!(e.undo().unwrap());
+        assert_eq!(describe(&e), before);
+        apply(&mut e, "splitClip", json!({"id": clip, "at_s": 3.5})).unwrap();
+        assert_eq!(
+            describe(&e)["tracks"][0]["clips"][1]["timeline_start_s"],
+            3.5
+        );
+    }
+
+    #[test]
+    fn frame_split_rejects_invalid_or_boundary_positions_atomically() {
+        let mut e = eng();
+        let (src, track) = setup(&mut e);
+        let clip = apply(
+            &mut e,
+            "addClip",
+            json!({
+                "track": track, "source": src, "in_s": 0.0, "out_s": 2.0
+            }),
+        )
+        .unwrap()["clip_id"]
+            .as_u64()
+            .unwrap();
+        let before = describe(&e);
+        for payload in [
+            json!({"id": clip, "at_s": -0.001, "snap_to_frame": true}),
+            json!({"id": clip, "at_s": 0.001, "snap_to_frame": true}),
+            json!({"id": clip, "at_s": 1.999, "snap_to_frame": true}),
+            json!({"id": clip, "at_s": 1.0, "snap_to_frame": "true"}),
+        ] {
+            expect_err(&mut e, "splitClip", payload);
+            assert_eq!(describe(&e), before);
+        }
     }
 
     #[test]

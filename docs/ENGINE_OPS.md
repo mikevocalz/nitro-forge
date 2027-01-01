@@ -1456,7 +1456,7 @@ locked track.
 | `removeClip` | `{id}` | `{ok}` | |
 | `moveClip` | `{id,start_s,track?,mode?,scope?}` | `{ok,created}` | `track` moves across tracks of the same media class (audio↔audio, video↔overlay) |
 | `trimClip` | `{id,in_s?,out_s?}` | `{ok}` | bounds vs source, in<out, reject overlap |
-| `splitClip` | `{id,at_s}` | `{left_id,right_id}` | `at_s` timeline time strictly inside clip; right half keeps speed and takes over a transition on the clip's tail |
+| `splitClip` | `{id,at_s,snap_to_frame?}` | `{left_id,right_id}` | `at_s` is timeline time strictly inside the clip. With `snap_to_frame:true`, round to the nearest document FPS frame; reject if the requested or rounded time is outside the clip. Default is exact time. The right half keeps speed and takes over a transition on the clip's tail |
 | `setSpeed` | `{id,speed}` | `{ok,changed?}` | 0.1..=10; flattens any `speed_keys` to constant speed; adjusts timeline footprint; reject overlap; identical write is eventless |
 | `setSpeedKeys` | `{id,keys:[{t_s,speed}]}` | `{ok,changed?}` | full replace of the media-time speed curve (unsorted input accepted, stored sorted); `keys:[]` restores constant `speed`; footprint = ∫dt/speed; reject overlap; identical write is eventless |
 | `setClipMix` | `{id,gain_db?,pan?}` | `{ok,changed?}` | per-clip mix metadata: `gain_db` -60..=12 dB (0 = unity), `pan` -1..=1 (0 = center); at least one field; partial patch; identical write is eventless; `document:changed` only — no timeline change; storage/plan metadata, no mixing happens |
