@@ -323,6 +323,7 @@ mailings.rules
 mailings.sortRecipients
 mailings.start
 object.altText
+object.saveEmbedded
 outline.close
 outline.collapse
 outline.demote
