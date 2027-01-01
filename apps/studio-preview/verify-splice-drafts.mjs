@@ -56,14 +56,31 @@ export async function verifySpliceDrafts(browser, base, route) {
     await button(first, 'Undo').click();
     await button(first, 'Go to shot 2').waitFor({ state: 'hidden' });
     await first.getByText(/^Saved( \d|$)/).waitFor();
+    const beforeFailedSave = await read();
+    await first.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args) {
+        const request = put.apply(this, args);
+        if (this.name === 'projects' && this.transaction.db.name === 'nf.splice.reel.v1' && args[1] === 'current') {
+          IDBObjectStore.prototype.put = put;
+          request.addEventListener('success', () => this.transaction.abort(), { once: true });
+        }
+        return request;
+      };
+    });
     await button(first, 'Duplicate shot').click();
     await button(first, 'Go to shot 2').waitFor();
+    await first.getByText('Not saved: browser storage failed', { exact: true }).waitFor();
+    assert.deepEqual(await read(), beforeFailedSave);
+    await button(first, 'Retry AutoSave').click();
     await first.getByText(/^Saved( \d|$)/).waitFor();
     const saved = await read();
+    assert.notEqual(saved.revision, beforeFailedSave.revision);
     assert.equal(saved.value.shots.length, 2);
     assert.ok(saved.revision);
     await button(second, 'Delete shot').click();
     await second.getByRole('alert').filter({ hasText: 'Another tab saved' }).waitFor();
+    assert.equal(await button(second, 'Retry AutoSave').count(), 0);
     let warning;
     second.once('dialog', async dialog => {
       warning = dialog.message();
