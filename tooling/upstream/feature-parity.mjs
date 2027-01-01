@@ -25,7 +25,7 @@ export function validateFeatureParity(ledger) {
     }
     const ids = new Set();
     for (const feature of parity.features) {
-      if (!feature?.id || !feature.title || !feature.sourceCommit || !feature.targetPackage
+      if (!feature?.id || !feature.title || !/^[a-f0-9]{40}$/.test(feature.sourceCommit ?? "") || !feature.targetPackage
         || ids.has(feature.id) || !allowedDisposition.has(feature.disposition)
         || !allowedImplementation.has(feature.implementation) || !allowedTests.has(feature.tests)) {
         throw new Error(source.name + ": malformed or duplicate feature entry");
@@ -55,13 +55,31 @@ export function validateFeatureParity(ledger) {
   return { sourceCount: names.size, featureCount: ledger.sources.reduce((n, s) => n + s.featureParity.features.length, 0) };
 }
 
+// Release jobs must opt into this stronger gate. A structurally valid ledger
+// alone does not establish that any product is ready for a parity release.
+export function requireVerifiedParity(ledger, name) {
+  validateFeatureParity(ledger);
+  const source = ledger.sources.find(entry => entry.name === name);
+  if (!source) throw new Error("Unknown upstream route: " + name);
+  if (source.featureParity.status !== "verified") {
+    throw new Error(name + ": feature parity is not verified");
+  }
+  return source;
+}
+
 export async function readLedger() {
   return JSON.parse(await readFile(ledgerPath, "utf8"));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const result = validateFeatureParity(await readLedger());
+    const ledger = await readLedger();
+    const args = process.argv.slice(2);
+    if (args.length && (args.length !== 2 || args[0] !== "--require-verified")) {
+      throw new Error("Usage: feature-parity.mjs [--require-verified <route>]");
+    }
+    const result = validateFeatureParity(ledger);
+    if (args.length) requireVerifiedParity(ledger, args[1]);
     console.log("Feature parity ledger valid: " + result.sourceCount + " routes, " + result.featureCount + " inventoried features.");
     console.log("Unassessed routes remain unassessed; this check does not claim feature parity.");
   } catch (error) {

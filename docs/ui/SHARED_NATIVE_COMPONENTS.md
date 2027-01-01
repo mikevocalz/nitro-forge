@@ -19,7 +19,6 @@ Current actual source includes:
 nitro-forge (independent repository)
   packages/
     native-ui/                  # @nitro-forge/native-ui, neutral semantics, forms and Expo UI adapters
-    adaptive-layout/            # @nitro-forge/adaptive-layout, panes + hinge geometry + optional Meta XR adapter
     editor-ui/                  # @nitro-forge/editor-ui, ForgeWorkspace + Inspector, toolbars etc
     renderer-skia/              # @nitro-forge/renderer-skia, v3 Graphite, may depend on RN WebGPU
     ignition/ and 7 engines/    # NO UI/Expo dependencies; remain portable and headless
@@ -28,7 +27,9 @@ moyolearn/packages/ui
   adapter/re-export            # SAME neutral sources, Moyo brand tokens and business-specific UI
 ```
 
-Explicit dependency rule: `native-ui → (Expo UI, RN)`; `adaptive-layout → native-ui + geometry providers`; `editor-ui → both and typed host engine ports`; `renderer-skia → Skia v3`. Engines never import any of these. There is no `nitro-forge -> @acme/ui` dependency. Moyo must not copy or fork the neutral components after extraction; it imports the independently versioned package. Preserve platform entrypoints with native and web implementations.
+Pane and hinge geometry comes from NYC-Tron UI (`@nyc-tron/core/folds`); the earlier `packages/adaptive-layout` copy was removed.
+
+Explicit dependency rule: `native-ui → (Expo UI, RN)`; `editor-ui → both and typed host engine ports`; `renderer-skia → Skia v3`. Engines never import any of these. There is no `nitro-forge -> @acme/ui` dependency. Moyo must not copy or fork the neutral components after extraction; it imports the independently versioned package. Preserve platform entrypoints with native and web implementations.
 
 ## Exact extraction workstream roster
 

@@ -1,4 +1,7 @@
 import { renderNotes, type Note } from './cadence-midi.web';
+import { tail, type Automation, type Fx, type Master } from './cadence-fx';
+import { prepare } from './cadence-compressor.web';
+import { automate, masterChain, trackChain } from './cadence-chain.web';
 import { crc32 } from '../src/rgba-png';
 export const projectBpm = 104;
 export const beat = 60 / projectBpm;
@@ -10,6 +13,10 @@ export type Track = {
   // stem renders always include the matching bus settings. Absent = master.
   output?: Bus | undefined;
   bpm?: number;
+  // Every track carries the same master, as it does the tempo. Absent = no mastering.
+  master?: Master | undefined;
+  fx?: Fx | undefined;
+  auto?: Automation | undefined;
   stem?: number;
   notes?: Note[];
   name: string;
@@ -22,6 +29,7 @@ export type Track = {
   audio: AudioBuffer;
 };
 
+const rate = 44100;
 export function track(name: string, audio: AudioBuffer, index: number, start = 0): Track {
   return { name, audio, start, level: 75, pan: 0, color: colors[index % colors.length]!, mute: false, solo: false };
 }
@@ -88,74 +96,130 @@ export function retime(tracks: Track[], bpm: number) {
   }));
 }
 
-export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number, bpm = tracks[0]?.bpm ?? projectBpm) {
+/** Call `prepare` on the context first. */
+export function mix(ctx: BaseAudioContext, tracks: Track[], offset: number, bpm = tracks[0]?.bpm ?? projectBpm, mastered = true) {
   const beat = 60 / bpm;
-  const anchor = ctx.currentTime;
-  const buses = new Map<Bus['name'], { gain: GainNode; pan: StereoPannerNode }>();
+  const live = ctx instanceof AudioContext;
+  const settings = mastered ? tracks[0]?.master : undefined;
+  const master = settings && masterChain(ctx, settings);
+  const chains = tracks.map((t) => trackChain(ctx, t.fx, t.audio.numberOfChannels));
+  // The limiter looks ahead, so the whole mix comes out this much later.
+  const latency = master?.delay ?? 0;
+  const now = ctx.currentTime, anchor = now + latency;
+  const out = master?.input ?? ctx.destination;
+  master?.output.connect(ctx.destination);
+  function meter(node: AudioNode, channel?: number) {
+    if (!live) return;
+    const tap = ctx.createAnalyser();
+    tap.fftSize = 2048;
+    if (channel === undefined) node.connect(tap);
+    else {
+      const split = ctx.createChannelSplitter(2);
+      node.connect(split).connect(tap, channel);
+    }
+    return tap;
+  }
+  // Direct tracks and buses meet here before the speakers, for the output meters.
+  const sum = live ? ctx.createGain() : undefined;
+  if (sum) {
+    sum.channelCount = 2;
+    sum.channelCountMode = 'explicit';
+  }
+  const buses = new Map<Bus['name'], { gain: GainNode; pan: StereoPannerNode; meter: AnalyserNode | undefined }>();
   function destination(bus?: Bus): AudioNode {
-    if (!bus) return ctx.destination;
+    if (!bus) return sum ?? out;
     let strip = buses.get(bus.name);
     if (!strip) {
-      strip = { gain: ctx.createGain(), pan: ctx.createStereoPanner() };
-      strip.gain.connect(strip.pan).connect(ctx.destination);
+      const pan = ctx.createStereoPanner();
+      strip = { gain: ctx.createGain(), pan, meter: meter(pan) };
+      strip.gain.connect(strip.pan).connect(sum ?? out);
       buses.set(bus.name, strip);
     }
     strip.gain.gain.value = bus.mute ? 0 : bus.level / 100;
     strip.pan.pan.value = bus.pan / 100;
     return strip.gain;
   }
-  const nodes = tracks.map((t) => {
+  sum?.connect(out);
+  const output = master?.output ?? sum;
+  const outputs = output ? [meter(output, 0), meter(output, 1)] : [];
+  const nodes = tracks.map((t, i) => {
+    const chain = chains[i]!;
     const source = ctx.createBufferSource(),
       gain = ctx.createGain(),
+      ride = ctx.createGain(),
       pan = ctx.createStereoPanner();
     source.buffer = t.audio;
     const output = destination(t.output);
-    source.connect(gain).connect(pan).connect(output);
+    source.connect(chain.input);
+    chain.output.connect(ride).connect(gain).connect(pan).connect(output);
     const delay = t.start * beat - offset;
     const started = delay + t.audio.duration > 0;
-    if (started) source.start(anchor + Math.max(delay, 0), Math.max(0, -delay));
-    return { source, gain, pan, started, output };
+    if (started) source.start(now + Math.max(delay, 0), Math.max(0, -delay));
+    return { source, chain, gain, ride, pan, started, output, auto: undefined as Automation | undefined, meter: meter(pan) };
   });
   function update(list: Track[]) {
     const solo = list.some((t) => t.solo);
+    const zero = now - offset;
+    if (list[0]?.master) master?.update(list[0].master);
     list.forEach((t, i) => {
       const node = nodes[i];
       if (!node) return;
       const output = destination(t.output);
       if (node.output !== output) {
-        node.pan.disconnect();
+        node.pan.disconnect(node.output);
         node.pan.connect(output);
         node.output = output;
       }
+      node.chain.update(t.fx);
       node.gain.gain.value = t.mute || (solo && !t.solo) ? 0 : t.level / 100;
-      node.pan.pan.value = t.pan / 100;
+      if (node.auto?.level !== t.auto?.level) automate(ctx, node.ride.gain, t.auto?.level, 0.01, 1, zero, beat);
+      if (node.auto?.pan !== t.auto?.pan) automate(ctx, node.pan.pan, t.auto?.pan, 0.01, t.pan / 100, zero, beat);
+      else if (!t.auto?.pan?.length) node.pan.pan.value = t.pan / 100;
+      node.auto = t.auto;
     });
   }
   update(tracks);
   return {
     anchor,
+    latency,
     update,
+    outputs,
+    reduction: master?.reduction,
+    strip: (i: number) => nodes[i] && { meter: nodes[i].meter, reduction: nodes[i].chain.reduction },
+    bus: (name: Bus['name']) => buses.get(name)?.meter,
     stop: () => {
       nodes.forEach((n) => {
         if (n.started) n.source.stop();
         n.source.disconnect();
+        n.chain.disconnect();
         n.pan.disconnect();
       });
       buses.forEach(({ pan }) => pan.disconnect());
+      sum?.disconnect();
+      master?.output.disconnect();
     },
   };
 }
 
+// The limiter's look-ahead comes off the front, so exports still start on beat one.
+async function render(tracks: Track[], duration: number, bpm = tracks[0]?.bpm ?? projectBpm, mastered = true) {
+  const frames = Math.ceil(rate * duration), pad = 1024;
+  const ctx = new OfflineAudioContext(2, frames + pad, rate);
+  await prepare(ctx);
+  const skip = Math.round(mix(ctx, tracks, 0, bpm, mastered).latency * rate);
+  const audio = await ctx.startRendering();
+  return [0, 1].map((c) => audio.getChannelData(c).subarray(skip, skip + frames));
+}
+/** The finished mix as samples, with room for reverb to die away. */
+export const renderMix = (tracks: Track[], duration: number) => render(tracks, duration + tail(tracks));
+
 export type WavChannels = 'stereo' | 'mono' | 'left' | 'right';
 
 export async function renderWav(tracks: Track[], duration: number, layout: WavChannels = 'stereo') {
-  const rate = 44100;
-  const ctx = new OfflineAudioContext(2, Math.ceil(rate * duration), rate);
-  mix(ctx, tracks, 0);
-  const audio = await ctx.startRendering();
+  const [left, right] = (await renderMix(tracks, duration)) as [Float32Array, Float32Array];
   const channels = layout === 'stereo' ? 2 : 1;
   const frameBytes = channels * 2;
-  const bytes = new ArrayBuffer(44 + audio.length * frameBytes),
+  const bytes = new ArrayBuffer(44 + left.length * frameBytes),
     data = new DataView(bytes);
   function tag(i: number, s: string) {
     for (const c of s) data.setUint8(i++, c.charCodeAt(0));
@@ -172,8 +236,7 @@ export async function renderWav(tracks: Track[], duration: number, layout: WavCh
   data.setUint16(34, 16, true);
   tag(36, 'data');
   data.setUint32(40, bytes.byteLength - 44, true);
-  const left = audio.getChannelData(0), right = audio.getChannelData(1);
-  for (let i = 0; i < audio.length; i++) {
+  for (let i = 0; i < left.length; i++) {
     if (layout === 'stereo') {
       data.setInt16(44 + frameBytes * i, 32767 * Math.max(-1, Math.min(1, left[i]!)), true);
       data.setInt16(46 + frameBytes * i, 32767 * Math.max(-1, Math.min(1, right[i]!)), true);
@@ -275,9 +338,9 @@ export async function openSession() {
 
 // Float stems preserve very quiet content and peaks above unity. All stems
 // start at the project origin so they line up when dropped into another DAW.
-const rate = 44100;
-function floatWave(audio: AudioBuffer) {
-  const bytes = new Uint8Array(56 + audio.length * 8);
+function floatWave(channels: Float32Array[]) {
+  const length = channels[0]!.length;
+  const bytes = new Uint8Array(56 + length * 8);
   const view = new DataView(bytes.buffer);
   const tag = (at: number, name: string) => bytes.set(new TextEncoder().encode(name), at);
   tag(0, 'RIFF');
@@ -292,11 +355,11 @@ function floatWave(audio: AudioBuffer) {
   view.setUint16(34, 32, true);
   tag(36, 'fact');
   view.setUint32(40, 4, true);
-  view.setUint32(44, audio.length, true);
+  view.setUint32(44, length, true);
   tag(48, 'data');
   view.setUint32(52, bytes.length - 56, true);
   for (let channel = 0; channel < 2; channel++) {
-    const samples = audio.getChannelData(channel);
+    const samples = channels[channel]!;
     for (let i = 0; i < samples.length; i++)
       view.setFloat32(56 + i * 8 + channel * 4, samples[i]!, true);
   }
@@ -313,6 +376,7 @@ function stemGroups(tracks: Track[], buses?: { includeMaster: boolean }) {
   if (!buses) return lanes.map(({ track, i }) => ({
     name: String(i + 1).padStart(2, '0') + ' ' + track.name,
     members: [track],
+    full: false,
   }));
 
   // Each routed clip feeds exactly one bus. Keep direct tracks separate so
@@ -320,8 +384,9 @@ function stemGroups(tracks: Track[], buses?: { includeMaster: boolean }) {
   const groups = [...busNames, undefined].map(output => ({
     name: output ?? 'Direct',
     members: lanes.filter(({ track }) => track.output?.name === output).map(({ track }) => track),
+    full: false,
   })).filter(group => group.members.length);
-  if (buses.includeMaster) groups.push({ name: 'Master', members: tracks });
+  if (buses.includeMaster) groups.push({ name: 'Master', members: tracks, full: true });
   return groups;
 }
 
@@ -330,6 +395,7 @@ function stemGroups(tracks: Track[], buses?: { includeMaster: boolean }) {
 // end so even a long silent gap before a late entrance survives.
 export async function exportStems(tracks: Track[], duration: number, buses?: { includeMaster: boolean }) {
   const lanes = stemGroups(tracks, buses);
+  duration += tail(tracks);
   const frames = Math.ceil(rate * duration);
   if (!Number.isSafeInteger(frames) || frames <= 0 || lanes.length > 65535 ||
       lanes.length * (frames * 8 + 1024) > 256 * 1024 * 1024)
@@ -337,10 +403,9 @@ export async function exportStems(tracks: Track[], duration: number, buses?: { i
   const files: Blob[] = [];
   const directory: Blob[] = [];
   let offset = 0;
-  for (const { name, members } of lanes) {
-    const ctx = new OfflineAudioContext(2, frames, rate);
-    mix(ctx, members, 0, tracks[0]?.bpm ?? projectBpm);
-    const wave = floatWave(await ctx.startRendering());
+  for (const { name, members, full } of lanes) {
+    // Mastering reacts to the whole mix, so only the full mix carries it.
+    const wave = floatWave(await render(members, duration, tracks[0]?.bpm ?? projectBpm, !!full));
     const safe = name.replace(/[\x00-\x1f\\/:*?"<>|]/g, '_').slice(0, 73);
     const filename = new TextEncoder().encode(safe + '.wav');
     const local = new DataView(new ArrayBuffer(30));

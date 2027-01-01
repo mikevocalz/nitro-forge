@@ -2197,15 +2197,6 @@
    "cls": "on-scale"
   },
   {
-   "file": "packages/media-ui/src/video/NativeVideoMonitor.tsx",
-   "kind": "literal",
-   "property": "gap",
-   "value": "8",
-   "count": 1,
-   "to": "--spacing-fixed-element",
-   "cls": "on-scale"
-  },
-  {
    "file": "packages/pitch/src/office-cluster.ts",
    "kind": "literal",
    "property": "width",

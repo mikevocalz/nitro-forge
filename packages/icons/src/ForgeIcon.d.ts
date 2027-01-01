@@ -20,8 +20,6 @@ export interface ForgeIconRiveInputs {
 export interface ForgeIconProps extends ForgeIconOptions {
   /** Authored glyph name or category/name. Unknown artwork renders nothing. */
   name: string;
-  /** Color behind paths, used for knockout details. */
-  surfaceColor?: string;
   testID?: string;
   renderRive?: (inputs: ForgeIconRiveInputs) => ReactNode;
 }

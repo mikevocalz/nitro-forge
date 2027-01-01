@@ -1,0 +1,144 @@
+# nf-sys locked closure at 680346e (cargo metadata --locked, nativeClosure). Columns: crate, version, source, declared licence, licence/notice members the packer copies (isLicenseMaterialPath).
+crate	version	source	license	license_members
+adler2	2.0.1	registry	0BSD OR MIT OR Apache-2.0	LICENSE-0BSD,LICENSE-APACHE,LICENSE-MIT
+aes	0.9.4	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+alloc-no-stdlib	2.0.4	registry	BSD-3-Clause	LICENSE
+alloc-stdlib	0.2.4	registry	BSD-3-Clause	NONE (licenseSupplement)
+arrayref	0.3.9	registry	BSD-2-Clause	LICENSE
+arrayvec	0.7.8	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+bitflags	2.13.2	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+block-buffer	0.10.4	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+block-buffer	0.12.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+block-padding	0.4.2	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+brotli-decompressor	5.0.3	registry	BSD-3-Clause/MIT	LICENSE
+bumpalo	3.20.3	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+bytemuck_derive	1.12.1	registry	Zlib OR Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT,LICENSE-ZLIB
+bytemuck	1.25.2	registry	Zlib OR Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT,LICENSE-ZLIB
+cadence-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+cbc	0.2.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+cfg_aliases	0.2.2	registry	MIT	LICENSE
+cfg-if	1.0.5	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+chacha20	0.10.2	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+cipher	0.5.2	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+const-oid	0.10.3	registry	Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT
+constant_time_eq	0.6.2	registry	CC0-1.0 OR MIT-0 OR Apache-2.0	LICENSE-APACHE,LICENSE-CC0,LICENSE-MIT0
+core_detect	1.0.0	registry	MIT/Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+cpubits	0.1.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+cpufeatures	0.2.17	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+cpufeatures	0.3.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+crc32fast	1.5.5	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+crypto-common	0.1.7	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+crypto-common	0.2.2	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+design-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+digest	0.10.7	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+digest	0.11.3	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+draft-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+ecb	0.2.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+encoding_rs	0.8.44	registry	(Apache-2.0 OR MIT) AND BSD-3-Clause	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT,LICENSE-WHATWG
+equivalent	1.0.3	registry	Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT
+fdeflate	0.3.7	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+flate2	1.1.11	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+foldhash	0.2.0	registry	Zlib	LICENSE
+folio-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+font-types	0.12.7	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+futures-core	0.3.34	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+futures-task	0.3.34	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+futures-util	0.3.34	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+generic-array	0.14.7	registry	MIT	LICENSE
+getrandom	0.3.4	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+getrandom	0.4.3	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+harfrust	0.15.0	registry	MIT	LICENSE
+hashbrown	0.17.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+hybrid-array	0.4.15	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+ignition-core	0.1.0	local	MIT	(first-party, Forge MIT)
+indexmap	2.14.2	registry	Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT
+inout	0.2.6	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+itoa	1.0.19	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+js-sys	0.3.107	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+libc	0.2.191	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+log	0.4.35	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+lopdf	0.47.0	registry	MIT	LICENSE
+md-5	0.10.6	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+md-5	0.11.0	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+memchr	2.8.3	registry	Unlicense OR MIT	COPYING,LICENSE-MIT
+miniz_oxide	0.8.9	registry	MIT OR Zlib OR Apache-2.0	LICENSE,LICENSE-APACHE.md,LICENSE-MIT.md,LICENSE-ZLIB.md
+miniz_oxide	0.9.1	registry	MIT OR Zlib OR Apache-2.0	LICENSE,LICENSE-APACHE.md,LICENSE-MIT.md,LICENSE-ZLIB.md
+motion-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+multiversion_no_op	1.0.0	registry	Apache-2.0 OR MIT	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+nf-sys	0.1.0	local	MIT	(first-party, Forge MIT)
+nix	0.32.0	registry	MIT	LICENSE
+nom	8.0.0	registry	MIT	LICENSE
+once_cell	1.21.4	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+photo-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+pin-project-lite	0.2.17	registry	Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT
+pitch-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+png	0.18.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+ppv-lite86	0.2.21	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+prism-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+proc-macro2	1.0.107	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+quick-xml	0.42.0	registry	MIT	LICENSE-MIT.md
+quill-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+quote	1.0.47	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+r-efi	5.3.0	registry	MIT OR Apache-2.0 OR LGPL-2.1-or-later	AUTHORS
+r-efi	6.0.0	registry	MIT OR Apache-2.0 OR LGPL-2.1-or-later	AUTHORS
+rand_chacha	0.9.0	registry	MIT OR Apache-2.0	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+rand_core	0.10.1	registry	MIT OR Apache-2.0	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+rand_core	0.9.5	registry	MIT OR Apache-2.0	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+rand	0.10.4	registry	MIT OR Apache-2.0	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+rand	0.9.5	registry	MIT OR Apache-2.0	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+rangemap	1.8.0	registry	MIT/Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+read-fonts	0.46.0	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+rustversion	1.0.23	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+scene-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+scopeguard	1.2.0	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+serde_core	1.0.229	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+serde_derive	1.0.229	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+serde_json	1.0.154	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+serde	1.0.229	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+sha2	0.10.9	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+sha2	0.11.2	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+simd-adler32	0.3.10	registry	MIT	LICENSE.md
+simdutf8	0.1.5	registry	MIT OR Apache-2.0	LICENSE-Apache,LICENSE-MIT
+skrifa	0.49.0	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+slab	0.4.12	registry	MIT	LICENSE
+smallvec	1.16.5	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+splice-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+stable_deref_trait	1.2.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+strict-num	0.1.1	registry	MIT	LICENSE
+stringprep	0.1.5	registry	MIT/Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+syn	2.0.119	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+syn	3.0.10	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+synstructure	0.14.0	registry	MIT	LICENSE
+tally-engine	0.1.0	local	MIT	(first-party, Forge MIT)
+thiserror-impl	2.0.21	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+thiserror	2.0.21	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+tiny-skia-path	0.12.0	registry	BSD-3-Clause	LICENSE
+tiny-skia	0.12.0	registry	BSD-3-Clause	LICENSE
+tinyvec	1.13.3	registry	Zlib OR Apache-2.0 OR MIT	LICENSE-APACHE.md,LICENSE-MIT.md,LICENSE-ZLIB.md
+typed-path	0.13.0	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+typenum	1.20.1	registry	MIT OR Apache-2.0	LICENSE,LICENSE-APACHE,LICENSE-MIT
+unicode-bidi	0.3.18	registry	MIT OR Apache-2.0	AUTHORS,COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+unicode-ident	1.0.27	registry	(MIT OR Apache-2.0) AND Unicode-3.0	LICENSE-APACHE,LICENSE-MIT,LICENSE-UNICODE
+unicode-normalization	0.1.25	registry	MIT OR Apache-2.0	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT
+unicode-properties	0.1.5	registry	(MIT OR Apache-2.0) AND Unicode-3.0	COPYRIGHT,LICENSE-APACHE,LICENSE-MIT,LICENSE-UNICODE
+version_check	0.9.5	registry	MIT/Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+wasip2	1.0.4+wasi-0.2.12	registry	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-Apache-2.0_WITH_LLVM-exception,LICENSE-MIT
+wasm-bindgen-macro-support	0.2.130	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+wasm-bindgen-macro	0.2.130	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+wasm-bindgen-shared	0.2.130	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+wasm-bindgen	0.2.130	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+weezl	0.2.1	registry	MIT OR Apache-2.0	LICENSE-APACHE,LICENSE-MIT
+windows-link	0.2.1	registry	MIT OR Apache-2.0	license-apache-2.0,license-mit
+windows-sys	0.61.2	registry	MIT OR Apache-2.0	license-apache-2.0,license-mit
+wit-bindgen	0.57.1	registry	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-Apache-2.0_WITH_LLVM-exception,LICENSE-MIT
+yoke-derive	0.8.4	registry	Unicode-3.0	LICENSE
+yoke	0.8.4	registry	Unicode-3.0	LICENSE
+zerocopy-derive	0.8.63	registry	BSD-2-Clause OR Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-BSD,LICENSE-MIT
+zerocopy	0.8.63	registry	BSD-2-Clause OR Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-BSD,LICENSE-MIT
+zerofrom-derive	0.1.8	registry	Unicode-3.0	LICENSE
+zerofrom	0.1.8	registry	Unicode-3.0	LICENSE
+zeroize_derive	1.5.0	registry	Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT
+zeroize	1.9.2	registry	Apache-2.0 OR MIT	LICENSE-APACHE,LICENSE-MIT
+zip	9.9.0	registry	MIT	LICENSE
+zlib-rs	0.6.8	registry	Zlib	LICENSE
+zmij	1.0.23	registry	MIT	LICENSE-MIT

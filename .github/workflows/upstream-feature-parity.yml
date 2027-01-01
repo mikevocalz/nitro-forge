@@ -5,6 +5,9 @@ on:
       - "tooling/upstream/feature-parity.json"
       - "tooling/upstream/feature-parity.mjs"
       - "tooling/upstream/feature-parity.test.mjs"
+      - "tooling/upstream/folio-operation-map.json"
+      - "packages/folio/src/index.ts"
+      - "upstream.candidates.json"
       - ".github/workflows/upstream-feature-parity.yml"
   push:
     branches: [master]
@@ -12,6 +15,9 @@ on:
       - "tooling/upstream/feature-parity.json"
       - "tooling/upstream/feature-parity.mjs"
       - "tooling/upstream/feature-parity.test.mjs"
+      - "tooling/upstream/folio-operation-map.json"
+      - "packages/folio/src/index.ts"
+      - "upstream.candidates.json"
       - ".github/workflows/upstream-feature-parity.yml"
 jobs:
   ledger:

@@ -1,7 +1,7 @@
 'use strict';
 
 // Stage the official web releases beside WordCraft for same-origin embedding.
-// Offline builds can supply GRIDCRAFT_WEB_ZIP and DECKCRAFT_WEB_ZIP.
+// Offline builds can supply GRIDCRAFT_WEB_ZIP, DECKCRAFT_WEB_ZIP and PDFCRAFT_WEB_ZIP.
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
@@ -9,10 +9,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const sources = Object.freeze({ tally: 'gridcraft', pitch: 'deckcraft' });
+const sources = Object.freeze({ tally: 'gridcraft', pitch: 'deckcraft', folio: 'pdfcraft' });
 
 function validatePin(studio, pin) {
-  assert.ok(Object.hasOwn(sources, studio), 'Expected tally or pitch');
+  assert.ok(Object.hasOwn(sources, studio), 'Expected tally, pitch or folio');
   const { name, version, url, sha256 } = pin;
   assert.equal(name, sources[studio], 'Unexpected source for ' + studio);
   assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, 'Expected a stable release');
@@ -81,7 +81,7 @@ function prepareOfficeWeb(engines, engine, archives = {}) {
       execFileSync('unzip', ['-q', archive, '-d', temp]);
       const unpacked = path.join(temp, `${name}-web-${version}`);
       const html = fs.readFileSync(path.join(unpacked, 'index.html'), 'utf8');
-      assert.ok(html.includes('<head>') && html.includes(`id="${name}_canvas"`), 'Unexpected ' + name + ' browser entry');
+      assert.ok(html.includes('<head>') && new RegExp(`id="${name}(_canvas)?"`).test(html), 'Unexpected ' + name + ' browser entry');
       fs.copyFileSync(path.join(__dirname, '../licenses/office-web-fonts.txt'), path.join(unpacked, 'FONT-LICENSES.txt'));
       for (const file of notices) fs.accessSync(path.join(unpacked, file));
 

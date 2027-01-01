@@ -27,8 +27,9 @@ test("F7 owns the application program, keeps every ledger platform column, scope
   const pin = json(program.consumerReleasePin);
   assert.equal(pin.repository, "mikevocalz/NYC-Tron-UI");
   assert.match(pin.commit, /^[0-9a-f]{40}$/);
-  assert.match(pin.sourceArtifact, /^https:\/\/github\.com\/mikevocalz\/NYC-Tron-UI\/actions\/runs\/\d+\/artifacts\/\d+$/);
-  assert.match(pin.sourceArtifactSha256, /^[0-9a-f]{64}$/);
+  assert.equal(pin.tag, "v" + pin.version);
+  assert.equal(pin.sha256sumsUrl, `https://github.com/mikevocalz/NYC-Tron-UI/releases/download/${pin.tag}/SHA256SUMS`);
+  assert.match(pin.sha256sumsSha256, /^[0-9a-f]{64}$/);
   assert.equal(pin.packages["@nyc-tron/ui"].version, pin.version);
   assert.match(pin.packages["@nyc-tron/ui"].sha256, /^[0-9a-f]{64}$/);
   assert.ok(gate.acceptance.some(text => text.includes("Forge owns") && text.includes("exact Tron build")));

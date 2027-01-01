@@ -107,7 +107,7 @@ const ROUNDED = new RegExp(`(?<![\\w-])rounded-(?:${SIDE}-)?(xs|lg|xl|[2-9]xl|fu
 const ROUNDED_DYNAMIC = /(?<![\w-])rounded-(?:\$\{|['"`]\s*\+)/g;
 const RADIUS_NAME = "border(?:Top|Bottom|Start|End)?(?:Left|Right|Start|End)?Radius|(?:sheet)?[cC]ornerRadius";
 const KEBAB_RADIUS = "border(?:-(?:top|bottom|start|end))?(?:-(?:left|right|start|end))?-radius";
-const JS_RADIUS_KEY = new RegExp(`(['"]?)(?<![\\w$-])(${RADIUS_NAME}|${KEBAB_RADIUS})\\1\\s*(:|=(?![=>]))\\s*`, "g");
+export const JS_RADIUS_KEY = new RegExp(`(['"]?)(?<![\\w$-])(${RADIUS_NAME}|${KEBAB_RADIUS})\\1\\s*(:|=(?![=>]))\\s*`, "g");
 const CSS_RADIUS_PROP = new RegExp(`(?<![\\w-])(${KEBAB_RADIUS})\\s*:\\s*([^;}"']+)`, "g");
 const NUMBER = /(?<![\w.$])\d+(?:\.\d+)?|(?<![\w$])\.\d+/;
 const MARKER = /radius-exempt:\s*([\w-]+)/g;
@@ -172,7 +172,7 @@ export function stripComments(source, css = false) {
 }
 
 /** Reads one JS value expression starting at `start`: up to a depth-0 `,` `;` `}` `)` or newline. */
-function readValue(code, start, braced) {
+export function readValue(code, start, braced) {
   const q = code[start];
   if (!braced && (q === "'" || q === '"')) {
     let i = start + 1;
@@ -446,13 +446,6 @@ export function checkRadius(rootDir) {
     if (!existsSync(dir)) continue;
     for (const file of walk(dir, rootDir)) {
       if (tokenFiles.has(file)) continue;
-      // Folio copies the legacy PDF.js distribution into both public trees
-      // during a build. Only ignore byte-identical generated copies.
-      const pdf = /^apps\/(?:example|studio-preview)\/public\/folio\/(pdf(?:\.worker)?\.min\.mjs)$/.exec(file);
-      if (pdf) {
-        const original = join(rootDir, "packages/studio-workspace/node_modules/pdfjs-dist/legacy/build", pdf[1]);
-        if (existsSync(original) && readFileSync(original).equals(readFileSync(join(rootDir, file)))) continue;
-      }
       files.push(file);
       violations.push(...checkSource(file, readFileSync(join(rootDir, file), "utf8"), { radiusVariables }));
     }

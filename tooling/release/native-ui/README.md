@@ -42,6 +42,14 @@ planned screenshot, and actual native accessibility trees. There is no
 automatic retry or passing receipt after a failed launch/assertion. Raw first
 failure, driver artifacts, screenshot/tree and OS logs are retained.
 
+On iOS every Maestro session (each flow and each hierarchy read) starts its
+own XCTest runner. With `--no-reinstall-driver`, Maestro 2.12.1 never stops
+its runner and the next session reuses whatever answers on port 22087, so
+`xctest-runner.mjs` stops every runner for the owned simulator before and
+after each session (SIGTERM, then SIGKILL, within 30 s) and requires the
+port to be free before the next session starts. Each cleanup is recorded in
+`xctest-runners.jsonl`.
+
 After each pass, fixture-owned NFD and expected-state files are copied from
 the actual installed app's OS sandbox, checked for envelope/studio/byte-count
 agreement and hashed. Android uses the CI Google APIs userdebug image's root

@@ -1,10 +1,11 @@
 # nf-color third-party notices
 
-## moxcms 0.8.1
+## moxcms 0.9.3
 
-`nf-color` depends on **moxcms =0.8.1** (the exact version already resolved
-in `Cargo.lock` via `image` 0.25 / `folio-render`; the `extended_range`
-feature is enabled for gamut measurement). moxcms is pure Rust — no native
+`nf-color` depends on **moxcms =0.9.3** (the `extended_range` feature is
+enabled for gamut measurement). `image` 0.25 / `folio-render` still pulls
+its own moxcms 0.8.x; see the P07 decision record for why two copies are
+accepted. moxcms is pure Rust — no native
 code, no `unsafe` in this crate's own source.
 
 - Upstream: <https://github.com/awxkee/moxcms>

@@ -17,3 +17,5 @@ export const iconLayout=Object.freeze({hitSlop:4,hitTarget:44});
 export const iconSurface=Object.freeze({dark:"#11131B",light:"#FFFFFF"});
 export const iconSpring=Object.freeze({stiffness:260,damping:22,mass:0.8});
 export const iconOpacity=Object.freeze({disabled:0.52});
+/** SVG mask luminance for knockout details: white keeps the ink, black cuts it out. */
+export const iconMask=Object.freeze({keep:"#FFFFFF",cut:"#000000"});

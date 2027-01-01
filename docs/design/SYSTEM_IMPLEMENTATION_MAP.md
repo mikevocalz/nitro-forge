@@ -90,7 +90,6 @@ Inventory was read from each immediate `packages/*/package.json` and `apps/*/pac
 | `packages/folio` | `@nitro-forge/folio` | Nitro-Forge folio document API. |
 | `packages/icons` | `@nitro-forge/icons` | Original Rive-ready outline/filled icon system for all Nitro-Forge editor engines |
 | `packages/ignition` | `@nitro-forge/ignition` | Nitro-Forge native integration layer: engine session contracts, Nitro HybridObject spec, and host transports. |
-| `packages/media-ui` | `@nitro-forge/media-ui` | Forge media controls: re-exports NYC-Tron UI's seek bar, waveform lane, level fader and timebase math |
 | `packages/native-signal` | `@nitro-forge/native-signal` | Expo SDK 58 / Expo Modules 2.0 native waveform analysis adapter for Nitro Forge. |
 | `packages/pitch` | `@nitro-forge/pitch` | Nitro-Forge pitch document API. |
 | `packages/prism` | `@nitro-forge/prism` | Nitro-Forge prism document API. |

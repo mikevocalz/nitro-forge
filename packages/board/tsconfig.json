@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "resolvePackageJsonImports": true,
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "experimentalDecorators": false,
+    "jsx": "react-jsx",
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src/**/*",
+    "tests/**/*",
+    "nitrogen/generated/shared/javascript/**/*.d.cts"
+  ]
+}

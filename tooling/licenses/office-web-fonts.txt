@@ -1,7 +1,7 @@
-Supplemental font notices for the GridCraft and DeckCraft web distributions
-============================================================================
+Supplemental font notices for the GridCraft, DeckCraft and PdfCraft web distributions
+======================================================================================
 
-Copyright (c) 2026 ArtCraft Team and the GridCraft and DeckCraft contributors.
+Copyright (c) 2026 ArtCraft Team and the GridCraft, DeckCraft and PdfCraft contributors.
 See LICENSE-MIT, LICENSE-APACHE and NOTICE in each distribution for the
 editor licences and the other third-party notices. Forge hosts the official
 web builds and adds a base URL to its copy of each entry page.
@@ -9,6 +9,11 @@ web builds and adds a base URL to its copy of each entry page.
 Source and asset credits
 https://github.com/storytold/gridcraft/blob/v0.20.0/ATTRIBUTION.md
 https://github.com/storytold/deckcraft/blob/v0.20.0/ATTRIBUTION.md
+https://github.com/storytold/pdfcraft/blob/v0.23.2/ATTRIBUTION.md
+
+PdfCraft also ships its own font notices under licenses/, and two text
+recognition models by Robert Knight (ocrs-models, trained on HierText) under
+CC-BY-SA-4.0. They are unmodified. See models/ATTRIBUTION.txt.
 
 The following notices cover the release font inputs. Web builds may embed a
 subset. The craft-fonts families use the SIL Open Font License 1.1 reproduced

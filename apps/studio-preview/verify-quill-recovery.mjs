@@ -14,7 +14,7 @@ export async function verifyQuillRecovery(page, base) {
   page.on('download', download => downloads.push(download.suggestedFilename()));
   await page.goto(new URL('#/apps/quill', base).href);
   const button = name => page.getByRole('button', { name, exact: true });
-  const saved = page.getByText('Saved in browser', { exact: true });
+  const saved = page.getByText(/^Saved \d/);
   // A cold WordCraft download and WASM compilation can exceed the default 30 seconds.
   await button('New blank document').click({ timeout: 120_000 });
   await button('AutoSave').waitFor({ timeout: 120_000 });

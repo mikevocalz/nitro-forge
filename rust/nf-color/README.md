@@ -2,7 +2,7 @@
 
 Provider crate for the P07 color pipeline, per
 `docs/completion/reports/P07-icc-color-management-decision.md`. It wraps
-**moxcms 0.8.1** (pure Rust, BSD-3-Clause OR Apache-2.0) and serves
+**moxcms 0.9.3** (pure Rust, BSD-3-Clause OR Apache-2.0) and serves
 bounded, synchronous CPU transforms over in-memory pixel buffers. It is
 **not** an `ignition_core::Engine`: no `EngineKind`, no `Command`/`Journal`,
 no `NFD1` snapshot, no document I/O — same contract class as `nf-raw`
@@ -39,10 +39,13 @@ pub struct GamutReport;           // pixel counts + method descriptor
   `measure_f32(src, dst_scratch)` — C-10 measurement.
 
 Rendering intents: `Perceptual` (default), `RelativeColorimetric`,
-`Saturation`, `AbsoluteColorimetric`. Profiles lacking a requested intent's
-LUT tags fail transform construction with `ColorError::Unsupported` /
-`Transform` — moxcms maps AbsoluteColorimetric onto the colorimetric tags
-and has no gamut-check flag, both documented behaviors.
+`Saturation`, `AbsoluteColorimetric`. A LUT-based profile with no tag for
+the requested intent uses its AToB0/BToA0 (perceptual) tag, per the ICC tag
+precedence rule (ICC.1:2004-04 clause 8.10, priority 2; cited by moxcms as
+ICC.1:2022 clause 8.10.2 c)) and as LittleCMS does. So `Saturation` on a
+profile without AToB2/BToA2 gives the perceptual result, not an error.
+AbsoluteColorimetric uses the colorimetric tags (ICC.1 clause 8.2). moxcms
+has no gamut-check flag.
 
 ## Bounds (fail-closed)
 

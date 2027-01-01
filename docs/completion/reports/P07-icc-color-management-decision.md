@@ -103,6 +103,34 @@ outside `packages/*/rust`. `image` 0.25 (via `folio-render`) already pulls
   pin the direct dep to the same version to avoid two copies, and re-check
   API/intent coverage on upgrade to 0.9.x (MSRV 1.89, edition-2024-era
   deps possible — verify workspace toolchain).
+  - *Update 2026-12-22 (nitro-forge PR #161, moxcms 0.8.1 → 0.9.3):* the
+    single-copy rule is relaxed. `nf-color` pins moxcms `=0.9.3`;
+    `image` 0.25 (via `folio-render` and `pdfium-render`) keeps its own
+    0.8.x, so the lockfile holds two moxcms copies. Reasons:
+    1. Intent correctness. moxcms 0.8 failed a transform when a LUT-based
+       profile had no tag for the requested intent (e.g. `Saturation` on a
+       profile without AToB2/BToA2). 0.9 uses AToB0/BToA0 instead. That is
+       the ICC tag-precedence rule (ICC.1:2004-04 clause 8.10 "Priority of
+       tag usage", priority 2,
+       <https://archive.color.org/files/ICC1V42old.pdf>; moxcms cites it
+       as ICC.1:2022 clause 8.10.2 c),
+       <https://www.color.org/specification/ICC.1-2022-05.pdf>) and what
+       LittleCMS does (`_cmsReadInputLUT` / `_cmsReadOutputLUT`, "Revert to
+       perceptual if no tag is found",
+       <https://github.com/mm2/Little-CMS/blob/master/src/cmsio1.c>).
+       Staying on 0.8 would keep a non-conforming intent fallback in the
+       provider that soft-proof and gamut UI depend on.
+    2. No single-copy path exists: `image` 0.25.10, the latest release,
+       requires moxcms `^0.8` as a non-optional dependency, and no `image`
+       release accepts 0.9.
+    3. The copies do not meet: `nf-color` does not depend on `image` and no
+       moxcms type crosses between them. The cost is compile time, and
+       binary size only in a binary that links both `nf-color` and
+       `folio-render`.
+    Revisit when an `image` release accepts moxcms 0.9: then pin both to
+    one copy again. API/intent coverage was re-checked on this upgrade:
+    toolchain 1.97 is above moxcms 0.9's MSRV 1.89, and all 21 `nf-color`
+    tests pass, with the spac-profile test now asserting the ICC fallback.
 - **Gamut measurement correctness**: round-trip clipping detection is an
   approximation, not lcms gamut-check; P07 exit needs "measured gamut
   results" — the spike must demonstrate counts stable across intents and

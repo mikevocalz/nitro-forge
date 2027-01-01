@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawMotion, entrance, ease, evaluate, keyAt, layer, layers } from './splice-motion.ts';
+import { drawMotion, easings, entrance, ease, evaluate, keyAt, layer, layers } from './splice-motion.ts';
 import { locate, shot } from './splice-project.ts';
 
 function animation() {
@@ -130,4 +130,30 @@ test('Reveal mask follows the interpolated local bar width', () => {
     calls.slice(-3).map(([op]) => op),
     ['clip', 'fillRect', 'restore'],
   );
+});
+
+test('Every offered easing starts and lands exactly, and each has its own shape', () => {
+  const mid = Object.fromEntries(easings.map(e => [e.id, [0.2, 0.5, 0.8].map(t => ease(t, e.value))]));
+  for (const { value } of easings) assert.deepEqual([ease(0, value), ease(1, value)], [0, 1]);
+  assert.ok(mid.anticipate[0] < 0);
+  assert.ok(mid.overshoot[2] > 1 || mid.overshoot[1] > 1);
+  assert.ok(mid.strong[0] < mid.ease[0] && mid.strong[2] > mid.ease[2]);
+  // Rebound passes the target, falls back below it and settles.
+  const path = Array.from({ length: 99 }, (_, i) => ease((i + 1) / 100, easings.find(e => e.id === 'rebound').value));
+  const first = path.findIndex(v => v > 1);
+  assert.ok(first > 0 && path.slice(first).some(v => v < 1));
+  assert.equal(new Set(Object.values(mid).map(String)).size, easings.length);
+});
+
+test('Graphics keep their place and stay readable in a vertical frame', () => {
+  const calls = [];
+  const c = { canvas: { width: 720, height: 1280 } };
+  for (const name of ['save', 'restore', 'scale', 'translate', 'rotate', 'fillText']) c[name] = (...args) => calls.push([name, ...args]);
+  drawMotion(c, { ...shot(0, 'Tall', 2, 'Title') }, 1);
+  const [, unit] = calls.find(([op]) => op === 'scale');
+  assert.ok(unit > 720 / 1280 && unit < 1);
+  const [, x, y] = calls.find(([op]) => op === 'translate');
+  assert.ok(Math.abs(x * unit - 360) < 1e-9 && Math.abs(y * unit - 640) < 1e-9);
+  const [, , , , limit] = calls.find(([op]) => op === 'fillText');
+  assert.ok(limit * unit <= 720);
 });

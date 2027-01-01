@@ -1,5 +1,5 @@
 import { Directory } from 'expo-file-system';
-import { nextCopyName } from './quill-file-names';
+import { writeFileCopySerialized } from './native-file-copy-core';
 
 export async function pickOutputDirectory() {
   try { return await Directory.pickDirectoryAsync(); }
@@ -12,12 +12,5 @@ export async function pickOutputDirectory() {
 
 /** Persist exactly the supplied bytes to a new file. Never replace the picked source. */
 export async function writeFileCopy(directory: Directory, name: string, mime: string, bytes: Uint8Array) {
-  const filename = nextCopyName(name, directory.list().map(entry => entry.name));
-  const file = directory.createFile(filename, mime);
-  try { await file.write(bytes); }
-  catch (error) {
-    try { file.delete(); } catch { /* Preserve the provider's original write failure. */ }
-    throw error;
-  }
-  return filename;
+  return writeFileCopySerialized(directory, name, mime, bytes);
 }

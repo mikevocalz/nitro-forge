@@ -66,3 +66,10 @@ The first catalog import and review-cursor findings are recorded in
 and Forge implementation/test state remains not-assessed until mapped and verified.
 The report also records source-document/catalog count discrepancies and stale review
 cursors. Do not advance those cursors from capped compare responses.
+
+### Enforcing a product release
+
+Run `node tooling/upstream/feature-parity.mjs --require-verified <route>`
+in a release job to require independently verified parity for that route.
+The default CI job validates the ledger without claiming product parity.
+Unknown routes and unverified inventories fail the release gate.

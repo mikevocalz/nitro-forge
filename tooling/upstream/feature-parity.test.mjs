@@ -1,7 +1,7 @@
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { readLedger, validateFeatureParity } from "./feature-parity.mjs";
+import { readLedger, requireVerifiedParity, validateFeatureParity } from "./feature-parity.mjs";
 
 test("all 28 upstream routes are tracked separately from feature parity", async () => {
   const result = validateFeatureParity(await readLedger());
@@ -59,4 +59,27 @@ test("Folio candidate mappings reference real catalog features and exported oper
     assert.equal(entry.verification, "not-assessed");
     for (const op of entry.candidateOps) assert.ok(operations.has(op), "Unknown Folio op: " + op);
   }
+});
+
+test("release gate rejects unverified and unknown routes", async () => {
+  const ledger = await readLedger();
+  assert.throws(() => requireVerifiedParity(ledger, "pdfcraft"), /not verified/);
+  assert.throws(() => requireVerifiedParity(ledger, "missing-route"), /Unknown upstream route/);
+});
+
+test("release gate accepts only an independently verified complete inventory", async () => {
+  const ledger = await readLedger();
+  const source = ledger.sources[0];
+  source.featureParity = {
+    status: "verified", inventoryComplete: true, lastAssessedAt: "2027-01-01",
+    reviewedBy: "independent-review",
+    features: [{
+      id: "fixture", title: "Fixture", sourceCommit: "a".repeat(40),
+      targetPackage: "@nitro-forge/prism", disposition: "required",
+      implementation: "implemented", tests: "passing", evidence: ["fixture test"],
+    }],
+  };
+  assert.equal(requireVerifiedParity(ledger, source.name).name, source.name);
+  source.featureParity.features[0].sourceCommit = "not-a-pinned-commit";
+  assert.throws(() => requireVerifiedParity(ledger, source.name), /malformed/);
 });

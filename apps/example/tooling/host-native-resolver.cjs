@@ -15,6 +15,12 @@ function createHostNativeResolver(projectRoot, previous, resolvePackageRoot) {
   const rootFor = resolvePackageRoot || (name => path.dirname(hostRequire.resolve(`${name}/package.json`)));
   return (context, moduleName, platform) => {
     const next = previous || context.resolveRequest;
+    // Vite inlines pdfjs's worker via the `?worker` query. Metro has no worker
+    // query, so resolve the plain worker module; pages.web.ts hands it to
+    // pdfjs's main-thread fake worker instead.
+    if (platform === 'web' && moduleName === 'pdfjs-dist/build/pdf.worker.min.mjs?worker&inline') {
+      return next(context, 'pdfjs-dist/build/pdf.worker.min.mjs', platform);
+    }
     // tslib 1.x's import wrapper expects a default export from its own UMD
     // build. Metro marks that build as ESM, so PDF tools fail on first open.
     // Request the package's direct ES module for web imports only.

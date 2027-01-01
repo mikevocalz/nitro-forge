@@ -1,0 +1,6 @@
+{
+  "name": "@nitro-forge/ignition-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CMake package that links the shared Ignition C++ session to a prebuilt nf-sys archive for desktop and embedded native hosts. No JavaScript entry point."
+}

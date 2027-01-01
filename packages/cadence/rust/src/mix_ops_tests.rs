@@ -167,6 +167,24 @@ fn removing_a_bus_reroutes_its_inputs_in_one_step() {
 // ---- inserts --------------------------------------------------------------
 
 #[test]
+fn oversized_mixer_values_leave_state_and_undo_unchanged() {
+    let mut e = CadenceEngine::new();
+    let (track, _) = tone_track(&mut e);
+    let insert = ok(&mut e, "addInsert", json!({"track": track, "kind": "eq"}))["insert_id"]
+        .as_u64()
+        .unwrap();
+    ok(&mut e, "addAutomationPoint", json!({"track": track, "param": "gain", "ticks": 0, "value": 1.0}));
+    let depth = undo_depth(&mut e);
+    let wrapped_zero = 1u64 << 32;
+    rejects(&mut e, "addInsert", json!({"track": track, "kind": "gain", "index": wrapped_zero}), ErrorCode::OutOfBounds);
+    rejects(&mut e, "moveInsert", json!({"id": insert, "index": wrapped_zero}), ErrorCode::OutOfBounds);
+    rejects(&mut e, "moveAutomationPoint", json!({"track": track, "param": "gain", "index": wrapped_zero, "ticks": 120, "value": 0.5}), ErrorCode::OutOfBounds);
+    rejects(&mut e, "removeAutomationPoint", json!({"track": track, "param": "gain", "index": wrapped_zero}), ErrorCode::OutOfBounds);
+    rejects(&mut e, "eqResponse", json!({"id": insert, "points": wrapped_zero + 128}), ErrorCode::Validation);
+    assert_eq!(undo_depth(&mut e), depth);
+}
+
+#[test]
 fn insert_lifecycle_and_order() {
     let mut e = CadenceEngine::new();
     let (t, _) = tone_track(&mut e);
@@ -186,6 +204,11 @@ fn insert_lifecycle_and_order() {
     rejects(&mut e, "moveInsert", json!({"id": q, "index": 1}), ErrorCode::OutOfBounds);
     rejects(&mut e, "addInsert", json!({"track": t, "kind": "reverb"}), ErrorCode::Validation);
     rejects(&mut e, "addInsert", json!({"track": t, "kind": "gain", "index": 5}), ErrorCode::OutOfBounds);
+    for index in [json!(-1), json!(0.5)] {
+        let before = ins(&mut e);
+        rejects(&mut e, "addInsert", json!({"track": t, "kind": "gain", "index": index}), ErrorCode::InvalidCommand);
+        assert_eq!(ins(&mut e), before);
+    }
     // Insert ids survive a snapshot without colliding with new ids.
     let snap = e.snapshot().unwrap();
     let mut e2 = CadenceEngine::new();

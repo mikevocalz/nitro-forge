@@ -1,4 +1,4 @@
-import type { WaveformPeak } from "@nitro-forge/media-ui";
+import type { WaveformPeak } from "@nitro-forge/editor-controls/waveform";
 
 export type PcmEncoding = "int16" | "float32";
 export interface PcmPeakChunk {

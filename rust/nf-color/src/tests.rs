@@ -531,31 +531,49 @@ fn transform_perf_sanity() {
 }
 
 #[test]
-fn spac_class_profile_supported_but_intent_limited() {
-    // 'spac' (colorspace conversion) profiles carry only perceptual and
-    // colorimetric LUTs. Saturation has no LUT and must fail cleanly;
-    // AbsoluteColorimetric falls back to the colorimetric tags inside
-    // moxcms (documented moxcms behavior, not an nf-color substitution).
+fn spac_class_profile_intents_follow_icc_tag_precedence() {
+    // 'spac' (colorspace conversion) profile with AToB0/AToB1/BToA0/BToA1
+    // only: no AToB2/BToA2 saturation tags.
+    //
+    // ICC tag precedence (ICC.1:2004-04 clause 8.10 "Priority of tag
+    // usage", priority 2; moxcms cites the same rule as ICC.1:2022 clause
+    // 8.10.2 c)): when the tag for the requested intent is absent,
+    // AToB0/BToA0 (perceptual) defines the transform.
+    // LittleCMS does the same (_cmsReadInputLUT/_cmsReadOutputLUT, "Revert
+    // to perceptual if no tag is found"), and moxcms follows it from 0.9.
+    // So Saturation must build AND be exactly the perceptual transform,
+    // in both directions. AbsoluteColorimetric uses the colorimetric tags
+    // (ICC.1 clause 8.2: absolute is derived from the media-relative tag).
     let spac = icc_profile("srgb-perceptual.icc");
     let srgb = Profile::srgb();
+    let src = gradient_rgba(512);
+    let run = |from: &Profile, to: &Profile, intent: Intent| -> Vec<u8> {
+        let t = Transform::new(from, to, Channels::Rgba, Channels::Rgba, intent)
+            .unwrap_or_else(|e| panic!("{intent:?} should build: {e}"));
+        let mut out = vec![0u8; src.len()];
+        assert_eq!(t.transform_u8(&src, &mut out).unwrap() as usize, 512);
+        out
+    };
     for intent in [Intent::Perceptual, Intent::RelativeColorimetric] {
-        assert!(
-            Transform::new(&srgb, &spac, Channels::Rgba, Channels::Rgba, intent).is_ok(),
-            "{intent:?} should build"
-        );
-        assert!(
-            Transform::new(&spac, &srgb, Channels::Rgba, Channels::Rgba, intent).is_ok(),
-            "{intent:?} reverse should build"
-        );
+        run(&srgb, &spac, intent);
+        run(&spac, &srgb, intent);
     }
-    assert!(
-        Transform::new(&srgb, &spac, Channels::Rgba, Channels::Rgba, Intent::Saturation).is_err(),
-        "Saturation must fail: profile has no saturation LUT"
+    assert_eq!(
+        run(&srgb, &spac, Intent::Saturation),
+        run(&srgb, &spac, Intent::Perceptual),
+        "Saturation with no BToA2 must use BToA0 (perceptual)"
     );
-    assert!(
-        Transform::new(&srgb, &spac, Channels::Rgba, Channels::Rgba, Intent::AbsoluteColorimetric)
-            .is_ok(),
-        "AbsoluteColorimetric uses the colorimetric LUT tags in moxcms"
+    assert_eq!(
+        run(&spac, &srgb, Intent::Saturation),
+        run(&spac, &srgb, Intent::Perceptual),
+        "Saturation with no AToB2 must use AToB0 (perceptual)"
     );
+    // The fixture's perceptual and colorimetric tags really differ, so the
+    // equality above proves the perceptual tag was chosen.
+    assert_ne!(
+        run(&srgb, &spac, Intent::Perceptual),
+        run(&srgb, &spac, Intent::RelativeColorimetric),
+        "fixture perceptual and colorimetric LUTs must differ"
+    );
+    run(&srgb, &spac, Intent::AbsoluteColorimetric);
 }
-

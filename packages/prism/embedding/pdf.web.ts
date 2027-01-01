@@ -42,7 +42,7 @@ import {
   type PDFPage,
 } from 'pdf-lib';
 import { pageLayers, textFlow, type TextLine } from './layout.web.ts';
-import { PRISM_STUDIO, type Layer, type Project, type RenderPage } from './model.ts';
+import { PRISM_STUDIO, type Layer, type Page, type Project, type RenderPage } from './model.ts';
 import { gradientLine, pathNodes, walk } from './vector.web.ts';
 
 // Project coordinates are CSS pixels. PDF boxes and printer's marks use points.
@@ -268,7 +268,7 @@ function needsRaster(item: Layer) {
 export async function exportPdf(
   project: Project,
   render: RenderPage,
-  options: { bleed?: boolean; marks?: boolean; creator?: string } = {}
+  options: { bleed?: boolean; marks?: boolean; creator?: string; prepare?: (page: Page) => Promise<Page> } = {}
 ): Promise<Uint8Array> {
   if (!project.pages.length) throw new Error('Add a page before exporting.');
   const pdf = await PDFDocument.create();
@@ -277,7 +277,8 @@ export async function exportPdf(
   const fonts = new Map<StandardFonts, PDFFont>();
   const images = new Map<string, PDFImage>();
 
-  for (const page of project.pages) {
+  for (const original of project.pages) {
+    const page = (await options.prepare?.(original)) ?? original;
     const bleed = options.bleed ? page.bleed : 0;
     const marks = options.marks ? 18 : 0;
     const inset = bleed * pt + marks;

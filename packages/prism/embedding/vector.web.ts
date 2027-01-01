@@ -733,3 +733,53 @@ export function importSvg(source: string): Page {
     throw new Error('No supported artwork found. Expand linked symbols into paths and try again.');
   return current;
 }
+
+export type Geometry = 'Add' | 'Subtract' | 'Intersect' | 'Exclude';
+
+/** The outline as it sits on the page, with rotation and flips applied. */
+function placedPath(item: Layer) {
+  const turn = (item.rotation * Math.PI) / 180;
+  const cos = Math.cos(turn),
+    sin = Math.sin(turn);
+  const nodes = mapNodes(pathNodes(item), ({ x, y }) => {
+    const dx = (x - item.width / 2) * (item.flipX ? -1 : 1),
+      dy = (y - item.height / 2) * (item.flipY ? -1 : 1);
+    return { x: item.x + item.width / 2 + dx * cos - dy * sin, y: item.y + item.height / 2 + dx * sin + dy * cos };
+  });
+  // Geometry works on areas, so an open curve counts as closed, as its fill does.
+  return pathData({ ...item, kind: 'path', nodes: nodes.map((n, i) => (!nodes[i + 1] || nodes[i + 1]!.move ? { ...n, close: true } : n)) });
+}
+
+export const canCombine = (l: Layer) => !l.locked && !['text', 'image', 'adjust', 'line'].includes(l.kind);
+
+/** Geometry results end on their first point. Drop that repeat and close the curve, so outlines have no gap. */
+function closeLoops(nodes: Node[]): Node[] {
+  const loops: Node[][] = [];
+  for (const n of nodes) n.move || !loops.length ? loops.push([n]) : loops.at(-1)!.push(n);
+  return loops.flatMap((loop) => {
+    const first = loop[0]!,
+      last = loop.at(-1)!;
+    if (loop.length < 3 || Math.hypot(first.x - last.x, first.y - last.y) > 0.01) return loop;
+    const open = loop.slice(0, -1);
+    open[0] = { ...first, ...(last.in && { in: last.in }) };
+    open[open.length - 1] = { ...open.at(-1)!, close: true };
+    return open;
+  });
+}
+
+/** Joins shapes, given back to front. The result keeps the look of the backmost one. */
+export async function combineShapes(items: Layer[], operation: Geometry): Promise<Layer> {
+  if (items.length < 2 || !items.every(canCombine)) throw new Error('Select two or more unlocked shapes or curves.');
+  const { PathBoolean, PathBooleanOperation, FillRule, pathFromPathData, pathToPathData } = await import('path-bool');
+  const kind = { Add: 'Union', Subtract: 'Difference', Intersect: 'Intersection', Exclude: 'Exclusion' } as const;
+  const shapes = items.map((l) => ({
+    path: pathFromPathData(placedPath(l)),
+    fillRule: l.fillRule === 'evenodd' ? FillRule.EvenOdd : FillRule.NonZero,
+  }));
+  const paths = new PathBoolean(shapes).get(PathBooleanOperation[kind[operation]]);
+  const data = paths.map((path) => pathToPathData(path)).join(' ');
+  const nodes = data.trim() ? closeLoops(parsePath(data)) : [];
+  if (nodes.length < 2) throw new Error('These shapes leave nothing to keep. Move them so they overlap, then try again.');
+  const { id, x, y, width, height, rotation, flipX, flipY, radius, sides, nodes: _nodes, fillRule, ...look } = items[0]!;
+  return pathLayer(nodes, { ...look, name: operation === 'Add' ? 'Combined shape' : look.name, fillRule: 'evenodd' });
+}

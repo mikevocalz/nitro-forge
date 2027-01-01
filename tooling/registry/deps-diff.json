@@ -29,7 +29,6 @@
     },
     "prism-editor": {
       "addedByImports": [
-        "@nitro-forge/studio-gesture",
         "@nyc-tron/shell/MenuButton"
       ],
       "inHandoffOnly": []
