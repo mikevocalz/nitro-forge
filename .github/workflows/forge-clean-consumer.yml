@@ -128,7 +128,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.FORGE_RELEASE_RUST }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: forge-native-*
           merge-multiple: true
@@ -189,7 +189,7 @@ jobs:
         with:
           node-version: '24.19.0'
       - run: corepack enable
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: forge-candidate
           path: ${{ runner.temp }}/candidate
@@ -241,13 +241,13 @@ jobs:
           mode: restore
           cache-key: forge-clean-consumer-native-compile-android
       - run: corepack enable
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: forge-candidate
           path: ${{ runner.temp }}/candidate
       - name: Prepare from identical archive bytes
         run: node tooling/release/native-consumer-smoke.mjs --manifest "$RUNNER_TEMP/candidate/candidate.json" --output "$RUNNER_TEMP/consumer" --expected-source "$GITHUB_SHA" --stage prepare
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: forge-consumer-graph
           path: ${{ runner.temp }}/graph
