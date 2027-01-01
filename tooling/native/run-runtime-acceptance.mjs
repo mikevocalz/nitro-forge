@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import { parseRuntimeReceipt, runtimeChecks, verifyRestart } from "./runtime-receipt.mjs";
 import { recordNativeArtifact } from "./native-artifact.mjs";
+import { routeAndroidMetroToReverse } from "./android-metro-loopback.mjs";
 
 const [platform, input] = process.argv.slice(2);
 if (!["android", "ios"].includes(platform) || !input)
@@ -145,13 +146,19 @@ try {
       run(adb, [...args, "pull", "/sdcard/forge-runtime.png", join(output, `screen-${phase}.png`)], { optional: true, timeout: 10000 });
       writeFileSync(join(output, `logcat-${phase}.log`), run(adb, [...args, "logcat", "-d", "-t", "2000"], { optional: true, timeout: 10000 }));
     };
+    let restoreMetroHost;
     stopApp = () => {
       run(adb, [...args, "shell", "am", "force-stop", bundle], { optional: true });
+      restoreMetroHost?.();
       for (const port of [8081, receiptPort]) run(adb, [...args, "reverse", "--remove", `tcp:${port}`], { optional: true });
     };
     enter("waiting for Android boot");
     await waitFor(() => run(adb, [...args, "shell", "getprop", "sys.boot_completed"], { optional: true, timeout: 10000 }).trim() === "1", "Android boot");
     for (const port of [8081, receiptPort]) run(adb, [...args, "reverse", `tcp:${port}`, `tcp:${port}`]);
+    if (process.env.FORGE_ANDROID_METRO_LOOPBACK === "1") {
+      if (!process.env.CI) throw new Error("Metro loopback routing is reserved for the CI emulator");
+      restoreMetroHost = routeAndroidMetroToReverse(adb, serial, run);
+    }
     enter("installing Android app");
     run(adb, [...args, "install", "-r", artifact], { timeout: 120000 });
     for (let launch = 0; launch < 2; launch++) {
