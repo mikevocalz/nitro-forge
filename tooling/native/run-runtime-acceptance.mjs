@@ -155,12 +155,12 @@ try {
     enter("waiting for Android boot");
     await waitFor(() => run(adb, [...args, "shell", "getprop", "sys.boot_completed"], { optional: true, timeout: 10000 }).trim() === "1", "Android boot");
     for (const port of [8081, receiptPort]) run(adb, [...args, "reverse", `tcp:${port}`, `tcp:${port}`]);
-    if (process.env.FORGE_ANDROID_METRO_LOOPBACK === "1") {
-      if (!process.env.CI) throw new Error("Metro loopback routing is reserved for the CI emulator");
-      restoreMetroHost = routeAndroidMetroToReverse(adb, serial, run);
-    }
     enter("installing Android app");
     run(adb, [...args, "install", "-r", artifact], { timeout: 120000 });
+    if (process.env.FORGE_ANDROID_METRO_LOOPBACK === "1") {
+      if (!process.env.CI) throw new Error("Metro loopback routing is reserved for the CI emulator");
+      restoreMetroHost = routeAndroidMetroToReverse(adb, serial, bundle, runId, run);
+    }
     for (let launch = 0; launch < 2; launch++) {
       enter(`launching Android process ${launch + 1}`);
       run(adb, [...args, "shell", "am", "force-stop", bundle]);

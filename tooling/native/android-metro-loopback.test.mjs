@@ -1,31 +1,36 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { routeAndroidMetroToReverse } from "./android-metro-loopback.mjs";
 
-test("routes the owned emulator to adb reverse and restores the previous host", () => {
-  let host = "10.0.2.2", calls = [];
-  const run = (file, args) => {
-    assert.equal(file, "adb");
-    assert.deepEqual(args.slice(0, 3), ["-s", "emulator-5554", "shell"]);
-    calls.push(args[3]);
-    if (args[3] === "getprop") return host + "\n";
-    const match = /^setprop metro\.host '([^']*)'$/.exec(args[3]);
-    assert.ok(match); host = match[1]; return "";
-  };
-  const restore = routeAndroidMetroToReverse("adb", "emulator-5554", run);
-  assert.equal(host, "127.0.0.1");
-  restore();
-  assert.equal(host, "10.0.2.2");
-  assert.equal(calls.length, 4);
-});
-
-test("refuses physical devices and restores after a failed verification", () => {
-  assert.throws(() => routeAndroidMetroToReverse("adb", "device-123", () => {
-    throw new Error("must not run");
-  }), /requires an emulator/);
-  const calls = [];
-  assert.throws(() => routeAndroidMetroToReverse("adb", "emulator-5554", (_, args) => {
-    calls.push(args[3]); return args[3] === "getprop" ? "" : "";
-  }), /Could not set/);
-  assert.equal(calls.at(-1), "setprop metro.host ''");
+const bundle = "ai.nitroforge.cadence.studio", id = "12345678-1234-1234-1234-123456789abc";
+for (const previous of [undefined, '<map><string name="other">keep</string></map>']) {
+  test("routes and restores " + (previous ? "existing" : "absent") + " app preferences", () => {
+    const dir = mkdtempSync(join(tmpdir(), "forge-metro-")), path = join(dir, "shared_prefs", bundle + "_preferences.xml");
+    try {
+      if (previous) { mkdirSync(join(dir, "shared_prefs")); writeFileSync(path, previous); }
+      const run = (file, args, options = {}) => {
+        assert.equal(file, "adb");
+        assert.deepEqual(args.slice(0, 3), ["-s", "emulator-5554", "shell"]);
+        const m = /^run-as ai\.nitroforge\.cadence\.studio sh -c '([^']*)'$/.exec(args[3]);
+        assert.ok(m);
+        const result = spawnSync("sh", ["-c", m[1]], { cwd: dir, encoding: "utf8" });
+        if (result.status !== 0 && !options.optional) throw new Error(result.stderr);
+        return result.stdout;
+      };
+      const restore = routeAndroidMetroToReverse("adb", "emulator-5554", bundle, id, run);
+      assert.match(readFileSync(path, "utf8"), /debug_http_host.*127\.0\.0\.1:8081/);
+      restore();
+      if (previous) assert.equal(readFileSync(path, "utf8"), previous);
+      else assert.equal(existsSync(path), false);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+test("rejects physical devices and unsafe identities without touching adb", () => {
+  const never = () => { throw new Error("unexpected adb call"); };
+  assert.throws(() => routeAndroidMetroToReverse("adb", "physical", bundle, id, never), /requires an emulator/);
+  assert.throws(() => routeAndroidMetroToReverse("adb", "emulator-5554", "bad;command", id, never), /Invalid/);
 });

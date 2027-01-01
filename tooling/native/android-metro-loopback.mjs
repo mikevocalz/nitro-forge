@@ -1,21 +1,30 @@
-// React Native's stock-emulator default is 10.0.2.2. An owned Metro server
-// started with --localhost only accepts loopback hosts; adb reverse exposes
-// that server at the emulator's 127.0.0.1 instead. RN 0.89 reads metro.host
-// before its emulator default (AndroidInfoHelpers.getMetroHostPropValue).
-export function routeAndroidMetroToReverse(adb, serial, run) {
+// React Native reads debug_http_host from the app's default preferences before
+// falling back to the emulator's 10.0.2.2. An owned Metro started with
+// --localhost is reachable through adb reverse at 127.0.0.1. The CI debug APK
+// supports run-as; no privileged system property or emulator root is needed.
+export function routeAndroidMetroToReverse(adb, serial, bundle, runId, run) {
   if (!/^emulator-\d+$/.test(serial)) throw new Error("Metro loopback routing requires an emulator");
+  if (!/^[a-zA-Z][a-zA-Z0-9_.]+$/.test(bundle) || !/^[a-f0-9-]{36}$/.test(runId))
+    throw new Error("Invalid CI app or run identity");
   const args = ["-s", serial, "shell"];
-  const previous = run(adb, [...args, "getprop", "metro.host"]).trim();
-  if (!/^[a-zA-Z0-9.:-]*$/.test(previous)) throw new Error("Unexpected existing metro.host");
-  const set = (value, optional = false) =>
-    run(adb, [...args, `setprop metro.host '${value}'`], { optional });
+  const prefs = `shared_prefs/${bundle}_preferences.xml`;
+  const backup = `${prefs}.forge-${runId}.bak`, absent = `${prefs}.forge-${runId}.absent`;
+  const temp = `${prefs}.forge-${runId}.tmp`;
+  const shell = (script, optional = false) =>
+    run(adb, [...args, `run-as ${bundle} sh -c '${script}'`], { optional });
+  // Never overwrite an earlier run's backup.
+  shell(`set -e; mkdir -p shared_prefs; test ! -e ${backup}; test ! -e ${absent}; test ! -e ${temp}`);
+  const restore = (optional = false) => shell(
+    `set -e; if [ -f ${backup} ]; then mv ${backup} ${prefs}; elif [ -f ${absent} ]; then rm -f ${prefs} ${absent}; fi; rm -f ${temp}`, optional);
+  const xml = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="debug_http_host">127.0.0.1:8081</string></map>';
+  const encoded = Buffer.from(xml).toString("base64");
   try {
-    set("127.0.0.1");
-    if (run(adb, [...args, "getprop", "metro.host"]).trim() !== "127.0.0.1")
-      throw new Error("Could not set the emulator's Metro host");
+    shell(`set -e; if [ -f ${prefs} ]; then cp ${prefs} ${backup}; else : > ${absent}; fi; printf %s ${encoded} | base64 -d > ${temp}; mv ${temp} ${prefs}`);
+    const actual = shell(`cat ${prefs}`);
+    if (actual !== xml) throw new Error("Could not set the app's Metro host");
   } catch (error) {
-    set(previous, true);
+    restore(true);
     throw error;
   }
-  return () => set(previous, true);
+  return () => restore();
 }
