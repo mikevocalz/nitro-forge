@@ -177,10 +177,12 @@ export class SpliceDocument {
   trimClip(id: number, in_s?: number, out_s?: number) {
     return this.call(OPS.trimClip, { id, in_s, out_s });
   }
-  splitClip(id: number, atS: number) {
+  /** Split at an exact timeline time, or opt into the document's frame grid. */
+  splitClip(id: number, atS: number, options?: { snapToFrame?: boolean }) {
     return this.call<{ left_id: number; right_id: number }>(OPS.splitClip, {
       id,
       at_s: atS,
+      ...(options?.snapToFrame === undefined ? {} : { snap_to_frame: options.snapToFrame }),
     });
   }
   /**

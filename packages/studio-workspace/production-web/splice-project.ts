@@ -32,6 +32,12 @@ export const length = (s: Shot) => s.hidden ? 0 : s.end - s.start;
 export const visible = (shots: Shot[]) => shots.filter(s => !s.hidden);
 export const duration = (shots: Shot[]) => shots.reduce((n, s) => n + length(s), 0);
 
+/** The web reel exports at 30 fps. Cuts use its sequence grid, not source time. */
+export const REEL_FPS = 30;
+export const snapFrame = (seconds: number) => Math.round(seconds * REEL_FPS) / REEL_FPS;
+export const shotCutAt = (shot: Shot, offset: number, seconds: number) =>
+  shot.start + (snapFrame(seconds) - offset);
+
 export const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('');
 
 /** Captions name the shot they sit on, so every shot in a reel needs its own id. */

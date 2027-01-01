@@ -3,7 +3,7 @@ import { drawCaption, place, type CaptionStyle, type Placed } from './splice-cap
 import { landscape } from './splice-monitor.web';
 import { decodeTrack, soundtrackPlayer } from './splice-audio.web';
 import {
-  audible, clipGain, duration, frameSize, grade, length, visible, type Project, type Shot, type Soundtrack,
+  audible, clipGain, duration, frameSize, grade, length, REEL_FPS, visible, type Project, type Shot, type Soundtrack,
 } from './splice-project';
 
 // A real-time web export. No network, temporary files or background service.
@@ -107,7 +107,7 @@ export async function movie(
     throw new Error(
       'This browser cannot export color adjustments. Reset the grade or try Chrome.',
     );
-  const stream = frame.captureStream(30);
+  const stream = frame.captureStream(REEL_FPS);
   const clips: HTMLVideoElement[] = [];
   let recorder: MediaRecorder | undefined;
   let audio: AudioContext | undefined;
@@ -269,7 +269,7 @@ function webm(width: number, height: number, frames: number, packets: Packet[], 
   const header = element(0x1a45dfa3, number(0x4286, 1), number(0x42f7, 1),
     number(0x42f2, 4), number(0x42f3, 8), element(0x4282, 'webm'), number(0x4287, 4), number(0x4285, 2));
   const info = element(0x1549a966, number(0x2ad7b1, 1_000_000), element(0x4d80, 'Splice'),
-    element(0x5741, 'Splice'), element(0x4489, float(frames * 1000 / 30)));
+    element(0x5741, 'Splice'), element(0x4489, float(frames * 1000 / REEL_FPS)));
   // VP8 canvas encoders can produce limited-range BT.601 even at HD.
   // Without Colour, HD decoders may guess BT.709 and alter every generation.
   const codes: Record<string, number> = { bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13 };
@@ -625,7 +625,7 @@ export async function offlineMovie(
   const shots = visible(project.shots);
   const captions = burned(project);
   const total = duration(shots);
-  const frames = Math.ceil(total * 30 - 1e-8);
+  const frames = Math.ceil(total * REEL_FPS - 1e-8);
   if (!(frames > 0 && frames <= 9000 && shots.every(s => length(s) > 0))) throw new Error('Offline render supports up to 5 minutes. Try Render sequence.');
   const canvas = document.createElement('canvas');
   Object.assign(canvas, frameSize(project.aspect, side));
@@ -633,7 +633,7 @@ export async function offlineMovie(
   if (!('filter' in c) && shots.some(s => grade(s) !== grade()))
     throw new Error('This browser cannot export color adjustments.');
   const config: VideoEncoderConfig = { codec: 'vp8', width: canvas.width, height: canvas.height,
-    bitrate: side === 1080 ? 10_000_000 : 5_000_000, framerate: 30, hardwareAcceleration: 'prefer-software' };
+    bitrate: side === 1080 ? 10_000_000 : 5_000_000, framerate: REEL_FPS, hardwareAcceleration: 'prefer-software' };
   if (!(await VideoEncoder.isConfigSupported(config)).supported)
     throw new Error('Offline VP8 unavailable. Use Render sequence.');
   const packets: Packet[] = [];
@@ -658,7 +658,7 @@ export async function offlineMovie(
   try {
     encoder.configure(config);
     let offset = 0, i = 0;
-    const stamp = (index: number) => Math.round(index * 1e6 / 30);
+    const stamp = (index: number) => Math.round(index * 1e6 / REEL_FPS);
     for (const s of shots) {
       signal.throwIfAborted();
       const v = typeof s.source === 'number' ? undefined : document.createElement('video');
@@ -669,18 +669,18 @@ export async function offlineMovie(
           checkCutEnd(s, v.duration);
         }
         // Round the cumulative boundary, never individual shot durations.
-        for (; i < Math.ceil(end * 30 - 1e-8); i++) {
+        for (; i < Math.ceil(end * REEL_FPS - 1e-8); i++) {
           signal.throwIfAborted();
-          const t = s.start + Math.max(0, i / 30 - offset);
+          const t = s.start + Math.max(0, i / REEL_FPS - offset);
           if (v) {
             await decodeFrame(v, signal, () => { v.currentTime = t; });
             checkCutEnd(s, v.duration);
             // Sources with unknown duration can clamp a seek to EOF.
-            if (v.currentTime + 1 / 30 < t) throw shortSource(s);
+            if (v.currentTime + 1 / REEL_FPS < t) throw shortSource(s);
           }
-          paint(c, s, t, v, captions && { ...captions, at: i / 30 });
+          paint(c, s, t, v, captions && { ...captions, at: i / REEL_FPS });
           const frame = new VideoFrame(canvas, { timestamp: stamp(i), duration: stamp(i + 1) - stamp(i) });
-          try { encoder.encode(frame, { keyFrame: i % 30 === 0 }); } finally { frame.close(); }
+          try { encoder.encode(frame, { keyFrame: i % REEL_FPS === 0 }); } finally { frame.close(); }
           if (i % 10 === 9) await encoder.flush();
           progress(Math.floor(i * 100 / frames));
         }

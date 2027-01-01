@@ -10,6 +10,8 @@ import {
   clipGain,
   duration,
   frameSize,
+  REEL_FPS,
+  snapFrame,
   grade,
   DraftConflict,
   newId,
@@ -24,6 +26,7 @@ import {
   type ReelVersion,
   sample,
   shot,
+  shotCutAt,
   savedAt,
   storeDraft,
   type Shot,
@@ -54,7 +57,7 @@ function statusText(status: Status, at: number | undefined) {
     ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : date.toLocaleDateString());
 }
 function clock(t: number) {
-  return [Math.floor(t / 60), Math.floor(t) % 60, Math.floor(t * 30) % 30]
+  return [Math.floor(t / 60), Math.floor(t) % 60, Math.floor(t * REEL_FPS) % REEL_FPS]
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
@@ -558,11 +561,12 @@ export function Splice({
     const layer = burned(project);
     paint(context, item, local, video.current ?? undefined, layer && { ...layer, at: time });
     frame.toBlob((blob) => {
-      if (blob) download(blob, 'Splice-' + Math.round(time * 30) + '.png');
+      if (blob) download(blob, 'Splice-' + Math.round(time * REEL_FPS) + '.png');
       else setError('Could not save the frame.');
     });
   }
-  const cutAt = item && snapping ? item.start + toBeat(beats, time, offset + 0.05, offset + length(item) - 0.05) - offset : local;
+  const cutTime = item && snapping ? toBeat(beats, time, offset + 0.05, offset + length(item) - 0.05) : time;
+  const cutAt = item ? shotCutAt(item, offset, cutTime) : local;
   const canSplit = item && cutAt - item.start >= 0.05 && item.end - cutAt >= 0.05;
   function split() {
     if (!item || !canSplit) return;
@@ -634,7 +638,7 @@ export function Splice({
         return;
       const shortcut = spliceShortcut(e);
       const plain = !(e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented);
-      const step = e.shiftKey ? 10 / 30 : 1 / 30;
+      const step = e.shiftKey ? 10 / REEL_FPS : 1 / REEL_FPS;
       if (shortcut === 'undo' || shortcut === 'redo') history(shortcut === 'undo');
       else if (shortcut === 'toggle') {
         if (e.target instanceof Element && e.target.closest('button')) return;
@@ -1068,7 +1072,7 @@ export function Splice({
         </time>
         <div>
         <Button label="Return to start" icon="back" onPress={() => seek(0)} />
-        <Button label="Previous frame" title="Previous frame (Left arrow)" icon="chevronLeft" onPress={() => seek(time - 1 / 30)} />
+        <Button label="Previous frame" title="Previous frame (Left arrow)" icon="chevronLeft" onPress={() => seek(time - 1 / REEL_FPS)} />
         <Button
           label={playing ? 'Pause' : 'Play'}
           title={(playing ? 'Pause' : 'Play') + ' (Space)'}
@@ -1080,7 +1084,7 @@ export function Splice({
             <path d={playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3L21 12L6 21Z'} />
           </svg>
         </Button>
-        <Button label="Next frame" title="Next frame (Right arrow)" icon="chevronRight" onPress={() => seek(time + 1 / 30)} />
+        <Button label="Next frame" title="Next frame (Right arrow)" icon="chevronRight" onPress={() => seek(time + 1 / REEL_FPS)} />
         </div>
         <div className="sp-view-tools">
           {beats.length > 0 && <Button label="Snap to beats" pressed={beatSnap} onPress={() => setBeatSnap(!beatSnap)}>
@@ -1130,7 +1134,7 @@ export function Splice({
         </div>
         {captionLane && <CaptionLane tools={captionTools} disabled={busy || !ready} open={openCue}
           gesture={pointer => { gesture.current = { pointer, saved: false }; }}
-          snap={at => snapping ? toBeat(beats, at) : Math.round(at * 30) / 30} />}
+          snap={at => snapping ? toBeat(beats, at) : snapFrame(at)} />}
         <div className="sp-reel">
           {shots
             .map((s, i) => s.hidden ? (

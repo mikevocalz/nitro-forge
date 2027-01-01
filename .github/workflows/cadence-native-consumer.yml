@@ -57,7 +57,7 @@ jobs:
         working-directory: examples/native-cadence
         run: corepack pnpm typecheck
       - name: Verify full native payload identity, fresh receipts and actual entry routing
-        run: node --test tooling/native/native-artifact.test.mjs tooling/native/runtime-receipt.test.mjs
+        run: node --test tooling/native/native-artifact.test.mjs tooling/native/runtime-receipt.test.mjs tooling/native/cadence-cli-plugin.test.mjs
       - name: Check the Nitro v1 MMKV port regeneration, compile it and verify real core reopen
         env:
           FORGE_MMKV_PORT_OUTPUT: ${{ runner.temp }}/forge-mmkv-port

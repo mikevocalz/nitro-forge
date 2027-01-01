@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { REEL_FPS } from './splice-project';
 
 /** Outlines over the monitor. They are drawn in the page, never in the picture. */
 export const guides = {
@@ -68,8 +69,8 @@ export function useHoldScrub({ time, total, seek, disabled }: {
           if (!p) return;
           try { node.setPointerCapture(id); } catch { return end(); }
           p.live = true;
-          p.frame = Math.round(now.current.time * 30);
-          now.current.seek(p.frame / 30);
+          p.frame = Math.round(now.current.time * REEL_FPS);
+          now.current.seek(p.frame / REEL_FPS);
           show({ fine: false });
         }, hold);
       },
@@ -86,11 +87,11 @@ export function useHoldScrub({ time, total, seek, disabled }: {
         p.x = e.clientX;
         p.at = e.timeStamp;
         const fine = e.shiftKey || p.speed < 0.12;
-        const frames = Math.floor(now.current.total * 30 + 1e-6);
+        const frames = Math.floor(now.current.total * REEL_FPS + 1e-6);
         // A drag across the picture covers a long reel, or three pixels a frame of a short one.
         const rate = fine ? 1 / 12 : Math.min(4, Math.max(1 / 3, frames / e.currentTarget.clientWidth));
         p.moved = Math.min(frames - p.frame, Math.max(-p.frame, p.moved + dx * rate));
-        const target = (p.frame + Math.trunc(p.moved)) / 30;
+        const target = (p.frame + Math.trunc(p.moved)) / REEL_FPS;
         if (Math.abs(target - now.current.time) > 1e-6) now.current.seek(target);
         show(s => s?.fine === fine ? s : { fine });
       },
