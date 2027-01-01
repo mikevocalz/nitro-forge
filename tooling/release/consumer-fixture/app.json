@@ -9,11 +9,9 @@
       "android"
     ],
     "newArchEnabled": true,
-    "experiments": {
-      "swiftPackageManager": true
-    },
     "ios": {
       "bundleIdentifier": "dev.nitroforge.f6.consumer",
+      "useCocoaPods": false,
       "supportsTablet": true
     },
     "android": {

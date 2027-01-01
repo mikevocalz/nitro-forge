@@ -1,0 +1,30 @@
+diff --git a/android/CMakeLists.txt b/android/CMakeLists.txt
+index 9ba558f4464a2071137f7cb8fea70911acf7e17b..71a0f4ef8cc5f09d6db4b68a3d823f3ff40e309c 100644
+--- a/android/CMakeLists.txt
++++ b/android/CMakeLists.txt
+@@ -35,6 +35,25 @@ target_include_directories(NitroModules PRIVATE
+   core/main/cpp/utils
+ )
+ 
++# React Native 0.89's ReactCommon/BindingsInstallerHolder.h now includes the
++# <React/NativeModuleCore.h> umbrella, which reaches folly through
++# react/bridging. The folly headers React Native ships in its prefab have no
++# folly-config.h, so every consumer must build with React Native's folly flags.
++# Values match ReactAndroid/cmake-utils/folly-flags.cmake and the block Nitrogen
++# emits into each generated <Module>+autolinking.cmake.
++target_compile_definitions(
++  NitroModules PRIVATE
++  -DFOLLY_NO_CONFIG=1
++  -DFOLLY_HAVE_CLOCK_GETTIME=1
++  -DFOLLY_USE_LIBCPP=1
++  -DFOLLY_CFG_NO_COROUTINES=1
++  -DFOLLY_MOBILE=1
++  -DFOLLY_HAVE_RECVMMSG=1
++  -DFOLLY_HAVE_PTHREAD=1
++  # NDK uses GNU style strerror_r() after API 23.
++  -DFOLLY_HAVE_XSI_STRERROR_R=1
++)
++
+ # Find required libraries
+ find_library(LOG_LIB log)
+ find_package(fbjni REQUIRED CONFIG)

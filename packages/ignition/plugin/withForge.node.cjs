@@ -9,8 +9,8 @@ const path = require('node:path');
 const SOURCE = path.resolve(__dirname, '..');
 const NITRO = require('../package.json').peerDependencies['react-native-nitro-modules'];
 const VERSIONS = {
-  expo: '58.0.24',
-  'react-native': '0.88.1',
+  expo: '59.0.6',
+  'react-native': '0.89.1',
   'react-native-nitro-modules': NITRO,
   'nitro-core': NITRO,
 };
@@ -62,8 +62,8 @@ function fixture(t) {
   const plugin = require(path.join(root, 'app.plugin.cjs'));
   const config = {
     name: 'Consumer', slug: 'consumer', orientation: 'default', newArchEnabled: true,
-    platforms: ['ios', 'android'], experiments: { swiftPackageManager: true, other: 'retained' },
-    ios: { bundleIdentifier: 'example.consumer', infoPlist: { Custom: 'retained' } },
+    platforms: ['ios', 'android'], experiments: { other: 'retained' },
+    ios: { bundleIdentifier: 'example.consumer', useCocoaPods: false, infoPlist: { Custom: 'retained' } },
     android: { package: 'example.consumer', permissions: ['CUSTOM'] },
     plugins: ['other-plugin', '@nitro-forge/ignition'],
     _internal: { projectRoot: app },
@@ -81,18 +81,27 @@ test('optionless CJS entry preserves config identity and all platform metadata, 
 
 test('requires explicit initial SwiftPM opt-in for iOS and preserves the rejected input', t => {
   const { plugin, config } = fixture(t);
-  delete config.experiments.swiftPackageManager;
+  delete config.ios.useCocoaPods;
   const before = JSON.stringify(config);
-  assert.throws(() => plugin(config), /experiments.swiftPackageManager: true.*--no-install/);
+  assert.throws(() => plugin(config), /ios.useCocoaPods: false.*--no-install/);
   assert.equal(JSON.stringify(config), before);
+  config.ios.useCocoaPods = true;
+  assert.throws(() => plugin(config), /ios.useCocoaPods: false/);
   config.platforms = ['android'];
   assert.equal(plugin(config), config);
+});
+
+test('the SDK 58 experiments.swiftPackageManager flag alone is rejected with the SDK 59 replacement', t => {
+  const { plugin, config } = fixture(t);
+  delete config.ios.useCocoaPods;
+  config.experiments.swiftPackageManager = true;
+  assert.throws(() => plugin(config), /ios.useCocoaPods: false.*removed experiments.swiftPackageManager/);
 });
 
 test('omitted platforms includes iOS and therefore needs explicit SwiftPM', t => {
   const { plugin, config } = fixture(t);
   delete config.platforms;
-  delete config.experiments.swiftPackageManager;
+  delete config.ios.useCocoaPods;
   assert.throws(() => plugin(config), /initial app config/);
 });
 
@@ -110,7 +119,7 @@ test('rejects unknown options, missing project root and disabled architecture ra
 test('reports actual and supported dependency versions', t => {
   const { app, plugin, config } = fixture(t);
   json(path.join(app, 'node_modules/react-native/package.json'), { name: 'react-native', version: '0.83.10' });
-  assert.throws(() => plugin(config), /react-native version 0.83.10.*exactly 0.88.1/);
+  assert.throws(() => plugin(config), /react-native version 0.83.10.*exactly 0.89.1/);
 });
 
 test('missing dependency fails without fallback to a runtime', t => {

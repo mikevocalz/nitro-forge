@@ -120,8 +120,14 @@ test('@expo/ui carries the SwiftPM manifest Expo autolinking needs to build it',
   // spm.config.json with no prebuilt XCFramework), which is what the exclude hid.
   const root = hostPackageRoot('@expo/ui');
   assert.ok(root, '@expo/ui must be installed in the host app');
+  // @expo/ui 59 ships the manifest itself (the SDK 58 host patched it in). The
+  // Objective-C++ touch helper is its own ExpoUIObjC target, which the ExpoUI
+  // product reaches either as a listed target (the old patch) or as a dependency
+  // of the ExpoUI target (upstream 59).
   const manifest = readFileSync(join(root, 'Package.swift'), 'utf8');
-  assert.match(manifest, /\.library\(name: "ExpoUI", targets: \["ExpoUI", "ExpoUIObjC"\]\)/);
+  assert.match(manifest, /\.library\(name: "ExpoUI", targets: \["ExpoUI"(, "ExpoUIObjC")?\]\)/);
+  assert.match(manifest, /\.target\(\s*name: "ExpoUIObjC",[^]*?path: "ios\/ExpoUIObjC",[^]*?publicHeadersPath: "include"/);
+  assert.match(manifest, /\.target\(\s*name: "ExpoUI",\s*dependencies: \[\s*"ExpoUIObjC"/);
   assert.ok(existsSync(join(root, 'ios', 'ExpoUIObjC', 'include', 'ExpoUITouchHandlerHelper.h')));
 });
 

@@ -58,7 +58,7 @@ Captures go to `shots/` and are uploaded as a CI artifact
 on one row under the slider at 390px and 834px ([NYC-Tron UI #27](https://github.com/mikevocalz/NYC-Tron-UI/issues/27)), that the buttons step
 the controlled frame, and that a mouse drag previews on each frame but commits
 once on release, as does one arrow-key press. It renders the web build
-(`src/NativeSeekBar.web.tsx`) over the `@expo/ui` 58.0.28 universal web build;
+(`src/NativeSeekBar.web.tsx`) over the `@expo/ui` 59.0.5 universal web build;
 `.npmrc` keeps npm from installing that package's `expo` and `react-native`
 peers, which the web build does not import.
 `layers.spec.mjs` covers LayerStack kind labels and thumbnails, removal by

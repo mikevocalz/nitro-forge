@@ -30,7 +30,7 @@ permissions:
 env:
   EXPO_NO_TELEMETRY: "1"
   CI: "1"
-# examples/native-cadence is its own pnpm workspace (Expo 58 / RN 0.88) that
+# examples/native-cadence is its own pnpm workspace (Expo 59 / RN 0.89) that
 # joins packages/ignition and packages/cadence from source and installs
 # @nyc-tron/* from the release tarballs pinned in tooling/nyc-tron.json.
 # No NYC-Tron checkout, no staging copy.
@@ -57,7 +57,7 @@ jobs:
         working-directory: examples/native-cadence
         run: corepack pnpm typecheck
       - name: Verify full native payload identity, fresh receipts and actual entry routing
-        run: node --test tooling/native/native-artifact.test.mjs tooling/native/runtime-receipt.test.mjs
+        run: node --test tooling/native/native-artifact.test.mjs tooling/native/runtime-receipt.test.mjs tooling/native/cadence-cli-plugin.test.mjs tooling/native/cadence-ios-build.test.mjs tooling/native/android-metro-loopback.test.mjs
       - name: Check the Nitro v1 MMKV port regeneration, compile it and verify real core reopen
         env:
           FORGE_MMKV_PORT_OUTPUT: ${{ runner.temp }}/forge-mmkv-port
@@ -79,7 +79,7 @@ jobs:
             node ../../tooling/native/check-bundle-singletons.mjs "$RUNNER_TEMP/export-$platform" "$platform"
           done
   android:
-    name: Expo 58 Android consumer compile and runtime
+    name: Expo 59 Android consumer compile and runtime
     runs-on: ubuntu-latest
     timeout-minutes: 55
     needs: consumer-types
@@ -131,6 +131,7 @@ jobs:
         shell: bash
         env:
           FORGE_ACCEPTANCE_OUTPUT: ${{ runner.temp }}/forge-runtime-android
+          FORGE_ANDROID_METRO_LOOPBACK: "1"
         run: |
           set -euo pipefail
           export ANDROID_USER_HOME="$RUNNER_TEMP/forge-android-user"
@@ -153,7 +154,7 @@ jobs:
             ${{ runner.temp }}/forge-runtime-android
             ${{ runner.temp }}/forge-emulator.log
   ios:
-    name: Expo 58 iOS consumer compile and runtime
+    name: Expo 59 iOS consumer compile and runtime
     # Nitro v1's Package.swift declares swift-tools-version 6.4; its README says
     # iOS builds require Swift 6.4 or newer. macos-latest ships Xcode 26.6 with
     # Swift 6.3.3, which cannot resolve the package. xcode-27 carries Swift 6.4.
@@ -182,27 +183,17 @@ jobs:
           node "$GITHUB_WORKSPACE/tooling/native/check-swift-tools.mjs" .
           corepack pnpm exec expo prebuild --platform ios --no-install --non-interactive
           # Nitro v1 is SwiftPM-only; its Podspec is intentionally empty.
-          # Expo SDK 58 SwiftPM integration is preview/experimental, not default.
+          # This app keeps Expo's CocoaPods default (no ios.useCocoaPods: false,
+          # SDK 59's replacement for experiments.swiftPackageManager), so React
+          # Native's own SwiftPM tooling converts the generated project.
           corepack pnpm exec react-native spm add --deintegrate --yes
           cd ios
           project=$(find . -maxdepth 1 -name '*.xcodeproj' -print -quit)
           test -n "$project"
           scheme=$(basename "$project" .xcodeproj)
-          # expo-modules-macros 0.33.0 (expo-modules-core 58.1.0, Expo 58.0.24)
-          # makes Xcode 27.1 build ExpoModulesMacrosCore for the iOS Simulator
-          # too. SwiftPM's swift-syntax prebuilt is macOS-only, so that build
-          # fails with "Unable to resolve module dependency: 'SwiftSyntax'".
-          # Building swift-syntax from source covers both platforms.
-          # Record: docs/release/RELEASE_TRAIN.md, "Dependency baseline".
-          if ! xcodebuild -project "$project" -scheme "$scheme" -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -IDEPackageEnablePrebuilts=NO \
-            -derivedDataPath "$RUNNER_TEMP/forge-cadence-build" \
-            CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/forge-cadence-build.log" 2>&1; then
-            tail -n 150 "$RUNNER_TEMP/forge-cadence-build.log"
-            exit 1
-          fi
-          tail -n 8 "$RUNNER_TEMP/forge-cadence-build.log"
+          # Select the prewarmed simulator without retargeting host Swift macros.
+          bash "$GITHUB_WORKSPACE/tooling/native/build-cadence-ios.sh" "$project" "$scheme" \
+            "$RUNNER_TEMP/forge-cadence-build" "$RUNNER_TEMP/forge-cadence-build.log"
       - name: Execute generated Nitro bindings on iOS
         shell: bash
         env:

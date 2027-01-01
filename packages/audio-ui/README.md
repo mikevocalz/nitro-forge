@@ -3,7 +3,7 @@
 Forge audio uses **react-native-audio-api 1.0.0**, verified against live npm
 registry metadata and the published package source on November 4, 2026.
 There is no Expo Audio runtime, import, dependency or config plugin here.
-Expo SDK 58 remains the app/build system, not the audio engine.
+Expo SDK 59 remains the app/build system, not the audio engine.
 
 The view is the editor control `RecordingTrack`
 (`@nitro-forge/editor-controls/audio/RecordingTrack`; built in NYC-Tron UI and

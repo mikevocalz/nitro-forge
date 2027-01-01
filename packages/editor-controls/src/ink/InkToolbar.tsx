@@ -11,6 +11,7 @@ import {
  type InkTool,type InkToolOption,
 } from "./ink-model.ts";
 import { tokens } from "../tokens.ts";
+import {unavailableState} from "../press-a11y.ts";
 
 /** Icon slots an {@linkcode InkToolbar} host can fill. Missing slots fall back to text labels. */
 export type InkToolbarIcon=InkTool|"undo"|"redo";
@@ -199,12 +200,12 @@ function ToolbarButton({label,shortLabel,hint,icon,onPress,disabled=false,role="
  // A switch reads its state from aria-checked; only radios get the filled selected look.
  const filled=on&&role==="radio";
  // Disabled controls stay pressable so they can say why in the notice line.
- // React Native Web's Pressable overwrites aria-disabled with its own
- // `disabled` prop, which would block the press, so the unavailable state is
- // also part of the accessible name. Native platforms read accessibilityState.
+ // Pressable's `disabled` prop would block the press, so the unavailable state
+ // is part of the accessible name. Native platforms also read
+ // accessibilityState; the web keeps the name alone (see unavailableState).
  return <Pressable role={role} aria-label={disabled?label+", unavailable":label}
   aria-checked={role==="button"?undefined:on}
-  accessibilityState={{disabled}} accessibilityHint={hint} onPress={onPress}
+  accessibilityState={unavailableState(disabled)} accessibilityHint={hint} onPress={onPress}
   {...{className:joinClasses(styled&&"rounded-control focus-visible:ring-2 focus-visible:ring-focus",
    styled&&(filled?"bg-primary":"bg-surface-raised"),
    styled&&role==="switch"&&"border",styled&&role==="switch"&&(on?"border-primary":"border-border"))}}
@@ -253,7 +254,7 @@ function Swatch({swatch,selected,onPress,reason,styled}:{
  swatch:InkSwatch;selected:boolean;onPress:()=>void;reason:string|undefined;styled:Styled;
 }){
  return <Pressable role="radio" aria-label={reason===undefined?swatch.label:swatch.label+", unavailable"}
-  aria-checked={selected} accessibilityState={{disabled:reason!==undefined}}
+  aria-checked={selected} accessibilityState={unavailableState(reason!==undefined)}
   accessibilityHint={reason} onPress={onPress}
   {...{className:joinClasses(styled&&"rounded-full focus-visible:ring-2 focus-visible:ring-focus" /* radius-exempt: colour-well */)}}
   style={{width:INK_TOUCH_TARGET,height:INK_TOUCH_TARGET,alignItems:"center",justifyContent:"center"}}>

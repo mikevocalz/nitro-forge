@@ -97,7 +97,7 @@ export function ColorPickerDialog({
   latest.current={onPreview,onCommit,onCancel,original,value};
   const throttle=useRef<FrameThrottle<HsvColor>|null>(null);
   if(!throttle.current)throttle.current=createFrameThrottle<HsvColor>(c=>latest.current.onPreview?.(c));
-  // One close per opening: Escape's keyup and a backdrop press must not both cancel.
+  // One close per opening: Escape and a backdrop press must not both cancel.
   const closed=useRef(false);
   useEffect(()=>{if(visible)closed.current=false;else throttle.current?.cancel();},[visible]);
   useEffect(()=>()=>throttle.current?.cancel(),[]);
@@ -121,7 +121,8 @@ export function ColorPickerDialog({
   };
   const onKeyDown=(event:KeyEventLike&{preventDefault?:()=>void})=>{
     const intent=dialogKeyIntent(keyboardKey(event),targetOf(event));
-    // Escape is left to the Modal's onRequestClose, which fires on its keyup.
+    // Escape is left to the Modal's onRequestClose (React Native Web 0.22 fires
+    // it on the keydown; 0.21 fired it on the keyup).
     if(intent!=="commit")return;
     event.preventDefault?.();
     commit();

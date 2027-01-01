@@ -4,6 +4,7 @@ import {useStore} from "zustand";
 import {joinClasses} from "@nyc-tron/ui/components/styles";
 import {forgeRadius} from "../radius.ts";
 import {tokens} from "../tokens.ts";
+import {unavailableState} from "../press-a11y.ts";
 import {CHROME_TOUCH_TARGET,panelOpenerProps,type PanelDismissReason,type PanelOpenerProps,type PanelStack} from "./chrome-model.ts";
 import {useChromeEntrance} from "./chrome-motion.ts";
 import {FloatingGroup} from "./FloatingGroup.tsx";
@@ -154,7 +155,7 @@ function RailOpener({stack,entry}:{stack:PanelStack;entry:PanelRailEntry}){
  const icon=typeof entry.icon==="function"?entry.icon({open}):entry.icon;
  // Disabled openers stay focusable so VoiceOver can read the reason.
  return <Pressable role="button" aria-label={disabled?entry.label+", unavailable":entry.label}
-  aria-expanded={open} accessibilityState={{expanded:open,disabled}} accessibilityHint={entry.disabledReason}
+  aria-expanded={open} accessibilityState={{expanded:open,...unavailableState(disabled)}} accessibilityHint={entry.disabledReason}
   onPress={disabled?undefined:()=>stack.getState().toggle(entry.id)}
   {...{className:joinClasses("rounded-control focus-visible:ring-2 focus-visible:ring-focus",open?"bg-primary":"bg-surface-raised")}}
   style={{minWidth:CHROME_TOUCH_TARGET,minHeight:CHROME_TOUCH_TARGET,alignItems:"center",justifyContent:"center",

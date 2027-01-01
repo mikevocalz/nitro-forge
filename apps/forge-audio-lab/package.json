@@ -11,20 +11,20 @@
   },
   "dependencies": {
     "@nitro-forge/audio-ui": "workspace:*",
-    "@expo/ui": "^58.0.28",
-    "expo": "^58.0.24",
-    "expo-asset": "^58.0.21",
+    "@expo/ui": "^59.0.5",
+    "expo": "^59.0.6",
+    "expo-asset": "^59.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-native": "0.88.1",
-    "react-native-web": "~0.21.4",
-    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz",
+    "react-native": "0.89.1",
+    "react-native-web": "~0.22.0",
     "zustand": "^5.1.1",
     "react-native-audio-api": "1.0.3",
+    "@nyc-tron/ui": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-ui-2.0.0-alpha.2.tgz",
     "tailwindcss": "4.3.5",
     "uniwind": "1.13.2",
     "@nyc-tron/platform-services": "https://github.com/mikevocalz/NYC-Tron-UI/releases/download/v2.0.0-alpha.2/nyc-tron-platform-services-2.0.0-alpha.2.tgz",
-    "expo-constants": "58.0.16"
+    "expo-constants": "59.0.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.4",

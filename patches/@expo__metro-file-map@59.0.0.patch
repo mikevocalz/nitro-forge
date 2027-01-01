@@ -1,0 +1,192 @@
+diff --git a/build/Watcher.js b/build/Watcher.js
+index 21f911293f8fe167aa34d5a54a03489ea01595eb..2daafb74056be3af7bed1d60a2f0246339fc6a87 100644
+--- a/build/Watcher.js
++++ b/build/Watcher.js
+@@ -63,6 +63,12 @@ const MAX_WAIT_TIME = 240000;
+ const LIVE_CHECK_TIMEOUT = 200;
+ const MAX_LIVE_WAIT_TIME = 10000;
+ let nextInstanceId = 0;
++// Nitro Forge: the error a watch started or requested after close() rejects with.
++function closedError() {
++    const error = new Error('metro-file-map: the watcher was closed (aborted)');
++    error.name = 'AbortError';
++    return error;
++}
+ class Watcher extends _events().default {
+     #activeWatcher;
+     #backends = [];
+@@ -70,6 +76,9 @@ class Watcher extends _events().default {
+     // replayed once it is.
+     #bufferedEvents = [];
+     #closed = false;
++    // Nitro Forge: roots being watched, or started, mapped to that start, so that
++    // concurrent and repeated watchRoot() calls share one backend.
++    #watchedRoots = new Map();
+     #createBackend = null;
+     // Whether a started backend's watches need confirming before they are
+     // relied on.
+@@ -227,7 +236,7 @@ class Watcher extends _events().default {
+                     clockSpec
+                 ]));
+         }
+-        const createWatcherBackend = (root, rootClocks)=>{
++        const createWatcherBackend = async (root, rootClocks)=>{
+             const watcherOptions = {
+                 included: {
+                     extensions: new Set(extensions),
+@@ -247,39 +256,67 @@ class Watcher extends _events().default {
+                 clocks: rootClocks
+             };
+             const watcher = new WatcherImpl(root, watcherOptions);
+-            return new Promise(async (resolve, reject)=>{
+-                const rejectTimeout = setTimeout(()=>reject(new Error('Failed to start watch mode.')), MAX_WAIT_TIME);
+-                watcher.onFileEvent((change)=>{
+-                    const basename = _path().default.basename(change.relativePath);
+-                    if (basename.startsWith(this.#options.healthCheckFilePrefix)) {
+-                        if (change.event === _common.TOUCH_EVENT) {
+-                            debug('Observed possible health check cookie: %s in %s', change.relativePath, root);
+-                            this.#handleHealthCheckObservation(basename);
+-                        }
+-                        return;
+-                    }
+-                    // Watchman handles recrawls internally - receiving a recrawl event
+-                    // when using Watchman would indicate a bug. Log an error and ignore.
+-                    if (change.event === 'recrawl' && useWatchman) {
+-                        this.#options.console.error('metro-file-map: Received unexpected recrawl event while using ' + 'Watchman. Watchman recrawls are not implemented.');
+-                        return;
+-                    }
+-                    const onChange = this.#onChange;
+-                    if (onChange != null) {
+-                        onChange(change);
+-                    } else {
+-                        this.#bufferedEvents.push(change);
++            watcher.onFileEvent((change)=>{
++                // Nitro Forge: nothing is reported once close() has been called.
++                if (this.#closed) {
++                    return;
++                }
++                const basename = _path().default.basename(change.relativePath);
++                if (basename.startsWith(this.#options.healthCheckFilePrefix)) {
++                    if (change.event === _common.TOUCH_EVENT) {
++                        debug('Observed possible health check cookie: %s in %s', change.relativePath, root);
++                        this.#handleHealthCheckObservation(basename);
+                     }
+-                });
+-                await watcher.startWatching();
+-                clearTimeout(rejectTimeout);
+-                resolve(watcher);
++                    return;
++                }
++                // Watchman handles recrawls internally - receiving a recrawl event
++                // when using Watchman would indicate a bug. Log an error and ignore.
++                if (change.event === 'recrawl' && useWatchman) {
++                    this.#options.console.error('metro-file-map: Received unexpected recrawl event while using ' + 'Watchman. Watchman recrawls are not implemented.');
++                    return;
++                }
++                const onChange = this.#onChange;
++                if (onChange != null) {
++                    onChange(change);
++                } else {
++                    this.#bufferedEvents.push(change);
++                }
++            });
++            // Nitro Forge: a start that throws or times out rejects and stops this
++            // backend, rather than surfacing as an unhandled rejection.
++            let rejectTimeout;
++            const timeout = new Promise((_resolve, reject)=>{
++                rejectTimeout = setTimeout(()=>reject(new Error('Failed to start watch mode.')), MAX_WAIT_TIME);
+             });
++            try {
++                await Promise.race([
++                    watcher.startWatching(),
++                    timeout
++                ]);
++            } catch (error) {
++                await watcher.stopWatching().catch(()=>{});
++                throw error;
++            } finally{
++                clearTimeout(rejectTimeout);
++            }
++            return watcher;
+         };
+         // A root added by watchRoot() is watched before it is crawled, so it
+         // needs no crawl clock.
+         this.#createBackend = (root)=>createWatcherBackend(root, null);
+-        this.#backends = await Promise.all(this.#options.roots.map((root)=>createWatcherBackend(root, watchmanClocks)));
++        // Nitro Forge: if any root fails to start, or close() is called while they
++        // start, stop the ones that did start and reject.
++        const results = await Promise.allSettled(this.#options.roots.map((root)=>createWatcherBackend(root, watchmanClocks)));
++        const started = results.filter((result)=>result.status === 'fulfilled').map((result)=>result.value);
++        const failure = results.find((result)=>result.status === 'rejected');
++        if (failure != null || this.#closed) {
++            await Promise.all(started.map((backend)=>backend.stopWatching()));
++            throw failure != null ? failure.reason : closedError();
++        }
++        this.#backends = started;
++        for (const root of this.#options.roots){
++            this.#watchedRoots.set(root, Promise.resolve());
++        }
+         // Confirmed only once every backend has started, because starting one may
+         // restart the others' watches (NativeWatchers share one FSEvents stream).
+         this.#confirmWatches = !WatcherImpl.isLiveOnStart();
+@@ -305,7 +342,30 @@ class Watcher extends _events().default {
+    * Watch a root in addition to those given at construction, reporting its
+    * changes to the `onChange` passed to `watch()`. Does nothing outside watch
+    * mode, i.e. before the backends for the initial roots have started.
+-   */ async watchRoot(root) {
++   *
++   * Nitro Forge: rejects once close() has been called; concurrent and repeated
++   * calls for one root share a single backend, and a failed start can be retried.
++   */ watchRoot(root) {
++        if (this.#closed) {
++            return Promise.reject(closedError());
++        }
++        if (this.#createBackend == null) {
++            return Promise.resolve();
++        }
++        const existing = this.#watchedRoots.get(root);
++        if (existing != null) {
++            return existing;
++        }
++        const watching = this.#watchRootOnce(root);
++        this.#watchedRoots.set(root, watching);
++        watching.catch(()=>{
++            if (this.#watchedRoots.get(root) === watching) {
++                this.#watchedRoots.delete(root);
++            }
++        });
++        return watching;
++    }
++    async #watchRootOnce(root) {
+         const backend = await this.#createBackend?.(root);
+         if (backend == null) {
+             return;
+diff --git a/build/index.js b/build/index.js
+index ebe1549a4e22bde9c87154ab6144a637ea69f541..5d8e1879519d7bf3424ede8d06111b05bf316568 100644
+--- a/build/index.js
++++ b/build/index.js
+@@ -505,14 +505,22 @@ class FileMap extends _events().default {
+    */ addRoot(root) {
+         const buildPromise = this.#buildPromise;
+         (0, _invariant().default)(buildPromise != null, 'metro-file-map: addRoot() must be called after build()');
++        // Nitro Forge: refuse a root after end(), and fail fast on a missing or
++        // non-directory root. Symlinks anywhere on the path, not only those the
++        // file map holds, are resolved, so an alias of an existing root adds nothing.
++        this.#crawlerAbortController.signal.throwIfAborted();
++        const realRoot = _fs().realpathSync(_path().resolve(root));
++        if (!_fs().statSync(realRoot).isDirectory()) {
++            throw new Error(`metro-file-map: addRoot() expects a directory, got ${realRoot}`);
++        }
+         const fileSystem = this.#fileSystem;
+         if (fileSystem == null) {
+             // Symlinks are resolved against the built file system.
+-            return buildPromise.then(()=>this.addRoot(root));
++            return buildPromise.then(()=>this.addRoot(realRoot));
+         }
+         // The file system holds only real paths. Crawling a root through a
+         // symlink would replace that symlink with a copy of its target.
+-        const absoluteRoot = fileSystem.resolveSymlinks(_path().resolve(root));
++        const absoluteRoot = fileSystem.resolveSymlinks(realRoot);
+         const existing = this.#dynamicRoots.get(absoluteRoot);
+         if (existing != null) {
+             return existing;

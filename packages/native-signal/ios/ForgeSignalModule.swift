@@ -2,7 +2,8 @@ import Foundation
 import ExpoModulesCore
 
 // Independent Forge implementation. No ArtCraft source or assets are vendored.
-// Expo Modules 2.0 annotation API in stable Expo SDK 58 (the API remains beta).
+// Expo Modules 2.0 annotation API (stable since Expo SDK 58; the @ExpoModule and
+// @JS(.concurrent) macros are unchanged in expo-modules-core 59; the API remains beta).
 @ExpoModule("ForgeSignal")
 public class ForgeSignalModule: Module {
   @JS(.concurrent)

@@ -3,12 +3,11 @@
     "version": "0.1.0",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "ios": { "supportsTablet": true },
+    "ios": { "supportsTablet": true, "useCocoaPods": false },
     "plugins": [
       ["../../tooling/brand/plugin.cjs", { "brands": "./brands", "default": "suite", "selectNativeEngines": true, "allowWordCraft": true, "allowOfficeWeb": true }],
       "expo-router",
       ["expo-build-properties", { "android": { "minSdkVersion": 29 } }]
-    ],
-    "experiments": { "swiftPackageManager": true }
+    ]
   }
 }
